@@ -349,6 +349,7 @@ export function AssistantConversation({
             text.length === 0 ||
             state.running ||
             disabledModel ||
+            changingModel ||
             uploadingMedia ||
             sendingRef.current
         )
@@ -380,9 +381,14 @@ export function AssistantConversation({
                 void workspace.refreshHistory()
             } else {
                 workspace.clearPendingSend()
-                setSendError(
-                    response.status === 429 ? m.assistant_busy() : m.assistant_send_failed()
-                )
+                if (response.status === 429) {
+                    const body = await response.json().catch(() => null)
+                    setSendError(
+                        body?.error?.code === 'assistant_budget_exceeded'
+                            ? m.inbox_assist_budget_message()
+                            : m.assistant_busy()
+                    )
+                } else setSendError(m.assistant_send_failed())
                 if (response.status === 409) await workspace.refreshStatus()
             }
         } catch {
@@ -717,6 +723,7 @@ export function AssistantConversation({
                                                         state.running ||
                                                         sending ||
                                                         disabledModel ||
+                                                        changingModel ||
                                                         latestReplyOrChoice?.id !== entry.id
                                                     }
                                                     onChoose={option =>
@@ -733,6 +740,7 @@ export function AssistantConversation({
                                                                 ),
                                                                 {
                                                                     callId,
+                                                                    entryId: entry.id,
                                                                 }
                                                             )
                                                         ).ok

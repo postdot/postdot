@@ -291,6 +291,18 @@ it('serves multi-provider conversations, reasoning levels and requires a confirm
             reasoningLevel: null,
         })
 
+        // With only a reasoning preference, validate it against the installation default.
+        expect((await call('POST', '/conversations', { reasoningLevel: 'high' })).status).toBe(409)
+        settings = { ...settings, defaultConnectionId: 'hosted', defaultModel: 'gpt-5.4' }
+        expect(
+            await (await call('POST', '/conversations', { reasoningLevel: 'high' })).json()
+        ).toMatchObject({
+            connectionId: 'hosted',
+            model: 'gpt-5.4',
+            reasoningLevel: 'high',
+        })
+        settings = { ...settings, defaultConnectionId: 'local', defaultModel: 'fast' }
+
         // Removing the model from the connection requires choosing another before sending.
         settings = {
             ...settings,

@@ -2,10 +2,12 @@ import { afterEach, describe, expect, test } from 'bun:test'
 
 import { createModels } from '@earendil-works/pi-ai'
 import { openrouterProvider } from '@earendil-works/pi-ai/providers/openrouter'
+import { assistantTranscriptRows } from '@postdot/core/assistant-conversation'
 import { assistantRegions } from '@postdot/core/assistant-models'
 
 import { createModelAccess, listCatalogModels, testConnection } from './provider'
 import { defaultAssistantLimits, type AssistantProviderKind } from './settings'
+import { renderEntry } from './view'
 
 const closedAuth = { env: async () => undefined, fileExists: async () => false }
 
@@ -255,6 +257,55 @@ test('a refusal that repeats the key is kept without it, in the events and in th
         const result = await ask().result()
         expect(result.errorMessage).toContain('[key]')
         expect(JSON.stringify([events, result])).not.toContain(apiKey)
+    } finally {
+        await upstream.stop(true)
+    }
+})
+
+test('a provider error mid-call leaves no completed action in history', async () => {
+    const delta = {
+        role: 'assistant',
+        tool_calls: [
+            {
+                index: 0,
+                id: 'cancel',
+                type: 'function',
+                function: { name: 'cancel_publications', arguments: '{"publicationIds":' },
+            },
+        ],
+    }
+    const chunks = [
+        { id: 'stream', choices: [{ index: 0, delta, finish_reason: null }] },
+        { error: { code: 429, message: 'Daily limit exceeded' } },
+    ]
+    const upstream = Bun.serve({
+        hostname: '127.0.0.1',
+        port: 0,
+        fetch: () =>
+            new Response(chunks.map(chunk => `data: ${JSON.stringify(chunk)}\n\n`).join(''), {
+                headers: { 'content-type': 'text/event-stream' },
+            }),
+    })
+    try {
+        const { models, model } = await createModelAccess({
+            provider: 'openai-compatible',
+            baseUrl: `${upstream.url}v1`,
+            model: 'chat',
+            contextWindow: null,
+            limits: defaultAssistantLimits,
+        })
+        const result = await models
+            .streamSimple(
+                model,
+                {
+                    messages: [{ role: 'user', content: 'Cancel the newsletter', timestamp: 0 }],
+                },
+                { maxRetries: 0 }
+            )
+            .result()
+        expect(result.stopReason).toBe('error')
+        const entry = renderEntry({ id: '2', kind: 'pi.assistant', model: [result] })
+        expect(assistantTranscriptRows(entry ? [entry] : [])).toEqual([])
     } finally {
         await upstream.stop(true)
     }

@@ -169,6 +169,7 @@ import {
     type AssistantVideoAccess,
 } from './video-tools'
 import {
+    approvalCallId,
     AssistantFrameTracker,
     latestAssistantMessageTime,
     renderEntry,
@@ -3887,7 +3888,11 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 let connectionId = current.defaultConnectionId
                 let model = current.defaultModel
                 let reasoningLevel: AssistantReasoningLevel | null = null
-                if (selection?.model !== undefined || selection?.connectionId !== undefined) {
+                if (
+                    selection?.model !== undefined ||
+                    selection?.connectionId !== undefined ||
+                    selection?.reasoningLevel !== undefined
+                ) {
                     const targetConnection = selection.connectionId ?? current.defaultConnectionId
                     const targetModel = selection.model ?? current.defaultModel
                     const resolved = resolveAssistantSelection(
@@ -4148,7 +4153,10 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                     context
                 )
                 const slot = live?.tools?.find(
-                    candidate => candidate.callId === callId && candidate.status === 'sleeping'
+                    candidate =>
+                        candidate.status === 'sleeping' &&
+                        candidate.taskId !== undefined &&
+                        approvalCallId(candidate.taskId, candidate.callId) === callId
                 )
                 if (slot?.taskId === undefined) return false
                 // Only memory cards take edits; other cards answer yes or no.
@@ -4166,7 +4174,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 const result = await assistant.harness.signal(
                     slot.taskId,
                     lib.Approval,
-                    callId,
+                    slot.callId,
                     value,
                     context
                 )
@@ -4178,7 +4186,12 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
          * Undoes a save from a memory card: deletes the entry and restores the entries it
          * replaced, from the copy the server kept with the tool result.
          */
-        async undoMemory(userId: string, id: string, callId: string): Promise<void> {
+        async undoMemory(
+            userId: string,
+            id: string,
+            callId: string,
+            entryId?: string
+        ): Promise<void> {
             await serialize(async () => {
                 const memory = options.memory
                 if (memory === undefined && options.guidelines === undefined)
@@ -4187,6 +4200,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 const assistant = await open(userId, id)
                 const lib = await loadedPi()
                 const context = lib.chord.BACKGROUND_CONTEXT
+                // Older clients send only the provider call ID, which can repeat between turns.
+                let details: Record<string, unknown> | undefined
                 let cursor: Parameters<typeof assistant.conversation.entries>[2]
                 for (;;) {
                     const page = await assistant.conversation.entries(
@@ -4200,42 +4215,44 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                         if (
                             !isRecord(message) ||
                             message.role !== 'toolResult' ||
-                            message.toolCallId !== callId
+                            message.toolCallId !== callId ||
+                            (entryId !== undefined && String(entry.id) !== entryId)
                         )
                             continue
-                        const details = isRecord(message.details) ? message.details : {}
-                        if (isRecord(details.guidelineUndo) && options.guidelines !== undefined) {
-                            const undo = details.guidelineUndo as unknown as GuidelineUndo
-                            try {
-                                await options.guidelines.undo(
-                                    userId,
-                                    undo.projectId,
-                                    undo.entry,
-                                    undo.previous
-                                )
-                            } catch (error) {
-                                if (error instanceof GuidelineError)
-                                    throw new AssistantUndoError(error.message)
-                                throw error
-                            }
-                            return
-                        }
-                        const undo = readAssistantMemoryUndo(details.memoryUndo)
-                        if (undo === null || memory === undefined)
+                        if (details)
                             throw new AssistantUndoError('This save can no longer be undone.')
-                        try {
-                            await memory.undo(userId, undo.entryId, undo.restore)
-                        } catch (error) {
-                            if (error instanceof AssistantMemoryError)
-                                throw new AssistantUndoError(error.message)
-                            throw error
-                        }
-                        return
+                        details = isRecord(message.details) ? message.details : {}
                     }
-                    if (page.next === undefined) break
+                    if ((details && entryId !== undefined) || page.next === undefined) break
                     cursor = page.next
                 }
-                throw new AssistantUndoError('This save can no longer be undone.')
+                if (!details) throw new AssistantUndoError('This save can no longer be undone.')
+                if (isRecord(details.guidelineUndo) && options.guidelines !== undefined) {
+                    const undo = details.guidelineUndo as unknown as GuidelineUndo
+                    try {
+                        await options.guidelines.undo(
+                            userId,
+                            undo.projectId,
+                            undo.entry,
+                            undo.previous
+                        )
+                    } catch (error) {
+                        if (error instanceof GuidelineError)
+                            throw new AssistantUndoError(error.message)
+                        throw error
+                    }
+                    return
+                }
+                const undo = readAssistantMemoryUndo(details.memoryUndo)
+                if (undo === null || memory === undefined)
+                    throw new AssistantUndoError('This save can no longer be undone.')
+                try {
+                    await memory.undo(userId, undo.entryId, undo.restore)
+                } catch (error) {
+                    if (error instanceof AssistantMemoryError)
+                        throw new AssistantUndoError(error.message)
+                    throw error
+                }
             })
         },
 

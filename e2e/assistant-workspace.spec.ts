@@ -2019,6 +2019,74 @@ async function fakeChatModel(
     }
 }
 
+test('Enter keeps the draft while a different model is being saved', async ({ page }) => {
+    const base = await prepare(page, null)
+    restoreSettings = () => resetAssistantSettings(page)
+    await configureAssistantConnection(page, {
+        baseUrl: 'http://127.0.0.1:1/v1',
+        models: [{ id: 'editorial' }, { id: 'quick' }],
+    })
+    const created = await page.request.post('/api/assistant/conversations')
+    const { id } = await created.json()
+    const saving = Promise.withResolvers<void>()
+    const release = Promise.withResolvers<void>()
+    await page.route(
+        url => url.pathname === `/api/assistant/conversations/${id}`,
+        async route => {
+            saving.resolve()
+            await release.promise
+            await route.continue()
+        }
+    )
+    await page.route(
+        url => url.pathname === '/api/assistant/messages',
+        route => route.fulfill({ json: { submissionId: '1' } })
+    )
+    await page.goto(`${base}/queue`)
+    await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+    const message = page.getByRole('textbox', { name: en.assistant_placeholder, exact: true })
+    await message.fill('Plan the week')
+    const picker = page.getByRole('button', { name: new RegExp(en.assistant_pick_model) })
+    try {
+        await picker.click()
+        await page.getByRole('option', { name: /quick/ }).click()
+        await saving.promise
+        await page.keyboard.press('Escape')
+        await message.press('Enter')
+    } finally {
+        release.resolve()
+    }
+    await expect(picker).toContainText('quick')
+    await expect(picker).toBeEnabled()
+    await expect(message).toHaveText('Plan the week')
+})
+
+test('a spent monthly budget explains why sending stopped and keeps the draft', async ({
+    page,
+}) => {
+    const base = await prepare(page, null)
+    restoreSettings = () => resetAssistantSettings(page)
+    await configureAssistantConnection(page, {
+        baseUrl: 'http://127.0.0.1:1/v1',
+        models: [{ id: 'editorial' }],
+        defaultModel: 'editorial',
+    })
+    await page.route(
+        url => url.pathname === '/api/assistant/messages',
+        route =>
+            route.fulfill({ status: 429, json: { error: { code: 'assistant_budget_exceeded' } } })
+    )
+    await page.goto(`${base}/queue`)
+    await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+    const message = page.getByRole('textbox', { name: en.assistant_placeholder, exact: true })
+    await message.fill('Plan the week')
+    await message.press('Enter')
+    await expect(
+        page.getByRole('alert').filter({ hasText: en.inbox_assist_budget_message })
+    ).toBeVisible()
+    await expect(message).toHaveText('Plan the week')
+})
+
 test('suggests a question, shows a table, copies the answer and retries a failure', async ({
     page,
     context,

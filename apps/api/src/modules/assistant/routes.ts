@@ -366,12 +366,17 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
         .post('/api/assistant/memory-undo', hidden, ({ request }) =>
             guarded(request, async (userId, runtime) => {
                 const body = await readJson(request)
-                if (typeof body?.callId !== 'string' || body.callId.length > 200)
+                if (
+                    typeof body?.callId !== 'string' ||
+                    body.callId.length > 200 ||
+                    (body.entryId !== undefined && typeof body.entryId !== 'string')
+                )
                     return problem(400, 'invalid_undo', 'Expected callId')
                 await runtime.undoMemory(
                     userId,
                     await conversationId(request, userId, runtime),
-                    body.callId
+                    body.callId,
+                    body.entryId
                 )
                 return { ok: true }
             })

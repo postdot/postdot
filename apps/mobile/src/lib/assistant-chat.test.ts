@@ -1,18 +1,58 @@
 import { describe, expect, test } from 'bun:test'
 
+import { parseApiError } from './api'
 import {
+    chatFailure,
+    chatModel,
     draftWithMentions,
     editedAt,
     historyParts,
     mentionParts,
     mentionQuery,
     messageWith,
+    shouldClearChatDraft,
     withMention,
     type Conversation,
 } from './assistant-chat'
 import { parseConversationFrame } from './assistant-events'
 
 describe('the private conversations', () => {
+    test('distinguish a spent monthly budget from an answer already in progress', () => {
+        const failed = (code: string) => chatFailure(parseApiError(429, { error: { code } }))
+        expect(failed('assistant_busy')).toBe('assistant_busy')
+        expect(failed('assistant_budget_exceeded')).toBe('inbox_assist_budget_message')
+    })
+
+    test('clear only the submitted draft and keep edits made while sending', () => {
+        expect(shouldClearChatDraft('draft', 'Plan', 'Plan')).toBe(true)
+        expect(shouldClearChatDraft('draft', 'Plan', 'Plan tomorrow')).toBe(false)
+    })
+
+    test('leave the draft intact when retrying a question or choosing a reply', () => {
+        expect(shouldClearChatDraft('retry', 'Next', 'Next')).toBe(false)
+        expect(shouldClearChatDraft({ choiceEntryId: '4' }, 'Next', 'Next')).toBe(false)
+    })
+
+    test('require a new choice when the selected connection disappears before the first send', () => {
+        const status = {
+            enabled: true,
+            defaultConnectionId: 'other',
+            model: 'fast',
+            connections: [
+                {
+                    id: 'other',
+                    provider: 'openai-compatible',
+                    label: 'Other',
+                    models: [{ id: 'fast' }],
+                },
+            ],
+        } as const
+        const selected = { connectionId: 'removed', model: 'fast' }
+        expect(chatModel(status, null, selected).gone).toBe(true)
+        expect(chatModel(status, null, null).gone).toBe(false)
+        expect(chatModel(undefined, null, selected).gone).toBe(false)
+    })
+
     test('are listed pinned first, then by day', () => {
         const now = new Date(2026, 11, 24, 9)
         const at = (id: string, daysAgo: number, pinned = 0): Conversation => ({

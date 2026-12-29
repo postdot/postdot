@@ -294,6 +294,11 @@ test('tells a daily limit from a refusal that passes', () => {
         )
     ).toBe('free')
     expect(assistantFailureKind('model_error: 400 Your balance is empty')).toBe('balance')
+    // A provider can fail after streaming has begun. Only its message survives then.
+    expect(assistantFailureKind('model_error: Daily limit exceeded')).toBe('daily')
+    expect(assistantFailureKind('model_error: You exceeded your current quota')).toBe('balance')
+    expect(assistantFailureKind('model_error: 429: {"code":"insufficient_quota"}')).toBe('balance')
+    expect(assistantFailureKind('model_error: 429: Too many requests per minute')).toBe('temporary')
     expect(assistantFailureKind('model_error: 403 permission_error')).toBe('access')
     expect(assistantFailureKind('model_error: 401')).toBe('key')
     expect(assistantFailureKind('model_error: Request timed out.')).toBe('timeout')
@@ -301,4 +306,26 @@ test('tells a daily limit from a refusal that passes', () => {
     expect(assistantFailureKind(gone)).toBe('unreachable')
     expect(assistantModelUnavailable(gone)).toBe(true)
     expect(assistantFailureKind('model_length')).toBe('length')
+})
+
+test('reused tool IDs keep each answer’s own result during streaming and replay', () => {
+    const call = (id: string): EntryView => ({
+        id,
+        role: 'assistant',
+        text: '',
+        toolCalls: [{ id: '0', name: 'create_draft', arguments: {} }],
+    })
+    const entries: EntryView[] = [
+        call('1'),
+        { id: '2', role: 'tool', toolCallId: '0', text: 'Not done', isError: true },
+        { id: '3', role: 'user', text: 'Try again' },
+    ]
+    const steps = (rows: ReturnType<typeof assistantTranscriptRows>) =>
+        rows.flatMap(row => ('call' in row ? [row.status] : []))
+    const live = [{ id: '0', name: 'create_draft', status: 'running' }] as const
+    expect(steps(assistantTranscriptRows(entries, live))).toEqual(['failed', 'running'])
+    entries.push(call('4'))
+    expect(steps(assistantTranscriptRows(entries, live))).toEqual(['failed', 'running'])
+    entries.push({ id: '5', role: 'tool', toolCallId: '0', text: 'Saved' })
+    expect(steps(assistantTranscriptRows(entries))).toEqual(['failed', 'done'])
 })
