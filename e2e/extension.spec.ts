@@ -1129,6 +1129,35 @@ test('answers with what an action changed, and keeps what is written', async ({ 
     expect(await act({ action: 'screenshot', leaving: true })).toHaveProperty('answer')
 })
 
+test('reports embedded pages that can be opened without treating them as links', async ({
+    page,
+}) => {
+    await page.route('https://forms.example/**', route =>
+        route.fulfill({ contentType: 'text/html', body: '<button>Inside the form</button>' })
+    )
+    const { act } = await pageActions(
+        page,
+        `<base href="https://forms.example/jobs/">
+         <iframe title="Application&#10;form" src="apply?id=42"></iframe>
+         <iframe title="Skip empty" src=""></iframe>
+         <iframe title="Skip blank" src="about:blank"></iframe>
+         <iframe title="Skip hidden" src="hidden" style="opacity:0"></iframe>
+         <iframe title="Skip tiny" src="pixel" width="1" height="1"></iframe>
+         <iframe title="Skip inline" src="fallback" srcdoc="<button>Inside inline</button>"></iframe>
+         <iframe title="Skip data" src="data:text/html,private"></iframe>`
+    )
+    const url = 'https://forms.example/jobs/apply?id=42'
+    const answer = (await act({ action: 'read' })).answer!
+    expect(answer.controls).toContain(url)
+    expect(answer.controls).toContain('Application form')
+    expect(answer.controls).toContain('tab_open')
+    expect(answer.controls).not.toMatch(/Skip|hidden|pixel|fallback|data:|about:blank/)
+    expect(JSON.stringify(answer)).not.toContain('Inside')
+    expect(await act({ action: 'probe', of: 'open', url, autonomy: 'each' })).toMatchObject({
+        answer: { linked: false, wouldSubmit: true },
+    })
+})
+
 test('says what it does not see of a page', async ({ page }) => {
     const { act } = await pageActions(
         page,
@@ -1141,6 +1170,24 @@ test('says what it does not see of a page', async ({ page }) => {
     expect(controls).toMatch(/\(\d+ more controls of this page are not listed\)/)
     expect(controls).toContain('frames of this page whose content cannot be read: 1')
     expect(text).toContain('the text of this page goes on')
+
+    await page.route('https://forms.example/**', route => route.fulfill({ body: '' }))
+    await page.evaluate(() => {
+        for (let at = 0; at < 12; at++) {
+            const frame = document.createElement('iframe')
+            frame.src = `https://forms.example/${at}/${'a'.repeat(at === 0 ? 3000 : 480)}`
+            frame.title = 'Long title '.repeat(100)
+            document.body.append(frame)
+        }
+    })
+    const answer = (await act({ action: 'read' })).answer!
+    const listed = answer.controls!
+    expect(listed).not.toContain('https://forms.example/0/')
+    expect(listed.match(/https:\/\/forms\.example\//g)).toHaveLength(5)
+    expect(listed.length).toBeLessThanOrEqual(24_000)
+    // The Assistant gets only the first 16,000 characters of the serialized tool result.
+    const delivered = JSON.stringify(answer).slice(0, 16_000)
+    expect(delivered.match(/https:\/\/forms\.example\/\d+\/a{480}/g) ?? []).toHaveLength(5)
 })
 
 /**
