@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+import { mockCliApi } from './mock-cli-api'
 import { createProgram } from './program'
 
 function jsonResponse(body: unknown, status = 200) {
@@ -46,9 +47,7 @@ async function runAgainst(
     process.env.POSTDOT_API_KEY = 'postdot_pat_key'
     const requests: string[] = []
     const bodies: unknown[] = []
-    const server = Bun.serve({
-        hostname: '127.0.0.1',
-        port: 0,
+    using api = mockCliApi({
         async fetch(request) {
             const url = new URL(request.url)
             expect(request.headers.get('authorization')).toBe('Bearer postdot_pat_key')
@@ -67,7 +66,7 @@ async function runAgainst(
         }) as typeof process.stdout.write
         try {
             await createProgram({ jsonErrors: true, writeOut: () => {} }).parseAsync(
-                ['--config-dir', join(dir, 'config'), '--base-url', server.url.origin, ...args],
+                ['--config-dir', join(dir, 'config'), '--base-url', api.origin, ...args],
                 { from: 'user' }
             )
         } finally {
@@ -75,7 +74,6 @@ async function runAgainst(
         }
         return { output: written.join(''), requests, bodies }
     } finally {
-        server.stop(true)
         if (previousKey === undefined) delete process.env.POSTDOT_API_KEY
         else process.env.POSTDOT_API_KEY = previousKey
         rmSync(dir, { recursive: true, force: true })

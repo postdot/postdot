@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+import { mockCliApi } from './mock-cli-api'
 import { createProgram } from './program'
 
 function jsonResponse(body: unknown, status = 200) {
@@ -40,9 +41,7 @@ test('inbox list sends the filters and prints the project inbox', async () => {
     const previousKey = process.env.POSTDOT_API_KEY
     process.env.POSTDOT_API_KEY = 'postdot_pat_key'
     const queries: [string, string][][] = []
-    const server = Bun.serve({
-        hostname: '127.0.0.1',
-        port: 0,
+    using api = mockCliApi({
         fetch(request) {
             const url = new URL(request.url)
             expect(request.headers.get('authorization')).toBe('Bearer postdot_pat_key')
@@ -65,7 +64,7 @@ test('inbox list sends the filters and prints the project inbox', async () => {
                         '--config-dir',
                         join(dir, 'config'),
                         '--base-url',
-                        server.url.origin,
+                        api.origin,
                         '--json',
                         ...args,
                     ],
@@ -106,7 +105,6 @@ test('inbox list sends the filters and prints the project inbox', async () => {
         // Omitted filters stay off the request, so the API answers with its own defaults.
         expect(queries[1]).toEqual([])
     } finally {
-        server.stop(true)
         if (previousKey === undefined) delete process.env.POSTDOT_API_KEY
         else process.env.POSTDOT_API_KEY = previousKey
         rmSync(dir, { recursive: true, force: true })

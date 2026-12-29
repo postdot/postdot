@@ -5,6 +5,7 @@ import { join } from 'node:path'
 
 import { compareServerVersion, minimumServerVersion } from './compatibility'
 import { CliError } from './errors'
+import { mockCliApi } from './mock-cli-api'
 import { createProgram } from './program'
 
 function jsonResponse(body: unknown, status = 200) {
@@ -90,9 +91,7 @@ async function withDoctor(
 ) {
     const dir = mkdtempSync(join(tmpdir(), 'postdot-cli-doctor-'))
     const calls: RecordedCall[] = []
-    const server = Bun.serve({
-        hostname: '127.0.0.1',
-        port: 0,
+    using api = mockCliApi({
         fetch(request) {
             const url = new URL(request.url)
             calls.push({
@@ -105,10 +104,9 @@ async function withDoctor(
     try {
         await scenario({
             calls,
-            run: args => runDoctor(dir, server.url.origin, args),
+            run: args => runDoctor(dir, api.origin, args),
         })
     } finally {
-        server.stop(true)
         rmSync(dir, { recursive: true, force: true })
     }
 }
@@ -215,21 +213,21 @@ test('doctor fails a rejected key with a key fix and still runs the read check',
 })
 
 test('doctor reports a missing server response for every check', async () => {
-    const probe = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: () => new Response(null) })
-    const origin = probe.url.origin
-    probe.stop(true)
-    const dir = mkdtempSync(join(tmpdir(), 'postdot-cli-doctor-'))
-    try {
-        const { stdout, failure } = await runDoctor(dir, origin, ['--timeout-ms', '2000', 'doctor'])
+    await withDoctor(
+        () => {
+            throw new TypeError('Connection refused')
+        },
+        async harness => {
+            const { stdout, failure } = await harness.run(['doctor'])
 
-        expect(failure).toBeInstanceOf(CliError)
-        expect(failure).toMatchObject({ code: 'doctor_failed', exitCode: 1 })
-        expect(stdout.match(/no response from the server/g)).toHaveLength(4)
-        expect(stdout).not.toContain('submitted write')
-        expect(stdout).toContain('4 of 4 checks failed.')
-    } finally {
-        rmSync(dir, { recursive: true, force: true })
-    }
+            expect(failure).toBeInstanceOf(CliError)
+            expect(failure).toMatchObject({ code: 'doctor_failed', exitCode: 1 })
+            expect(harness.calls.map(call => call.call)).toEqual(doctorCalls)
+            expect(stdout.match(/no response from the server/g)).toHaveLength(4)
+            expect(stdout).not.toContain('submitted write')
+            expect(stdout).toContain('4 of 4 checks failed.')
+        }
+    )
 })
 
 test('doctor finds a healthy server and its release with no credential', async () => {

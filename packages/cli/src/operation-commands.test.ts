@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+import { mockCliApi } from './mock-cli-api'
 import { createProgram } from './program'
 
 const fixtures = [
@@ -2410,9 +2411,7 @@ for (const [args, route, query, body] of fixtures) {
         .join(' ')
     test(`${label} sends the expected API request`, async () => {
         const received: { route: string; query: [string, string][]; body: unknown }[] = []
-        const server = Bun.serve({
-            hostname: '127.0.0.1',
-            port: 0,
+        using api = mockCliApi({
             async fetch(request) {
                 const url = new URL(request.url)
                 received.push({
@@ -2431,7 +2430,7 @@ for (const [args, route, query, body] of fixtures) {
             await createProgram({ jsonErrors: true }).parseAsync(
                 [
                     '--base-url',
-                    server.url.origin,
+                    api.origin,
                     '--config-dir',
                     directory,
                     '--json',
@@ -2452,16 +2451,13 @@ for (const [args, route, query, body] of fixtures) {
             process.stdout.write = stdout
             if (originalKey === undefined) delete process.env.POSTDOT_API_KEY
             else process.env.POSTDOT_API_KEY = originalKey
-            await server.stop(true)
         }
     })
 }
 
 test('channels create sends the channel preset and keeps the selected connection profile', async () => {
     const received: { route: string; authorization: string | null; body: unknown }[] = []
-    const server = Bun.serve({
-        hostname: '127.0.0.1',
-        port: 0,
+    using api = mockCliApi({
         async fetch(request) {
             received.push({
                 route: `${request.method} ${new URL(request.url).pathname}`,
@@ -2477,14 +2473,12 @@ test('channels create sends the channel preset and keeps the selected connection
         JSON.stringify({
             version: 1,
             selected: 'work',
-            profiles: [{ name: 'work', origin: server.url.origin }],
+            profiles: [{ name: 'work', origin: api.origin }],
         })
     )
     writeFileSync(
         join(configDir, 'credentials.json'),
-        JSON.stringify([
-            { profile: 'work', origin: server.url.origin, token: 'postdot_profile_key' },
-        ]),
+        JSON.stringify([{ profile: 'work', origin: api.origin, token: 'postdot_profile_key' }]),
         { mode: 0o600 }
     )
     const environment = [
@@ -2525,7 +2519,6 @@ test('channels create sends the channel preset and keeps the selected connection
             else process.env[key] = value
         }
         rmSync(configDir, { recursive: true, force: true })
-        await server.stop(true)
     }
     const request = {
         route: 'POST /api/projects/test-projectId/channels',

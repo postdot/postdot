@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+import { mockCliApi } from './mock-cli-api'
 import { createProgram } from './program'
 
 function jsonResponse(body: unknown, status = 200) {
@@ -53,9 +54,7 @@ test('diagnostics CLI commands call the API endpoints and support stdout, file o
     process.env.POSTDOT_API_KEY = 'postdot_pat_admin_key'
 
     const calls: string[] = []
-    const server = Bun.serve({
-        hostname: '127.0.0.1',
-        port: 0,
+    using api = mockCliApi({
         fetch(request) {
             const url = new URL(request.url)
             expect(request.headers.get('authorization')).toBe('Bearer postdot_pat_admin_key')
@@ -90,7 +89,7 @@ test('diagnostics CLI commands call the API endpoints and support stdout, file o
             }) as typeof process.stdout.write
             try {
                 await createProgram({ jsonErrors: true, writeOut: () => {} }).parseAsync(
-                    ['--config-dir', join(dir, 'config'), '--base-url', server.url.origin, ...args],
+                    ['--config-dir', join(dir, 'config'), '--base-url', api.origin, ...args],
                     { from: 'user' }
                 )
             } finally {
@@ -131,7 +130,6 @@ test('diagnostics CLI commands call the API endpoints and support stdout, file o
             'GET /api/diagnostics/report',
         ])
     } finally {
-        server.stop(true)
         if (previousKey === undefined) delete process.env.POSTDOT_API_KEY
         else process.env.POSTDOT_API_KEY = previousKey
         rmSync(dir, { recursive: true, force: true })

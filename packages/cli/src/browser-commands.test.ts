@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+import { mockCliApi } from './mock-cli-api'
 import { createProgram } from './program'
 
 /**
@@ -16,9 +17,7 @@ afterAll(() => rmSync(directory, { recursive: true, force: true }))
 
 async function run(args: string[], handler: (request: Request) => Response, captured?: string[]) {
     const received: { route: string; body: unknown }[] = []
-    const server = Bun.serve({
-        hostname: '127.0.0.1',
-        port: 0,
+    using api = mockCliApi({
         async fetch(request) {
             received.push({
                 route: `${request.method} ${new URL(request.url).pathname}`,
@@ -36,12 +35,11 @@ async function run(args: string[], handler: (request: Request) => Response, capt
     }) as typeof process.stdout.write
     try {
         await createProgram({ jsonErrors: true, writeOut: () => {} }).parseAsync(
-            ['--config-dir', join(directory, 'config'), '--base-url', server.url.origin, ...args],
+            ['--config-dir', join(directory, 'config'), '--base-url', api.origin, ...args],
             { from: 'user' }
         )
     } finally {
         process.stdout.write = original
-        server.stop(true)
         if (previousKey === undefined) delete process.env.POSTDOT_API_KEY
         else process.env.POSTDOT_API_KEY = previousKey
     }
@@ -126,9 +124,7 @@ test('browser sign-out defaults to the default session', async () => {
 
 test('browser sign-out refuses to run without confirmation', async () => {
     let requests = 0
-    const server = Bun.serve({
-        hostname: '127.0.0.1',
-        port: 0,
+    using api = mockCliApi({
         fetch() {
             requests += 1
             return Response.json({ ok: true })
@@ -145,7 +141,7 @@ test('browser sign-out refuses to run without confirmation', async () => {
                     '--config-dir',
                     join(directory, 'config'),
                     '--base-url',
-                    server.url.origin,
+                    api.origin,
                     'browser',
                     'sign-out',
                     '--project',
@@ -156,7 +152,6 @@ test('browser sign-out refuses to run without confirmation', async () => {
         ).rejects.toThrow(/confirm/i)
     } finally {
         process.stdout.write = original
-        server.stop(true)
         if (previousKey === undefined) delete process.env.POSTDOT_API_KEY
         else process.env.POSTDOT_API_KEY = previousKey
     }

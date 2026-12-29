@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+import { mockCliApi } from './mock-cli-api'
 import { createProgram } from './program'
 
 test('media download streams verified bytes and preserves an existing destination', async () => {
@@ -11,9 +12,7 @@ test('media download streams verified bytes and preserves an existing destinatio
     const bytes = new Uint8Array([137, 80, 78, 71, 0, 255])
     const originalKey = process.env.POSTDOT_API_KEY
     const stdout = process.stdout.write
-    const server = Bun.serve({
-        hostname: '127.0.0.1',
-        port: 0,
+    using api = mockCliApi({
         fetch(request) {
             const url = new URL(request.url)
             expect(url.pathname).toBe('/api/projects/project/media/asset/content')
@@ -28,7 +27,7 @@ test('media download streams verified bytes and preserves an existing destinatio
         createProgram({ jsonErrors: true }).parseAsync(
             [
                 '--base-url',
-                server.url.origin,
+                api.origin,
                 '--config-dir',
                 directory,
                 '--json',
@@ -54,7 +53,6 @@ test('media download streams verified bytes and preserves an existing destinatio
         process.stdout.write = stdout
         if (originalKey === undefined) delete process.env.POSTDOT_API_KEY
         else process.env.POSTDOT_API_KEY = originalKey
-        await server.stop(true)
         rmSync(directory, { recursive: true, force: true })
     }
 })
