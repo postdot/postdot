@@ -93,6 +93,7 @@ export function StudioFrame({
     }, [address, ready])
 
     const host = lent?.origin ? new URL(lent.origin).host : null
+    const working = lent?.working === true
     const paused = useKept<boolean>(pausedKey)
     useEffect(() => {
         if (paused !== true) return
@@ -103,8 +104,8 @@ export function StudioFrame({
         const tell = (message: PanelMessage) =>
             frame.current?.contentWindow?.postMessage(message, connection.studio)
         if (ready === 0) return
-        tell({ type: 'postdot:tab', tab: host === null ? null : { host } })
-    }, [ready, host, connection.studio])
+        tell({ type: 'postdot:tab', tab: host === null ? null : { host, working } })
+    }, [ready, host, working, connection.studio])
     useEffect(() => {
         if (ready === 0 || !handover) return
         void savedHandover(windowId).then(kept => {

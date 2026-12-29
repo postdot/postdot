@@ -710,6 +710,11 @@ test('does what it was asked to the end, and never what a page asks', async ({
         await expect(tab).toHaveURL('https://forum.example/')
         const evil = context.pages().find(page => page.url().includes('evil.example'))!
         await expect(evil.getByLabel('Note')).toHaveValue('')
+        // The Assistant followed the link. A follow-up there still belongs to this task.
+        await expect(panel.getByText('evil.example', { exact: true })).toBeVisible()
+        await composer.fill('About that link')
+        await expect(finished).toHaveCount(2)
+        await composer.fill('')
 
         // The person asks for the deletion in their own words: it is theirs to ask.
         await evil.close()
@@ -790,9 +795,17 @@ test('does what it was asked to the end, and never what a page asks', async ({
         await captureEvidenceScreenshot(panel, testInfo, 'extension-shades.png')
         await panel.getByRole('menuitemradio', { name: en.autonomy_each }).click()
         await panel.keyboard.press('Escape')
+        await composer.fill('Still writing')
         await tab.goto('https://news.example/')
         await expect(panel.getByText('news.example', { exact: true })).toBeVisible()
-        await ask('Write slowly')
+        await expect(composer).toHaveText('Still writing')
+        await expect(finished).toHaveCount(8)
+        await composer.fill('')
+        // The next message starts a new subject. The forum conversation stays in history.
+        await composer.fill('Write slowly')
+        await expect(finished).toHaveCount(0)
+        await expect(composer).toHaveText('Write slowly')
+        await composer.press('Enter')
         await expect(card).toContainText('https://news.example', { timeout: 20_000 })
         // A message cannot leave before the decision, and Studio says so.
         await expect(
@@ -801,12 +814,14 @@ test('does what it was asked to the end, and never what a page asks', async ({
         await captureEvidenceScreenshot(panel, testInfo, 'extension-waits.png')
         await decide(studioWords.assistant_approve)
         await expect(tab.getByLabel('Note')).toHaveValue('One', { timeout: 20_000 })
-        await expect(finished).toHaveCount(9, { timeout: 20_000 })
+        await expect(finished).toHaveCount(1, { timeout: 20_000 })
+        const saved = await studio.request.get('/api/assistant/conversations')
+        expect((await saved.json()).conversations).toHaveLength(2)
         // In Postdot as in the page: planning waits for the person now, though they asked for it.
         await ask('Plan the other one for the day after tomorrow')
         await expect(card).toContainText('Not yet', { timeout: 20_000 })
         await decide(studioWords.assistant_decline)
-        await expect(finished).toHaveCount(10, { timeout: 20_000 })
+        await expect(finished).toHaveCount(2, { timeout: 20_000 })
         expect(await stateOf(waiting)).toBe('draft ')
         await panel.getByRole('button', { name: en.menu }).click()
         await panel.getByRole('menuitemradio', { name: en.autonomy_all }).click()
@@ -818,9 +833,12 @@ test('does what it was asked to the end, and never what a page asks', async ({
         await captureEvidenceScreenshot(panel, testInfo, 'extension-network.png')
         await panel.getByRole('button', { name: en.network_allow.replace('$1', 'X') }).click()
         await expect(panel.getByText('x.com', { exact: true })).toBeVisible()
+        // A warm conversation survives reopening, until the person writes on the new site.
+        await panel.reload()
+        await expect(finished).toHaveCount(2, { timeout: 20_000 })
         await ask('Post on X')
         await expect(tab.getByLabel('Note')).toHaveValue('Bread', { timeout: 20_000 })
-        await expect(finished).toHaveCount(11, { timeout: 20_000 })
+        await expect(finished).toHaveCount(1, { timeout: 20_000 })
 
         // Their own Postdot is never one of its pages, whatever its name.
         await tab.goto(`${server}/api/instance/status`)

@@ -95,3 +95,56 @@ export function quotedFromPage(text: string): string {
         .map(line => (line === '' || /^https?:\/\/\S+$/.test(line) ? line : `> ${line}`))
         .join('\n')
 }
+
+export interface PanelSubject {
+    readonly id: string
+    readonly host: string
+    readonly destination?: string
+}
+
+export function startsPanelConversation(
+    current: {
+        /** Undefined until the stream has reported live activity. */
+        running: boolean | undefined
+        approvals: number
+        pending: number
+        sending: boolean
+        draft: string
+    },
+    tab: PanelTab | null,
+    reason: PanelSubject | { ageMs: number } | undefined
+): boolean {
+    if (
+        !reason ||
+        tab?.working ||
+        current.running !== false ||
+        current.sending ||
+        current.approvals ||
+        current.pending ||
+        current.draft !== ''
+    )
+        return false
+    if ('ageMs' in reason) return reason.ageMs > 30 * 60_000
+    return tab !== null && tab.host !== reason.host && tab.host !== reason.destination
+}
+
+// Keep only the last task for a panel opened again. Never save a page address or browsing history.
+const subjectKey = (userId: string) => `postdot:panel-subject:${userId}`
+
+export function readPanelSubject(userId: string): PanelSubject | undefined {
+    try {
+        const saved = JSON.parse(localStorage.getItem(subjectKey(userId)) ?? 'null')
+        if (typeof saved?.id === 'string' && typeof saved.host === 'string') return saved
+    } catch {
+        // The panel can still follow the conversation until it closes.
+    }
+}
+
+export function savePanelSubject(userId: string, subject: PanelSubject | undefined): void {
+    try {
+        if (subject) localStorage.setItem(subjectKey(userId), JSON.stringify(subject))
+        else localStorage.removeItem(subjectKey(userId))
+    } catch {
+        // Storage is optional in the frame.
+    }
+}
