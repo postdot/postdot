@@ -6,6 +6,7 @@ import {
     channelMediaAssetIds,
     channelTextBlocks,
     channelVersionText,
+    commentThreadState,
     editorDraftRevision,
     platformLabel,
     platformMark,
@@ -327,4 +328,13 @@ describe('publicationActionFlags', () => {
             expect(flags.canCancel).toBe(false)
         }
     })
+})
+
+it('offers a retry instead of an empty or hidden thread when comments failed to load', () => {
+    const failed = { data: undefined, error: new Error('offline') }
+    expect(commentThreadState(3, failed)).toBe('retry')
+    expect(commentThreadState(1, failed)).toBe('retry')
+    expect(commentThreadState(3, { data: [], error: null })).toBe('empty')
+    expect(commentThreadState(1, { data: [], error: null })).toBe('hidden')
+    expect(commentThreadState(1, { ...failed, data: [{}] })).toBe('comments')
 })

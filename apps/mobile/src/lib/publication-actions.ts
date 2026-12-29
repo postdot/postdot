@@ -8,10 +8,11 @@ import {
 } from '@postdot/core'
 
 import {
-    providerAllowsRemoteEdit,
     providerAllowsRemoteRemoval,
+    remoteEditRefusal,
     type ProfileExecutionTraits,
 } from './provider-capabilities'
+import { studioKey, type StudioMessageKey } from './studio-messages'
 
 export type ActionPublicationState =
     | 'draft'
@@ -69,6 +70,7 @@ export interface PublicationActionsInput {
     readonly content: Readonly<Record<string, unknown>> | null
     /** Scopes of this channel's publisher connection, when connected. */
     readonly connectionScopes: readonly string[] | undefined
+    readonly pinReadFailed?: boolean
     /** Loaded remote pin state for this publication, when available. */
     readonly pin: {
         readonly externalId: string | null
@@ -79,8 +81,8 @@ export interface PublicationActionsInput {
     readonly quoteNeedsReview: boolean
     /** The channel's account has to be connected again: another try can only fail again. */
     readonly connectionNeedsRepair?: boolean
-    /** Somebody asked for this post to be approved, and nobody has answered yet. */
-    readonly awaitingApproval?: boolean
+    /** A pending request, or null until the list can be read. */
+    readonly awaitingApproval: boolean | null
     readonly now?: number
 }
 
@@ -115,7 +117,10 @@ export interface PublicationActions {
     readonly canSubmitForApproval: boolean
     readonly canMoveChannel: boolean
     readonly canRemoteEdit: boolean
+    readonly editRefusal: StudioMessageKey | null
     readonly canRemotePin: boolean
+    readonly retryPinRead: boolean
+    readonly pinRefusal: string | null
     readonly remotePinned: boolean
 
     // Group 3 — destructive
@@ -180,7 +185,7 @@ export function publicationSheetActions(input: PublicationActionsInput): Publica
     const canSubmitForApproval =
         canWrite &&
         state === 'draft' &&
-        !awaitingApproval &&
+        input.awaitingApproval === false &&
         publication.scheduledAt === null &&
         !needsReview
     const canMoveChannel = canWrite && input.canMove && input.hasMoveTargets
@@ -190,20 +195,35 @@ export function publicationSheetActions(input: PublicationActionsInput): Publica
         publication.deliveryMode === 'automatic' &&
         publication.remoteRemoval?.state !== 'removed'
 
+    const editRefusal =
+        publication.deliveryMode === 'manual'
+            ? studioKey('publication_edit_manual')
+            : remoteEditRefusal(traits, input.content)
     const canRemoteEdit =
         canWrite &&
         liveOnPlatform &&
         publication.externalId !== null &&
         publication.externalId.length > 0 &&
-        providerAllowsRemoteEdit(traits, input.content)
+        editRefusal === null
 
-    const canRemotePin =
+    const retryPinRead =
         canWrite &&
         liveOnPlatform &&
         traits.provider?.supportsRemotePin === true &&
+        input.pinReadFailed === true
+    const pinRefusal =
+        !canWrite || !liveOnPlatform || retryPinRead
+            ? null
+            : traits.provider?.supportsRemotePin !== true
+              ? 'unsupported'
+              : (input.pin?.reason ?? null)
+    const canRemotePin =
+        canWrite &&
+        liveOnPlatform &&
+        !retryPinRead &&
+        pinRefusal === null &&
         input.pin !== null &&
-        input.pin.externalId !== null &&
-        input.pin.reason === null
+        input.pin.externalId !== null
 
     const canRemoteRemove =
         canWrite &&
@@ -249,7 +269,16 @@ export function publicationSheetActions(input: PublicationActionsInput): Publica
         canSubmitForApproval,
         canMoveChannel,
         canRemoteEdit,
+        editRefusal:
+            canWrite &&
+            state === 'published' &&
+            publication.remoteRemoval?.state !== 'removed' &&
+            traits.provider !== null
+                ? editRefusal
+                : null,
         canRemotePin,
+        retryPinRead,
+        pinRefusal,
         remotePinned: canRemotePin && input.pin?.pinned === true,
         canCancelPublication,
         canCancelAllScheduled,

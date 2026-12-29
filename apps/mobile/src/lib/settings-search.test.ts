@@ -15,8 +15,6 @@ const studioOnly = new Set([
     'preferences_install_description',
     'preferences_display_title',
     'nav_preferences_general',
-    'home_attention_title',
-    'nav_overview',
     'nav_preferences_account',
     'search_aliases_account',
     'account_profile',
@@ -39,6 +37,12 @@ describe('the settings the search finds', () => {
         expect(titles('langue')[0]?.control).toBe('language')
         expect(titles('language')[0]?.control).toBe('language')
         expect(titles('dark', 'ar')[0]?.control).toBe('appearance')
+    })
+
+    it('finds Home by its phone and Studio names and by the work that needs you', () => {
+        for (const query of ['Home', 'Overview', 'Needs you'])
+            expect(titles(query, 'en')[0]?.href, query).toBe('/(tabs)')
+        expect(titles('calendar', 'en')[0]?.href).toBe('/planning')
     })
 
     it('opens a page at its section', () => {

@@ -1383,7 +1383,8 @@ export function exportProjectPerformanceCsv(
         readonly to?: number
         readonly channelId?: string
         readonly tagIds?: string[]
-    }
+    },
+    signal?: AbortSignal
 ): Promise<{
     readonly data: { readonly csv: string; readonly filename: string } | null
     readonly error: unknown

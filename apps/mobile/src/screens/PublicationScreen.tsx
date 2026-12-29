@@ -15,6 +15,7 @@ import { ApprovalDecision } from '../components/approvals/ApprovalDecision'
 import { ChannelTabs } from '../components/ChannelTabs'
 import { FirstCommentPanel } from '../components/first-comment-panel'
 import { SolarIcon } from '../components/Icon'
+import { LoadError } from '../components/LoadError'
 import { PostCampaign } from '../components/marketing'
 import { PostResults } from '../components/performance/PostResults'
 import { PostAssignee } from '../components/post-assignee'
@@ -191,6 +192,8 @@ function pinFailureMessage(
             return say('platform_review_instruction')
         case 'reconnect_required':
             return say('publication_pin_reconnect')
+        case 'unsupported':
+            return say('publication_pin_unsupported')
         case 'pin_permission_required':
             return say('publication_pin_permission')
         case 'destination_changed':
@@ -560,6 +563,10 @@ function PublicationDetail({
         activeState === 'draft'
             ? (requestsQuery.data?.find(request => request.publicationId === item.id) ?? null)
             : null
+    const awaitingApproval =
+        requestsQuery.data === undefined || requestsQuery.error !== null
+            ? null
+            : approvalRequest !== null
     const activeDeliveryMode = editor?.publication.deliveryMode ?? item.deliveryMode
     const activeScheduledAt = editor?.publication.scheduledAt ?? item.scheduledAt
     const activePublishedAt = editor?.publication.publishedAt ?? item.publishedAt
@@ -746,11 +753,12 @@ function PublicationDetail({
                 traits,
                 content: channelContent,
                 connectionScopes: channelConnection?.scopes,
-                pin: pinQuery.data ?? null,
+                pin: pinQuery.isRefreshing ? null : (pinQuery.data ?? null),
+                pinReadFailed: pinQuery.error !== null,
                 quoteNeedsReview,
                 connectionNeedsRepair:
                     channelConnection !== null && channelConnection.state !== 'active',
-                awaitingApproval: approvalRequest !== null,
+                awaitingApproval,
             }),
         [
             role,
@@ -773,6 +781,9 @@ function PublicationDetail({
             channelContent,
             channelConnection?.scopes,
             pinQuery.data,
+            pinQuery.error,
+            pinQuery.isRefreshing,
+            awaitingApproval,
             quoteNeedsReview,
         ]
     )
@@ -1678,6 +1689,13 @@ function PublicationDetail({
                     )
                 },
             })
+        } else if (actions.editRefusal !== null) {
+            channelGroup.push({
+                id: 'edit-remote',
+                label: say(actions.editRefusal),
+                icon: 'pen',
+                disabled: true,
+            })
         }
         if (actions.canRemotePin) {
             channelGroup.push({
@@ -1687,6 +1705,13 @@ function PublicationDetail({
                     : say('publication_pin_action', { platform: platformName }),
                 icon: 'pin',
                 onPress: askTogglePin,
+            })
+        } else if (actions.pinRefusal !== null) {
+            channelGroup.push({
+                id: 'pin-remote',
+                label: pinFailureMessage(say, actions.pinRefusal),
+                icon: 'pin',
+                disabled: true,
             })
         }
 
@@ -2132,6 +2157,13 @@ function PublicationDetail({
                         />
                     ) : null}
 
+                    {actions.retryPinRead ? <LoadError query={pinQuery} /> : null}
+                    {activeState === 'draft' && requestsQuery.error !== null ? (
+                        <ErrorBanner
+                            message={t('approvals_load_failed')}
+                            onRetry={() => void requestsQuery.refresh()}
+                        />
+                    ) : null}
                     {actionError !== null ? <ErrorBanner message={actionError} /> : null}
                     {listRefreshFailed ? (
                         <ErrorBanner message={t('pub_list_refresh_failed')} />

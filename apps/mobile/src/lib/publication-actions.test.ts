@@ -37,6 +37,7 @@ function input(overrides: Partial<PublicationActionsInput> = {}): PublicationAct
         content: { text: 'Hello' },
         connectionScopes: undefined,
         pin: null,
+        awaitingApproval: false,
         quoteNeedsReview: false,
         now: NOW,
         ...overrides,
@@ -93,6 +94,31 @@ describe('publicationSheetActions — roles and permissions', () => {
             expect(actions.canDeletePost).toBe(false)
             expect(actions.canCopyTitle).toBe(true)
         }
+    })
+
+    it('offers a retry instead of toggling a pin from a failed refresh', () => {
+        const base = input()
+        const actions = publicationSheetActions(
+            input({
+                publication: { ...base.publication, state: 'published', externalId: 'ext-1' },
+                pin: { externalId: 'ext-1', reason: null, pinned: true },
+                pinReadFailed: true,
+            })
+        )
+        expect(actions.canRemotePin).toBe(false)
+        expect(actions.retryPinRead).toBe(true)
+    })
+
+    it('explains a blocked pin to the editor without enabling it', () => {
+        const base = input()
+        const published = input({
+            publication: { ...base.publication, state: 'published', externalId: 'ext-1' },
+            pin: { externalId: 'ext-1', reason: 'pin_permission_required', pinned: false },
+        })
+        const actions = publicationSheetActions(published)
+        expect(actions.canRemotePin).toBe(false)
+        expect(actions.pinRefusal).toBe('pin_permission_required')
+        expect(publicationSheetActions({ ...published, role: 'viewer' }).pinRefusal).toBeNull()
     })
 
     it('hides published-post deletion and remote removal from an editor when policy disallows it', () => {
@@ -334,6 +360,7 @@ describe('publicationSheetActions — platform capabilities', () => {
             })
         )
         expect(pollAndExpired.canRemoteEdit).toBe(false)
+        expect(pollAndExpired.editRefusal).toBe('publication_edit_poll_unavailable')
         expect(pollAndExpired.canRemoteRemove).toBe(false)
     })
 
@@ -468,6 +495,15 @@ describe('publicationSheetActions — what has to happen first', () => {
             publicationSheetActions(input({ publication: failed, connectionNeedsRepair: true }))
                 .primary
         ).toBe('reconnect')
+    })
+
+    it('does not offer another request before the approval list is known', () => {
+        const unknown = publicationSheetActions(input({ awaitingApproval: null }))
+        expect(unknown.canSubmitForApproval).toBe(false)
+        expect(unknown.primary).toBe('edit_post')
+        expect(
+            publicationSheetActions(input({ awaitingApproval: false })).canSubmitForApproval
+        ).toBe(true)
     })
 
     it('leaves the answer to a request in front, and editing in the menu', () => {

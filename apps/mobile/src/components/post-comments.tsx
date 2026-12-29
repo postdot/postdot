@@ -14,6 +14,7 @@ import {
 } from '../lib/api'
 import { askBefore } from '../lib/ask'
 import { formatScheduledDateTime } from '../lib/dates'
+import { commentThreadState } from '../lib/publication-detail'
 import { queryKeys } from '../lib/query-cache'
 import { refusalWord } from '../lib/refusals'
 import { useApp } from '../lib/state'
@@ -23,6 +24,7 @@ import { fontFor, RADIUS } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 import { ChannelAvatar } from './brand/ChannelAvatar'
 import { SolarIcon } from './Icon'
+import { LoadError } from './LoadError'
 import { ActionButton } from './primitives/ActionButton'
 import { Menu } from './primitives/Menu'
 import type { MenuItem } from './primitives/menu-types'
@@ -41,13 +43,15 @@ function useThread(postId: string) {
     const members = useCachedQuery(off ? null : `project-members:${projectId}`, signal =>
         listProjectMembers(client!, projectId!, signal)
     ).data
+    const thread = commentThreadState(members?.length ?? 0, comments)
     return {
         comments,
+        thread,
         membership,
         canWrite: membership?.role === 'owner' || membership?.role === 'editor',
         // Alone on a project, the thread shows only once there is something to read,
         // such as a comment of an outside reviewer.
-        shown: (members?.length ?? 0) > 1 || (comments.data?.length ?? 0) > 0,
+        shown: (members?.length ?? 0) > 1 || thread === 'comments',
     }
 }
 
@@ -165,10 +169,10 @@ export function PostComments({ postId }: { readonly postId: string }) {
     const [busy, setBusy] = useState(false)
     const [failed, setFailed] = useState<StudioMessageKey | null>(null)
 
-    const { comments: commentsQuery, membership, canWrite, shown } = useThread(postId)
+    const { comments: commentsQuery, membership, canWrite, thread } = useThread(postId)
     const currentUserId = membership?.userId
     const comments = commentsQuery.data ?? []
-    if (!shown) return null
+    if (thread === 'hidden') return null
 
     async function run(write: () => Promise<unknown>, after?: () => void) {
         if (client === null || projectId === null || busy) return
@@ -195,7 +199,9 @@ export function PostComments({ postId }: { readonly postId: string }) {
                 }}>
                 {t('post_comment_thread_title')}
             </Text>
-            {comments.length === 0 ? (
+            {thread === 'retry' ? (
+                <LoadError query={commentsQuery} />
+            ) : thread === 'empty' ? (
                 <Text style={{ color: theme.muted, fontSize: 14, marginTop: 8 }}>
                     {t('post_comment_empty')}
                 </Text>

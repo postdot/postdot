@@ -1,5 +1,11 @@
 import { rowsByChannel, rowsByPost, type PostRow } from './post-rows'
-import { needsAttention, type QueueGroups, type QueuePublication } from './queue'
+import {
+    deliveredAt,
+    groupQueue,
+    needsAttention,
+    type QueueGroups,
+    type QueuePublication,
+} from './queue'
 
 /**
  * Pure feed shaping for the queue screen: the underline tabs, their
@@ -51,8 +57,54 @@ function rowCount(items: readonly QueuePublication[], view: QueueViewMode): numb
     return view === 'channels' ? items.length : new Set(items.map(item => item.postId)).size
 }
 
-function rowsFor(items: readonly QueuePublication[], view: QueueViewMode): PostRow[] {
-    return view === 'channels' ? rowsByChannel(items) : rowsByPost(items)
+// Group before filtering: if one channel failed, the whole post belongs in
+// Needs attention, even when another channel already published.
+const priority = { attention: 0, planned: 1, day: 2, drafts: 3, published: 4, cancelled: 5 }
+
+function rowsFor(items: readonly QueuePublication[], view: QueueViewMode, now?: number): PostRow[] {
+    if (view === 'channels') return rowsByChannel(items)
+    return rowsByPost(items).map(post => {
+        if (post.publications.length === 1) return post
+        // Day and state groups already have their leading channel first.
+        const publications =
+            now === undefined
+                ? post.publications
+                : [...post.publications].sort((a, b) => {
+                      const order = priority[itemSection(a, now)] - priority[itemSection(b, now)]
+                      if (order !== 0) return order
+                      if (a.state === 'published' || a.state === 'cancelled')
+                          return (deliveredAt(b) ?? 0) - (deliveredAt(a) ?? 0)
+                      return (a.scheduledAt ?? Infinity) - (b.scheduledAt ?? Infinity)
+                  })
+        const lead = publications[0]!
+        return { ...post, lead, publications, time: deliveredAt(lead) }
+    })
+}
+
+export function groupQueueForView(
+    items: readonly QueuePublication[],
+    now: number,
+    timeZone: string | undefined,
+    view: QueueViewMode
+): QueueGroups {
+    if (view === 'channels') return groupQueue(items, now, timeZone)
+    const posts = rowsFor(items, view, now)
+    const byId = new Map(posts.map(post => [post.postId, post.publications]))
+    const groups = groupQueue(
+        posts.map(post => post.lead),
+        now,
+        timeZone
+    )
+    const expand = (leads: readonly QueuePublication[]) =>
+        leads.flatMap(item => byId.get(item.postId)!)
+    return {
+        attention: expand(groups.attention),
+        days: groups.days.map(day => ({ ...day, items: expand(day.items) })),
+        planned: expand(groups.planned),
+        drafts: expand(groups.drafts),
+        published: expand(groups.published),
+        cancelled: expand(groups.cancelled),
+    }
 }
 
 export function scheduledCount(groups: QueueGroups, view: QueueViewMode = 'posts'): number {
@@ -189,11 +241,13 @@ export function flattenSortedQueue(
     view: QueueViewMode,
     now: number
 ): readonly QueueRow[] {
-    const visible = items.filter(item => matchesTab(itemSection(item, now), filter))
-    return rowsFor(visible, view).map(post => {
-        const section = itemSection(post.lead, now)
-        return { kind: 'post', key: `post:${post.key}`, section, post }
-    })
+    const rows = rowsFor(items, view, now)
+    return rows
+        .filter(post => matchesTab(itemSection(post.lead, now), filter))
+        .map(post => {
+            const section = itemSection(post.lead, now)
+            return { kind: 'post', key: `post:${post.key}`, section, post }
+        })
 }
 
 /**

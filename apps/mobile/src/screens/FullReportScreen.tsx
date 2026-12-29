@@ -1,5 +1,5 @@
 import { exportProjectPerformanceCsv } from '@postdot/client'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { RefreshControl, ScrollView } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
@@ -40,19 +40,35 @@ export function FullReportScreen({
     })
     const [exporting, setExporting] = useState(false)
 
+    const download = useRef<AbortController | null>(null)
+    useEffect(() => () => download.current?.abort(), [projectId])
+
     async function exportCsv() {
         if (client === null || projectId === null || exporting) return
+        const controller = new AbortController()
+        download.current = controller
         setExporting(true)
         try {
-            const { csv, filename } = unwrap(
-                await exportProjectPerformanceCsv(client, projectId, { tagIds: [...tagIds] })
+            const result = await exportProjectPerformanceCsv(
+                client,
+                projectId,
+                { tagIds: [...tagIds] },
+                controller.signal
             )
+            if (controller.signal.aborted) return
+            const { csv, filename } = unwrap(result)
+            download.current = null
+            setExporting(false)
             if (await saveCsv(filename, csv)) showToast(say('performance_export_done'))
         } catch (caught) {
+            if (controller.signal.aborted) return
             if (isAuthenticationError(caught)) void expireSession()
             else showToast(say('performance_export_failed'))
         } finally {
-            setExporting(false)
+            if (download.current === controller) {
+                download.current = null
+                setExporting(false)
+            }
         }
     }
 
@@ -75,6 +91,16 @@ export function FullReportScreen({
                                 disabled: exporting,
                                 onPress: () => void exportCsv(),
                             },
+                            ...(exporting
+                                ? [
+                                      {
+                                          id: 'cancel-export',
+                                          icon: 'close' as const,
+                                          label: say('performance_export_cancel'),
+                                          onPress: () => download.current?.abort(),
+                                      },
+                                  ]
+                                : []),
                         ],
                     ],
                 }}

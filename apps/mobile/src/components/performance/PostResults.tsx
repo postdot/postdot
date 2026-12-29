@@ -14,6 +14,7 @@ import {
     metricsHelp,
     postMetrics,
     postResults,
+    postResultsState,
     type PostReading,
 } from '../../lib/post-results'
 import { queryKeys } from '../../lib/query-cache'
@@ -22,6 +23,7 @@ import { fontFor, RADIUS } from '../../lib/theme'
 import { useCachedQuery } from '../../lib/use-query'
 import { SolarIcon } from '../Icon'
 import { showToast } from '../Toast'
+import { ErrorBanner } from '../ui'
 import { Note } from './panels'
 
 const curveHeight = 72
@@ -66,8 +68,16 @@ export function PostResults({
     const observations = query.data ?? []
     const { results, readAt } = postResults(provider, observations)
     if (postMetrics[provider] === undefined || client === null) return null
-    // Nobody can ask the network about this post, and nobody did.
-    if (!canRefresh && observations.length === 0) return null
+    const state = postResultsState(canRefresh, observations, query.error)
+    if (state === 'hidden') return null
+    // Retry the saved readings only. Collecting new ones can cost the account money.
+    if (state === 'retry')
+        return (
+            <ErrorBanner
+                message={t('performance_load_failed')}
+                onRetry={() => void query.refresh()}
+            />
+        )
     const chosen = results.find(({ key }) => key === opened)
     const newest = observations.reduce<PostReading | null>(
         (last, item) => (last === null || item.fetchedAt > last.fetchedAt ? item : last),

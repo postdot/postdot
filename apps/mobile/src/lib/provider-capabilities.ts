@@ -176,15 +176,16 @@ export function profileRemoteTraits(
     return { provider: null, isCustomRetraction: false }
 }
 
-/** True when a published post's content can be edited on its platform right now. */
-export function providerAllowsRemoteEdit(
+/** Why a published post cannot be edited on this platform. */
+export function remoteEditRefusal(
     traits: ProfileExecutionTraits,
     content: Readonly<Record<string, unknown>> | null | undefined
-): boolean {
+): StudioMessageKey | null {
     const provider = traits.provider
-    if (provider === null || provider.supportsRemoteEdit !== true) return false
-    if (provider.pollDisablesRemoteEdit === true && content?.poll != null) return false
-    return true
+    if (provider?.supportsRemoteEdit !== true) return studioKey('publication_edit_unsupported')
+    if (provider.pollDisablesRemoteEdit === true && content?.poll != null)
+        return studioKey('publication_edit_poll_unavailable')
+    return null
 }
 
 /** True when the platform lets this channel remove the published post right now. */

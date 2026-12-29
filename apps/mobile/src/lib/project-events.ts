@@ -15,6 +15,8 @@ const POST_KEYS = [
     'home',
     'calendar:',
     'post-publications:',
+    'publication-pin:',
+    'platform-review:',
     'post-comments:',
     'first-comment:',
     'approval-requests',
