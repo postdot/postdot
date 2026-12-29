@@ -1,5 +1,6 @@
 import { expect, it } from 'bun:test'
 
+import { createChannelCadenceStore } from './channel-cadence'
 import { slotInstant, validateSlots } from './channel-slots'
 import { createManualStore } from './manual-store'
 import { closeTestDatabase, openTestDatabase } from './testing'
@@ -367,6 +368,30 @@ it('skips slots inside the minimum gap after the last published post', async () 
         })
         // Published 06:00 Paris + 4h gap = 10:00 Paris; the 09:00 slot is too soon.
         expect(next!.slots).toEqual([{ at: parisMonday + dayMs }])
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
+
+it('waits for the minimum gap after an attempt without a receipt on a second channel', async () => {
+    const f = await fixture()
+    try {
+        const hour = 3_600_000
+        await configure(f, f.channel.id, 0, {
+            slots: [
+                { weekday: 1, minuteOfDay: 540 },
+                { weekday: 1, minuteOfDay: 600 },
+            ],
+        })
+        await configure(f, f.second.id, 0, { minimumIntervalMs: 2 * hour })
+        const post = await f.schedule(f.second.id, f.now)
+        await createChannelCadenceStore(f.database).recordEffect(post.id, f.now)
+        const next = await f.store.findFreeSlots(f.ctx, {
+            channelIds: [f.channel.id, f.second.id],
+            fromMs: f.now,
+            count: 1,
+        })
+        expect(next!.slots).toEqual([{ at: parisMonday + hour }])
     } finally {
         await closeTestDatabase(f.database)
     }

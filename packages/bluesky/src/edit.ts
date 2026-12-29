@@ -168,9 +168,10 @@ export function blueskyEditRequest(
         )
     const { facets: before, ...record } = post.record
     // A post sent by an old version of Postdot has plain links: they stay plain.
-    const plain = targetsOf(before) === '[]' && linksOf(String(post.record.text ?? '')).length > 0
-    const facets = plain ? [] : linksOf(text)
-    if (targetsOf(before) !== targetsOf(facets))
+    const plain = !Array.isArray(before) || before.length === 0
+    const original = plain ? linksOf(String(record.text ?? '')) : before
+    const facets = linksOf(text)
+    if (targetsOf(original) !== targetsOf(facets))
         return failure(
             'invalid_content',
             'Bluesky lets the text change, not its links and hashtags. Keep the same ones, in the same order'
@@ -184,7 +185,7 @@ export function blueskyEditRequest(
             collection: 'app.bsky.feed.post',
             rkey: post.rkey,
             swapRecord: post.cid,
-            record: { ...record, text, ...(facets.length ? { facets } : {}) },
+            record: { ...record, text, ...(!plain ? { facets } : {}) },
         },
         async confirm(response) {
             const { uri, cid } = await readRemoteEditResponse(response)

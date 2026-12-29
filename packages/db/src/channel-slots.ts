@@ -214,15 +214,23 @@ export function createChannelSlotStore(database: DatabaseHandle) {
                 )
                 if (constrained.length === 0)
                     return { hasSlots: false, exhausted: false, slots: [] }
+                const lastEffectAt = new Map<string, number>()
                 const rulesByChannel = new Map<string, ChannelCadence>()
                 for (const chunk of chunksOf(channelIds)) {
                     const placeholders = chunk.map((_, index) => `?${index + 1}`).join(', ')
                     const rows = await sql
-                        .statement<ChannelCadence, [string, ...string[]]>(
-                            `select channel_id as channelId, revision, time_zone as timeZone, daily_max as dailyMax, weekly_max as weeklyMax, minimum_interval_ms as minimumIntervalMs from channel_cadence where channel_id in (${placeholders})`
+                        .statement<
+                            ChannelCadence & { lastEffectAt: number | null },
+                            [string, ...string[]]
+                        >(
+                            `select channel_id as channelId, revision, time_zone as timeZone, daily_max as dailyMax, weekly_max as weeklyMax, minimum_interval_ms as minimumIntervalMs, last_effect_at as lastEffectAt from channel_cadence where channel_id in (${placeholders})`
                         )
                         .all(chunk[0]!, ...chunk.slice(1))
-                    for (const row of rows) rulesByChannel.set(row.channelId, row)
+                    for (const row of rows) {
+                        rulesByChannel.set(row.channelId, row)
+                        if (row.lastEffectAt !== null)
+                            lastEffectAt.set(row.channelId, row.lastEffectAt)
+                    }
                 }
                 const zoneFor = (channelId: string) =>
                     rulesByChannel.get(channelId)?.timeZone ?? input.projectTimeZone
@@ -259,7 +267,6 @@ export function createChannelSlotStore(database: DatabaseHandle) {
                     periods.set(period, (periods.get(period) ?? 0) + 1)
                     counts.set(channelId, periods)
                 }
-                const lastEffectAt = new Map<string, number>()
                 for (const chunk of chunksOf(channelIds)) {
                     const placeholders = chunk.map((_, index) => `?${index + 1}`).join(', ')
                     const rows = await sql

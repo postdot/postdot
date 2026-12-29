@@ -150,6 +150,11 @@ test('leaves the links of an old post plain, as they were published', async () =
     const request = await edit('The https://example.com', { record: { facets: undefined } })
     if ('state' in request) throw new Error(request.message)
     expect((request.body as { record: object }).record).not.toHaveProperty('facets')
+    for (const text of ['The https://other.example', 'The https://example.com #new', 'The']) {
+        expect(await edit(text, { record: { facets: undefined } })).toMatchObject({
+            code: 'invalid_content',
+        })
+    }
 })
 
 test('needs the permission to change posts, not only to write or delete them', () => {

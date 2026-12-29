@@ -436,35 +436,34 @@ describe('publicationSheetActions — platform capabilities', () => {
             externalId: 'ext-1',
             reviewState: 'compatible' as const,
         }
-        const removed = publicationSheetActions(
+        for (const state of ['removed', 'ambiguous', 'running'] as const) {
+            const actions = publicationSheetActions(
+                input({
+                    publication: {
+                        ...base,
+                        remoteRemoval: {
+                            state,
+                            requestedAt: state === 'removed' ? null : NOW - 5_000,
+                        },
+                    },
+                    pin: { externalId: 'ext-1', reason: null, pinned: true },
+                })
+            )
+            expect(actions.canRemoteEdit).toBe(false)
+            expect(actions.canRemotePin).toBe(false)
+            expect(actions.canRemoteRemove).toBe(false)
+        }
+        const failed = publicationSheetActions(
             input({
-                publication: { ...base, remoteRemoval: { state: 'removed', requestedAt: null } },
+                publication: {
+                    ...base,
+                    remoteRemoval: { state: 'failed', requestedAt: NOW - 5_000 },
+                },
                 pin: { externalId: 'ext-1', reason: null, pinned: true },
             })
         )
-        expect(removed.canRemoteEdit).toBe(false)
-        expect(removed.canRemotePin).toBe(false)
-        expect(removed.canRemoteRemove).toBe(false)
-
-        const ambiguousRemoval = publicationSheetActions(
-            input({
-                publication: {
-                    ...base,
-                    remoteRemoval: { state: 'ambiguous', requestedAt: NOW - 5_000 },
-                },
-            })
-        )
-        expect(ambiguousRemoval.canRemoteRemove).toBe(false)
-
-        const runningRemoval = publicationSheetActions(
-            input({
-                publication: {
-                    ...base,
-                    remoteRemoval: { state: 'running', requestedAt: NOW - 5_000 },
-                },
-            })
-        )
-        expect(runningRemoval.canRemoteRemove).toBe(false)
+        expect(failed.canRemoteEdit).toBe(true)
+        expect(failed.canRemotePin).toBe(true)
     })
 })
 

@@ -197,6 +197,9 @@ export function publicationSheetActions(input: PublicationActionsInput): Publica
         publication.deliveryMode === 'automatic' &&
         publication.remoteRemoval?.state !== 'removed'
 
+    const removalSettled =
+        publication.remoteRemoval == null || publication.remoteRemoval.state === 'failed'
+    const canChangeRemote = canWrite && liveOnPlatform && removalSettled
     const editRefusal =
         publication.deliveryMode === 'manual'
             ? studioKey('publication_edit_manual')
@@ -206,26 +209,23 @@ export function publicationSheetActions(input: PublicationActionsInput): Publica
                   now,
               })
     const canRemoteEdit =
-        canWrite &&
-        liveOnPlatform &&
+        canChangeRemote &&
         publication.externalId !== null &&
         publication.externalId.length > 0 &&
         editRefusal === null
 
     const retryPinRead =
-        canWrite &&
-        liveOnPlatform &&
+        canChangeRemote &&
         traits.provider?.supportsRemotePin === true &&
         input.pinReadFailed === true
     const pinRefusal =
-        !canWrite || !liveOnPlatform || retryPinRead
+        !canChangeRemote || retryPinRead
             ? null
             : traits.provider?.supportsRemotePin !== true
               ? 'unsupported'
               : (input.pin?.reason ?? null)
     const canRemotePin =
-        canWrite &&
-        liveOnPlatform &&
+        canChangeRemote &&
         !retryPinRead &&
         pinRefusal === null &&
         input.pin !== null &&
@@ -276,10 +276,7 @@ export function publicationSheetActions(input: PublicationActionsInput): Publica
         canMoveChannel,
         canRemoteEdit,
         editRefusal:
-            canWrite &&
-            state === 'published' &&
-            publication.remoteRemoval?.state !== 'removed' &&
-            traits.provider !== null
+            canWrite && state === 'published' && removalSettled && traits.provider !== null
                 ? editRefusal
                 : null,
         canRemotePin,
