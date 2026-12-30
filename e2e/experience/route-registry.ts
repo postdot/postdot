@@ -211,8 +211,8 @@ export const experienceRoutes: readonly ExperienceRoute[] = [
         path: ({ projectId }) => `/dashboard/projects/${projectId}/sources`,
         scope: 'project',
         shell: 'product',
-        widthClass: 'management-column',
-        job: 'Write the public links page of a project',
+        widthClass: 'reading-column',
+        job: 'Say what Postdot may read for a project',
     },
     {
         id: 'project-people',
