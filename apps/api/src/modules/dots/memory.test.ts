@@ -349,6 +349,150 @@ describe('truth over time', () => {
     })
 })
 
+describe('a yes', () => {
+    const cases: readonly [string, string, string, string, 'kept' | 'assent' | 'unrelated'][] = [
+        [
+            'one question',
+            'So Rainfall is made for gardeners?',
+            'Oui, c’est ça',
+            'Rainfall is made for gardeners.',
+            'kept',
+        ],
+        [
+            'the sentence before a short question',
+            'Rainfall is made for gardeners. Is that right?',
+            'exactly',
+            'Rainfall is made for gardeners.',
+            'kept',
+        ],
+        [
+            'a language without spaces',
+            'Rainfall は園芸をする人のためのものですか？',
+            'はい、そうです',
+            'Rainfall は園芸をする人のためのもの。',
+            'kept',
+        ],
+        [
+            'two questions',
+            'Is it for gardeners? And do you want photos?',
+            'yes',
+            'Rainfall is for gardeners.',
+            'assent',
+        ],
+        [
+            'a choice',
+            'Is it for gardeners or for developers?',
+            'yes',
+            'It is for gardeners.',
+            'assent',
+        ],
+        [
+            'no question',
+            'I think Rainfall is for gardeners.',
+            'ok',
+            'Rainfall is for gardeners.',
+            'assent',
+        ],
+        [
+            'more than was asked',
+            'Is Rainfall made for gardeners?',
+            'yes',
+            'Rainfall is made for gardeners under 40 in Lyon.',
+            'unrelated',
+        ],
+    ]
+    for (const [name, question, yes, statement, expected] of cases)
+        test(`to ${name}: ${expected}`, async () => {
+            await say(question, 'dot')
+            const messageId = await say(yes)
+            const [outcome] = await memory.apply(dotId, [
+                { op: 'add', kind: 'about', projectId: 'garden', statement, messageId, quote: yes },
+            ])
+            if (expected !== 'kept') return expect(outcome).toEqual({ kept: false, why: expected })
+            expect(outcome).toMatchObject({ kept: true })
+            const [kept] = await memory.entries('ada', dotId)
+            expect(kept).toMatchObject({ messageId, quote: yes, askedMessageId: messageId - 1 })
+            expect(question.normalize('NFKC')).toContain(kept!.askedQuote!)
+        })
+
+    test('an earlier question is not what a later yes answers', async () => {
+        await say('Is Rainfall made for gardeners?', 'dot')
+        await say('Let me think about it')
+        const messageId = await say('yes')
+        expect(
+            await memory.apply(dotId, [
+                {
+                    op: 'add',
+                    kind: 'about',
+                    projectId: 'garden',
+                    statement: 'Rainfall is made for gardeners.',
+                    messageId,
+                    quote: 'yes',
+                },
+            ])
+        ).toEqual([{ kept: false, why: 'assent' }])
+    })
+
+    test('the reading sees what the dot had just asked, marked apart', async () => {
+        await say('Is Rainfall made for gardeners?', 'dot')
+        await say('Yes, exactly')
+        clock += 3_600_000
+        answer = () => [
+            {
+                op: 'direction',
+                project: 'p1',
+                text: 'Rainfall is made for gardeners.',
+                m: 1,
+                quote: 'Yes, exactly',
+                asked: 'Rainfall made for gardeners',
+            },
+        ]
+        await work.learn(dotId)
+        expect(calls[0]!.messages[0]).toMatchObject({
+            text: 'Yes, exactly',
+            before: 'Is Rainfall made for gardeners?',
+        })
+        expect(await known()).toContain('Rainfall is made for gardeners.')
+    })
+})
+
+describe('a vague denial', () => {
+    const deny = async (entryIds: readonly string[]) => {
+        const messageId = await say('I never said that')
+        return memory.apply(
+            dotId,
+            entryIds.map(entryId => ({
+                op: 'dispute' as const,
+                entryId,
+                messageId,
+                quote: 'I never said that',
+            }))
+        )
+    }
+    const disputed = async () =>
+        (await memory.entries('ada', dotId))
+            .filter(item => item.disputedAt !== null)
+            .map(item => item.id)
+
+    test('is about the one fact the dot had just spoken of', async () => {
+        const ids = [
+            await keep('No star counts in posts'),
+            await keep('Grace checks the photos'),
+            await keep('Reply to beginners first'),
+        ]
+        await say('I will leave the star counts out, as you asked.', 'dot')
+        expect((await deny(ids)).map(item => item.kept)).toEqual([true, false, false])
+        expect(await disputed()).toEqual([ids[0]!])
+    })
+
+    test('touches nothing when several facts would do', async () => {
+        const ids = [await keep('No star counts in posts'), await keep('Grace checks the photos')]
+        await say('Grace has the photos, and there is no star count.', 'dot')
+        await deny(ids)
+        expect(await disputed()).toEqual([])
+    })
+})
+
 describe('direction', () => {
     test('the words of the person win over the dot, and what they write wins over both', async () => {
         const direction = async () => (await memory.directions('ada', dotId))[0]
@@ -857,6 +1001,26 @@ describe('the control of the person', () => {
             saidAt: start,
         })
         expect(JSON.stringify(await store.messages(dotId))).not.toContain('employer')
+    })
+
+    test('forgetting a fact that rests on one short word leaves the other messages findable', async () => {
+        await say('Should I count the stars?', 'dot')
+        const messageId = await say('never')
+        await memory.apply(dotId, [
+            {
+                op: 'add',
+                kind: 'preference',
+                projectId: null,
+                statement: 'Never count the stars.',
+                messageId,
+                quote: 'never',
+            },
+        ])
+        await say('I never water the greenhouse at noon')
+        const [kept] = await memory.entries('ada', dotId)
+        await memory.forget('ada', dotId, kept!.id)
+        expect(await store.message(dotId, messageId)).toBeNull()
+        expect(await recalled('greenhouse')).toContain('at noon')
     })
 
     test('forgetting everything keeps the dot and nothing else', async () => {

@@ -102,6 +102,80 @@ export function speaksOf(statement: string, quote: string): boolean {
     return [...parts(statement)].some(part => quoted.has(part))
 }
 
+/** How many words that carry a meaning, and numbers, two texts have in common. */
+export function sharedParts(left: string, right: string): number {
+    const known = parts(right)
+    const tells = (part: string) => part.length >= 4 || /\d/.test(part) || unspaced.test(part)
+    return [...parts(left)].filter(part => tells(part) && known.has(part)).length
+}
+
+/** Whether a statement says what a question asked: its numbers are there, and most of its words. */
+export function restsOn(statement: string, question: string): boolean {
+    const known = parts(question)
+    const said = [...parts(statement)]
+    const found = said.filter(part => known.has(part))
+    return (
+        found.length > 0 &&
+        found.length >= said.length * 0.5 &&
+        said.every(part => !/\d/.test(part) || known.has(part))
+    )
+}
+
+/* cspell:disable */
+/** A yes in the languages of Postdot, and what people put around it. Any other word is a doubt. */
+const yes = new Set(
+    fold(
+        `yes yep yeah yup sure right exactly correct absolutely definitely indeed ok okay oui ouais voila
+        exactement exact absolument carrement si claro exacto correcto vale ja genau richtig stimmt jawohl
+        esatto certo giusto sim isso certo claro tak dokladnie zgadza klopt precies inderdaad evet aynen
+        dogru да ага именно верно точно конечно ya iya betul benar tepat vang dung 네 네네 예 응 맞아요 맞아
+        맞습니다 그래요 हाँ हां जी सही बिल्कुल نعم أجل اجل صحيح تماما بالضبط طبعا بله آره اره درسته دقیقا
+        ہاں ہاںجی جی بالکل درست`
+    ).match(/[\p{L}\p{M}\p{N}]+/gu)
+)
+const around = new Set(
+    fold(
+        `ah oh mh hm eh ben bah that s it is that's c est ca cest tout a fait bien sur parfaitement
+        merci thanks thank you please so of course es eso es asi das ist es e cosi e isso mesmo dat is
+        to to jest это так و هو این همینه ye hai yahi है यही बात ہے یہی tam oyle itu memang the la le`
+    ).match(/[\p{L}\p{M}\p{N}]+/gu)
+)
+const unspacedYes =
+    /^(?:はい|うん|ええ|そう|そうです|その通りです?|そのとおりです?|是|是的|对|對|对的|嗯|没错|沒錯|好的?|ใช่|ใช่แล้ว|ถูกต้อง)(?:ね|よ|です|ครับ|ค่ะ|คะ|啊|呀)*$/u
+
+const either =
+    /(?:^|\s)(?:or|ou|oder|lub|albo|или|veya|yoksa|atau|hoặc|या|أو|أم|یا)(?=\s)|それとも|または|还是|還是|或者|หรือ|아니면|또는/iu
+/* cspell:enable */
+
+/** Whether these words only say yes. */
+export function saysYes(quote: string): boolean {
+    const written = /[\p{L}\p{M}\p{N}]+/gu
+    if (unspaced.test(quote))
+        return (quote.normalize('NFKC').match(written) ?? []).every(word => unspacedYes.test(word))
+    const said = fold(quote).match(written) ?? []
+    if (said.length > 8) return false
+    return said.some(word => yes.has(word)) && said.every(word => yes.has(word) || around.has(word))
+}
+
+/**
+ * What a yes to this text would answer: its question with the sentence before it, which often holds
+ * the matter ("So it is for gardeners. Is that right?"). Null when it asks several things or offers
+ * a choice: a yes then says nothing.
+ */
+export function onlyQuestion(text: string): string | null {
+    const sentences = text
+        .split(/(?<=[.!…])\s+|(?<=[?？؟。！])\s*|\n+/u)
+        .map(sentence => sentence.trim())
+        .filter(sentence => sentence !== '')
+    const asked = sentences.flatMap((sentence, index) => (/[?？؟]$/u.test(sentence) ? [index] : []))
+    if (asked.length !== 1 || either.test(sentences[asked[0]!]!)) return null
+    return sentences.slice(Math.max(0, asked[0]! - 1), asked[0]! + 1).join(' ')
+}
+
+/** Whether a quote is enough to recognize the same words in another message. */
+export const tellsApart = (quote: string) =>
+    unspaced.test(quote) ? quote.trim().length >= 8 : words(quote).length >= 4
+
 /** Names, as far as capitals show them: not the first word of a sentence. */
 const names = (text: string) =>
     [...text.matchAll(/(?<=[^.!?:\s]\s+["“«(]?)\p{Lu}[\p{L}\p{N}]+/gu)].map(match => match[0])

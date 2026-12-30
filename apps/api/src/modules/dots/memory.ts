@@ -18,7 +18,18 @@ import type {
 import { renderDotContext, type DotContext } from './context'
 import { publicationStatement, statementOfEvent, type DotServerEvent } from './events'
 import { recall } from './recall'
-import { containsTerm, findQuote, plain, sameStatement, speaksOf } from './text'
+import {
+    containsTerm,
+    findQuote,
+    onlyQuestion,
+    plain,
+    restsOn,
+    sameStatement,
+    saysYes,
+    sharedParts,
+    speaksOf,
+    tellsApart,
+} from './text'
 
 /**
  * The memory of a dot (ADR-117). Every way in goes through here: the facts a model finds in the
@@ -48,6 +59,8 @@ interface Cited {
     readonly messageId: number
     /** Words of the person, as they are in that message. */
     readonly quote: string
+    /** When the quote only says yes: the words of the dot it answers, from the message before. */
+    readonly asked?: string
 }
 
 /** One change to the memory, proposed by a model and decided here. */
@@ -83,6 +96,10 @@ export type DotRefusal =
     | 'source'
     | 'quote'
     | 'unrelated'
+    /** A yes, to nothing or to several things. */
+    | 'assent'
+    /** A denial that names no fact, and nothing tells which one it is about. */
+    | 'vague'
     | 'statement'
     | 'credential'
     | 'sensitive'
@@ -201,6 +218,8 @@ export function createDotMemory(options: DotMemoryOptions) {
         messageId: null,
         messageAt: null,
         quote: null,
+        askedMessageId: null,
+        askedQuote: null,
         eventId: null,
         subject: null,
         confirmedAt: null,
@@ -210,6 +229,31 @@ export function createDotMemory(options: DotMemoryOptions) {
         replacedBy: null,
         createdAt: now(),
     })
+
+    /**
+     * The one fact a denial is about: the one its words name, or else the one the dot had just
+     * spoken of. Null when several would do.
+     */
+    async function denied(
+        dotId: string,
+        proposal: DotProposal,
+        live: readonly DotEntryRecord[]
+    ): Promise<string | null> {
+        const best = (text: string) => {
+            const ranked = live
+                .map(entry => ({
+                    id: entry.id,
+                    shared: sharedParts(text, `${entry.statement} ${entry.quote ?? ''}`),
+                }))
+                .filter(item => item.shared > 0)
+                .sort((a, b) => b.shared - a.shared)
+            const [first, second] = ranked
+            // Far ahead of the next one, or it could be either.
+            return first !== undefined && first.shared > 2 * (second?.shared ?? 0) ? first.id : null
+        }
+        const before = await store.answered(dotId, proposal.messageId)
+        return best(proposal.quote) ?? (before === null ? null : best(before.text))
+    }
 
     async function decide(
         dot: DotRecord,
@@ -225,13 +269,32 @@ export function createDotMemory(options: DotMemoryOptions) {
         const live = (await store.liveEntries(dot.id)).filter(
             entry => entry.projectId === null || projects.has(entry.projectId)
         )
-        const cited = { messageId: message.id, messageAt: message.saidAt, quote: plain(quote) }
+        let cited = {
+            messageId: message.id,
+            messageAt: message.saidAt,
+            quote: plain(quote),
+            askedMessageId: null as number | null,
+            askedQuote: null as string | null,
+        }
+        /** The words that prove a statement: the person's, or the question they said yes to. */
+        let proof = quote
+        const assent = saysYes(quote)
+        if (assent) {
+            const before = await store.answered(dot.id, message.id)
+            const question = before === null ? null : onlyQuestion(before.text)
+            const asked = question === null ? null : findQuote(question, proposal.asked ?? question)
+            if (asked === null || length(asked) > quoteMaxLength) return refuse('assent')
+            proof = asked
+            cited = { ...cited, askedMessageId: before!.id, askedQuote: plain(asked) }
+        }
+        const proves = (statement: string) =>
+            assent ? restsOn(statement, proof) : speaksOf(statement, proof)
 
         if (proposal.op === 'direction') {
             if (!projects.has(proposal.projectId)) return refuse('project')
             const statement = cleanStatement(proposal.statement, dotDirectionMaxLength)
             if (statement === 'statement' || statement === 'credential') return refuse(statement)
-            if (!speaksOf(statement, quote)) return refuse('unrelated')
+            if (!proves(statement)) return refuse('unrelated')
             const current = (await store.directions(dot.id)).find(
                 item => item.projectId === proposal.projectId
             )
@@ -243,7 +306,7 @@ export function createDotMemory(options: DotMemoryOptions) {
                 statement,
                 author: 'message',
                 messageId: message.id,
-                quote: cited.quote,
+                quote: [cited.askedQuote, cited.quote].filter(Boolean).join(' '),
                 updatedAt: now(),
             })
             return { kept: true, entryId: null }
@@ -254,11 +317,13 @@ export function createDotMemory(options: DotMemoryOptions) {
             if (entry === undefined) return refuse('entry')
             // An older message says nothing about a fact that came after it.
             if ((entry.messageId ?? 0) > message.id) return refuse('older')
-            const denied = proposal.op === 'dispute' || proposal.neverSaid === true
-            if (proposal.op === 'confirm' && !denied)
+            const denies = proposal.op === 'dispute' || proposal.neverSaid === true
+            if (denies && (await denied(dot.id, proposal, live)) !== entry.id)
+                return refuse('vague')
+            if (proposal.op === 'confirm' && !denies)
                 await store.confirmEntry(dot.id, entry.id, message.saidAt)
             // The person denies it, the source says otherwise: both stay in view.
-            else if (denied) await store.disputeEntry(dot.id, entry.id, message.saidAt)
+            else if (denies) await store.disputeEntry(dot.id, entry.id, message.saidAt)
             else
                 await store.closeEntry(
                     dot.id,
@@ -274,7 +339,7 @@ export function createDotMemory(options: DotMemoryOptions) {
             return refuse('project')
         const statement = cleanStatement(proposal.statement, dotStatementMaxLength)
         if (statement === 'statement' || statement === 'credential') return refuse(statement)
-        if (!speaksOf(statement, quote)) return refuse('unrelated')
+        if (!proves(statement)) return refuse('unrelated')
         const expiresAt =
             proposal.expires === undefined
                 ? null
@@ -304,7 +369,7 @@ export function createDotMemory(options: DotMemoryOptions) {
                 : parseAssistantLocalTime(`${proposal.since} 12:00`, timeZone)
         const isPrivate = proposal.private === true
         const own = isPrivate
-            ? privateTermsOf(proposal.privateTerms ?? [], [quote, statement], projects)
+            ? privateTermsOf(proposal.privateTerms ?? [], [proof, statement], projects)
             : []
         // A word that was guarded stays guarded, unless the new fact says it openly.
         const guarded = superseded
@@ -323,10 +388,11 @@ export function createDotMemory(options: DotMemoryOptions) {
             ...cited,
         }
         await store.insertEntry(entry)
+        const about = proposal.neverSaid === true ? await denied(dot.id, proposal, live) : null
         for (const old of superseded)
-            if (proposal.neverSaid === true)
-                await store.disputeEntry(dot.id, old.id, message.saidAt)
-            else await store.closeEntry(dot.id, old.id, 'replaced', now(), entry.id)
+            if (proposal.neverSaid === true) {
+                if (old.id === about) await store.disputeEntry(dot.id, old.id, message.saidAt)
+            } else await store.closeEntry(dot.id, old.id, 'replaced', now(), entry.id)
         return { kept: true, entryId: entry.id }
     }
 
@@ -737,11 +803,15 @@ export function createDotMemory(options: DotMemoryOptions) {
                 const messages = new Set<number>()
                 for (const entry of gone.values()) {
                     if (entry.messageId !== null) messages.add(entry.messageId)
+                    if (entry.askedMessageId !== null) messages.add(entry.askedMessageId)
                 }
+                // A "no" is in many messages that say nothing of this fact.
                 const words = [...gone.values()].flatMap(entry => [
-                    entry.quote ?? '',
+                    ...[entry.quote, entry.askedQuote].filter(
+                        quote => quote !== null && tellsApart(quote)
+                    ),
                     ...entry.privateTerms,
-                ])
+                ]) as string[]
                 for (const message of gone.size === 0 ? [] : await store.messages(dotId))
                     if (words.some(item => containsTerm(message.text, item)))
                         messages.add(message.id)

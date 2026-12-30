@@ -64,6 +64,9 @@ export interface DotEntryRecord {
     readonly messageAt: number | null
     /** The words of the person, as they are in the message. */
     readonly quote: string | null
+    /** The message of the dot the person said yes to, and the words of its question. */
+    readonly askedMessageId: number | null
+    readonly askedQuote: string | null
     readonly eventId: string | null
     /** What an event is about: a later event about the same thing takes its place. */
     readonly subject: string | null
@@ -154,7 +157,8 @@ const dotColumns = `id, user_id as "userId", name, face, state, all_projects as 
 
 const entryColumns = `id, dot_id as "dotId", project_id as "projectId", kind, statement, private,
     private_terms as "privateTerms", since, expires_at as "expiresAt", source,
-    message_id as "messageId", message_at as "messageAt", quote, event_id as "eventId", subject,
+    message_id as "messageId", message_at as "messageAt", quote,
+    asked_message_id as "askedMessageId", asked_quote as "askedQuote", event_id as "eventId", subject,
     confirmed_at as "confirmedAt", disputed_at as "disputedAt", closed_at as "closedAt",
     closed_as as "closedAs", replaced_by as "replacedBy", created_at as "createdAt"`
 
@@ -229,9 +233,10 @@ export function createDotStore({ sql }: DatabaseHandle) {
     )
     const insertEntry = sql.statement<never, (string | number | null)[]>(
         `insert into dot_entries (id, dot_id, project_id, kind, statement, private, private_terms,
-            since, expires_at, source, message_id, message_at, quote, event_id, subject,
-            confirmed_at, disputed_at, closed_at, closed_as, replaced_by, created_at)
-         values (${placeholders(21)}) on conflict (dot_id, event_id) do nothing`
+            since, expires_at, source, message_id, message_at, quote, asked_message_id, asked_quote,
+            event_id, subject, confirmed_at, disputed_at, closed_at, closed_as, replaced_by,
+            created_at)
+         values (${placeholders(23)}) on conflict (dot_id, event_id) do nothing`
     )
     const closeEntry = sql.statement<
         never,
@@ -295,6 +300,13 @@ export function createDotStore({ sql }: DatabaseHandle) {
         `select ${messageColumns} from dot_messages
          where dot_id = ?1 and message_id > ?2 and author = 'person'
          order by message_id limit ?3`
+    )
+    const answered = sql.statement<DotMessageRecord, [string, number]>(
+        `select ${messageColumns} from dot_messages
+         where dot_id = ?1 and author = 'dot' and message_id < ?2
+            and message_id > coalesce((select max(message_id) from dot_messages
+                where dot_id = ?1 and author = 'person' and message_id < ?2), 0)
+         order by message_id desc limit 1`
     )
     const messagesBefore = sql.statement<{ id: number | null }, [string, number, number]>(
         `select min(message_id) as id from (
@@ -527,6 +539,8 @@ export function createDotStore({ sql }: DatabaseHandle) {
                 value.messageId,
                 value.messageAt,
                 value.quote,
+                value.askedMessageId,
+                value.askedQuote,
                 value.eventId,
                 value.subject,
                 value.confirmedAt,
@@ -575,6 +589,8 @@ export function createDotStore({ sql }: DatabaseHandle) {
             }, 'immediate')
         },
         message: (dotId: string, id: number) => message.get(dotId, id),
+        /** What the dot had just written when the person wrote this message, if anything. */
+        answered: (dotId: string, messageId: number) => answered.get(dotId, messageId),
         /** Every message, for an erasure that must miss none. */
         messages: (dotId: string) => allMessages.all(dotId),
         /** The person's own messages after `after`, oldest first. */

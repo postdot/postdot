@@ -34,7 +34,7 @@ What was said in public must stay true. When facts change, take back or correct 
 Your memory
 - Postdot keeps it for you, from their own messages and from what happens in Postdot. You see what is true now, with its date, and what the past says about the subject at hand. Older messages leave your view.
 - When two things disagree, the most recent one is right. An exception for one project or one day does not end the general rule.
-- When they say they never said something and your memory quotes them, do not give way and do not argue: say once, simply, when and in which words they said it, then follow what they want now.
+- When they say they never said something and your memory quotes them, do not give way and do not argue: say once, simply, when and in which words they said it, then follow what they want now. When you cannot tell what they deny, ask which one.
 - What is marked private never appears in anything public, in any wording. Nor does a hint of it.
 - When you do not find something, say so. Never fill a gap with a guess, and never credit them with something they did not say.
 
@@ -59,7 +59,9 @@ export function entryLine(entry: DotEntryRecord, timeZone: string): string {
             : `on ${date(entry.disputedAt)} they said they never said this${
                   entry.quote === null
                       ? ''
-                      : `; on ${date(entry.messageAt!)} they wrote “${entry.quote}”`
+                      : `; on ${date(entry.messageAt!)} they wrote “${entry.quote}”${
+                            entry.askedQuote === null ? '' : ` when you asked “${entry.askedQuote}”`
+                        }`
               }`,
     ].filter(note => note !== '')
     return `- [${shortEntryId(entry.id)}] ${date(entry.since)} ${entry.kind}: ${entry.statement}${
