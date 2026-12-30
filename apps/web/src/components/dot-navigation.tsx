@@ -40,10 +40,17 @@ export function DotNavigation() {
                         isActive={!onDots}
                         aria-current={onDots ? undefined : 'page'}
                         tooltip={m.assistant_title()}
-                        onClick={() => {
-                            void workspace.showAssistant()
-                            close()
-                        }}>
+                        render={
+                            // Its conversations have no address of their own: the click opens them.
+                            <a
+                                href="/dashboard"
+                                onClick={event => {
+                                    event.preventDefault()
+                                    void workspace.showAssistant()
+                                    close()
+                                }}
+                            />
+                        }>
                         <BotIcon aria-hidden="true" />
                         <span className="group-data-[collapsible=icon]:hidden">
                             {m.assistant_title()}
