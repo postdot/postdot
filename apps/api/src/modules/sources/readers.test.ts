@@ -329,17 +329,37 @@ describe('source readers', () => {
             { name: 'repo-main/link.md', content: '', typeFlag: '2' }, // symlink
             { name: 'repo-main/logo.png', content: new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0]) },
         ])
-        const files = await readTarGzArchive(goodArchive, projectSourceLimits)
-        expect(files.map(f => f.path)).toEqual(['README.md', 'src/index.ts'])
+        const result = await readTarGzArchive(goodArchive, projectSourceLimits)
+        expect(result.partial).toBe(false)
+        expect(result.files.map(f => f.path)).toEqual(['README.md', 'src/index.ts'])
 
-        // Uncompressed size cap
-        const hugeArchive = makeTarGz([{ name: 'repo-main/big.txt', content: 'a'.repeat(4_000) }])
-        await expect(
-            readTarGzArchive(hugeArchive, {
-                ...projectSourceLimits,
-                maxArchiveExtractedBytes: 1_000,
-            })
-        ).rejects.toMatchObject({ code: 'too_large' })
+        // Exceeding uncompressed size cap keeps what was already read and marks partial.
+        const hugeArchive = makeTarGz([
+            { name: 'repo-main/README.md', content: '# Kept docs\nHello.' },
+            { name: 'repo-main/big.txt', content: 'a'.repeat(4_000) },
+        ])
+        const partialSize = await readTarGzArchive(hugeArchive, {
+            ...projectSourceLimits,
+            maxArchiveExtractedBytes: 1_000,
+        })
+        expect(partialSize.partial).toBe(true)
+        expect(partialSize.partialReason).toContain('Partly read')
+        expect(partialSize.files.map(f => f.path)).toEqual(['README.md'])
+
+        // Exceeding entry cap keeps what was already read and marks partial.
+        const manyEntries = makeTarGz([
+            { name: 'repo-main/README.md', content: '# Top docs' },
+            { name: 'repo-main/a.ts', content: 'export const a = 1' },
+            { name: 'repo-main/b.ts', content: 'export const b = 2' },
+            { name: 'repo-main/c.ts', content: 'export const c = 3' },
+        ])
+        const partialEntries = await readTarGzArchive(manyEntries, {
+            ...projectSourceLimits,
+            maxArchiveEntries: 2,
+        })
+        expect(partialEntries.partial).toBe(true)
+        expect(partialEntries.partialReason).toContain('Partly read')
+        expect(partialEntries.files.map(f => f.path)).toEqual(['README.md', 'a.ts'])
     })
 
     test('reads a public repository tarball, releases, and open issues without git', async () => {

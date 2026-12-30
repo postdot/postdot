@@ -298,6 +298,7 @@ import type { PublisherRuntime } from './modules/publishers/runtime'
 import { createReviewPageRoutes } from './modules/review/routes'
 import { createSharePageRoutes } from './modules/share/routes'
 import type { OidcSettingsService } from './modules/sign-in/oidc-settings'
+import { sourceShellCommand } from './modules/sources/source-shell'
 import { createUpdateStatusReader, type UpdateStatusReader } from './modules/updates/release-check'
 import type { UsagePulseService } from './modules/usage-telemetry/pulse'
 import type { WebhookEventSender } from './modules/webhooks/runtime'
@@ -1738,8 +1739,9 @@ export function createApp({
                 store: createProjectSourceStore(database),
                 canAccessProject: (userId, projectId) =>
                     assistantAccess.canAccessProject(projectId, userId, 'viewer'),
-                shellEnabled: () =>
-                    isLabsFeatureEnabled(resolvedLabsSettings, 'assistant-source-shell'),
+                shellEnabled: async () =>
+                    sourceShellCommand() !== null &&
+                    (await isLabsFeatureEnabled(resolvedLabsSettings, 'assistant-source-shell')),
             },
             permissions: assistantPermissions,
             ...(media === undefined

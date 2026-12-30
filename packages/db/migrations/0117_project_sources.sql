@@ -21,7 +21,7 @@ CREATE TABLE "project_sources" (
 	"updated_at" bigint NOT NULL,
 	FOREIGN KEY ("project_id") REFERENCES "projects"("id") ON UPDATE no action ON DELETE cascade DEFERRABLE INITIALLY IMMEDIATE,
 	CONSTRAINT "project_sources_kind_valid" CHECK("project_sources"."kind" IN ('site', 'page', 'repository', 'file', 'note')),
-	CONSTRAINT "project_sources_state_valid" CHECK("project_sources"."state" IN ('reading', 'ready', 'failed')),
+	CONSTRAINT "project_sources_state_valid" CHECK("project_sources"."state" IN ('reading', 'ready', 'partly_read', 'failed')),
 	CONSTRAINT "project_sources_name_nonblank" CHECK(length(trim("project_sources"."name")) > 0),
 	CONSTRAINT "project_sources_failures_non_negative" CHECK("project_sources"."consecutive_failures" >= 0),
 	CONSTRAINT "project_sources_document_count_non_negative" CHECK("project_sources"."document_count" >= 0),

@@ -5,6 +5,7 @@ import { openTestDatabase, seedTestProject } from '@postdot/db/testing'
 
 import { readsOutside } from '../assistant/lent-tab-tools'
 import { isLabeledToolResult } from '../assistant/prompt'
+import { runIsolatedSourceShell, sourceShellCommand } from './source-shell'
 import {
     exploreSourcesToolName,
     projectSourcesContextSection,
@@ -147,5 +148,117 @@ describe('project source tools and untrusted boundary', () => {
         } finally {
             await opened.close()
         }
+    })
+
+    test('scopes a bot strictly to its own open projects even when the same person owns another project', async () => {
+        const opened = await openTestDatabase()
+        try {
+            const { project: pA, actor: aA } = await seedTestProject(opened.database, {
+                name: 'Project A',
+                subjectId: 'same-person',
+                displayName: 'Alice',
+            })
+            const { project: pB, actor: aB } = await seedTestProject(opened.database, {
+                name: 'Project B',
+                subjectId: 'same-person-b',
+                displayName: 'Alice',
+            })
+            const store = createProjectSourceStore(opened.database)
+
+            await store.create({
+                id: 'src-a',
+                projectId: pA.id,
+                kind: 'note',
+                name: 'A Note',
+                noteText: 'Project A public opening hours: 09:00.',
+                createdByActorId: aA.id,
+                now: 1_000,
+            })
+            await store.create({
+                id: 'src-b',
+                projectId: pB.id,
+                kind: 'note',
+                name: 'B Secret',
+                noteText: 'Project B confidential roadmap.',
+                createdByActorId: aB.id,
+                now: 1_000,
+            })
+
+            // Same person owns both pA and pB, but this bot only has pA open.
+            const botOpenProjects = [pA.id]
+            const botCtx = {
+                store,
+                canAccessProject: async (projectId: string) => botOpenProjects.includes(projectId),
+                defaultProjectId: null,
+                resolveDefaultProject: async () =>
+                    botOpenProjects.length === 1
+                        ? { projectId: botOpenProjects[0]! }
+                        : { error: 'Specify projectId.' },
+                shellEnabled: async () => true,
+            }
+
+            // Default project resolves to pA (the bot's sole open project).
+            const okA = await runProjectSourceTool(
+                searchSourcesToolName,
+                { query: 'opening hours' },
+                botCtx
+            )
+            expect(okA.isError).toBeUndefined()
+            expect(okA.text).toContain('09:00')
+
+            // All 3 tools refuse explicit projectId = pB.
+            for (const [tool, args] of [
+                [searchSourcesToolName, { projectId: pB.id, query: 'confidential' }],
+                [readSourceToolName, { projectId: pB.id, documentId: 'src-b-doc' }],
+                [exploreSourcesToolName, { projectId: pB.id, command: 'rg confidential /sources' }],
+            ] as const) {
+                const res = await runProjectSourceTool(tool, { ...args }, botCtx)
+                expect(res.isError).toBe(true)
+                expect(res.text).not.toContain('confidential roadmap')
+            }
+
+            // Passing pB's documentId or sourceId ALONE (without projectId) still cannot read pB.
+            const docAlone = await runProjectSourceTool(
+                readSourceToolName,
+                { documentId: 'src-b-doc' },
+                botCtx
+            )
+            expect(docAlone.isError).toBe(true)
+            const srcAlone = await runProjectSourceTool(
+                searchSourcesToolName,
+                { sourceId: 'src-b', query: 'confidential' },
+                botCtx
+            )
+            expect(srcAlone.text).not.toContain('confidential roadmap')
+
+            // A bot with several open projects asks for projectId plainly when omitted.
+            const multiBotCtx = {
+                ...botCtx,
+                resolveDefaultProject: async () => ({
+                    error: 'You work on several projects: pass projectId to choose which project’s sources to search.',
+                }),
+            }
+            const ambiguous = await runProjectSourceTool(
+                searchSourcesToolName,
+                { query: 'opening hours' },
+                multiBotCtx
+            )
+            expect(ambiguous.isError).toBe(true)
+            expect(ambiguous.text).toContain('projectId')
+        } finally {
+            await opened.close()
+        }
+    })
+
+    test('sourceShellCommand returns null when disabled or missing and refuses execution', async () => {
+        expect(sourceShellCommand('off')).toBeNull()
+        expect(sourceShellCommand('/nonexistent-source-shell-dir')).toBeNull()
+        const unavailable = await runIsolatedSourceShell({
+            command: 'ls /sources',
+            files: {},
+            workerCommand: null,
+        })
+        expect(unavailable.exitCode).toBe(1)
+        expect(unavailable.stderr).toContain('not available')
     })
 })

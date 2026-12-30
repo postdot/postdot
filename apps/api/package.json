@@ -9,13 +9,14 @@
     "scripts": {
         "build": "rm -rf dist && bun build ./src/index.ts --outdir ./dist --target bun --minify --splitting",
         "build:aot": "bun scripts/build-aot.ts",
+        "build:source-shell": "rm -rf dist-source-shell && bun build ./src/modules/sources/source-shell-worker.ts --outfile ./dist-source-shell/worker.js --target bun --minify",
         "dev": "bun ../../scripts/dev-api.ts",
         "lint": "bun lint --type-aware --deny-warnings .",
         "lint:fix": "bun lint --fix .",
         "format": "bun fmt --check .",
         "format:fix": "bun fmt --write .",
         "typecheck": "tsc --noEmit",
-        "clean": "rimraf dist .turbo",
+        "clean": "rimraf dist dist-source-shell .turbo",
         "test": "bun test --timeout 30000"
     },
     "dependencies": {

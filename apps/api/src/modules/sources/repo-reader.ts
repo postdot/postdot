@@ -89,6 +89,8 @@ export interface RepoReadOutcome {
     readonly etag: string | null
     readonly lastModified: string | null
     readonly documents?: UpsertSourceDocumentInput[]
+    readonly partial?: boolean
+    readonly partialReason?: string | null
 }
 
 export async function readRepositorySource(
@@ -139,18 +141,21 @@ export async function readRepositorySource(
             `The repository host answered ${archiveResp.status}.`
         )
     }
-    if (archiveResp.bodyTruncated) {
+    const extracted = await readTarGzArchive(
+        archiveResp.body,
+        {
+            ...options.limits,
+            maxDocumentsPerSource: Math.max(1, options.limits.maxDocumentsPerSource - 2),
+        },
+        { truncatedInput: archiveResp.bodyTruncated }
+    )
+    if (extracted.files.length === 0 && archiveResp.bodyTruncated) {
         throw new SourceHttpError(
             'too_large',
             'The repository archive exceeds the maximum download size.'
         )
     }
-
-    const files = await readTarGzArchive(archiveResp.body, {
-        ...options.limits,
-        maxDocumentsPerSource: Math.max(1, options.limits.maxDocumentsPerSource - 2),
-    })
-    const documents: UpsertSourceDocumentInput[] = files.map(file => ({
+    const documents: UpsertSourceDocumentInput[] = extracted.files.map(file => ({
         id: options.newId(),
         path: file.path,
         address: `${repo.webUrl}/blob/HEAD/${file.path}`,
@@ -186,6 +191,8 @@ export async function readRepositorySource(
         etag: archiveResp.headers.etag ?? null,
         lastModified: archiveResp.headers['last-modified'] ?? null,
         documents,
+        partial: extracted.partial,
+        partialReason: extracted.partialReason,
     }
 }
 

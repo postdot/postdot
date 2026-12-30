@@ -36,6 +36,7 @@ const kindSchema = Type.Union([
 const stateSchema = Type.Union([
     Type.Literal('reading'),
     Type.Literal('ready'),
+    Type.Literal('partly_read'),
     Type.Literal('failed'),
 ])
 

@@ -1628,9 +1628,12 @@ export function createDotLife(options: DotLifeOptions) {
         return (await life.card(dotId, cardId))!
     }
 
-    const scopeOf = (dotId: string): Pick<Companion, 'within'> => ({
+    const scopeOf = (dotId: string): Pick<Companion, 'within' | 'openProjects'> => ({
         within: api =>
             withinProjects(api, async () => memory.openProjects(await memory.requireDot(dotId))),
+        openProjects: async () => [
+            ...(await memory.openProjects(await memory.requireDot(dotId))).keys(),
+        ],
     })
 
     // ---------------------------------------------------------------- the person

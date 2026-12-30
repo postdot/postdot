@@ -11,7 +11,16 @@
  * - No network (`network` unset), no Python, no JavaScript execution.
  * - Output capped to `maxOutputChars` bytes/characters.
  */
+import { setPriority } from 'node:os'
+
 import { Bash, InMemoryFs } from 'just-bash'
+
+// Run at lower scheduling priority than the API server when the OS allows it.
+try {
+    setPriority(0, 10)
+} catch {
+    // Ignore when priority adjustment is not permitted.
+}
 
 interface WorkerRequest {
     readonly command: string

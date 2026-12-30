@@ -170,6 +170,10 @@ export interface ProjectSourceToolContext {
     readonly store: ProjectSourceStore
     readonly canAccessProject: (projectId: string) => Promise<boolean>
     readonly defaultProjectId: string | null
+    /** Optional resolver when no projectId is given (e.g. a bot with one vs several projects). */
+    readonly resolveDefaultProject?: () => Promise<
+        { readonly projectId: string } | { readonly error: string }
+    >
     readonly shellEnabled: () => Promise<boolean>
     readonly shellLimits?: Partial<SourceShellLimits>
     readonly signal?: AbortSignal
@@ -180,10 +184,24 @@ export async function runProjectSourceTool(
     args: Record<string, unknown>,
     ctx: ProjectSourceToolContext
 ): Promise<{ readonly text: string; readonly isError?: boolean }> {
-    const projectId =
+    let projectId: string | null =
         typeof args.projectId === 'string' && args.projectId.trim() !== ''
             ? args.projectId.trim()
-            : ctx.defaultProjectId
+            : null
+    if (projectId === null) {
+        if (ctx.resolveDefaultProject !== undefined) {
+            const resolved = await ctx.resolveDefaultProject()
+            if ('error' in resolved) {
+                return {
+                    text: `Not done: ${untrustedData(name, resolved.error)}`,
+                    isError: true,
+                }
+            }
+            projectId = resolved.projectId
+        } else {
+            projectId = ctx.defaultProjectId
+        }
+    }
     if (projectId === null) {
         return {
             text: `Not done: ${untrustedData(name, 'Specify projectId to search a project’s sources.')}`,

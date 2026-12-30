@@ -1173,7 +1173,52 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                       })
                   )
         const sourcesAccess = options.sources
-        let sourceShellTools = (await sourcesAccess?.shellEnabled()) ?? false
+        async function canAccessSourceProject(projectId: string): Promise<boolean> {
+            if (sourcesAccess === undefined) return false
+            if (companion !== undefined) {
+                const open = await companion.openProjects()
+                if (!open.includes(projectId)) return false
+            }
+            return sourcesAccess.canAccessProject(userId, projectId)
+        }
+        async function resolveSourceDefaultProject(): Promise<
+            { readonly projectId: string } | { readonly error: string }
+        > {
+            if (companion !== undefined) {
+                const open = await companion.openProjects()
+                if (open.length === 1) return { projectId: open[0]! }
+                if (open.length > 1)
+                    return {
+                        error: 'You work on several projects: pass projectId to choose which project’s sources to search.',
+                    }
+                return { error: 'No projects are open to this bot.' }
+            }
+            if (memoryContext.projectId !== null) return { projectId: memoryContext.projectId }
+            return { error: 'Specify projectId to search a project’s sources.' }
+        }
+        async function hasAccessibleSources(): Promise<boolean> {
+            if (sourcesAccess === undefined) return false
+            try {
+                if (companion !== undefined) {
+                    const open = await companion.openProjects()
+                    for (const pid of open) {
+                        if (!(await sourcesAccess.canAccessProject(userId, pid))) continue
+                        if ((await sourcesAccess.store.list(pid)).length > 0) return true
+                    }
+                    return false
+                }
+                const pid = memoryContext.projectId
+                if (pid === null) return false
+                if (!(await sourcesAccess.canAccessProject(userId, pid))) return false
+                return (await sourcesAccess.store.list(pid)).length > 0
+            } catch (error) {
+                report(error)
+                return false
+            }
+        }
+        let sourceToolsOffered = await hasAccessibleSources()
+        let sourceShellTools =
+            sourceToolsOffered && ((await sourcesAccess?.shellEnabled()) ?? false)
         const sourceToolDefinitions =
             sourcesAccess === undefined
                 ? []
@@ -1188,9 +1233,9 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                               try {
                                   const result = await runProjectSourceTool(tool.name, args, {
                                       store: sourcesAccess.store,
-                                      canAccessProject: projectId =>
-                                          sourcesAccess.canAccessProject(userId, projectId),
+                                      canAccessProject: canAccessSourceProject,
                                       defaultProjectId: memoryContext.projectId,
+                                      resolveDefaultProject: resolveSourceDefaultProject,
                                       shellEnabled: sourcesAccess.shellEnabled,
                                   })
                                   return {
@@ -1226,9 +1271,9 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                       args,
                                       {
                                           store: sourcesAccess.store,
-                                          canAccessProject: projectId =>
-                                              sourcesAccess.canAccessProject(userId, projectId),
+                                          canAccessProject: canAccessSourceProject,
                                           defaultProjectId: memoryContext.projectId,
+                                          resolveDefaultProject: resolveSourceDefaultProject,
                                           shellEnabled: sourcesAccess.shellEnabled,
                                       }
                                   )
@@ -3601,7 +3646,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                 web: webTools,
                                 images: imageTools,
                                 videos: videoTools,
-                                sources: sourcesAccess !== undefined,
+                                sources: sourceToolsOffered,
                                 sourceShell: sourceShellTools,
                             }),
                         { tag: false }
@@ -3752,7 +3797,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                         openTools,
                         ...(browserToolsEnabled ? browserTools : []),
                         ...(webTools ? webToolDefinitions : []),
-                        ...sourceToolDefinitions,
+                        ...(sourceToolsOffered ? sourceToolDefinitions : []),
                         ...(sourceShellTools ? exploreSourceToolDefinition : []),
                         ...(imageTools ? imageToolDefinitions : []),
                         ...(videoTools ? videoToolDefinitions : []),
@@ -3770,7 +3815,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                         tool => memoryTools || tool.name === guidelineToolName
                     ),
                     ...(webTools ? webToolDefinitions : []),
-                    ...sourceToolDefinitions,
+                    ...(sourceToolsOffered ? sourceToolDefinitions : []),
                     ...(sourceShellTools ? exploreSourceToolDefinition : []),
                     ...(due ? [] : imageTools ? imageToolDefinitions : []),
                     ...(due ? [] : videoTools ? videoToolDefinitions : []),
@@ -3781,7 +3826,9 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         async function refreshMemoryTools() {
             const enabled = await canOfferMemoryTools()
             const webEnabled = (await web?.current()) !== undefined
-            const nextSourceShell = (await sourcesAccess?.shellEnabled()) ?? false
+            const nextSourceTools = await hasAccessibleSources()
+            const nextSourceShell =
+                nextSourceTools && ((await sourcesAccess?.shellEnabled()) ?? false)
             const imagesEnabled =
                 (await images?.current({ connectionId, chatModel: model })) ?? false
             const videosEnabled =
@@ -3792,6 +3839,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 nextLentTab === lentTabState &&
                 enabled === memoryTools &&
                 webEnabled === webTools &&
+                nextSourceTools === sourceToolsOffered &&
                 nextSourceShell === sourceShellTools &&
                 imagesEnabled === imageTools &&
                 videosEnabled === videoTools &&
@@ -3800,6 +3848,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 return
             memoryTools = enabled
             webTools = webEnabled
+            sourceToolsOffered = nextSourceTools
             sourceShellTools = nextSourceShell
             imageTools = imagesEnabled
             videoTools = videosEnabled

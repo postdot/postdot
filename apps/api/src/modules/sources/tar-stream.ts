@@ -241,9 +241,20 @@ function parsePaxHeaders(content: Uint8Array): Record<string, string> {
     return out
 }
 
+export interface ArchiveReadResult {
+    readonly files: ArchiveTextFile[]
+    readonly partial: boolean
+    readonly partialReason: string | null
+}
+
 /**
  * Streams a `.tar.gz` buffer through `createGunzip()` and extracts readable text files
- * prioritized by documentation first, then code, strictly respecting all limits.
+ * prioritized by documentation first, then code.
+ *
+ * Exceeding entry, extracted-byte, document, or character ceilings stops scanning and
+ * returns what was already read with `partial: true` and a plain `partialReason`.
+ * Only an unsafe path (`bad_path`) or a corrupt archive (`invalid_archive`) refuses
+ * everything.
  */
 export async function readTarGzArchive(
     compressed: Uint8Array,
@@ -256,11 +267,16 @@ export async function readTarGzArchive(
         | 'maxCharsPerDocument'
         | 'maxCharsPerSource'
     >,
-    options: { readonly alreadyDecompressed?: boolean } = {}
-): Promise<ArchiveTextFile[]> {
+    options: {
+        readonly alreadyDecompressed?: boolean
+        readonly truncatedInput?: boolean
+    } = {}
+): Promise<ArchiveReadResult> {
     const files: ArchiveTextFile[] = []
     let totalExtractedBytes = 0
     let entryCount = 0
+    let partial = false
+    let partialReason: string | null = null
 
     // State machine over 512-byte tar blocks
     let pending: Uint8Array = new Uint8Array(0)
@@ -301,10 +317,10 @@ export async function readTarGzArchive(
 
                 entryCount += 1
                 if (entryCount > limits.maxArchiveEntries) {
-                    throw new ArchiveSecurityError(
-                        'too_many_entries',
-                        `Archive exceeds the maximum of ${limits.maxArchiveEntries} entries.`
-                    )
+                    partial = true
+                    partialReason = `Partly read: archive exceeded ${limits.maxArchiveEntries} entries.`
+                    done = true
+                    return
                 }
 
                 const name = readNullTerminated(block, 0, 100)
@@ -320,10 +336,10 @@ export async function readTarGzArchive(
 
                 totalExtractedBytes += size
                 if (totalExtractedBytes > limits.maxArchiveExtractedBytes) {
-                    throw new ArchiveSecurityError(
-                        'too_large',
-                        'Archive exceeds the maximum uncompressed size limit.'
-                    )
+                    partial = true
+                    partialReason = 'Partly read: archive exceeded the uncompressed size limit.'
+                    done = true
+                    return
                 }
 
                 currentName = fullName
@@ -422,13 +438,24 @@ export async function readTarGzArchive(
                 }
             })
             gunzip.on('error', error => {
+                if (error instanceof ArchiveSecurityError) {
+                    fail(error)
+                    return
+                }
+                if (options.truncatedInput && files.length > 0) {
+                    partial = true
+                    partialReason = 'Partly read: archive exceeded the download size limit.'
+                    if (!settled) {
+                        settled = true
+                        resolve()
+                    }
+                    return
+                }
                 fail(
-                    error instanceof ArchiveSecurityError
-                        ? error
-                        : new ArchiveSecurityError(
-                              'invalid_archive',
-                              'The repository archive could not be decompressed.'
-                          )
+                    new ArchiveSecurityError(
+                        'invalid_archive',
+                        'The repository archive could not be decompressed.'
+                    )
                 )
             })
             gunzip.on('end', () => {
@@ -441,13 +468,24 @@ export async function readTarGzArchive(
         })
     }
 
+    if (options.truncatedInput && !partial) {
+        partial = true
+        partialReason = 'Partly read: archive exceeded the download size limit.'
+    }
+
     // Prioritize documentation and text files first, then code, and apply document/char caps.
     files.sort((a, b) => a.priority - b.priority || (a.path < b.path ? -1 : 1))
     const selected: ArchiveTextFile[] = []
     let totalChars = 0
     for (const file of files) {
-        if (selected.length >= limits.maxDocumentsPerSource) break
+        if (selected.length >= limits.maxDocumentsPerSource) {
+            partial = true
+            partialReason ??= `Partly read: kept ${limits.maxDocumentsPerSource} documents (documentation first).`
+            break
+        }
         if (totalChars + file.text.length > limits.maxCharsPerSource) {
+            partial = true
+            partialReason ??= 'Partly read: reached the character limit for this source.'
             const remaining = limits.maxCharsPerSource - totalChars
             if (remaining < 200) break
             selected.push({ ...file, text: file.text.slice(0, remaining) })
@@ -456,7 +494,7 @@ export async function readTarGzArchive(
         selected.push(file)
         totalChars += file.text.length
     }
-    return selected
+    return { files: selected, partial, partialReason }
 }
 
 function concatChunks(chunks: readonly Uint8Array[], totalLength: number): Uint8Array {

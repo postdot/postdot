@@ -1,4 +1,7 @@
+import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import type { ProjectSourceStore } from '@postdot/db'
@@ -42,7 +45,23 @@ export interface SourceShellResult {
     readonly peakRssKb: number
 }
 
-const workerPath = fileURLToPath(new URL('./source-shell-worker.ts', import.meta.url))
+const defaultWorkerSourcePath = fileURLToPath(new URL('./source-shell-worker.ts', import.meta.url))
+
+/**
+ * How to run the isolated source shell worker, or null where it is not shipped.
+ * In the production container image, `POSTDOT_SOURCE_SHELL_DIR` points to the
+ * prebuilt `worker.js` folder beside `/usr/local/bin/postdot`, run by the image's
+ * Bun binary so `just-bash` is never compiled into the API binary.
+ */
+export function sourceShellCommand(
+    directory: string | undefined = process.env.POSTDOT_SOURCE_SHELL_DIR,
+    sources: string = defaultWorkerSourcePath,
+    bun: string | null = Bun.which('bun')
+): readonly string[] | null {
+    if (directory === 'off' || bun === null) return null
+    const program = resolve(directory === undefined ? sources : join(directory, 'worker.js'))
+    return existsSync(program) ? [bun, program] : null
+}
 
 function sanitizeSegment(name: string): string {
     return (
@@ -109,10 +128,25 @@ export async function runIsolatedSourceShell(options: {
     readonly command: string
     readonly files: Readonly<Record<string, string>>
     readonly limits?: Partial<SourceShellLimits>
+    readonly workerCommand?: readonly string[] | null
     readonly signal?: AbortSignal
 }): Promise<SourceShellResult> {
     const limits: SourceShellLimits = { ...defaultSourceShellLimits, ...options.limits }
     const started = performance.now()
+    const command =
+        options.workerCommand === undefined ? sourceShellCommand() : options.workerCommand
+    if (command === null || command.length === 0) {
+        return {
+            stdout: '',
+            stderr: 'The source shell worker is not available on this installation.',
+            exitCode: 1,
+            truncated: false,
+            timedOut: false,
+            memoryExceeded: false,
+            durationMs: 0,
+            peakRssKb: 0,
+        }
+    }
 
     const payload = JSON.stringify({
         command: options.command,
@@ -120,13 +154,15 @@ export async function runIsolatedSourceShell(options: {
         maxOutputChars: limits.maxOutputChars,
     })
 
-    const proc = Bun.spawn([process.execPath, workerPath], {
+    const emptyCwd = mkdtempSync(join(tmpdir(), 'postdot-source-shell-'))
+    const proc = Bun.spawn([...command], {
+        cwd: emptyCwd,
         stdin: new Blob([payload]),
         stdout: 'pipe',
         stderr: 'pipe',
         env: {
             PATH: '/usr/bin:/bin',
-            HOME: '/tmp',
+            HOME: emptyCwd,
             LANG: 'C.UTF-8',
         },
     })
@@ -235,6 +271,11 @@ export async function runIsolatedSourceShell(options: {
         clearInterval(rssInterval)
         options.signal?.removeEventListener('abort', onAbort)
         killChild()
+        try {
+            rmSync(emptyCwd, { recursive: true, force: true })
+        } catch {
+            // Ignore cleanup race
+        }
     }
 }
 

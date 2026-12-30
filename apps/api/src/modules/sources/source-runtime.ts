@@ -248,6 +248,10 @@ export function createSourceRuntime(options: SourceRuntimeOptions) {
             return 'unchanged'
         }
         const documents = await enforceProjectCeilings(source, read.documents ?? [])
+        const partial = read.partial === true || documents.length < (read.documents?.length ?? 0)
+        const partialReason =
+            read.partialReason ??
+            (partial ? 'Partly read: reached the project document or character ceiling.' : null)
         await options.store.replaceDocuments({
             projectId: source.projectId,
             sourceId: source.id,
@@ -256,6 +260,8 @@ export function createSourceRuntime(options: SourceRuntimeOptions) {
             lastModified: read.lastModified,
             readAt: now(),
             nextRefreshAt: now() + limits.defaultRefreshIntervalMs,
+            state: partial ? 'partly_read' : 'ready',
+            failureReason: partialReason,
         })
         return 'updated'
     }

@@ -411,19 +411,29 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
     )
     const markReadyStmt = sql.statement<
         never,
-        [string, string | null, string | null, number, number | null, number, number]
+        [
+            string,
+            string,
+            string | null,
+            string | null,
+            string | null,
+            number,
+            number | null,
+            number,
+            number,
+        ]
     >(
         `update "project_sources"
-         set "state" = 'ready',
-             "failure_reason" = null,
-             "etag" = ?2,
-             "last_modified" = ?3,
-             "last_read_at" = ?4,
-             "next_refresh_at" = ?5,
+         set "state" = ?2,
+             "failure_reason" = ?3,
+             "etag" = ?4,
+             "last_modified" = ?5,
+             "last_read_at" = ?6,
+             "next_refresh_at" = ?7,
              "consecutive_failures" = 0,
-             "document_count" = ?6,
-             "total_bytes" = ?7,
-             "updated_at" = ?4
+             "document_count" = ?8,
+             "total_bytes" = ?9,
+             "updated_at" = ?6
          where "id" = ?1`
     )
     const markUnchangedStmt = sql.statement<
@@ -626,7 +636,17 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
                         hashBody(name, address, body),
                         input.now
                     )
-                    await markReadyStmt.run(sourceId, null, null, input.now, null, 1, byteSize)
+                    await markReadyStmt.run(
+                        sourceId,
+                        'ready',
+                        null,
+                        null,
+                        null,
+                        input.now,
+                        null,
+                        1,
+                        byteSize
+                    )
                 }
                 updated = await getStmt.get(projectId, sourceId)
             }, 'immediate')
@@ -716,6 +736,8 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
             readonly lastModified: string | null
             readonly readAt: number
             readonly nextRefreshAt: number | null
+            readonly state?: 'ready' | 'partly_read'
+            readonly failureReason?: string | null
         }): Promise<ProjectSource | null> {
             let result: SourceRow | null = null
             await sql.transaction(async () => {
@@ -753,6 +775,8 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
                 }
                 await markReadyStmt.run(
                     input.sourceId,
+                    input.state ?? 'ready',
+                    input.failureReason ?? null,
                     input.etag,
                     input.lastModified,
                     input.readAt,

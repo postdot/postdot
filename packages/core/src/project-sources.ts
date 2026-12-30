@@ -9,7 +9,7 @@
 export const projectSourceKinds = ['site', 'page', 'repository', 'file', 'note'] as const
 export type ProjectSourceKind = (typeof projectSourceKinds)[number]
 
-export const projectSourceStates = ['reading', 'ready', 'failed'] as const
+export const projectSourceStates = ['reading', 'ready', 'partly_read', 'failed'] as const
 export type ProjectSourceState = (typeof projectSourceStates)[number]
 
 export interface ProjectSourceLimits {
