@@ -253,14 +253,21 @@ describe('how it speaks', () => {
                 : 'I wrote it — short, as you like. Open 10–12 h.'
         await say('Write about the frost')
         expect((await said()).at(-1)).toBe('dot: I wrote it, short, as you like. Open 10–12 h.')
-        const text = async () =>
-            (await world.rows.publication((await world.rows.made(dotId)).split(' ').at(-1)!))!.text
-        expect(await text()).toBe('Frost tonight, cover the lettuce')
+        const texts = async () => {
+            const found: string[] = []
+            for (const id of (await world.rows.made(dotId)).split(' '))
+                found.push((await world.rows.publication(id))!.text)
+            return found.sort()
+        }
+        expect(await texts()).toEqual(['Frost tonight, cover the lettuce'])
 
         // A project that writes with them keeps its style.
         await world.post(garden, 'Rain is coming — at last', 'published')
         await say('Again')
-        expect(await text()).toBe('Frost tonight — cover the lettuce')
+        expect(await texts()).toEqual([
+            'Frost tonight — cover the lettuce',
+            'Frost tonight, cover the lettuce',
+        ])
     })
 
     test('they change its manner by asking, from the next message on', async () => {
