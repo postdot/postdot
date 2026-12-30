@@ -13,7 +13,9 @@ import {
     formatDay,
     formatLocaleNumber,
     formatMonth,
+    formatRecurrenceDateTime,
     formatScheduledDateTime,
+    formatZoneTime,
     localeTag,
     numberingSystemForLocale,
     parseDateTimeInput,
@@ -196,5 +198,9 @@ describe('formatLocaleNumber', () => {
         expect(numberingSystemForLocale('ur')).toBe('latn')
         expect(numberingSystemForLocale('en')).toBe('latn')
         expect(formatDateTime('ar', Date.UTC(2026, 11, 7, 12, 30), 'UTC')).toContain('١٢')
+        expect(formatRecurrenceDateTime('ar', Date.UTC(2026, 11, 7, 12, 30), 'UTC')).toContain('١٢')
+        expect(formatRecurrenceDateTime('fa', Date.UTC(2026, 11, 7, 12, 30), 'UTC')).toContain('۱۲')
+        expect(formatZoneTime('ar', Date.UTC(2026, 11, 7, 12, 30), 'UTC')).toContain('١٢')
+        expect(formatZoneTime('fa', Date.UTC(2026, 11, 7, 12, 30), 'UTC')).toContain('۱۲')
     })
 })

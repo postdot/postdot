@@ -86,3 +86,119 @@ test('opener focus is recorded before an auto-focused field steals focus and ret
     opener.remove()
     expect(readFocusTarget()).toBe(true)
 })
+
+test('dialog opened from a dropdown menu item returns focus to the menu trigger when closed', async () => {
+    let openDialog: (value: boolean) => void = () => {}
+    let closeMenu: () => void = () => {}
+    let readFocusTarget: () => HTMLElement | boolean = () => true
+
+    function Fixture() {
+        const [menuOpen, setMenuOpen] = useState(true)
+        const [dialogOpen, setDialogOpen] = useState(false)
+        const opener = useRef<Element | null>(null)
+        const panel = useRef<HTMLDivElement | null>(null)
+        openDialog = setDialogOpen
+        closeMenu = () => setMenuOpen(false)
+        readFocusTarget = () => resolveOpenerFocus(panel.current, opener.current)
+        return (
+            <div>
+                <button
+                    data-testid="menu-trigger"
+                    data-slot="dropdown-menu-trigger"
+                    data-popup-open={menuOpen ? '' : undefined}
+                    aria-haspopup="menu"
+                    aria-expanded={menuOpen}
+                    type="button">
+                    Actions
+                </button>
+                {menuOpen ? (
+                    <div role="menu">
+                        <button data-testid="menu-item" role="menuitem" type="button">
+                            Rename
+                        </button>
+                    </div>
+                ) : null}
+                {dialogOpen ? (
+                    <div ref={panel} role="dialog">
+                        <RememberOpener opener={opener} />
+                        <input autoFocus data-testid="field" />
+                    </div>
+                ) : null}
+            </div>
+        )
+    }
+
+    await act(async () => {
+        root.render(<Fixture />)
+    })
+
+    const trigger = container.querySelector<HTMLButtonElement>('[data-testid="menu-trigger"]')!
+    const menuItem = container.querySelector<HTMLButtonElement>('[data-testid="menu-item"]')!
+    menuItem.focus()
+    expect(document.activeElement).toBe(menuItem)
+
+    await act(async () => {
+        openDialog(true)
+    })
+    await act(async () => {
+        closeMenu()
+    })
+
+    // The menu item unmounted when the menu closed; focus returns to the surviving menu trigger.
+    expect(readFocusTarget()).toBe(trigger)
+})
+
+test('deleting the list item that opened a dialog moves focus to the next surviving item', async () => {
+    let openDialog: (value: boolean) => void = () => {}
+    let removeItem: (id: string) => void = () => {}
+    let readFocusTarget: () => HTMLElement | boolean = () => true
+
+    function Fixture() {
+        const [items, setItems] = useState(['first', 'second', 'third'])
+        const [dialogOpen, setDialogOpen] = useState(false)
+        const opener = useRef<Element | null>(null)
+        const panel = useRef<HTMLDivElement | null>(null)
+        openDialog = setDialogOpen
+        removeItem = id => setItems(current => current.filter(item => item !== id))
+        readFocusTarget = () => resolveOpenerFocus(panel.current, opener.current)
+        return (
+            <div>
+                <ul>
+                    {items.map(id => (
+                        <li key={id}>
+                            <button data-testid={`delete-${id}`} type="button">
+                                Delete {id}
+                            </button>
+                        </li>
+                    ))}
+                </ul>
+                {dialogOpen ? (
+                    <div ref={panel} role="dialog">
+                        <RememberOpener opener={opener} />
+                        <button autoFocus data-testid="confirm" type="button">
+                            Confirm
+                        </button>
+                    </div>
+                ) : null}
+            </div>
+        )
+    }
+
+    await act(async () => {
+        root.render(<Fixture />)
+    })
+
+    const secondButton = container.querySelector<HTMLButtonElement>(
+        '[data-testid="delete-second"]'
+    )!
+    secondButton.focus()
+    await act(async () => {
+        openDialog(true)
+    })
+    await act(async () => {
+        removeItem('second')
+    })
+
+    const thirdButton = container.querySelector<HTMLButtonElement>('[data-testid="delete-third"]')!
+    expect(readFocusTarget()).toBe(thirdButton)
+})

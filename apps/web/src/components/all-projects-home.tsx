@@ -137,7 +137,7 @@ export function AllProjectsHome({ projects }: { readonly projects: readonly Proj
                                     </span>
                                     <AltArrowRightIcon
                                         aria-hidden="true"
-                                        className="col-start-3 row-start-1 size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground page-sm:col-start-6"
+                                        className="col-start-3 row-start-1 size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5 page-sm:col-start-6"
                                     />
                                 </Link>
                             </li>

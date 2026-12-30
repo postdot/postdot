@@ -62,7 +62,7 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 
 import { askName } from '../../lib/ask'
 import { formatLocaleNumber } from '../../lib/dates'
-import type { MobileLocale } from '../../lib/i18n'
+import { isRtlLocale, type MobileLocale } from '../../lib/i18n'
 import { useApp } from '../../lib/state'
 import { studioKey, type StudioMessageKey } from '../../lib/studio-messages'
 import { contentTextStyle } from '../../lib/text-direction'
@@ -1309,7 +1309,13 @@ export function LayersTray({
                                         justifyContent: 'center',
                                     }}>
                                     <SolarIcon
-                                        name={shut ? 'chevronRight' : 'chevronDown'}
+                                        name={
+                                            shut
+                                                ? isRtlLocale(locale)
+                                                    ? 'chevronLeft'
+                                                    : 'chevronRight'
+                                                : 'chevronDown'
+                                        }
                                         color={theme.muted}
                                         size={18}
                                     />

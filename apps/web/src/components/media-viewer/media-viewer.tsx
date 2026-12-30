@@ -44,6 +44,7 @@ import { createPortal } from 'react-dom'
 import { MediaPreview, readyRepresentation } from '@/components/media-asset-card'
 import { api, type MediaReference } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
+import { isRtlDocument, isRtlLocale } from '@/lib/locale-direction'
 import { formatMessageNumber } from '@/lib/message-number'
 import { useReducedMotion } from '@/lib/use-reduced-motion'
 import * as messages from '@/paraglide/messages.js'
@@ -65,7 +66,11 @@ import {
     type MediaViewerZoomControlsHandle,
     type MediaViewerZoomStatus,
 } from './media-viewer-zoomable-image'
-import { MEDIA_VIEWER_SHORTCUTS, useMediaViewerKeyboard } from './use-media-viewer-keyboard'
+import {
+    MEDIA_VIEWER_SHORTCUTS,
+    mediaViewerArrowKeys,
+    useMediaViewerKeyboard,
+} from './use-media-viewer-keyboard'
 
 /** The shared ease every viewer travel uses, matching the old CSS curve. */
 const VIEWER_EASE = [0.165, 0.84, 0.44, 1] as const
@@ -154,6 +159,51 @@ export interface MediaViewerProps {
     readonly onRequestDelete?: (asset: MediaReference) => void
 }
 
+export function MediaViewerNavigation({
+    arrowKeys,
+    onNavigate,
+}: {
+    readonly arrowKeys: ReturnType<typeof mediaViewerArrowKeys>
+    readonly onNavigate: (offset: -1 | 1) => void
+}) {
+    return (
+        <>
+            <div className="pointer-events-none absolute inset-y-0 start-3 z-20 flex items-center opacity-0 transition-opacity duration-150 group-hover/media-stage:opacity-100 group-focus-within/media-stage:opacity-100 [@media(hover:none)]:opacity-100">
+                <IconButton
+                    shortcut={
+                        <AltArrowLeftIcon aria-hidden="true" className="size-3 rtl:-scale-x-100" />
+                    }
+                    type="button"
+                    variant="secondary"
+                    size="icon-lg"
+                    label={messages.media_viewer_previous()}
+                    aria-keyshortcuts={arrowKeys.previous}
+                    data-media-viewer-previous="true"
+                    className="pointer-events-auto bg-surface-overlay text-foreground shadow-field hover:bg-surface-raised"
+                    onClick={() => onNavigate(-1)}>
+                    <AltArrowLeftIcon aria-hidden="true" className="rtl:-scale-x-100" />
+                </IconButton>
+            </div>
+            <div className="pointer-events-none absolute inset-y-0 end-3 z-20 flex items-center opacity-0 transition-opacity duration-150 group-hover/media-stage:opacity-100 group-focus-within/media-stage:opacity-100 [@media(hover:none)]:opacity-100">
+                <IconButton
+                    shortcut={
+                        <AltArrowRightIcon aria-hidden="true" className="size-3 rtl:-scale-x-100" />
+                    }
+                    type="button"
+                    variant="secondary"
+                    size="icon-lg"
+                    label={messages.media_viewer_next()}
+                    aria-keyshortcuts={arrowKeys.next}
+                    data-media-viewer-next="true"
+                    className="pointer-events-auto bg-surface-overlay text-foreground shadow-field hover:bg-surface-raised"
+                    onClick={() => onNavigate(1)}>
+                    <AltArrowRightIcon aria-hidden="true" className="rtl:-scale-x-100" />
+                </IconButton>
+            </div>
+        </>
+    )
+}
+
 export function MediaViewer({
     assets = [],
     asset,
@@ -166,7 +216,9 @@ export function MediaViewer({
     onEdit,
     onRequestDelete,
 }: MediaViewerProps) {
-    useLanguage()
+    const { locale } = useLanguage()
+    const rtl = isRtlLocale(locale) || isRtlDocument()
+    const arrowKeys = mediaViewerArrowKeys(rtl)
 
     const descriptionId = useId()
     const [expanded, setExpanded] = useState(false)
@@ -858,48 +910,10 @@ export function MediaViewer({
                                     </m.div>
 
                                     {hasNavigation ? (
-                                        <>
-                                            <div className="pointer-events-none absolute inset-y-0 left-3 z-20 flex items-center opacity-0 transition-opacity duration-150 group-hover/media-stage:opacity-100 group-focus-within/media-stage:opacity-100 [@media(hover:none)]:opacity-100">
-                                                <IconButton
-                                                    shortcut={
-                                                        <AltArrowLeftIcon
-                                                            aria-hidden="true"
-                                                            className="size-3"
-                                                        />
-                                                    }
-                                                    type="button"
-                                                    variant="secondary"
-                                                    size="icon-lg"
-                                                    label={messages.media_viewer_previous()}
-                                                    aria-keyshortcuts={
-                                                        MEDIA_VIEWER_SHORTCUTS.previous
-                                                    }
-                                                    data-media-viewer-previous="true"
-                                                    className="pointer-events-auto bg-surface-overlay text-foreground shadow-field hover:bg-surface-raised"
-                                                    onClick={() => navigate(-1)}>
-                                                    <AltArrowLeftIcon aria-hidden="true" />
-                                                </IconButton>
-                                            </div>
-                                            <div className="pointer-events-none absolute inset-y-0 right-3 z-20 flex items-center opacity-0 transition-opacity duration-150 group-hover/media-stage:opacity-100 group-focus-within/media-stage:opacity-100 [@media(hover:none)]:opacity-100">
-                                                <IconButton
-                                                    shortcut={
-                                                        <AltArrowRightIcon
-                                                            aria-hidden="true"
-                                                            className="size-3"
-                                                        />
-                                                    }
-                                                    type="button"
-                                                    variant="secondary"
-                                                    size="icon-lg"
-                                                    label={messages.media_viewer_next()}
-                                                    aria-keyshortcuts={MEDIA_VIEWER_SHORTCUTS.next}
-                                                    data-media-viewer-next="true"
-                                                    className="pointer-events-auto bg-surface-overlay text-foreground shadow-field hover:bg-surface-raised"
-                                                    onClick={() => navigate(1)}>
-                                                    <AltArrowRightIcon aria-hidden="true" />
-                                                </IconButton>
-                                            </div>
-                                        </>
+                                        <MediaViewerNavigation
+                                            arrowKeys={arrowKeys}
+                                            onNavigate={navigate}
+                                        />
                                     ) : null}
                                 </div>
                                 {hasNavigation ? (

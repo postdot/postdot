@@ -201,15 +201,30 @@ export function createIdentityImageStore(
             updated_at = ?2
         where id = ?3
     `)
+    const loadProjectNameStatement = sql.statement<{ readonly name: string }, [projectId: string]>(
+        `select name from projects where id = ?1`
+    )
     const loadProjectActorStatement = sql.statement<
-        { readonly id: string; readonly projectName: string },
+        { readonly id: string },
         [projectId: string, userId: string]
     >(`
-        select actors.id, projects.name as projectName
+        select id
         from actors
-        join projects on projects.id = actors.project_id
-        where actors.project_id = ?1 and actors.subject_id = ?2 and actors.kind = 'human'
-        order by actors.created_at, actors.id
+        where project_id = ?1
+          and subject_id = ?2
+          and kind in ('human', 'agent', 'api_token')
+        order by created_at, id
+        limit 1
+    `)
+    const loadProjectSystemActorStatement = sql.statement<
+        { readonly id: string },
+        [projectId: string]
+    >(`
+        select id
+        from actors
+        where project_id = ?1
+          and kind = 'system'
+        order by created_at, id
         limit 1
     `)
     const insertAuditEvent = createAuditEventWriter(sql)
@@ -394,9 +409,19 @@ export function createIdentityImageStore(
         }): Promise<boolean> => {
             if (!(await input.authorize())) throw new IdentityImageAuthorizationError()
             const timestamp = now()
+            const previousName =
+                input.kind === 'project'
+                    ? ((await loadProjectNameStatement.get(input.id))?.name ?? null)
+                    : null
             const actor =
                 input.kind === 'project'
                     ? await loadProjectActorStatement.get(input.id, input.userId)
+                    : null
+            const auditActorId =
+                input.kind === 'project'
+                    ? (actor?.id ??
+                      (await loadProjectSystemActorStatement.get(input.id))?.id ??
+                      null)
                     : null
             const rename =
                 input.kind === 'project' ? renameProjectStatement : renameWorkspaceStatement
@@ -405,15 +430,19 @@ export function createIdentityImageStore(
             if (input.kind === 'project') {
                 recordDatabaseCommitProject(database, input.id)
                 // The event is what tells the project's open pages.
-                if (actor !== null && actor.projectName !== input.name)
+                if (auditActorId !== null && previousName !== null && previousName !== input.name)
                     await insertAuditEvent.run(
                         randomUUID(),
                         input.id,
-                        actor.id,
+                        auditActorId,
                         'project.renamed',
                         'project',
                         input.id,
-                        JSON.stringify({ from: actor.projectName, to: input.name }),
+                        JSON.stringify({
+                            from: previousName,
+                            to: input.name,
+                            ...(actor === null ? { actorSubjectId: input.userId } : {}),
+                        }),
                         timestamp
                     )
             } else await renameWorkspaceOrganizationStatement.run(input.name, input.id)

@@ -1318,4 +1318,115 @@ describe('project archive', () => {
             await closeTestDatabase(database)
         }
     })
+
+    it('exports every post tag across page boundaries when post ids share prefixes', async () => {
+        const { database, project, actor, clock } = await setup()
+        try {
+            await database.sql
+                .statement(
+                    `insert into "project_tags" ("id", "project_id", "name", "normalized_name", "state", "created_at", "updated_at")
+                    values ('tag-1', ?1, 'Launch', 'launch', 'active', 1, 1)`
+                )
+                .run(project.id)
+            // 199 padded ids, then 'p-2' at row 200 (the page boundary), followed by
+            // 'p-20'..'p-24' whose character after 'p-2' ('0'..'4') sorts before ':'.
+            const postIds = [
+                ...Array.from(
+                    { length: 199 },
+                    (_, index) => `p-${String(index + 1).padStart(3, '0')}`
+                ),
+                'p-2',
+                'p-20',
+                'p-21',
+                'p-22',
+                'p-23',
+                'p-24',
+            ]
+            for (const postId of postIds) {
+                await database.sql
+                    .statement(
+                        `insert into "posts" ("id", "project_id", "title", "source_content", "source_revision", "created_by_actor_id", "created_at", "updated_at")
+                        values (?1, ?2, ?3, ?4, 1, ?5, 10, 10)`
+                    )
+                    .run(
+                        postId,
+                        project.id,
+                        postId,
+                        JSON.stringify({
+                            headline: postId,
+                            body: { text: 'Body', format: 'plain_text' },
+                            media: [],
+                        }),
+                        actor.id
+                    )
+                await database.sql
+                    .statement(
+                        `insert into "post_tags" ("project_id", "post_id", "tag_id", "created_at")
+                        values (?1, ?2, 'tag-1', 10)`
+                    )
+                    .run(project.id, postId)
+            }
+
+            const chunks: Uint8Array[] = []
+            const { manifest } = await writeProjectArchive({
+                projectId: project.id,
+                store: createProjectArchiveStore(database),
+                media: memoryMediaStore(),
+                mediaObjects: [],
+                write: async chunk => {
+                    chunks.push(chunk)
+                },
+                now: clock,
+                generator: 'test',
+            })
+            expect(manifest.counts.postTags).toBe(postIds.length)
+            const entries = await readZipEntries(chunks)
+            const postTagsEntry = entries.find(entry => entry.name === 'collections/postTags.json')
+            expect(postTagsEntry).toBeDefined()
+            const exported = JSON.parse(new TextDecoder().decode(postTagsEntry!.bytes)) as {
+                post_id: string
+            }[]
+            expect(exported.map(row => row.post_id)).toEqual([...postIds].sort())
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('exports a links page once even when the project id sorts after "undefined"', async () => {
+        const { database, workspaceId, clock } = await setup()
+        try {
+            const projectId = 'ws-links-project'
+            await database.sql
+                .statement(
+                    `insert into "projects" ("id", "name", "time_zone", "workspace_id", "created_at", "updated_at")
+                    values (?1, 'Links Project', 'UTC', ?2, 10, 10)`
+                )
+                .run(projectId, workspaceId)
+            await database.sql
+                .statement(
+                    `insert into "links_pages" ("project_id", "name", "content_json", "revision", "created_at", "updated_at")
+                    values (?1, 'Main links', '{}', 1, 10, 10)`
+                )
+                .run(projectId)
+
+            const chunks: Uint8Array[] = []
+            let writes = 0
+            const { manifest } = await writeProjectArchive({
+                projectId,
+                store: createProjectArchiveStore(database),
+                media: memoryMediaStore(),
+                mediaObjects: [],
+                write: async chunk => {
+                    writes += 1
+                    if (writes > 500) throw new Error('Archive writer looped on linksPage')
+                    chunks.push(chunk)
+                },
+                now: clock,
+                generator: 'test',
+            })
+            expect(manifest.counts.linksPage).toBe(1)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
 })

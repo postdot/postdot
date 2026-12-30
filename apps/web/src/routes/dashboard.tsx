@@ -810,7 +810,7 @@ function ProjectDirectoryList({
                         </span>
                         <AltArrowRightIcon
                             aria-hidden="true"
-                            className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground"
+                            className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5"
                         />
                     </Link>
                 )
