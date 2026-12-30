@@ -2,13 +2,17 @@ import { createHash, randomUUID } from 'node:crypto'
 
 import {
     ChannelProfileCompiler,
+    botsMax,
     extractTargetMediaReferences,
     formatAssistantLocalTime,
     looksLikeAssistantMemoryCredential,
     readPrimaryTargetText,
     readThreadContinuations,
     splitAssistantMessageParts,
+    readAssistantBlock,
     type AssistantApprovalSnapshot,
+    type AssistantBlock,
+    type BotChoice,
     type ProjectGuideline,
 } from '@postdot/core'
 import {
@@ -17,9 +21,12 @@ import {
     type PermissionLevel,
 } from '@postdot/core/assistant-permissions'
 import {
+    createAssistantPermissionStore,
     createDotLifeStore,
     createDotStore,
     createManualStore,
+    createMediaGenerationStore,
+    dotBrowserSession,
     type AssistantUsageStore,
     type DatabaseHandle,
     type DotCardRecord,
@@ -49,6 +56,7 @@ import {
 import type { AssistantActiveConfig } from '../assistant/settings'
 import { AssistantToolError, isRecord } from '../assistant/tool-support'
 import { AssistantBudgetError, checkAssistantBudget } from '../assistant/usage'
+import { acceptedBot, createBotTool, proposeBot, type BotAuthor } from './bots'
 import { seenMark, shortEntryId } from './context'
 import { asksForDashes, usesDashes, withoutDashes } from './dashes'
 import { guideText, guideTopics, openGuideDescription } from './guides'
@@ -61,11 +69,15 @@ import {
     lookAgain,
     readVerdict,
 } from './second-look'
-import { likeness, onlyAcknowledges, plain, shorten } from './text'
+import { createShows } from './shows'
+import { likeness, onlyAcknowledges, plain, shorten, takesNote } from './text'
 import {
     addWatch,
+    bornWatching,
+    concernInstructions,
     nextTime,
     readClock,
+    readConcerns,
     saveWakeup,
     wakingLines,
     watchKinds,
@@ -100,7 +112,7 @@ const tokensMax = 20_000
 const publicReach = 120 * day
 const happeningReach = 14 * day
 
-export type DotChange = 'lines' | 'turn' | 'dot'
+export type DotChange = 'lines' | 'turn' | 'dot' | 'browser'
 
 /** What the person is shown above a message they did not ask for. */
 export interface DotCause {
@@ -125,6 +137,8 @@ export interface DotLifeOptions {
     readonly language?: (userId: string) => Promise<string | null>
     /** Takes a message to the channels of the person, from a moment on. */
     readonly reach?: (dot: DotRecord, lineId: number, at: number) => Promise<void>
+    /** Signs a dot out of its browser: of one dot, or of those that no longer exist. */
+    readonly forgetBrowser?: (dot?: Pick<DotRecord, 'id' | 'userId'>) => Promise<void>
     readonly now?: () => number
     readonly createId?: () => string
     readonly onError?: (error: unknown) => void
@@ -148,6 +162,10 @@ export function createDotLife(options: DotLifeOptions) {
     const running = new Map<string, Promise<void>>()
     /** Looks under way at what waits for one dot. */
     const waking = new Set<Promise<unknown>>()
+    /** The project whose browser each dot is using, for the length of a turn. */
+    const browsing = new Map<string, string>()
+    const shows = createShows(life)
+    const generations = createMediaGenerationStore(options.database)
     /** What each dot's model reads, fixed for the length of a turn. */
     const prompts = new Map<string, { stable: string; earlier: string; known: string }>()
 
@@ -189,17 +207,40 @@ export function createDotLife(options: DotLifeOptions) {
         return id
     }
 
+    /** Draws something in the conversation, on the line of the call that shows it. */
+    const show = async (
+        dot: DotRecord,
+        call: { readonly id: string; readonly name: string },
+        block: AssistantBlock,
+        about: Partial<DotLineRecord> = {}
+    ) => {
+        await addLine(dot, {
+            kind: 'did',
+            author: 'dot',
+            text: call.name,
+            turnId: dot.turnId,
+            callId: `did:${call.id}`,
+            projectId:
+                'projectId' in block && block.projectId !== undefined ? block.projectId : null,
+            ...about,
+            block: JSON.stringify(block),
+        })
+    }
+
+    /** What they wrote for this turn. */
+    const saidIn = async (dot: DotRecord, turn: DotTurnRecord) =>
+        (await life.linesAfter(dot.id, dot.heardLineId))
+            .filter(line => line.author === 'person' && line.id <= turn.heardLineId)
+            .map(line => line.text)
+            .reverse()
+            .join('\n')
+
     const hands = createDotHands({
         database: options.database,
         life,
         memory,
         now,
-        said: async (dot, turn) =>
-            (await life.linesAfter(dot.id, dot.heardLineId))
-                .filter(line => line.author === 'person' && line.id <= turn.heardLineId)
-                .map(line => line.text)
-                .reverse()
-                .join('\n'),
+        said: saidIn,
         outsideInView: dot => life.outsideSince(dot.id, dot.conversationFrom - linesKept),
         drafted: dotId => life.made(dotId),
         async inItsWords(dot, projectId, args) {
@@ -230,6 +271,7 @@ export function createDotLife(options: DotLifeOptions) {
             return null
         },
         stopped: async () => (await usage.readBudgetSettings()).automationsPaused,
+        show: (dot, _turn, call, block) => show(dot, call, block),
         async onCard(dot, cardId) {
             const card = (await life.card(dot.id, cardId))!
             await addLine(dot, {
@@ -607,6 +649,33 @@ export function createDotLife(options: DotLifeOptions) {
                 },
             },
             {
+                name: createBotTool.name,
+                description: createBotTool.description,
+                parameters: createBotTool.parameters,
+                async run(args, callId) {
+                    const dot = await memory.requireDot(dotId)
+                    const turn = dot.turnId === null ? null : await life.turn(dot.turnId)
+                    if (turn === null) throw new AssistantToolError('This turn is over.')
+                    const snapshot = await propose(dot.userId, args, await authorOf(dot))
+                    const decision = await hands.askWithCard(
+                        dot,
+                        turn,
+                        {
+                            id: callId,
+                            name: createBotTool.name,
+                            // Their words say why it exists, better than any summary.
+                            arguments: {
+                                ...args,
+                                said: isOwn(turn) ? '' : await saidIn(dot, turn),
+                            },
+                        },
+                        snapshot
+                    )
+                    if (decision.kind === 'refuse') throw new AssistantToolError(decision.why)
+                    return 'Not created yet: a card shows it, and they can change everything there. It is created when they accept. Say in a few words what it would do, without repeating the card.'
+                },
+            },
+            {
                 name: 'set_manner',
                 description:
                     'When they ask you to be another way (briefer, more formal, warmer, funnier), write down how they want you to be, in one or two sentences, from what they said. It holds from now on, and they can read and change it. An empty text goes back to your usual way.',
@@ -656,6 +725,9 @@ export function createDotLife(options: DotLifeOptions) {
                 : (await life.publication(target.id))?.text) ??
             target?.title ??
             snapshot.post?.title ??
+            snapshot.bot?.name ??
+            snapshot.generation?.prompt ??
+            snapshot.browserSubmit?.summary ??
             ''
         return `${card.tool}${target?.channelName ? ` on ${plain(target.channelName)}` : ''}${text === '' ? '' : ` ${quote(text, 160)}`}`
     }
@@ -821,13 +893,15 @@ export function createDotLife(options: DotLifeOptions) {
         const recalled = await prepare(dot, subject)
         const at = now()
         const weekday = new Date(at).toLocaleDateString('en-US', { weekday: 'long', timeZone })
+        const because = happenings.find(item => item.kind === 'first')?.body ?? ''
         const parts = [`; ${weekday} ${formatAssistantLocalTime(at, timeZone)}, ${timeZone}]`]
         if (turn.kind === 'first') {
             const language = await options.language?.(dot.userId)
             for (const [id, name] of [...projects].slice(0, 4))
                 parts.push(await digest(id, name, timeZone))
+            if (because !== '') parts.push(because)
             parts.push(
-                `They have just created you, and they are here. Write your first message: hello and your name, then one thing you understood from what you read above that nobody told you and that they may not have seen, then the one question whose answer would help you most. A few short sentences. No list of what you can do, no choice of answers.${
+                `They have just created you, and they are here.${because === '' ? '' : ' You know why you exist: show it, and start with that.'} Write your first message: hello and your name, then one thing you understood from what you read above that nobody told you and that they may not have seen, then the one question whose answer would help you most. A few short sentences. No list of what you can do, no choice of answers.${
                     projects.size === 0
                         ? ' There is no project to read yet: a short hello and one question.'
                         : ' When there is nothing to understand yet, say hello and ask one question.'
@@ -1012,6 +1086,7 @@ export function createDotLife(options: DotLifeOptions) {
             if (!(error instanceof AssistantBudgetError)) report(error)
         } finally {
             clearInterval(beat)
+            if (browsing.delete(dot.id)) changed(dot, 'browser')
         }
         await finish(turn, result, asked)
         return true
@@ -1237,10 +1312,12 @@ export function createDotLife(options: DotLifeOptions) {
         if ((await usage.readBudgetSettings()).automationsPaused) await stopOwn()
         await dueWakeups()
         await lookAround()
+        await clips()
         for (const dotId of await life.waitingDots(now())) await wake(dotId)
         if (now() - lookedAt >= day) {
             lookedAt = now()
             await life.dropOldHappenings(now() - 60 * day)
+            await options.forgetBrowser?.()
             await runtime.companionSweep(await life.conversations())
         }
         for (const dot of await life.staleConversations()) {
@@ -1263,7 +1340,140 @@ export function createDotLife(options: DotLifeOptions) {
             await options.runtime()?.stop(dot.userId, dot.conversationId)
     }
 
+    /** A clip takes minutes: its line shows it once it is there, and the dot goes on with it. */
+    async function clips(): Promise<void> {
+        for (const line of await life.clipsUnderWay()) {
+            const block = readAssistantBlock(JSON.parse(line.block!))
+            if (block?.kind !== 'media-generation-job') continue
+            const job = await generations.getJob(block.projectId, block.jobId)
+            const dot = await store.read(line.dotId)
+            if (dot === null || ['queued', 'submitting', 'running'].includes(job?.status ?? ''))
+                continue
+            const made =
+                job?.status === 'completed' && job.mediaAssetId !== null ? job.mediaAssetId : null
+            const { kind: _kind, modality: _modality, status: _status, ...rest } = block
+            await life.writeBlock(
+                dot.id,
+                line.id,
+                made === null
+                    ? null
+                    : JSON.stringify({
+                          kind: 'media-asset',
+                          projectId: rest.projectId,
+                          mediaAssetId: made,
+                          jobId: rest.jobId,
+                          prompt: rest.prompt,
+                          model: rest.model,
+                      } satisfies AssistantBlock)
+            )
+            await life.happened(dot.id, {
+                id: `clip:${block.jobId}`,
+                kind: 'card',
+                projectId: block.projectId,
+                subject: shorten(plain(block.prompt), 120),
+                body:
+                    made === null
+                        ? `The video ${quote(block.prompt, 160)} could not be made: ${plain(job?.errorMessage ?? job?.status ?? 'it is gone')}. Tell them, and do not ask for it again by yourself.`
+                        : `The video ${quote(block.prompt, 160)} is ready, in the library: media ${made}. They see it. Go on with what it was for.`,
+                outside: null,
+                happenedAt: now(),
+            })
+            changed(dot, 'lines')
+        }
+    }
+
+    // ---------------------------------------------------------------- the bots it proposes
+
+    /** What a dot may give to a bot it proposes: its own projects, and no more leave than it has. */
+    async function authorOf(dot: DotRecord): Promise<BotAuthor> {
+        const permissions = dotPermissions(options.database, dot.id, now)
+        return {
+            name: dot.name,
+            projects: await memory.openProjects(dot),
+            allProjects: dot.allProjects,
+            writesAlone: async projectId =>
+                (await permissions.read(dot.userId, projectId)).write?.choice !== 'ask',
+        }
+    }
+
+    /** What the Assistant may give: the projects of its person, with what they let it do. */
+    async function assistantAuthor(userId: string): Promise<BotAuthor> {
+        const permissions = createAssistantPermissionStore(options.database, now)
+        return {
+            name: null,
+            projects: await memory.openProjects({ userId, allProjects: true, projectIds: [] }),
+            allProjects: true,
+            writesAlone: async projectId =>
+                (await permissions.read(userId, projectId)).write?.choice !== 'ask',
+        }
+    }
+
+    const propose = async (
+        userId: string,
+        args: Readonly<Record<string, unknown>>,
+        author: BotAuthor
+    ) => proposeBot(args, author, await memory.list(userId), await memory.zone(author.projects))
+
+    /** Creates the bot of an accepted card. What its author lost since is not given. */
+    async function createProposed(
+        userId: string,
+        snapshot: AssistantApprovalSnapshot,
+        choice: BotChoice | undefined,
+        said: string,
+        author: BotAuthor
+    ): Promise<DotRecord> {
+        const bot = acceptedBot(snapshot, choice)
+        const projects =
+            bot.projects === 'all'
+                ? bot.projects
+                : bot.projects.filter(id => author.projects.has(id))
+        if (projects.length === 0 || (projects === 'all' && !author.allProjects))
+            throw new DotError('dot_project', 'These projects are no longer open.')
+        let { level } = bot
+        for (const id of projects === 'all' ? author.projects.keys() : projects)
+            if (!(await author.writesAlone(id))) level = 'each'
+        return create(
+            userId,
+            { name: bot.name, face: bot.face, projects },
+            { purpose: bot.purpose === '' ? null : bot.purpose },
+            level,
+            `${author.name === null ? 'The Assistant of Postdot' : `${plain(author.name)}, another bot of theirs,`} proposed you in a conversation, and they accepted.${
+                said.trim() === '' ? '' : ` What they had asked for: ${quote(said, 400)}`
+            }`
+        )
+    }
+
     // ---------------------------------------------------------------- cards
+
+    /** What an accepted card made is material: the dot goes on with it at once. */
+    async function cardMade(
+        dot: DotRecord,
+        card: DotCardRecord,
+        text: string,
+        block: AssistantBlock | undefined
+    ): Promise<void> {
+        if (block !== undefined)
+            await show(dot, { id: `card:${card.id}`, name: card.tool }, block, {
+                turnId: card.turnId,
+                callId: `did:card:${card.id}`,
+            })
+        // A clip is told once it is there.
+        if (block?.kind === 'media-generation-job') return
+        await life.happened(card.dotId, {
+            id: `card:${card.id}`,
+            kind: 'card',
+            projectId: card.projectId,
+            subject: shorten(await cardSummary(card), 120),
+            body: `They accepted your card, ${await cardSummary(card)}, and it is done. ${
+                block?.kind === 'media-asset'
+                    ? `The picture is in the library: media ${block.mediaAssetId}. They see it.`
+                    : ''
+            } Go on with what it was for; when nothing is left, answer ${seenMark}.`,
+            outside: card.tool.startsWith('browser_') ? text.slice(0, 2_000) : null,
+            happenedAt: now(),
+        })
+        void wake(card.dotId)
+    }
 
     async function cardFailed(card: DotCardRecord, why: string): Promise<void> {
         const dot = await store.read(card.dotId)
@@ -1292,6 +1502,8 @@ export function createDotLife(options: DotLifeOptions) {
             readonly remember?: boolean
             /** What the card showed when they answered, as `cardView` names it. */
             readonly seen?: string
+            /** What they changed on the card of a bot. */
+            readonly bot?: BotChoice
         }
     ): Promise<DotCardRecord> {
         const dot = await memory.read(userId, dotId)
@@ -1311,6 +1523,9 @@ export function createDotLife(options: DotLifeOptions) {
                 snapshot.draftExcerpt ??
                 (target === undefined ? undefined : (await life.publication(target.id))?.text) ??
                 target?.title ??
+                snapshot.bot?.name ??
+                snapshot.generation?.prompt ??
+                snapshot.browserSubmit?.summary ??
                 '',
         }
         if (!answer.allow) {
@@ -1332,13 +1547,38 @@ export function createDotLife(options: DotLifeOptions) {
         if (runtime === undefined) throw new AssistantRuntimeUnavailableError()
         if (!(await memory.openProjects(dot)).has(card.projectId))
             throw new DotError('dot_project', 'This project is no longer open to this dot.')
+        if (snapshot.bot !== undefined) {
+            // Said on the card, which goes on waiting: they may free a place, or change a field.
+            const author = await authorOf(dot)
+            const bot = acceptedBot(snapshot, answer.bot)
+            if (!(await life.decideCard(dotId, cardId, 'running', null, at))) throw gone()
+            try {
+                const made = await createProposed(
+                    userId,
+                    snapshot,
+                    bot,
+                    String(card.arguments.said ?? ''),
+                    author
+                )
+                await life.settleCard(cardId, 'done', made.id)
+            } catch (error) {
+                await life.waitAgain(cardId)
+                throw error
+            }
+            await life.answered(dotId, at)
+            await memory.record(dotId, { ...recorded, type: 'card_accepted' })
+            changed(dot, 'lines')
+            return (await life.card(dotId, cardId))!
+        }
         if (!(await life.decideCard(dotId, cardId, 'running', null, at))) throw gone()
         await life.answered(dotId, at)
+        const model = modelOf(dot)
         try {
             // They may have changed the text themselves since: they agree to what they see now.
             const agreed =
                 answer.seen !== undefined &&
                 card.tool !== 'edit_draft' &&
+                snapshot.targets.length > 0 &&
                 answer.seen === (await cardView(userId, card)).seen
             const result = await runtime.companionAct(
                 userId,
@@ -1351,13 +1591,19 @@ export function createDotLife(options: DotLifeOptions) {
                         if (why !== null) throw new AssistantToolError(why)
                     },
                     ...(agreed ? { agreed: now => onlyTextChanged(snapshot, now) } : {}),
+                    session: dotBrowserSession(dotId),
+                    connectionId: model?.connectionId ?? '',
+                    model: model?.model ?? '',
+                    cardId,
                 },
                 card.tool,
                 card.arguments,
                 snapshot
             )
-            await life.settleCard(cardId, 'done', result.slice(0, 1_000))
+            await life.settleCard(cardId, 'done', result.text.slice(0, 1_000))
             await memory.record(dotId, { ...recorded, type: 'card_accepted' })
+            if (snapshot.generation !== undefined || snapshot.browserSubmit !== undefined)
+                await cardMade(dot, card, result.text, result.block)
             if (answer.remember === true && card.remember !== null)
                 await setPermissions(userId, dotId, card.projectId, { [card.remember]: 'alone' })
         } catch (error) {
@@ -1449,14 +1695,24 @@ export function createDotLife(options: DotLifeOptions) {
                 model: model.model,
                 reasoningLevel: dot.reasoningLevel,
                 tools: toolsOf(dot.id),
+                specs: shows,
+                session: dotBrowserSession(dot.id),
                 offers,
                 ...scopeOf(dot.id),
                 before: hands.before(dot.id),
+                onPage: hands.onPage(dot.id),
+                async browsing(project, action) {
+                    const current = await memory.requireDot(dot.id)
+                    if (await hands.pageMoves(dot.id, project.id, action)) changed(current, 'lines')
+                    if (browsing.get(dot.id) === project.id) return
+                    browsing.set(dot.id, project.id)
+                    changed(current, 'browser')
+                },
                 async section(name) {
                     if (!prompts.has(dot.id)) await prepare(await memory.requireDot(dot.id), '')
                     return prompts.get(dot.id)![name]
                 },
-                async did(call, snapshot, result) {
+                async did(call, snapshot, result, block) {
                     const current = await memory.requireDot(dot.id)
                     await addLine(current, {
                         kind: 'did',
@@ -1473,10 +1729,90 @@ export function createDotLife(options: DotLifeOptions) {
                         made: makesPublications.has(call.name)
                             ? [...result.matchAll(/^- (\S+) on /gm)].map(match => match[1]!)
                             : [],
+                        block: block === undefined ? null : JSON.stringify(block),
                     })
                 },
             }
         },
+        propose: async (userId, args) => propose(userId, args, await assistantAuthor(userId)),
+        async create(userId, snapshot, choice, said) {
+            try {
+                return await createProposed(
+                    userId,
+                    snapshot,
+                    choice,
+                    said,
+                    await assistantAuthor(userId)
+                )
+            } catch (error) {
+                if (error instanceof DotError) throw new AssistantToolError(error.message)
+                throw error
+            }
+        },
+    }
+
+    /** Leaves, among what it was born watching, what serves what it takes care of. */
+    async function narrow(dot: DotRecord): Promise<void> {
+        const kinds =
+            dot.purpose === null
+                ? bornWatching
+                : readConcerns(
+                      (await work
+                          .judge(dot, concernInstructions, { takes_care_of: dot.purpose })
+                          .catch(error => {
+                              if (!(error instanceof AssistantBudgetError)) report(error)
+                              return null
+                          })) ?? ''
+                  )
+        const current = await store.read(dot.id)
+        // Its person wrote another purpose meanwhile: that one looks for itself.
+        if (current === null || current.purpose !== dot.purpose) return
+        await life.bornWatching(
+            dot.id,
+            kinds.map(kind => ({ kind, id: createId() })),
+            now()
+        )
+        changed(dot, 'dot')
+    }
+    const purposeChanged = (dot: DotRecord) => {
+        const looking = narrow(dot)
+            .catch(report)
+            .finally(() => waking.delete(looking))
+        waking.add(looking)
+    }
+
+    async function create(
+        userId: string,
+        input: Parameters<DotMemory['create']>[1],
+        settings: Parameters<DotMemory['update']>[2] = {},
+        level?: PermissionLevel,
+        /** Why it exists, when somebody proposed it. */
+        because = ''
+    ): Promise<DotRecord> {
+        const { id } = await memory.create(userId, input, botsMax)
+        const dot = await memory.update(userId, id, settings)
+        if (level !== undefined && level !== 'essential')
+            for (const projectId of (await memory.openProjects(dot)).keys())
+                await setPermissions(userId, id, projectId, choicesOfLevel(level))
+        // All of them at first: what it takes care of narrows them a moment later.
+        await life.bornWatching(
+            id,
+            bornWatching.map(kind => ({ kind, id: createId() })),
+            now()
+        )
+        if (dot.purpose !== null) purposeChanged(dot)
+        await life.happened(dot.id, {
+            id: 'first',
+            kind: 'first',
+            projectId: null,
+            subject: '',
+            body: because,
+            outside: null,
+            happenedAt: now(),
+        })
+        changed(dot, 'dot')
+        void wake(dot.id)
+        return memory.requireDot(dot.id)
     }
 
     return {
@@ -1492,40 +1828,10 @@ export function createDotLife(options: DotLifeOptions) {
                 await Promise.all([...waking, ...running.values()])
         },
 
-        async create(
-            userId: string,
-            input: Parameters<DotMemory['create']>[1],
-            settings: Parameters<DotMemory['update']>[2] = {},
-            level?: PermissionLevel
-        ): Promise<DotRecord> {
-            const { id } = await memory.create(userId, input)
-            const dot = await memory.update(userId, id, settings)
-            if (level !== undefined && level !== 'essential')
-                for (const projectId of (await memory.openProjects(dot)).keys())
-                    await setPermissions(userId, id, projectId, choicesOfLevel(level))
-            for (const kind of ['comment', 'failed', 'article'] as const)
-                await life.addWatch(dot.id, {
-                    id: createId(),
-                    kind,
-                    projectId: null,
-                    feedId: null,
-                    afterHours: null,
-                    why: '',
-                    seenFrom: now(),
-                    createdAt: now(),
-                })
-            await life.happened(dot.id, {
-                id: 'first',
-                kind: 'first',
-                projectId: null,
-                subject: '',
-                body: '',
-                outside: null,
-                happenedAt: now(),
-            })
-            void wake(dot.id)
-            return memory.requireDot(dot.id)
-        },
+        create,
+        purposeChanged,
+        /** The project whose browser it is using now; null when it is not. */
+        browsing: (dotId: string) => browsing.get(dotId) ?? null,
         /** Its model or its way of thinking changed: the transcript opens again with them. */
         async renewed(dot: DotRecord): Promise<void> {
             if (dot.turnId === null) await store.staleConversation(dot.id)
@@ -1557,6 +1863,7 @@ export function createDotLife(options: DotLifeOptions) {
             prompts.delete(dotId)
             if (dot.conversationId !== null)
                 await options.runtime()?.companionForget(userId, dot.conversationId).catch(report)
+            await options.forgetBrowser?.(dot).catch(report)
             changed(dot, 'dot')
         },
         /** Erases a message, its searchable copy and what the model was working with. */
@@ -1773,11 +2080,23 @@ function withCleanTexts(args: Readonly<Record<string, unknown>>): Record<string,
 const asksSomething = (text: string) => /[?？؟]/u.test(text)
 
 /**
+ * "Noted, I look on Saturday" says something after its comma. What only says that it was noted goes,
+ * and the sentence stands without it; one that needs it ("Noted for Saturday") stays whole.
+ */
+function withoutNote(text: string): string {
+    const [opening = '', note = ''] =
+        /^([^,.!:;。！、，\n]{1,40})\s?[,.!:;。！、，]\s*/u.exec(text) ?? []
+    const rest = text.slice(opening.length)
+    if (!takesNote(note) || !/[\p{L}\p{N}]+[^\p{L}\p{N}]+[\p{L}\p{N}]/u.test(rest)) return text
+    return rest.replace(/^\p{Ll}/u, letter => letter.toLocaleUpperCase())
+}
+
+/**
  * What the person reads of an answer; nothing when it only says that they were read (ADR-118 §4).
  * A question they asked is always answered, even in one word.
  */
 export function readAnswer(answer: string, asked: string | null): string {
-    const text = answer.replaceAll(seenMark, '').trim()
+    const text = withoutNote(answer.replaceAll(seenMark, '').trim())
     if (asked === null || asksSomething(asked)) return text
     if (onlyAcknowledges(text)) return ''
     // "Noted. Who is it for?" says something from its second sentence on.

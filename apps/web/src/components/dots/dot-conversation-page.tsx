@@ -20,6 +20,7 @@ import { ChatRoundIcon } from '@solar-icons/react/linear/chat-round'
 import { ClockCircleIcon } from '@solar-icons/react/linear/clock-circle'
 import { DangerTriangleIcon } from '@solar-icons/react/linear/danger-triangle'
 import { DocumentTextIcon } from '@solar-icons/react/linear/document-text'
+import { GlobalIcon } from '@solar-icons/react/linear/global'
 import { GraphUpIcon } from '@solar-icons/react/linear/graph-up'
 import { LetterIcon } from '@solar-icons/react/linear/letter'
 import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
@@ -35,9 +36,11 @@ import {
     type ReactNode,
 } from 'react'
 
+import { AssistantBlockView } from '@/components/assistant-block'
 import { AssistantMarkdown } from '@/components/assistant-markdown'
 import { AssistantUserMessage } from '@/components/assistant-message-parts'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
+import { AssistantPaneControls } from '@/components/assistant-workspace-controls'
 import { FaceOf } from '@/components/dot-face'
 import { DotCardView, type DotCardAnswer } from '@/components/dots/dot-card'
 import { DotComposer } from '@/components/dots/dot-composer'
@@ -45,7 +48,7 @@ import { useDotConversation, useOnline } from '@/components/dots/use-dot-convers
 import { EmptyState } from '@/components/empty-state'
 import { assistantActionLabel } from '@/lib/assistant-action-labels'
 import { copyToClipboard } from '@/lib/clipboard'
-import { useDashboardGlobal } from '@/lib/dashboard-context'
+import { useDashboardGlobal, useIsLabsFeatureEnabled } from '@/lib/dashboard-context'
 import { readDashboardScope } from '@/lib/dashboard-scope'
 import { formatViewerDateTime } from '@/lib/date-time'
 import {
@@ -53,6 +56,7 @@ import {
     dayOf,
     dotLinesKey,
     dotRequest,
+    DotRequestError,
     dotsKey,
     newBotLabel,
     useDotChange,
@@ -78,15 +82,25 @@ export function useDotProjects(dot: Dot | undefined) {
 export function DotConversationPage({
     dotId,
     line,
+    visible,
 }: {
     readonly dotId: string
+    /** Out of sight while a page takes its place on a narrow screen. */
+    readonly visible: boolean
     readonly line: number | undefined
 }) {
     const workspace = useAssistantWorkspace()
     const list = useDots(workspace.enabled)
     const dot = list.data?.dots.find(item => item.id === dotId)
     if (dot !== undefined)
-        return <Conversation dot={dot} stopped={list.data?.stopped === true} target={line} />
+        return (
+            <Conversation
+                dot={dot}
+                stopped={list.data?.stopped === true}
+                target={line}
+                visible={visible}
+            />
+        )
     if (list.isPending)
         return (
             <p role="status" className="sr-only">
@@ -105,7 +119,7 @@ export function DotMissing({
     readonly onRetry: () => void
 }) {
     return (
-        <main className="flex h-full items-center justify-center">
+        <div className="flex h-full items-center justify-center">
             <EmptyState
                 titleLevel={1}
                 title={failed ? m.common_error_title() : m.dot_missing_title()}
@@ -119,7 +133,7 @@ export function DotMissing({
                     )
                 }
             />
-        </main>
+        </div>
     )
 }
 
@@ -168,10 +182,29 @@ function Cause({ cause }: { readonly cause: NonNullable<DotLine['cause']> }) {
 /** Steps that lead to a card say nothing the card does not show. */
 function shownLines(lines: readonly DotLine[]): readonly DotLine[] {
     return lines.filter((line, index) => {
-        if (line.kind !== 'did') return true
-        const next = lines.slice(index + 1).find(item => item.kind !== 'did')
+        if (line.kind !== 'did' || line.block) return true
+        // What it wanted to show is gone, or could not be read.
+        if (line.block === null || line.text.startsWith('show_')) return false
+        const next = lines.slice(index + 1).find(item => item.kind !== 'did' || item.block)
         return next?.kind !== 'card'
     })
+}
+
+interface Place {
+    readonly line: string
+    readonly top: number
+    readonly fromEnd: number
+}
+/** Where the person reads in each conversation, while Studio stays open. */
+const places = new Map<string, Place>()
+
+function placeIn(element: HTMLElement, fromEnd: number): Place {
+    const edge = element.getBoundingClientRect().top
+    for (const line of element.querySelectorAll<HTMLElement>('[data-line]')) {
+        const { top, bottom } = line.getBoundingClientRect()
+        if (bottom > edge) return { line: line.dataset.line!, top: top - edge, fromEnd }
+    }
+    return { line: '', top: 0, fromEnd }
 }
 
 const sameCause = (left: DotLine['cause'], right: DotLine['cause']) =>
@@ -181,15 +214,20 @@ function Conversation({
     dot,
     stopped,
     target,
+    visible,
 }: {
     readonly dot: Dot
+    readonly visible: boolean
     readonly stopped: boolean
     readonly target: number | undefined
 }) {
     const { locale } = useLanguage()
     const client = useQueryClient()
     const navigate = useNavigate()
-    const { userId } = useAssistantWorkspace()
+    const workspace = useAssistantWorkspace()
+    const { userId, split } = workspace
+    const watches = useIsLabsFeatureEnabled('assistant-browser') && workspace.browserEnabled
+    const browses = dot.browser.projectId !== null
     const { lines, readOlder, live, connected } = useDotConversation(dot.id)
     const online = useOnline()
     const change = useDotChange(dot.id)
@@ -198,7 +236,7 @@ function Conversation({
     const shown = shownLines(known?.lines ?? [])
     const scroller = useRef<HTMLDivElement>(null)
     /** How far from the end the person reads; the end follows what arrives. */
-    const fromEnd = useRef(0)
+    const fromEnd = useRef(target === undefined ? (places.get(dot.id)?.fromEnd ?? 0) : 0)
     const [away, setAway] = useState(false)
     const [erasing, setErasing] = useState<DotLine>()
     const [gone, setGone] = useState(false)
@@ -215,14 +253,29 @@ function Conversation({
         if (element === null) return
         element.scrollTop = element.scrollHeight - element.clientHeight - fromEnd.current
     }, [oldest])
+    // The width changes when a page opens beside, and the frame is drawn again with another page:
+    // the line the person was reading stays where it was.
+    const width = useRef(0)
+    function keepPlace(element: HTMLElement) {
+        const place = places.get(dot.id)
+        const line =
+            place && element.querySelector<HTMLElement>(`[data-line="${CSS.escape(place.line)}"]`)
+        if (!place || !line || fromEnd.current === 0) return
+        element.scrollTop +=
+            line.getBoundingClientRect().top - element.getBoundingClientRect().top - place.top
+    }
+    const onResize = useEffectEvent((element: HTMLElement) => {
+        if (element.clientWidth === 0) return
+        if (fromEnd.current === 0) element.scrollTop = element.scrollHeight
+        else if (width.current !== element.clientWidth) keepPlace(element)
+        width.current = element.clientWidth
+    })
     // At the end, it stays there: a new line, an answer being written, a picture that loads.
     const content = useRef<HTMLDivElement>(null)
     useEffect(() => {
         const element = scroller.current
         if (element === null || content.current === null) return
-        const observer = new ResizeObserver(() => {
-            if (fromEnd.current === 0) element.scrollTop = element.scrollHeight
-        })
+        const observer = new ResizeObserver(() => onResize(element))
         observer.observe(content.current)
         observer.observe(element)
         return () => observer.disconnect()
@@ -247,7 +300,7 @@ function Conversation({
     const newest = last?.id
     const unread = dot.unread !== null
     useEffect(() => {
-        if (!unread || newest === undefined) return
+        if (!visible || !unread || newest === undefined) return
         const read = () => {
             if (document.visibilityState !== 'visible') return
             void dotRequest(`${address}/read`, { method: 'POST', body: { lineId: newest } })
@@ -257,7 +310,7 @@ function Conversation({
         read()
         document.addEventListener('visibilitychange', read)
         return () => document.removeEventListener('visibilitychange', read)
-    }, [unread, newest, address, client])
+    }, [visible, unread, newest, address, client])
 
     /** Goes to a line, reading the past until it is there; false when it no longer exists. */
     async function show(
@@ -294,15 +347,15 @@ function Conversation({
         onTarget(target)
     }, [target, loaded])
 
-    async function answer(cardId: string, value: DotCardAnswer): Promise<boolean> {
+    async function answer(cardId: string, value: DotCardAnswer): Promise<string | null> {
         try {
             await dotRequest(`${address}/cards/${encodeURIComponent(cardId)}`, {
                 method: 'POST',
                 body: value,
             })
-            return true
-        } catch {
-            return false
+            return null
+        } catch (error) {
+            return error instanceof DotRequestError ? error.code : ''
         } finally {
             await client.invalidateQueries({ queryKey: dotLinesKey(dot.id) })
             void client.invalidateQueries({ queryKey: dotsKey })
@@ -339,7 +392,7 @@ function Conversation({
               : m.dot_working_label({ name: dot.name })
 
     return (
-        <main
+        <section
             aria-label={dot.name}
             data-assistant-docked="true"
             className="group/panel flex h-full min-h-0 min-w-0 flex-col bg-surface-background">
@@ -365,11 +418,32 @@ function Conversation({
                     </span>
                     <span className="sr-only">{m.dot_page_label({ name: dot.name })}</span>
                 </Link>
+                {watches ? (
+                    <IconButton
+                        label={m.assistant_browser_title()}
+                        variant={workspace.browserOpen ? 'secondary' : 'ghost'}
+                        size="icon"
+                        aria-pressed={workspace.browserOpen}
+                        className="relative ms-auto"
+                        onClick={() =>
+                            workspace.browserOpen
+                                ? workspace.closeBrowser()
+                                : workspace.openBrowser('person')
+                        }>
+                        <GlobalIcon aria-hidden="true" />
+                        {browses && !workspace.browserOpen ? (
+                            <span
+                                aria-hidden="true"
+                                className="pointer-events-none absolute end-1.5 top-1.5 size-1.5 rounded-full bg-primary"
+                            />
+                        ) : null}
+                    </IconButton>
+                ) : null}
                 <DropdownMenu>
                     <DropdownMenuTrigger
                         render={
                             <IconButton
-                                className="ms-auto"
+                                className={watches ? undefined : 'ms-auto'}
                                 label={m.dot_menu_label({ name: dot.name })}
                                 variant="ghost"
                                 size="icon">
@@ -398,19 +472,22 @@ function Conversation({
                         </DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
+                {split ? <AssistantPaneControls onCollapse={() => {}} /> : null}
             </header>
             <div
                 ref={scroller}
                 tabIndex={-1}
                 className="min-h-0 flex-1 overflow-y-auto overscroll-contain outline-none"
                 onScroll={({ currentTarget: element }) => {
+                    if (element.clientWidth === 0 || element.clientWidth !== width.current) return
                     const distance = element.scrollHeight - element.scrollTop - element.clientHeight
                     fromEnd.current = distance < 24 ? 0 : distance
                     setAway(distance > 600)
+                    places.set(dot.id, placeIn(element, fromEnd.current))
                 }}>
                 <div
                     ref={content}
-                    className="mx-auto flex min-h-full max-w-[46rem] flex-col px-4 pt-2 pb-5 sm:px-6">
+                    className="mx-auto flex min-h-full max-w-[46rem] flex-col px-4 pt-2 pb-8 sm:px-6">
                     {more ? (
                         <div ref={past} role="status" className="py-3 text-center">
                             <span className="text-[13px] text-muted-foreground">
@@ -480,6 +557,11 @@ function Conversation({
                                                             : null
                                                     }
                                                     onAnswer={value => answer(line.cardId!, value)}
+                                                    onSeePage={
+                                                        watches
+                                                            ? () => workspace.openBrowser('person')
+                                                            : undefined
+                                                    }
                                                 />
                                             )}
                                         </LineRow>
@@ -500,7 +582,15 @@ function Conversation({
                             role="status"
                             className="mt-3 flex items-center gap-2 text-[13px] text-muted-foreground">
                             <FaceOf dot={{ ...dot, working: {} }} />
-                            {working}
+                            {browses ? m.dot_browsing_label({ name: dot.name }) : working}
+                            {browses && watches && !workspace.browserOpen ? (
+                                <Button
+                                    size="sm"
+                                    variant="secondary"
+                                    onClick={() => workspace.openBrowser('person')}>
+                                    {m.browser_show()}
+                                </Button>
+                            ) : null}
                         </p>
                     ) : null}
                     {seen ? (
@@ -601,7 +691,7 @@ function Conversation({
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-        </main>
+        </section>
     )
 }
 
@@ -677,6 +767,12 @@ function LineRow({
     const { locale } = useLanguage()
     const place = { 'data-line': line.id, tabIndex: -1 }
     const time = formatViewerDateTime(line.saidAt, locale)
+    if (line.block)
+        return (
+            <li {...place} className="w-full max-w-[34rem] rounded-md outline-none">
+                <AssistantBlockView block={line.block} disabled onChoose={() => {}} />
+            </li>
+        )
     if (line.kind === 'did')
         return (
             <li {...place} className="text-[13px] text-muted-foreground outline-none">

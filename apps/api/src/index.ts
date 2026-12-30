@@ -903,6 +903,7 @@ export async function assembleProductionApp(
     const browserAccess = createProjectBrowserAccessGate({
         access,
         settings: browserAccessSettings,
+        botOwner: async id => (await dotStore.read(id))?.userId ?? null,
     })
     // One queue for the whole process: the assistant tools, the panel socket
     // and the HTTP routes count the same starts.
@@ -920,8 +921,8 @@ export async function assembleProductionApp(
                   sessions: browserSessions,
                   tabs: browserTabs,
                   // The Assistant's own tools ask the same gate as the panel.
-                  authorize: (projectId, actorUserId) =>
-                      browserAccess.canAccess(projectId, actorUserId),
+                  authorize: (projectId, actorUserId, session) =>
+                      browserAccess.canUse(projectId, actorUserId, session),
                   queue: browserQueue,
                   projectTimeZone: async projectId =>
                       (await postTrash.getProject(projectId))?.timeZone ?? null,

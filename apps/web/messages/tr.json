@@ -6665,7 +6665,7 @@
     "dot_face_own_label": "Kendi görseliniz",
     "dot_picture_failed_message": "Bu görsel kullanılamıyor. 2 MB’tan küçük bir PNG, JPEG veya WebP dosyası seçin.",
     "dot_name_label": "Ad",
-    "dot_projects_label": "İlgilendiği projeler",
+    "dot_purpose_label": "İlgilendiği projeler",
     "dot_projects_all_label": "Tüm projelerim",
     "dot_alone_label": "Size sormadan",
     "dot_create_button": "{name} oluştur",
@@ -6769,5 +6769,16 @@
     "dot_bell_waits_label": "{name} yanıtınızı bekliyor",
     "dot_memory_installation_message": "{bots} kendilerine söylenenleri yine de hatırlar.",
     "dot_memory_installation_button": "Bunu da kapat",
-    "dot_word_label": "bot, botlar"
+    "dot_word_label": "bot, botlar",
+    "dot_purpose_hint": "Örneğin yorumlar. Boş bırakırsanız her şey.",
+    "dot_limit_message": "{count} {bots} var, kişi başına en fazla bu kadar. Yenisini oluşturmak için birini kaldırın.",
+    "dot_card_new_text_label": "Yeni metin",
+    "dot_card_new_text_day_label": "Yeni metin: {day}",
+    "dot_ready_label": "{name} burada ve size ilk o yazacak.",
+    "dot_open_button": "{name} sayfasına git",
+    "dot_comment_copy_button": "Yanıtı kopyala",
+    "dot_comment_open_button": "Yorumu aç",
+    "dot_browsing_label": "{name} tarayıcısını kullanıyor",
+    "dot_page_show_button": "Sayfayı gör",
+    "assistant_action_create_bot_label": "{bot} oluştur"
 }

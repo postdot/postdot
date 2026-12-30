@@ -6665,7 +6665,7 @@
     "dot_face_own_label": "Ảnh của riêng bạn",
     "dot_picture_failed_message": "Không dùng được ảnh này. Hãy chọn tệp PNG, JPEG hoặc WebP dưới 2 MB.",
     "dot_name_label": "Tên",
-    "dot_projects_label": "Phụ trách",
+    "dot_purpose_label": "Phụ trách",
     "dot_projects_all_label": "Mọi dự án của tôi",
     "dot_alone_label": "Không cần hỏi bạn",
     "dot_create_button": "Tạo {name}",
@@ -6769,5 +6769,16 @@
     "dot_bell_waits_label": "{name} đang chờ bạn trả lời",
     "dot_memory_installation_message": "Điều mọi người nói với {bots} vẫn được ghi nhớ.",
     "dot_memory_installation_button": "Tắt cả phần này",
-    "dot_word_label": "bot, bot"
+    "dot_word_label": "bot, bot",
+    "dot_purpose_hint": "Ví dụ: các bình luận. Để trống là mọi việc.",
+    "dot_limit_message": "Bạn có {count} {bots}, mức tối đa cho mỗi người. Hãy xóa một để tạo cái mới.",
+    "dot_card_new_text_label": "Nội dung mới",
+    "dot_card_new_text_day_label": "Nội dung mới cho {day}",
+    "dot_ready_label": "{name} đã có mặt và sẽ viết cho bạn trước.",
+    "dot_open_button": "Đến {name}",
+    "dot_comment_copy_button": "Sao chép câu trả lời",
+    "dot_comment_open_button": "Mở bình luận",
+    "dot_browsing_label": "{name} đang dùng trình duyệt",
+    "dot_page_show_button": "Xem trang",
+    "assistant_action_create_bot_label": "Tạo {bot}"
 }

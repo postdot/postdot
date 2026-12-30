@@ -26,6 +26,8 @@ export interface DotLineRecord {
     /** The tool call that wrote it: a turn that resumes never writes it twice. */
     readonly callId: string | null
     readonly saidAt: number
+    /** Something drawn in the conversation, as JSON (`AssistantBlock`). */
+    readonly block: string | null
 }
 
 export type DotTurnKind = 'first' | 'person' | 'wake' | 'event'
@@ -135,7 +137,7 @@ export interface DotPublicPost {
 
 const lineColumns = `dot_id as "dotId", id, kind, author, body as text, cause,
     project_id as "projectId", turn_id as "turnId", card_id as "cardId", call_id as "callId",
-    said_at as "saidAt"`
+    said_at as "saidAt", block`
 const turnColumns = `id, dot_id as "dotId", kind, state, heard_line_id as "heardLineId",
     conversation_id as "conversationId", outside, attempts, tokens, started_at as "startedAt",
     ended_at as "endedAt"`
@@ -183,7 +185,10 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
         `not exists (select 1 from dot_happenings known where known.dot_id = ?${dot} and known.id = ${id})`
 
     async function addLine(
-        line: Omit<DotLineRecord, 'id'> & { readonly made?: readonly string[] }
+        line: Omit<DotLineRecord, 'id' | 'block'> & {
+            readonly made?: readonly string[]
+            readonly block?: string | null
+        }
     ): Promise<number | null> {
         return change(async () => {
             const row = await one<{ id: number }>(
@@ -197,8 +202,9 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
             const id = Number(row.id)
             const added = await run(
                 `insert into dot_lines (dot_id, id, kind, author, body, cause, project_id, turn_id,
-                    card_id, call_id, said_at, made)
-                 values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12) on conflict do nothing`,
+                    card_id, call_id, said_at, made, block)
+                 values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
+                 on conflict do nothing`,
                 line.dotId,
                 id,
                 line.kind,
@@ -210,7 +216,8 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                 line.cardId,
                 line.callId,
                 line.saidAt,
-                line.made === undefined || line.made.length === 0 ? null : line.made.join(' ')
+                line.made === undefined || line.made.length === 0 ? null : line.made.join(' '),
+                line.block ?? null
             )
             return added === 0 ? null : id
         })
@@ -330,6 +337,37 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
             )
                 .map(row => row.made)
                 .join(' '),
+        /** Where a comment is read on its network, or the post it is under; null when unknown. */
+        async commentAddress(
+            projectId: string,
+            publicationId: string,
+            commentId: string
+        ): Promise<string | null> {
+            const row = await one<{ comment: string | null; post: string | null }>(
+                `select comments.external_url as comment, publications.external_url as post
+                 from project_inbox_comments comments
+                 join publications on publications.id = comments.publication_id
+                 where comments.project_id = ?1 and comments.publication_id = ?2
+                    and comments.comment_uri = ?3`,
+                projectId,
+                publicationId,
+                commentId
+            )
+            // Some networks name a comment by its address.
+            return (
+                [row?.comment, commentId, row?.post].find(
+                    url => url != null && /^https?:\/\//u.test(url) && url.length <= 2_048
+                ) ?? null
+            )
+        },
+        /** The lines that show a clip still being made. */
+        clipsUnderWay: () =>
+            all<DotLineRecord>(
+                `select ${lineColumns} from dot_lines
+                 where block like '{"kind":"media-generation-job"%' order by said_at limit 50`
+            ),
+        writeBlock: (dotId: string, id: number, block: string | null) =>
+            run('update dot_lines set block = ?3 where dot_id = ?1 and id = ?2', dotId, id, block),
         removeLine: (dotId: string, id: number) =>
             run('delete from dot_lines where dot_id = ?1 and id = ?2', dotId, id),
         answered: (dotId: string, at: number) =>
@@ -637,6 +675,34 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                 value.createdAt
             )
         },
+        /**
+         * Keeps, among the watches it was born with, those that serve what it takes care of, and
+         * puts back the ones that were missing.
+         */
+        bornWatching: (
+            dotId: string,
+            kinds: readonly { readonly kind: DotWatchKind; readonly id: string }[],
+            now: number
+        ): Promise<void> =>
+            change(async () => {
+                const held = await all<{ id: string; kind: DotWatchKind }>(
+                    `select id, kind from dot_watches where dot_id = ?1 and why = ''`,
+                    dotId
+                )
+                for (const item of held)
+                    if (!kinds.some(({ kind }) => kind === item.kind))
+                        await run('delete from dot_watches where id = ?1', item.id)
+                for (const { kind, id } of kinds)
+                    if (!held.some(item => item.kind === kind))
+                        await run(
+                            `insert into dot_watches (id, dot_id, kind, why, seen_from, created_at)
+                             values (?1, ?2, ?3, '', ?4, ?4)`,
+                            id,
+                            dotId,
+                            kind,
+                            now
+                        )
+            }),
         /** After a pause, what happened meanwhile is not news. */
         watchFrom: (dotId: string, at: number) =>
             run('update dot_watches set seen_from = ?2 where dot_id = ?1', dotId, at),
@@ -724,6 +790,13 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                 answer,
                 now
             )) > 0,
+        /** Gives a card back to the person: what they agreed to did not happen. */
+        waitAgain: (id: string) =>
+            run(
+                `update dot_cards set state = 'waiting', decided_at = null
+                 where id = ?1 and state = 'running'`,
+                id
+            ),
         settleCard: (id: string, state: 'done' | 'failed', answer: string) =>
             run(
                 `update dot_cards set state = ?2, answer = ?3 where id = ?1 and state = 'running'`,

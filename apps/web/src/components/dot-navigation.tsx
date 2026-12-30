@@ -10,7 +10,7 @@ import { Link, useLocation } from '@tanstack/react-router'
 
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { FaceOf } from '@/components/dot-face'
-import { isDotsPath, newBotLabel, useDots, yourBotsLabel, type Dot } from '@/lib/dots'
+import { dotIdOfPath, newBotLabel, useDots, yourBotsLabel, type Dot } from '@/lib/dots'
 import * as m from '@/paraglide/messages.js'
 
 /** What a dot has to say, in a word beside its name. */
@@ -28,7 +28,8 @@ export function DotNavigation() {
     const { isMobile, setOpenMobile } = useSidebar()
     const list = useDots(workspace.enabled)
     if (!workspace.enabled) return null
-    const onDots = isDotsPath(pathname)
+    const { onDots } = workspace
+    const current = workspace.dotId ?? dotIdOfPath(pathname)
     const close = () => {
         if (isMobile) setOpenMobile(false)
     }
@@ -58,9 +59,13 @@ export function DotNavigation() {
                     </SidebarMenuButton>
                 </SidebarMenuItem>
                 {(list.data?.dots ?? []).map(dot => {
-                    const active = pathname.startsWith(`/dashboard/bots/${dot.id}`)
+                    const active = dot.id === current
                     const state = dotStateLabel(dot)
-                    const calls = dot.waitingCards > 0 || (dot.unread !== null && !active)
+                    // What it says is on screen.
+                    const calls =
+                        !workspace.showDot || !active
+                            ? dot.waitingCards > 0 || dot.unread !== null
+                            : false
                     return (
                         <SidebarMenuItem key={dot.id}>
                             <SidebarMenuButton

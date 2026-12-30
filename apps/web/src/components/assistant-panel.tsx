@@ -6,6 +6,7 @@ import {
     assistantProjectChanges,
     assistantTranscriptRows,
     type EntryView,
+    type PanelState,
 } from '@postdot/core/assistant-conversation'
 import { isLookupTool } from '@postdot/core/assistant-gestures'
 import {
@@ -13,6 +14,7 @@ import {
     modelLabel,
     type AssistantReasoningLevel,
 } from '@postdot/core/assistant-models'
+import type { BotProposal } from '@postdot/core/bots'
 import { Button } from '@postdot/ui/components/button'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { cn } from '@postdot/ui/lib/utils'
@@ -63,6 +65,7 @@ import { AssistantModelPicker } from '@/components/assistant-model-picker'
 import { AssistantPermissionLine } from '@/components/assistant-permission-line'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { ApplyToComposerButton } from '@/components/composer-assistant-actions'
+import { BotCard } from '@/components/dots/bot-card'
 import { MediaAttachmentPicker, type MediaSelection } from '@/components/media-attachment-picker'
 import { SharedScopePill } from '@/components/shared-assistant-scope'
 import { assistantActionLabel } from '@/lib/assistant-action-labels'
@@ -107,6 +110,10 @@ function failureMessage(failure: string) {
         ? m.assistant_model_unavailable_error()
         : m.assistant_failure()
 }
+
+/** The bot a card proposes, when that is what it is about. */
+const botOf = ({ snapshot }: PanelState['approvals'][number]): BotProposal | undefined =>
+    snapshot !== undefined && 'bot' in snapshot ? snapshot.bot : undefined
 
 const emptyMediaSelections: readonly MediaSelection[] = []
 async function post(path: string, body?: unknown, method: 'POST' | 'DELETE' = 'POST') {
@@ -737,6 +744,26 @@ export function AssistantConversation({
                                                 if (!response.ok) throw new Error('approval failed')
                                             }}
                                         />
+                                    ) : botOf(approval) !== undefined ? (
+                                        <div key={approval.callId} className="mt-4">
+                                            <BotCard
+                                                proposal={botOf(approval)!}
+                                                pending={false}
+                                                onCreate={bot =>
+                                                    void post(scoped('/api/assistant/approvals'), {
+                                                        callId: approval.callId,
+                                                        allow: true,
+                                                        bot,
+                                                    })
+                                                }
+                                                onRefuse={() =>
+                                                    void post(scoped('/api/assistant/approvals'), {
+                                                        callId: approval.callId,
+                                                        allow: false,
+                                                    })
+                                                }
+                                            />
+                                        </div>
                                     ) : (
                                         <ApprovalCard
                                             key={approval.callId}

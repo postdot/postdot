@@ -6659,7 +6659,7 @@
     "dot_face_own_label": "Gambar Anda sendiri",
     "dot_picture_failed_message": "Gambar ini tidak dapat dipakai. Pilih berkas PNG, JPEG, atau WebP di bawah 2 MB.",
     "dot_name_label": "Nama",
-    "dot_projects_label": "Mengurus",
+    "dot_purpose_label": "Mengurus",
     "dot_projects_all_label": "Semua proyek saya",
     "dot_alone_label": "Tanpa bertanya kepada Anda",
     "dot_create_button": "Buat {name}",
@@ -6763,5 +6763,16 @@
     "dot_bell_waits_label": "{name} menunggu jawaban Anda",
     "dot_memory_installation_message": "Yang dikatakan orang kepada {bots} tetap diingat.",
     "dot_memory_installation_button": "Matikan ini juga",
-    "dot_word_label": "bot, bot"
+    "dot_word_label": "bot, bot",
+    "dot_purpose_hint": "Misalnya komentar. Kosong berarti semuanya.",
+    "dot_limit_message": "Anda memiliki {count} {bots}, jumlah terbanyak per orang. Hapus satu untuk membuat yang baru.",
+    "dot_card_new_text_label": "Teks baru",
+    "dot_card_new_text_day_label": "Teks baru untuk {day}",
+    "dot_ready_label": "{name} sudah ada dan akan menulis lebih dulu.",
+    "dot_open_button": "Buka {name}",
+    "dot_comment_copy_button": "Salin balasan",
+    "dot_comment_open_button": "Buka komentar",
+    "dot_browsing_label": "{name} sedang memakai perambannya",
+    "dot_page_show_button": "Lihat halaman",
+    "assistant_action_create_bot_label": "Buat {bot}"
 }

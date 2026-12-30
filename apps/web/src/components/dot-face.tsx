@@ -1,3 +1,4 @@
+import { botFaces, type BotFace } from '@postdot/core/bots'
 import { cn } from '@postdot/ui/lib/utils'
 
 /**
@@ -36,7 +37,7 @@ const faces = {
         eyes: [24, 39, 25],
     },
 } as const satisfies Record<
-    string,
+    BotFace,
     {
         readonly color: string
         readonly shape: string
@@ -44,8 +45,8 @@ const faces = {
     }
 >
 
-export type DotFaceName = keyof typeof faces
-export const dotFaces = Object.keys(faces) as DotFaceName[]
+export type DotFaceName = BotFace
+export const dotFaces = botFaces
 const pictureFace = 'picture:'
 
 /** The picture of a dot, when its person gave it one. */

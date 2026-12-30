@@ -1,3 +1,4 @@
+import type { BotChoice } from '@postdot/core/bots'
 import { Button, buttonVariants } from '@postdot/ui/components/button'
 import {
     DropdownMenu,
@@ -11,13 +12,17 @@ import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 
+import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
+import { BotCard, BotReady } from '@/components/dots/bot-card'
 import { ChannelAvatar } from '@/components/identity-visuals'
 import { api } from '@/lib/api'
 import { assistantActionLabel } from '@/lib/assistant-action-labels'
 import { assistantProjectPath } from '@/lib/assistant-block-navigation'
 import { permissionScope } from '@/lib/assistant-permissions'
 import { formatProjectDateTime } from '@/lib/date-time'
-import type { Dot, DotCard } from '@/lib/dots'
+import { botLimitMessage, comingDay, useDots, type Dot, type DotCard } from '@/lib/dots'
+import { useLanguage } from '@/lib/i18n'
+import { withFixedSpaces } from '@/lib/typography'
 import * as m from '@/paraglide/messages.js'
 
 /** What the person decides on a card. */
@@ -26,6 +31,25 @@ export interface DotCardAnswer {
     readonly reason?: string
     readonly remember?: boolean
     readonly seen?: string
+    /** The bot as it is on the card, with what they changed. */
+    readonly bot?: BotChoice
+}
+
+/** The bot a card created, under the name it has now. */
+function NewBot({
+    id,
+    fallback,
+}: {
+    readonly id: string
+    readonly fallback: { readonly name: string; readonly face: string }
+}) {
+    const { enabled } = useAssistantWorkspace()
+    const { name, face } = useDots(enabled).data?.dots.find(dot => dot.id === id) ?? fallback
+    return (
+        <div className="rounded-md bg-surface-raised p-3.5">
+            <BotReady bot={{ dotId: id, name, face }} />
+        </div>
+    )
 }
 
 /** Actions whose button says it all; any other one is named above what it touches. */
@@ -33,6 +57,19 @@ const plainly: Readonly<Record<string, () => string>> = {
     schedule_publications: m.dot_card_schedule_button,
     publish_manual_publication: m.dot_card_publish_button,
     reply_to_comment: m.dot_card_reply_button,
+}
+
+/** What an action is called above what it touches, when its button does not say it all. */
+function titleOf(card: DotCard, locale: string): string | null {
+    if (card.tool in plainly) return null
+    if (card.tool !== 'edit_draft') return assistantActionLabel(card.tool)
+    // What changes for the person, not which record is edited.
+    const at = card.snapshot.targets.find(target => target.scheduledAt != null)?.scheduledAt
+    return at == null
+        ? m.dot_card_new_text_label()
+        : m.dot_card_new_text_day_label({
+              day: comingDay(at, card.snapshot.project.timeZone, locale),
+          })
 }
 
 type Target = DotCard['snapshot']['targets'][number]
@@ -106,6 +143,8 @@ function OtherDetails({ card }: { readonly card: DotCard }) {
     const { snapshot } = card
     const title = snapshot.post?.title ?? snapshot.draftTitle
     const lines = [
+        snapshot.browserSubmit?.summary,
+        snapshot.browserSubmit?.targetLabel,
         snapshot.draftExcerpt,
         snapshot.generation?.prompt,
         ...(card.tool === 'edit_draft' ? [] : (snapshot.summaryLines ?? [])),
@@ -120,7 +159,7 @@ function OtherDetails({ card }: { readonly card: DotCard }) {
             ) : null}
             {lines.map((line, index) => (
                 <p key={index} dir="auto" className="whitespace-pre-wrap break-words">
-                    {line}
+                    {withFixedSpaces(line)}
                 </p>
             ))}
         </>
@@ -155,17 +194,22 @@ export function DotCardView({
     dot,
     projectName,
     onAnswer,
+    onSeePage,
 }: {
     readonly card: DotCard
     readonly dot: Dot
     /** Named when the dot takes care of several projects. */
     readonly projectName: string | null
-    readonly onAnswer: (answer: DotCardAnswer) => Promise<boolean>
+    /** Answers with the code of what went wrong; null when nothing did. */
+    readonly onAnswer: (answer: DotCardAnswer) => Promise<string | null>
+    /** Shows the page a card is about, in the browser of the dot. */
+    readonly onSeePage: (() => void) | undefined
 }) {
+    const { locale } = useLanguage()
     const [refusing, setRefusing] = useState(false)
     const [reason, setReason] = useState('')
     const [pending, setPending] = useState(false)
-    const [failed, setFailed] = useState(false)
+    const [failed, setFailed] = useState<string | null>(null)
     const { snapshot } = card
     const { timeZone } = snapshot.project
     const versions = versionsOf(card)
@@ -175,6 +219,7 @@ export function DotCardView({
     const planned = snapshot.scheduledAt ?? null
     const past = waits && planned !== null && planned < Date.now()
     const action = plainly[card.tool]
+    const title = [titleOf(card, locale), projectName].filter(part => part !== null).join(', ')
     const accept = action?.() ?? m.assistant_approve()
     const always =
         card.remember === null ? undefined : permissionScope(card.remember, snapshot.project.name)
@@ -183,28 +228,47 @@ export function DotCardView({
 
     async function answer(value: DotCardAnswer) {
         setPending(true)
-        setFailed(false)
-        const answered = await onAnswer(value)
+        setFailed(null)
+        const problem = await onAnswer(value)
         setPending(false)
-        if (answered) setRefusing(false)
-        else setFailed(true)
+        setFailed(problem)
+        if (problem === null) setRefusing(false)
     }
+    const failure =
+        failed === null ? null : (
+            <p role="alert" className="text-sm text-destructive-foreground">
+                {failed === 'dot_limit' ? botLimitMessage() : m.dot_save_failed_label()}
+            </p>
+        )
 
     if (card.state === 'withdrawn')
         return <p className="text-[13px] text-muted-foreground">{said}</p>
+    if (snapshot.bot !== undefined && card.state !== 'refused')
+        return (
+            <section
+                data-dot-card={card.id}
+                data-state={card.state}
+                className="flex max-w-[30rem] flex-col gap-2">
+                {card.state === 'done' && card.answer !== null ? (
+                    <NewBot id={card.answer} fallback={snapshot.bot} />
+                ) : (
+                    <BotCard
+                        proposal={snapshot.bot}
+                        pending={pending || !waits}
+                        onCreate={bot => void answer({ allow: true, bot })}
+                        onRefuse={() => void answer({ allow: false })}
+                    />
+                )}
+                {failure}
+            </section>
+        )
     return (
         <section
             data-dot-card={card.id}
             data-state={card.state}
             aria-label={waits ? m.dot_state_card_label() : assistantActionLabel(card.tool)}
             className="flex max-w-[30rem] flex-col gap-2">
-            {action !== undefined && projectName === null ? null : (
-                <p className="text-[13px] text-muted-foreground">
-                    {[action === undefined ? assistantActionLabel(card.tool) : null, projectName]
-                        .filter(part => part !== null)
-                        .join(', ')}
-                </p>
-            )}
+            {title === '' ? null : <p className="text-[13px] text-muted-foreground">{title}</p>}
             {versions.length === 0 ? (
                 <div className="flex flex-col gap-2 rounded-md bg-surface-raised p-3.5 text-sm leading-6">
                     <OtherDetails card={card} />
@@ -226,7 +290,7 @@ export function DotCardView({
                         <div dir="auto" className="flex flex-col gap-3 text-sm leading-6">
                             {[shown.text, ...shown.thread].map((text, index) => (
                                 <p key={index} className="whitespace-pre-wrap break-words">
-                                    {text}
+                                    {withFixedSpaces(text)}
                                 </p>
                             ))}
                         </div>
@@ -323,6 +387,15 @@ export function DotCardView({
                             {accept}
                         </Button>
                     )}
+                    {snapshot.browserSubmit !== undefined && onSeePage !== undefined ? (
+                        <Button
+                            size="lg"
+                            variant="secondary"
+                            className="flex-1"
+                            onClick={onSeePage}>
+                            {m.dot_page_show_button()}
+                        </Button>
+                    ) : null}
                     {editable ? (
                         <Link
                             to={assistantProjectPath(
@@ -376,11 +449,7 @@ export function DotCardView({
                     )}
                 </div>
             )}
-            {failed ? (
-                <p role="alert" className="text-sm text-destructive-foreground">
-                    {m.dot_save_failed_label()}
-                </p>
-            ) : null}
+            {failure}
         </section>
     )
 }

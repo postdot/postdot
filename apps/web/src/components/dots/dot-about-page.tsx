@@ -1,5 +1,6 @@
 import type { AssistantReasoningLevel } from '@postdot/core/assistant-models'
 import type { PermissionChoice } from '@postdot/core/assistant-permissions'
+import { botPurposeMax } from '@postdot/core/bots'
 import { Button } from '@postdot/ui/components/button'
 import {
     Dialog,
@@ -153,6 +154,11 @@ function About({ dot }: { readonly dot: Dot }) {
                     {m.dot_save_failed_label()}
                 </p>
             ) : null}
+            <Section title={m.dot_purpose_label()}>
+                <SettingsCard>
+                    <PurposeRow dot={dot} change={change} />
+                </SettingsCard>
+            </Section>
             <Section title={m.dot_direction_title()}>
                 <Loaded query={memory}>
                     {({ directions }) => (
@@ -286,6 +292,50 @@ function Source({
             className="underline-offset-2 hover:text-foreground hover:underline">
             {children}
         </Link>
+    )
+}
+
+/** The one sentence that says its part; without it, it carries everything. */
+function PurposeRow({ dot, change }: { readonly dot: Dot; readonly change: Change }) {
+    const [editing, setEditing] = useState(false)
+    if (editing)
+        return (
+            <InPlace
+                value={dot.purpose ?? ''}
+                label={m.dot_purpose_label()}
+                placeholder={m.dot_purpose_hint()}
+                maxLength={botPurposeMax}
+                pending={change.isPending}
+                onCancel={() => setEditing(false)}
+                onSave={text =>
+                    change.mutate(
+                        { method: 'PATCH', body: { purpose: text === '' ? null : text } },
+                        { onSuccess: () => setEditing(false) }
+                    )
+                }
+            />
+        )
+    return (
+        <div className="flex items-start gap-2 px-4 py-3">
+            <p
+                dir="auto"
+                className={
+                    'min-w-0 flex-1 break-words ' +
+                    (dot.purpose === null
+                        ? 'text-sm text-muted-foreground'
+                        : 'text-base font-medium')
+                }>
+                {dot.purpose ?? m.dot_purpose_hint()}
+            </p>
+            <IconButton
+                label={`${m.common_edit()}, ${m.dot_purpose_label()}`}
+                variant="ghost"
+                size="icon"
+                className="text-muted-foreground"
+                onClick={() => setEditing(true)}>
+                <PenIcon aria-hidden="true" />
+            </IconButton>
+        </div>
     )
 }
 
@@ -847,7 +897,7 @@ function Settings({ dot, change }: { readonly dot: Dot; readonly change: Change 
                 />
                 <div className="px-4 py-3">
                     <h3 id={`${id}-projects`} className="mb-2 text-sm font-medium">
-                        {m.dot_projects_label()}
+                        {m.nav_projects()}
                     </h3>
                     <DotProjectPicker
                         value={dot.projects}

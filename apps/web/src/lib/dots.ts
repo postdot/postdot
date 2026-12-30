@@ -1,13 +1,15 @@
-import type { AssistantApprovalSnapshot } from '@postdot/core'
+import type { AssistantApprovalSnapshot, AssistantBlock } from '@postdot/core'
 import type {
     PermissionChoice,
     PermissionFamily,
     PermissionLevel,
 } from '@postdot/core/assistant-permissions'
+import { botsMax } from '@postdot/core/bots'
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { getBrowserTimeZone, getZonedDateTimeParts } from '@/lib/date-time'
 import { createDateTimeFormatter } from '@/lib/format'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 /** What a dot is called on screen. One message holds the word, alone and for several. */
@@ -21,6 +23,10 @@ export const yourBotsLabel = () => {
     return label.charAt(0).toLocaleUpperCase() + label.slice(1)
 }
 
+/** Nobody has more: said plainly, wherever another one is asked for. */
+export const botLimitMessage = () =>
+    m.dot_limit_message({ count: formatMessageNumber(botsMax), bots: botWords().bots })
+
 /** The dots of the signed-in person, as their routes answer (ADR-118). */
 
 export interface Dot {
@@ -30,6 +36,8 @@ export interface Dot {
     readonly state: 'active' | 'paused'
     readonly projects: 'all' | readonly string[]
     readonly manner: string | null
+    /** What it takes care of; null when it carries the whole communication. */
+    readonly purpose: string | null
     readonly learning: boolean
     /** Whether it learns now: an administrator may have switched memory off. */
     readonly learns: boolean
@@ -52,6 +60,8 @@ export interface Dot {
         readonly kind: 'first' | 'person' | 'wake' | 'event'
         readonly startedAt: number
     } | null
+    /** The session of its browser, and the project it is using it for right now. */
+    readonly browser: { readonly session: string; readonly projectId: string | null }
     readonly createdAt: number
 }
 
@@ -78,6 +88,8 @@ export interface DotLine {
     readonly cause: { readonly kind: DotCauseKind; readonly what: string } | null
     /** What an action was about. */
     readonly about?: string | null
+    /** Something drawn in the conversation; null when it can no longer be. */
+    readonly block?: AssistantBlock | null
     readonly projectId: string | null
     readonly cardId: string | null
     readonly saidAt: number
@@ -90,6 +102,8 @@ export interface DotCard {
     readonly snapshot: AssistantApprovalSnapshot
     readonly remember: PermissionFamily | null
     readonly state: 'waiting' | 'running' | 'done' | 'failed' | 'refused' | 'withdrawn'
+    /** What came of it: for a bot, the one that was created. */
+    readonly answer: string | null
     readonly texts: readonly {
         readonly id: string
         readonly text: string
@@ -198,6 +212,15 @@ export async function dotRequest<Answer>(
 
 export const dotPath = (id: string, line?: number) =>
     `/dashboard/bots/${encodeURIComponent(id)}${line === undefined ? '' : `?line=${line}`}`
+
+/** The dot a page is about: its conversation, or what it says of itself. */
+export function dotIdOfPath(pathname: string): string | undefined {
+    const [, id] = /^\/dashboard\/bots\/([^/]+)/u.exec(pathname) ?? []
+    return id === undefined || id === 'new' ? undefined : decodeURIComponent(id)
+}
+/** The dot whose conversation has this address. */
+export const conversationDotId = (pathname: string) =>
+    /^\/dashboard\/bots\/[^/]+\/?$/u.test(pathname) ? dotIdOfPath(pathname) : undefined
 
 export const isDotsPath = (pathname: string) => pathname.startsWith('/dashboard/bots')
 
@@ -334,6 +357,15 @@ export function dayLabel(at: number, locale: string, now = Date.now()): string {
     }).format(at)
     return label.charAt(0).toLocaleUpperCase(locale) + label.slice(1)
 }
+
+/** A day to come, as one says it: "Saturday" this week, "12 March" later. */
+export const comingDay = (at: number, timeZone: string, locale: string, now = Date.now()) =>
+    createDateTimeFormatter(locale, {
+        ...(at >= now && at - now < 6 * 86_400_000
+            ? { weekday: 'long' }
+            : { day: 'numeric', month: 'long' }),
+        timeZone,
+    }).format(at)
 
 export const shortDay = (at: number, locale: string) =>
     createDateTimeFormatter(locale, {

@@ -264,8 +264,8 @@ export const implicitBlockedPhases: ReadonlySet<BrowserPhase> = new Set<BrowserP
     'closed-idle',
 ])
 
-export function browserStreamPath(projectId: string): string {
-    return `/api/projects/${encodeURIComponent(projectId)}/browser/stream?profile=default`
+export function browserStreamPath(projectId: string, session = 'default'): string {
+    return `/api/projects/${encodeURIComponent(projectId)}/browser/stream?profile=${encodeURIComponent(session)}`
 }
 
 export function browserStreamUrl(
@@ -274,13 +274,14 @@ export function browserStreamUrl(
         readonly protocol: string
         readonly host: string
     },
-    locale?: string
+    locale?: string,
+    session = 'default'
 ): string {
     const scheme = locationLike.protocol === 'https:' ? 'wss:' : 'ws:'
     const path =
         locale && /^[a-z]{2}(-[A-Za-z]{2})?$/.test(locale)
-            ? `${browserStreamPath(projectId)}&locale=${encodeURIComponent(locale)}`
-            : browserStreamPath(projectId)
+            ? `${browserStreamPath(projectId, session)}&locale=${encodeURIComponent(locale)}`
+            : browserStreamPath(projectId, session)
     return `${scheme}//${locationLike.host}${path}`
 }
 

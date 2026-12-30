@@ -6861,7 +6861,7 @@
     "dot_face_own_label": "Własny obraz",
     "dot_picture_failed_message": "Tego obrazu nie można użyć. Wybierz plik PNG, JPEG lub WebP poniżej 2 MB.",
     "dot_name_label": "Imię",
-    "dot_projects_label": "Zajmuje się",
+    "dot_purpose_label": "Zajmuje się",
     "dot_projects_all_label": "Wszystkie moje projekty",
     "dot_alone_label": "Bez pytania",
     "dot_create_button": "Utwórz: {name}",
@@ -6965,5 +6965,16 @@
     "dot_bell_waits_label": "{name} czeka na odpowiedź",
     "dot_memory_installation_message": "{bots} nadal pamiętają to, co im się mówi.",
     "dot_memory_installation_button": "Wyłącz także to",
-    "dot_word_label": "bot, boty"
+    "dot_word_label": "bot, boty",
+    "dot_purpose_hint": "Na przykład komentarze. Puste pole oznacza wszystko.",
+    "dot_limit_message": "Limit na osobę to {count} {bots}. Aby utworzyć nowego, trzeba najpierw usunąć jednego.",
+    "dot_card_new_text_label": "Nowy tekst",
+    "dot_card_new_text_day_label": "Nowy tekst, termin: {day}",
+    "dot_ready_label": "{name} już jest i napisze jako pierwszy.",
+    "dot_open_button": "Przejdź: {name}",
+    "dot_comment_copy_button": "Kopiuj odpowiedź",
+    "dot_comment_open_button": "Otwórz komentarz",
+    "dot_browsing_label": "{name} korzysta ze swojej przeglądarki",
+    "dot_page_show_button": "Zobacz stronę",
+    "assistant_action_create_bot_label": "Utwórz: {bot}"
 }

@@ -97,6 +97,10 @@ export function loadApprovalDetails(approval: ApprovalRequest): ApprovalDetails 
             canApprove = targets.length > 0 && typeof snapshot.scheduledAt === 'number'
             path = targets.length === 1 ? `publications/${targets[0]!.id}` : 'queue'
             break
+        case 'create_bot':
+            canApprove = snapshot.bot !== undefined
+            path = 'overview'
+            break
         case 'generate_image':
         case 'generate_video':
             canApprove = (snapshot.generation?.prompt ?? '') !== ''

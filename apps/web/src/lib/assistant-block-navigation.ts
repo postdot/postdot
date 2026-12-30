@@ -47,6 +47,7 @@ export function assistantBlockHref(block: AssistantBlock): string | undefined {
             return assistantProjectPath(block.projectId, 'channels')
         case 'image-design':
             return assistantProjectPath(block.projectId, 'media', { designId: block.designId })
+        case 'media-picture':
         case 'media-asset':
         case 'media-generation-job':
             return assistantProjectPath(block.projectId, 'media')
@@ -55,7 +56,10 @@ export function assistantBlockHref(block: AssistantBlock): string | undefined {
                 days: String(block.days),
                 deliveryChannel: block.channelId,
             })
+        case 'comment':
+            return assistantProjectPath(block.projectId, 'inbox')
         case 'notification-inbox':
+        case 'bot':
             return undefined
         case 'choices':
         case 'web-sources':

@@ -6667,7 +6667,7 @@
     "dot_face_own_label": "Ein eigenes Bild",
     "dot_picture_failed_message": "Dieses Bild geht nicht. Wählen Sie eine PNG-, JPEG- oder WebP-Datei unter 2 MB.",
     "dot_name_label": "Name",
-    "dot_projects_label": "Kümmert sich um",
+    "dot_purpose_label": "Kümmert sich um",
     "dot_projects_all_label": "Alle meine Projekte",
     "dot_alone_label": "Ohne Sie zu fragen",
     "dot_create_button": "{name} erstellen",
@@ -6771,5 +6771,16 @@
     "dot_bell_waits_label": "{name} wartet auf Ihre Antwort",
     "dot_memory_installation_message": "Was Personen ihren {bots} sagen, wird trotzdem gemerkt.",
     "dot_memory_installation_button": "Das auch ausschalten",
-    "dot_word_label": "Bot, Bots"
+    "dot_word_label": "Bot, Bots",
+    "dot_purpose_hint": "Zum Beispiel die Kommentare. Leer heißt: um alles.",
+    "dot_limit_message": "Sie haben {count} {bots}, mehr sind pro Person nicht möglich. Entfernen Sie einen, um einen neuen zu erstellen.",
+    "dot_card_new_text_label": "Neuer Text",
+    "dot_card_new_text_day_label": "Neuer Text für {day}",
+    "dot_ready_label": "{name} ist da und schreibt Ihnen zuerst.",
+    "dot_open_button": "Zu {name}",
+    "dot_comment_copy_button": "Antwort kopieren",
+    "dot_comment_open_button": "Kommentar öffnen",
+    "dot_browsing_label": "{name} nutzt den eigenen Browser",
+    "dot_page_show_button": "Seite ansehen",
+    "assistant_action_create_bot_label": "Einen {bot} erstellen"
 }

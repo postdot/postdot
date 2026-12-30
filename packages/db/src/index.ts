@@ -1136,6 +1136,8 @@ export {
 } from './dot-life-store'
 export {
     createDotStore,
+    dotBrowserSession,
+    dotOfBrowserSession,
     dotPermissionHolder,
     type DotDirectionAuthor,
     type DotDirectionRecord,

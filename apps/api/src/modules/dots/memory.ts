@@ -48,7 +48,7 @@ const eventBatch = 500
 
 export class DotError extends Error {
     constructor(
-        readonly code: 'dot_missing' | 'dot_invalid' | 'dot_project' | 'dot_card',
+        readonly code: 'dot_missing' | 'dot_invalid' | 'dot_project' | 'dot_card' | 'dot_limit',
         message: string
     ) {
         super(message)
@@ -169,7 +169,9 @@ export function createDotMemory(options: DotMemoryOptions) {
     }
 
     /** The projects the dot may open now, with their names. */
-    async function openProjects(dot: DotRecord): Promise<ReadonlyMap<string, string>> {
+    async function openProjects(
+        dot: Pick<DotRecord, 'userId' | 'allProjects' | 'projectIds'>
+    ): Promise<ReadonlyMap<string, string>> {
         const candidates = dot.allProjects
             ? (await access.listProjectMembershipsForUser(dot.userId))
                   .filter(item => item.state === 'active')
@@ -524,12 +526,14 @@ export function createDotMemory(options: DotMemoryOptions) {
                 readonly name: string
                 readonly face: string
                 readonly projects: 'all' | readonly string[]
-            }
+            },
+            /** The most a person may have. */
+            most?: number
         ): Promise<DotRecord> {
             const projectIds = input.projects === 'all' ? [] : input.projects
             await checkProjects(userId, projectIds)
             const id = createId()
-            await store.create(
+            const made = await store.create(
                 {
                     id,
                     userId,
@@ -538,8 +542,14 @@ export function createDotMemory(options: DotMemoryOptions) {
                     allProjects: input.projects === 'all',
                     projectIds,
                 },
-                now()
+                now(),
+                most
             )
+            if (!made)
+                throw new DotError(
+                    'dot_limit',
+                    `You already have ${most} bots, the most one person may have. Remove one to create another.`
+                )
             return requireDot(id)
         },
         list: (userId: string) => store.list(userId),

@@ -6665,7 +6665,7 @@
     "dot_face_own_label": "A picture of your own",
     "dot_picture_failed_message": "This picture cannot be used. Choose a PNG, JPEG or WebP file under 2 MB.",
     "dot_name_label": "Name",
-    "dot_projects_label": "Takes care of",
+    "dot_purpose_label": "Takes care of",
     "dot_projects_all_label": "All my projects",
     "dot_alone_label": "Without asking you",
     "dot_create_button": "Create {name}",
@@ -6769,5 +6769,16 @@
     "dot_bell_waits_label": "{name} waits for your answer",
     "dot_memory_installation_message": "What people tell their {bots} is still remembered.",
     "dot_memory_installation_button": "Turn this off too",
-    "dot_word_label": "bot, bots"
+    "dot_word_label": "bot, bots",
+    "dot_purpose_hint": "The comments, for example. Empty means everything.",
+    "dot_limit_message": "You have {count} {bots}, the most one person may have. Remove one to create another.",
+    "dot_card_new_text_label": "New text",
+    "dot_card_new_text_day_label": "New text for {day}",
+    "dot_ready_label": "{name} is here, and writes to you first.",
+    "dot_open_button": "Go to {name}",
+    "dot_comment_copy_button": "Copy the reply",
+    "dot_comment_open_button": "Open the comment",
+    "dot_browsing_label": "{name} is using its browser",
+    "dot_page_show_button": "See the page",
+    "assistant_action_create_bot_label": "Create a {bot}"
 }

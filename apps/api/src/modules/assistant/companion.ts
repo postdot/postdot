@@ -1,8 +1,13 @@
-import type { AssistantApprovalSnapshot } from '@postdot/core'
+import type {
+    AssistantApprovalSnapshot,
+    AssistantBlock,
+    AssistantBrowserSubmitSnapshot,
+    BotChoice,
+} from '@postdot/core'
 import type { PermissionFamily } from '@postdot/core/assistant-permissions'
 
 import type { ConversationWork } from './action-decision'
-import type { AssistantApi, AssistantProject } from './tool-support'
+import type { AssistantApi, AssistantProject, AssistantToolSpec } from './tool-support'
 import type { AssistantTokenCounts } from './usage'
 
 /**
@@ -47,6 +52,10 @@ export interface Companion {
     readonly model: string
     readonly reasoningLevel: string | null
     readonly tools: readonly CompanionTool[]
+    /** Tools like those of the Assistant that only a dot has. */
+    readonly specs: readonly AssistantToolSpec<unknown>[]
+    /** The browser session of this dot, in whichever project it works. */
+    readonly session: string
     offers(tool: string): boolean
     section(name: CompanionSection): Promise<string>
     /** The API of the person, closed to everything but the projects of the dot. */
@@ -64,17 +73,45 @@ export interface Companion {
             ): Promise<AssistantApprovalSnapshot>
         }
     ): Promise<CompanionDecision>
-    /** Told once an action that changes something is done. */
+    /** Asked when an action on a page would send something: it always takes a card. */
+    onPage(
+        call: CompanionCall,
+        project: AssistantProject,
+        submit: AssistantBrowserSubmitSnapshot
+    ): Promise<CompanionDecision>
+    /** Told where its browser is at work, before each action there. */
+    browsing(project: AssistantProject, action: string): Promise<void>
+    /** Told once an action that changes or shows something is done. */
     did(
         call: CompanionCall,
         snapshot: AssistantApprovalSnapshot | undefined,
-        result: string
+        result: string,
+        block?: AssistantBlock
     ): Promise<void>
+}
+
+/** What an accepted card did. */
+export interface CompanionOutcome {
+    readonly text: string
+    readonly block?: AssistantBlock
 }
 
 export interface CompanionHost {
     /** The dot this transcript belongs to; null when it belongs to the Assistant. */
     of(userId: string, conversationId: string): Promise<Companion | null>
+    /** The card of a bot the Assistant proposes, checked; what cannot be done is thrown. */
+    propose(
+        userId: string,
+        args: Readonly<Record<string, unknown>>
+    ): Promise<AssistantApprovalSnapshot>
+    /** Creates the bot of a card the person accepted, with what they changed on it. */
+    create(
+        userId: string,
+        snapshot: AssistantApprovalSnapshot,
+        choice: BotChoice | undefined,
+        /** The words of the person that called for it. */
+        said: string
+    ): Promise<{ readonly id: string; readonly name: string; readonly face: string }>
 }
 
 export interface CompanionTurnInput {

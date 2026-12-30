@@ -1,4 +1,5 @@
 import { permissionLevels, type PermissionLevel } from '@postdot/core/assistant-permissions'
+import { botNameMax, botPurposeMax, botsMax } from '@postdot/core/bots'
 import { Button } from '@postdot/ui/components/button'
 import { Input } from '@postdot/ui/components/input'
 import { ToggleGroup, ToggleGroupItem } from '@postdot/ui/components/toggle-group'
@@ -9,10 +10,11 @@ import { useEffect, useId, useRef, useState } from 'react'
 
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { DotFace, dotFaces } from '@/components/dot-face'
+import { EmptyState } from '@/components/empty-state'
 import { levelWords } from '@/lib/assistant-permissions'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { readDashboardScope } from '@/lib/dashboard-scope'
-import { dotRequest, dotsKey, newBotLabel, useDots, type Dot } from '@/lib/dots'
+import { botLimitMessage, dotRequest, dotsKey, newBotLabel, useDots, type Dot } from '@/lib/dots'
 import { useLanguage } from '@/lib/i18n'
 import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
@@ -25,14 +27,15 @@ export const chipClass =
 /** The faces, and the picture of one's own; shared with the page of a dot. */
 export function DotFacePicker({
     face,
-    picture,
+    picture = null,
     onFace,
     onPicture,
 }: {
     readonly face: string
-    readonly picture: string | null
+    readonly picture?: string | null
     readonly onFace: (face: string) => void
-    readonly onPicture: (file: File) => void
+    /** Absent where a picture cannot be sent yet. */
+    readonly onPicture?: (file: File) => void
 }) {
     const input = useRef<HTMLInputElement>(null)
     return (
@@ -54,32 +57,36 @@ export function DotFacePicker({
                     </ToggleGroupItem>
                 ))}
             </ToggleGroup>
-            <input
-                ref={input}
-                type="file"
-                accept="image/png,image/jpeg,image/webp,image/gif"
-                tabIndex={-1}
-                aria-hidden="true"
-                className="sr-only"
-                onChange={event => {
-                    const file = event.currentTarget.files?.[0]
-                    if (file !== undefined) onPicture(file)
-                    event.currentTarget.value = ''
-                }}
-            />
-            <Button
-                type="button"
-                variant="secondary"
-                aria-label={m.dot_face_own_label()}
-                aria-pressed={picture !== null}
-                className="size-11 p-0 aria-pressed:bg-surface-selected"
-                onClick={() => input.current?.click()}>
-                {picture === null ? (
-                    <GalleryAddIcon aria-hidden="true" className="size-5" />
-                ) : (
-                    <DotFace face={face} picture={picture} className="size-8" />
-                )}
-            </Button>
+            {onPicture === undefined ? null : (
+                <>
+                    <input
+                        ref={input}
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,image/gif"
+                        tabIndex={-1}
+                        aria-hidden="true"
+                        className="sr-only"
+                        onChange={event => {
+                            const file = event.currentTarget.files?.[0]
+                            if (file !== undefined) onPicture(file)
+                            event.currentTarget.value = ''
+                        }}
+                    />
+                    <Button
+                        type="button"
+                        variant="secondary"
+                        aria-label={m.dot_face_own_label()}
+                        aria-pressed={picture !== null}
+                        className="size-11 p-0 aria-pressed:bg-surface-selected"
+                        onClick={() => input.current?.click()}>
+                        {picture === null ? (
+                            <GalleryAddIcon aria-hidden="true" className="size-5" />
+                        ) : (
+                            <DotFace face={face} picture={picture} className="size-8" />
+                        )}
+                    </Button>
+                </>
+            )}
         </div>
     )
 }
@@ -88,6 +95,8 @@ export function DotFacePicker({
 export function DotProjectPicker({
     value,
     first,
+    among,
+    all = true,
     labelledBy,
     disabled = false,
     onChange,
@@ -95,11 +104,16 @@ export function DotProjectPicker({
     readonly value: 'all' | readonly string[]
     /** The project to show before the others. */
     readonly first?: string | null
+    /** The projects to choose from; every one of the person when left out. */
+    readonly among?: readonly { readonly id: string; readonly name: string }[]
+    /** Whether all of them, those to come included, may be chosen at once. */
+    readonly all?: boolean
     readonly labelledBy: string
     readonly disabled?: boolean
     readonly onChange: (next: 'all' | readonly string[]) => void
 }) {
-    const { projects } = useDashboardGlobal()
+    const own = useDashboardGlobal().projects
+    const projects = among ?? own
     const [every, setEvery] = useState(false)
     const chosen = value === 'all' ? [] : value
     const sorted = projects.toSorted(
@@ -131,20 +145,25 @@ export function DotProjectPicker({
                     {m.assistant_approval_all({ count: formatMessageNumber(sorted.length) })}
                 </Button>
             )}
-            <ToggleGroupItem value="all" className={chipClass}>
-                {m.dot_projects_all_label()}
-            </ToggleGroupItem>
+            {all ? (
+                <ToggleGroupItem value="all" className={chipClass}>
+                    {m.dot_projects_all_label()}
+                </ToggleGroupItem>
+            ) : null}
         </ToggleGroup>
     )
 }
 
 export function DotLevelPicker({
     level,
+    most = 'alone',
     labelledBy,
     disabled = false,
     onChange,
 }: {
     readonly level: PermissionLevel | null
+    /** The highest level that may be chosen. */
+    readonly most?: PermissionLevel
     readonly labelledBy: string
     readonly disabled?: boolean
     readonly onChange: (level: PermissionLevel) => void
@@ -157,7 +176,7 @@ export function DotLevelPicker({
                 disabled={disabled}
                 value={level === null ? [] : [level]}
                 onValueChange={([next]) => next !== undefined && onChange(next as PermissionLevel)}>
-                {permissionLevels.map(value => (
+                {permissionLevels.slice(0, permissionLevels.indexOf(most) + 1).map(value => (
                     <ToggleGroupItem
                         key={value}
                         value={value}
@@ -169,6 +188,47 @@ export function DotLevelPicker({
             <p role="status" className="mt-2 text-[13px] text-muted-foreground">
                 {level === null ? m.permission_level_mixed_hint() : levelWords[level].hint()}
             </p>
+        </>
+    )
+}
+
+export const headingClass = 'mt-6 mb-2 text-[13px] font-medium text-muted-foreground'
+
+/** Its name, and in one sentence what it takes care of. */
+export function BotIdentityFields({
+    name,
+    purpose,
+    onName,
+    onPurpose,
+}: {
+    readonly name: string
+    readonly purpose: string
+    readonly onName: (name: string) => void
+    readonly onPurpose: (purpose: string) => void
+}) {
+    const id = useId()
+    return (
+        <>
+            <Input
+                aria-label={m.dot_name_label()}
+                className="h-11 bg-surface-control text-center text-base font-medium"
+                maxLength={botNameMax}
+                required
+                value={name}
+                onChange={event => onName(event.target.value)}
+            />
+            <label htmlFor={id} className={`block ${headingClass}`}>
+                {m.dot_purpose_label()}
+            </label>
+            <Input
+                id={id}
+                dir="auto"
+                className="h-11 bg-surface-control"
+                maxLength={botPurposeMax}
+                placeholder={m.dot_purpose_hint()}
+                value={purpose}
+                onChange={event => onPurpose(event.target.value)}
+            />
         </>
     )
 }
@@ -202,6 +262,8 @@ export function DotCreatePage() {
     const [picture, setPicture] = useState<string | null>(null)
     const [pending, setPending] = useState(false)
     const [failed, setFailed] = useState(false)
+    const [purpose, setPurpose] = useState('')
+    const full = dots.length >= botsMax
     useEffect(() => {
         if (file === undefined) return setPicture(null)
         const url = URL.createObjectURL(file)
@@ -223,7 +285,13 @@ export function DotCreatePage() {
         try {
             const dot = await dotRequest<Dot>('', {
                 method: 'POST',
-                body: { name: name.trim(), face, projects: taking, level },
+                body: {
+                    name: name.trim(),
+                    face,
+                    projects: taking,
+                    level,
+                    purpose: purpose.trim() === '' ? null : purpose.trim(),
+                },
             })
             // A picture that cannot be used leaves the dot with the face that was drawn.
             if (file !== undefined)
@@ -239,7 +307,12 @@ export function DotCreatePage() {
         }
     }
 
-    const headingClass = 'mt-6 mb-2 text-[13px] font-medium text-muted-foreground'
+    if (full)
+        return (
+            <main className="flex h-full items-center justify-center">
+                <EmptyState titleLevel={1} title={botLimitMessage()} />
+            </main>
+        )
     return (
         <main className="flex min-h-full">
             <form
@@ -261,16 +334,14 @@ export function DotCreatePage() {
                         onPicture={setFile}
                     />
                 </div>
-                <Input
-                    aria-label={m.dot_name_label()}
-                    className="h-11 bg-surface-raised text-center text-base font-medium"
-                    maxLength={60}
-                    required
-                    value={name}
-                    onChange={event => setName(event.target.value)}
+                <BotIdentityFields
+                    name={name}
+                    purpose={purpose}
+                    onName={setName}
+                    onPurpose={setPurpose}
                 />
                 <h2 id={`${id}-projects`} className={headingClass}>
-                    {m.dot_projects_label()}
+                    {m.nav_projects()}
                 </h2>
                 <DotProjectPicker
                     value={taking}

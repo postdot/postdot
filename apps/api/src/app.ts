@@ -24,6 +24,7 @@ import {
     type ProjectBrowserAccessStore,
     createAssistantSearchStore,
     createDotStore,
+    dotOfBrowserSession,
     type AssistantSearchStore,
     createAssistantComposerStore,
     type AssistantComposerStore,
@@ -778,6 +779,7 @@ function createDomainApp({
         createProjectBrowserAccessGate({
             access: accessStore,
             ...(browserAccessSettings === undefined ? {} : { settings: browserAccessSettings }),
+            botOwner: async id => (await createDotStore(database).read(id))?.userId ?? null,
         })
     const resolvedBrowserQueue = browserQueue ?? createBrowserSessionQueue()
     const resolvedApiKeyUsage = apiKeyUsage ?? createApiKeyUsageStore(database)
@@ -1768,6 +1770,28 @@ export function createApp({
         })
     }
 
+    /** Signs a bot out of everything it was signed in to, or those whose bot is gone. */
+    function forgetBotBrowsers(sessions: ProjectBrowserSessionsStore) {
+        const bots = createDotStore(database)
+        return async (dot?: { readonly id: string; readonly userId: string }) => {
+            const held = await sessions.ofBots()
+            for (const { projectId, name } of held) {
+                const id = dotOfBrowserSession(name)
+                if (
+                    id === null ||
+                    (dot === undefined ? (await bots.read(id)) !== null : id !== dot.id)
+                )
+                    continue
+                await sessions.deleteAndEnqueuePurge(
+                    projectId,
+                    name,
+                    'sign_out',
+                    dot?.userId ?? null
+                )
+            }
+            if (held.length > 0) await browserPurger?.purgePending()
+        }
+    }
     const dots = assistant && startDots(assistant)
     function startDots(host: NonNullable<PostdotAppOptions['assistant']>) {
         const { now, language, reach, complete } = host.dots ?? {}
@@ -1790,6 +1814,9 @@ export function createApp({
             ...(now === undefined ? {} : { now }),
             ...(language === undefined ? {} : { language }),
             ...(reach === undefined ? {} : { reach }),
+            ...(browserSessions === undefined
+                ? {}
+                : { forgetBrowser: forgetBotBrowsers(browserSessions) }),
             onError: error => host.onError?.(error),
         })
         host.dots?.onReady?.({ life, work, memory: dotMemory })

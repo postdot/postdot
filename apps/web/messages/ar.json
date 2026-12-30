@@ -7057,7 +7057,7 @@
     "dot_face_own_label": "صورة من عندك",
     "dot_picture_failed_message": "لا يمكن استخدام هذه الصورة. اختر ملف PNG أو JPEG أو WebP أصغر من 2 ميغابايت.",
     "dot_name_label": "الاسم",
-    "dot_projects_label": "يهتم بـ",
+    "dot_purpose_label": "يهتم بـ",
     "dot_projects_all_label": "كل مشاريعي",
     "dot_alone_label": "من دون أن يسألك",
     "dot_create_button": "إنشاء {name}",
@@ -7161,5 +7161,16 @@
     "dot_bell_waits_label": "{name} بانتظار ردك",
     "dot_memory_installation_message": "ما يقوله الناس لـ {bots} يُحفظ مع ذلك.",
     "dot_memory_installation_button": "إيقاف هذا أيضًا",
-    "dot_word_label": "بوت، بوتات"
+    "dot_word_label": "بوت، بوتات",
+    "dot_purpose_hint": "التعليقات مثلًا. اتركه فارغًا ليهتم بكل شيء.",
+    "dot_limit_message": "عدد {bots} لديك: {count}، وهو الحد الأقصى للشخص. أزل واحدًا لإنشاء آخر.",
+    "dot_card_new_text_label": "نص جديد",
+    "dot_card_new_text_day_label": "نص جديد لموعد {day}",
+    "dot_ready_label": "{name} هنا، وسيكتب إليك أولًا.",
+    "dot_open_button": "الذهاب إلى {name}",
+    "dot_comment_copy_button": "نسخ الرد",
+    "dot_comment_open_button": "فتح التعليق",
+    "dot_browsing_label": "{name} يستخدم متصفحه",
+    "dot_page_show_button": "عرض الصفحة",
+    "assistant_action_create_bot_label": "إنشاء {bot}"
 }

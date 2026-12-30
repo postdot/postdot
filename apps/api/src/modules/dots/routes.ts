@@ -1,4 +1,5 @@
 import type { PostdotAuth } from '@postdot/auth'
+import { botPurposeMax, readAssistantBlock, type BotChoice } from '@postdot/core'
 import {
     choicesOfLevel,
     isPermissionChoice,
@@ -13,6 +14,7 @@ import {
 import {
     IdentityImageValidationError,
     processIdentityImage,
+    dotBrowserSession,
     type DotCardRecord,
     type DotEntryRecord,
     type DotLineRecord,
@@ -39,10 +41,11 @@ import {
 import { AssistantToolError, isRecord } from '../assistant/tool-support'
 import { AssistantBudgetError } from '../assistant/usage'
 import { extractUploadedImageBytes } from '../identity-images/shared'
+import { readBotChoice } from './bots'
 import { streamed } from './dashes'
 import { pictureFace, readCause, type DotLife } from './life'
 import { DotError, type DotMemory } from './memory'
-import { shorten } from './text'
+import { plain, shorten } from './text'
 import { watchKinds, type WakeupInput } from './waking'
 import { dotNotice } from './words'
 import type { DotWork } from './work'
@@ -68,7 +71,13 @@ const hidden = { detail: { hide: true } }
 const problem = (status: number, code: string, message: string) =>
     Response.json({ error: { code, message } }, { status })
 const invalid = (message: string) => new DotError('dot_invalid', message)
-const statusOf = { dot_missing: 404, dot_project: 404, dot_invalid: 400, dot_card: 409 } as const
+const statusOf = {
+    dot_missing: 404,
+    dot_project: 404,
+    dot_invalid: 400,
+    dot_card: 409,
+    dot_limit: 409,
+} as const
 
 type Body = Record<string, unknown>
 
@@ -106,6 +115,13 @@ function readProjects(value: unknown): 'all' | readonly string[] {
     if (!Array.isArray(value) || value.length > 200 || value.some(id => typeof id !== 'string'))
         throw invalid('Choose the projects, or all.')
     return value as string[]
+}
+
+function botChoice(value: unknown): BotChoice {
+    const choice = readBotChoice(value)
+    if (choice === undefined)
+        throw invalid('Give the bot a name, a face, its projects and what it may do alone.')
+    return choice
 }
 
 const entryView = ({ dotId: _dotId, ...entry }: DotEntryRecord) => entry
@@ -163,6 +179,7 @@ export function createDotRoutes(options: DotRoutesOptions) {
             state: dot.state,
             projects: dot.allProjects ? ('all' as const) : dot.projectIds,
             manner: dot.manner,
+            purpose: dot.purpose,
             learning: dot.learning,
             /** Whether it learns now: the memory switch of the installation counts too. */
             learns: memory.learns(dot),
@@ -195,6 +212,8 @@ export function createDotRoutes(options: DotRoutesOptions) {
                       },
             waitingCards: waiting.cards,
             working: turn === null ? null : { kind: turn.kind, startedAt: turn.startedAt },
+            /** Its browser: the session to watch, and the project it works in now. */
+            browser: { session: dotBrowserSession(dot.id), projectId: life.browsing(dot.id) },
             createdAt: dot.createdAt,
         }
     }
@@ -207,6 +226,9 @@ export function createDotRoutes(options: DotRoutesOptions) {
             text: line.kind === 'notice' ? dotNotice(line.text, name, locale) : line.text,
             cause: line.kind === 'did' ? null : readCause(line.cause),
             ...(line.kind === 'did' ? { about: line.cause } : {}),
+            ...(line.block === null
+                ? {}
+                : { block: readAssistantBlock(JSON.parse(line.block)) ?? null }),
             projectId: line.projectId,
             cardId: line.cardId,
             saidAt: line.saidAt,
@@ -250,6 +272,18 @@ export function createDotRoutes(options: DotRoutesOptions) {
                           if (manner.length > 1_000)
                               throw invalid('Say how it should be in up to 1,000 characters.')
                           return manner === '' ? null : manner
+                      }),
+                  }),
+            ...(body.purpose === undefined
+                ? {}
+                : {
+                      purpose: orNull(body.purpose, value => {
+                          const purpose = plain(text(value, 'a sentence'))
+                          if (purpose.length > botPurposeMax)
+                              throw invalid(
+                                  `Say what it takes care of in up to ${botPurposeMax} characters.`
+                              )
+                          return purpose === '' ? null : purpose
                       }),
                   }),
             ...conversation,
@@ -354,12 +388,14 @@ export function createDotRoutes(options: DotRoutesOptions) {
         )
         .patch(one, hidden, ({ request, params }) =>
             guarded(request, async userId => {
+                const { purpose } = await memory.read(userId, params.id)
                 const dot = await memory.update(
                     userId,
                     params.id,
                     readSettings(await readBody(request))
                 )
                 await life.renewed(dot)
+                if (dot.purpose !== purpose) life.purposeChanged(dot)
                 return view(await memory.read(userId, params.id))
             })
         )
@@ -483,6 +519,7 @@ export function createDotRoutes(options: DotRoutesOptions) {
                         : { reason: text(body.reason, 'a reason').slice(0, 1_000) }),
                     remember: body.remember === true,
                     ...(typeof body.seen === 'string' ? { seen: body.seen } : {}),
+                    ...(body.bot === undefined ? {} : { bot: botChoice(body.bot) }),
                 })
                 return cardView(card)
             })

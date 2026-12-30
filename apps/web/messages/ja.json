@@ -6659,7 +6659,7 @@
     "dot_face_own_label": "自分の画像",
     "dot_picture_failed_message": "この画像は使えません。2 MB 未満の PNG、JPEG、WebP を選んでください。",
     "dot_name_label": "名前",
-    "dot_projects_label": "担当するプロジェクト",
+    "dot_purpose_label": "担当するプロジェクト",
     "dot_projects_all_label": "すべてのプロジェクト",
     "dot_alone_label": "確認なしで",
     "dot_create_button": "{name}を作成",
@@ -6763,5 +6763,16 @@
     "dot_bell_waits_label": "{name}が回答を待っています",
     "dot_memory_installation_message": "{bots}に伝えたことは、引き続き記憶されます。",
     "dot_memory_installation_button": "これもオフにする",
-    "dot_word_label": "ボット, ボット"
+    "dot_word_label": "ボット, ボット",
+    "dot_purpose_hint": "例: コメント。空欄ならすべてを担当します。",
+    "dot_limit_message": "{bots}は1人{count}体までです。新しく作るには1体を削除してください。",
+    "dot_card_new_text_label": "新しい文面",
+    "dot_card_new_text_day_label": "{day}の新しい文面",
+    "dot_ready_label": "{name}が加わりました。最初のメッセージが届きます。",
+    "dot_open_button": "{name}を開く",
+    "dot_comment_copy_button": "返信をコピー",
+    "dot_comment_open_button": "コメントを開く",
+    "dot_browsing_label": "{name}がブラウザーを使用中",
+    "dot_page_show_button": "ページを見る",
+    "assistant_action_create_bot_label": "{bot}を作成"
 }

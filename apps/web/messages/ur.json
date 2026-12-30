@@ -6665,7 +6665,7 @@
     "dot_face_own_label": "آپ کی اپنی تصویر",
     "dot_picture_failed_message": "یہ تصویر استعمال نہیں ہو سکتی۔ 2 MB سے چھوٹی PNG، JPEG یا WebP فائل چنیں۔",
     "dot_name_label": "نام",
-    "dot_projects_label": "ان کا خیال رکھتا ہے",
+    "dot_purpose_label": "ان کا خیال رکھتا ہے",
     "dot_projects_all_label": "میرے تمام پروجیکٹ",
     "dot_alone_label": "آپ سے پوچھے بغیر",
     "dot_create_button": "{name} بنائیں",
@@ -6769,5 +6769,16 @@
     "dot_bell_waits_label": "{name} آپ کے جواب کا منتظر ہے",
     "dot_memory_installation_message": "لوگ اپنے {bots} سے جو کہتے ہیں وہ پھر بھی یاد رہتا ہے۔",
     "dot_memory_installation_button": "اسے بھی بند کریں",
-    "dot_word_label": "بوٹ، بوٹس"
+    "dot_word_label": "بوٹ، بوٹس",
+    "dot_purpose_hint": "مثلاً تبصرے۔ خالی کا مطلب سب کچھ۔",
+    "dot_limit_message": "آپ کے پاس {count} {bots} ہیں، ایک شخص کے لیے یہی حد ہے۔ نیا بنانے کے لیے ایک ہٹائیں۔",
+    "dot_card_new_text_label": "نیا متن",
+    "dot_card_new_text_day_label": "{day} کے لیے نیا متن",
+    "dot_ready_label": "{name} آ گیا ہے اور پہلے آپ کو لکھے گا۔",
+    "dot_open_button": "{name} پر جائیں",
+    "dot_comment_copy_button": "جواب کاپی کریں",
+    "dot_comment_open_button": "تبصرہ کھولیں",
+    "dot_browsing_label": "{name} اپنا براؤزر استعمال کر رہا ہے",
+    "dot_page_show_button": "صفحہ دیکھیں",
+    "assistant_action_create_bot_label": "{bot} بنائیں"
 }

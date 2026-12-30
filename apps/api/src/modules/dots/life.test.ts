@@ -225,7 +225,11 @@ describe('a message that needs no answer', () => {
         expect((await said()).at(-1)).toBe('dot: Qui vient le samedi ?')
         world.mind = () => 'Noted, it stays between us.'
         await say('The room is lent to us, keep it quiet')
-        expect((await said()).at(-1)).toBe('dot: Noted, it stays between us.')
+        expect((await said()).at(-1)).toBe('dot: It stays between us.')
+        // Without its first word this one would say something else.
+        world.mind = () => 'Noted for Saturday, I look at ten.'
+        await say('The workshop opens on Saturday')
+        expect((await said()).at(-1)).toBe('dot: Noted for Saturday, I look at ten.')
     })
 
     test('one that asks something is answered, even in a word', async () => {

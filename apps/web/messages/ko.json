@@ -6659,7 +6659,7 @@
     "dot_face_own_label": "내 이미지",
     "dot_picture_failed_message": "이 이미지는 사용할 수 없습니다. 2MB 미만의 PNG, JPEG, WebP 파일을 고르세요.",
     "dot_name_label": "이름",
-    "dot_projects_label": "맡는 프로젝트",
+    "dot_purpose_label": "맡는 프로젝트",
     "dot_projects_all_label": "내 모든 프로젝트",
     "dot_alone_label": "묻지 않고 하는 일",
     "dot_create_button": "{name} 만들기",
@@ -6763,5 +6763,16 @@
     "dot_bell_waits_label": "{name}이(가) 답을 기다립니다",
     "dot_memory_installation_message": "{bots}에게 한 말은 그래도 기억됩니다.",
     "dot_memory_installation_button": "이것도 끄기",
-    "dot_word_label": "봇, 봇"
+    "dot_word_label": "봇, 봇",
+    "dot_purpose_hint": "예: 댓글. 비워 두면 모두 맡습니다.",
+    "dot_limit_message": "{bots}은 한 사람당 최대 {count}개입니다. 새로 만들려면 하나를 삭제하세요.",
+    "dot_card_new_text_label": "새 글",
+    "dot_card_new_text_day_label": "{day} 새 글",
+    "dot_ready_label": "{name}이(가) 왔습니다. 먼저 메시지를 보냅니다.",
+    "dot_open_button": "{name} 열기",
+    "dot_comment_copy_button": "답글 복사",
+    "dot_comment_open_button": "댓글 열기",
+    "dot_browsing_label": "{name}이(가) 브라우저를 사용 중입니다",
+    "dot_page_show_button": "페이지 보기",
+    "assistant_action_create_bot_label": "{bot} 만들기"
 }

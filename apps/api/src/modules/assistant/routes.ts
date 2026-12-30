@@ -3,6 +3,7 @@ import { Elysia } from 'elysia'
 
 import { readBoundedRequestBytes } from '../../request-body'
 import { keepResponseAliveBeyondIdleTimeout } from '../../serving'
+import { readBotChoice } from '../dots/bots'
 import { assistantUnavailable } from './relay'
 import {
     AssistantBusyError,
@@ -352,6 +353,9 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
                             remove.some(item => typeof item !== 'string' || item.length > 100)))
                 )
                     return problem(400, 'invalid_decision', 'Unexpected memory card edits')
+                const bot = body.bot === undefined ? undefined : readBotChoice(body.bot)
+                if (body.bot !== undefined && bot === undefined)
+                    return problem(400, 'invalid_decision', 'Unexpected changes to the bot')
                 return (await runtime.decide(
                     userId,
                     await conversationId(request, userId, runtime),
@@ -363,6 +367,7 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
                             ? {}
                             : { scope: scope as 'all_projects' | 'project' }),
                         ...(remove === undefined ? {} : { remove: remove as string[] }),
+                        ...(bot === undefined ? {} : { bot }),
                     },
                     body.remember === true
                 ))

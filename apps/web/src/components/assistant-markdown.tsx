@@ -7,6 +7,7 @@ import {
 } from '@/components/assistant-markdown-link'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { linkStudioPaths, studioAnswerLink } from '@/lib/assistant-layout'
+import { withFixedSpaces } from '@/lib/typography'
 import * as m from '@/paraglide/messages.js'
 
 type MarkdownElement = NonNullable<ExtraProps['node']>
@@ -63,6 +64,15 @@ function placeAssistantActions(origin: string) {
     }
 }
 
+/** No line starts with a sign that belongs to the word before; code stays as it was written. */
+function fixSpaces(node: MarkdownElement | MarkdownRoot) {
+    for (const child of node.children) {
+        if (child.type === 'text') child.value = withFixedSpaces(child.value)
+        else if (child.type === 'element' && child.tagName !== 'code' && child.tagName !== 'pre')
+            fixSpaces(child)
+    }
+}
+
 export function AssistantMarkdown({ text }: { readonly text: string }) {
     const workspace = useAssistantWorkspace()
     return (
@@ -71,7 +81,10 @@ export function AssistantMarkdown({ text }: { readonly text: string }) {
             className="min-w-0 break-words text-sm leading-6 [&_p+p]:mt-3 [&_ul]:list-disc [&_ol]:list-decimal [&_ol,&_ul]:ps-5 [&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-muted [&_pre]:p-3 [&_code]:font-mono [&_blockquote]:my-3 [&_blockquote]:rounded-md [&_blockquote]:bg-surface-inset/60 [&_blockquote]:px-4 [&_blockquote]:py-2.5 [&_li+li]:mt-1 [&_ol]:my-3 [&_ul]:my-3 [&_:is(h1,h2,h3,h4)]:mt-5 [&_:is(h1,h2,h3,h4)]:mb-2 [&_:is(h1,h2,h3,h4)]:font-semibold [&>:first-child]:mt-0">
             <Markdown
                 {...assistantMarkdownOptions}
-                rehypePlugins={[[placeAssistantActions, window.location.origin]]}
+                rehypePlugins={[
+                    [placeAssistantActions, window.location.origin],
+                    () => (tree: MarkdownRoot) => fixSpaces(tree),
+                ]}
                 components={{
                     // A wide table scrolls on its own; the conversation never does.
                     table: ({ children }) => (

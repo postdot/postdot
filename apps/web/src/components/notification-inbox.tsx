@@ -21,7 +21,7 @@ import { CheckIcon } from '@solar-icons/react/linear/check'
 import { CloseIcon } from '@solar-icons/react/linear/close'
 import { SettingsIcon } from '@solar-icons/react/linear/settings'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useLocation, useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useEffect, useId, useRef, useState } from 'react'
 
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
@@ -324,13 +324,12 @@ export function NotificationInbox({ projectId, projects }: NotificationInboxProp
     // The bell follows the visible context. A project page should not show a
     // global count whose items are intentionally hidden until the user opens
     // the instance-wide inbox without a project selected.
-    const { pathname } = useLocation()
     const dots = useDots(workspace.enabled)
     // The one on screen is being read.
     const callingDots = (dots.data?.dots ?? []).filter(
         dot =>
             (dot.unread !== null || dot.waitingCards > 0) &&
-            !pathname.startsWith(`/dashboard/bots/${dot.id}`)
+            !(workspace.showDot && workspace.dotId === dot.id)
     )
     const unreadCount =
         callingDots.length +

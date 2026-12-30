@@ -6665,7 +6665,7 @@
     "dot_face_own_label": "Een eigen afbeelding",
     "dot_picture_failed_message": "Deze afbeelding werkt niet. Kies een PNG-, JPEG- of WebP-bestand onder 2 MB.",
     "dot_name_label": "Naam",
-    "dot_projects_label": "Zorgt voor",
+    "dot_purpose_label": "Zorgt voor",
     "dot_projects_all_label": "Al mijn projecten",
     "dot_alone_label": "Zonder het je te vragen",
     "dot_create_button": "{name} maken",
@@ -6769,5 +6769,16 @@
     "dot_bell_waits_label": "{name} wacht op je antwoord",
     "dot_memory_installation_message": "Wat mensen hun {bots} vertellen, wordt wel onthouden.",
     "dot_memory_installation_button": "Dit ook uitzetten",
-    "dot_word_label": "bot, bots"
+    "dot_word_label": "bot, bots",
+    "dot_purpose_hint": "De reacties bijvoorbeeld. Leeg betekent alles.",
+    "dot_limit_message": "Je hebt {count} {bots}, het maximum per persoon. Verwijder er een om een nieuwe te maken.",
+    "dot_card_new_text_label": "Nieuwe tekst",
+    "dot_card_new_text_day_label": "Nieuwe tekst voor {day}",
+    "dot_ready_label": "{name} is er en schrijft je als eerste.",
+    "dot_open_button": "Naar {name}",
+    "dot_comment_copy_button": "Antwoord kopiëren",
+    "dot_comment_open_button": "Reactie openen",
+    "dot_browsing_label": "{name} gebruikt de eigen browser",
+    "dot_page_show_button": "Pagina bekijken",
+    "assistant_action_create_bot_label": "Een {bot} maken"
 }

@@ -6,6 +6,7 @@
  */
 
 import type { PermissionFamily } from './assistant-permissions'
+import type { BotProposal } from './bots'
 
 export interface AssistantApprovalProject {
     readonly id: string
@@ -111,6 +112,8 @@ export interface AssistantApprovalSnapshot {
      * verified against the pinned targets at execution time.
      */
     readonly summaryLines?: readonly string[]
+    /** The bot that would be created, as its card starts. */
+    readonly bot?: BotProposal
     /** What a picture or a video would be made from, and what it is expected to cost. */
     readonly generation?: AssistantGenerationSnapshot
     /** The card may also be answered for good: this family then stops asking in this project. */

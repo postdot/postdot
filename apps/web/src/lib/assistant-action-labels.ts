@@ -1,3 +1,4 @@
+import { botWords } from '@/lib/dots'
 import * as m from '@/paraglide/messages.js'
 
 /** What each of the Assistant's tools does, in the person's words: steps and approval cards. */
@@ -96,6 +97,7 @@ export const assistantActionLabels: Readonly<Record<string, () => string>> = {
     read_due_publication: m.assistant_action_read_publication,
     publish_manual_publication: m.assistant_action_mark_published,
     generate_image: m.assistant_slash_command_image_description,
+    create_bot: () => m.assistant_action_create_bot_label({ bot: botWords().bot }),
     generate_video: m.assistant_action_generate_video_label,
     list_inbox_comments: m.assistant_action_list_inbox_comments_label,
     reply_to_comment: m.assistant_action_reply_to_comment_label,

@@ -184,6 +184,15 @@ const heard = new Set(
         سمجھ گیا گئی ٹھیک نوٹ کر لیا میں نے`
     ).match(/[\p{L}\p{M}\p{N}]+/gu)
 )
+/** Among those, the words that say it was noted, and nothing else. */
+const noted = new Set(
+    fold(
+        `noted understood roger got compris note bien recu entendu entendido anotado apuntado verstanden
+        notiert capito annotato ricevuto entendi anotei anotado begrepen genoteerd zrozumialem zrozumialam
+        zanotowane понял поняла понятно принято записал записала mengerti dicatat anladim hieu
+        مفهوم فهمت علم سجلت فهمیدم متوجه`
+    ).match(/[\p{L}\p{M}\p{N}]+/gu)
+)
 const unspacedHeard =
     /^(?:了解|承知|承りました|わかりました|分かりました|かしこまりました|メモしました|明白|收到|知道|记下|好的?|รับทราบ|เข้าใจ|จดไว้)(?:です|しました|いたしました|了|啦|แล้ว|ครับ|ค่ะ|คะ)*$/u
 const unspacedYes =
@@ -201,6 +210,21 @@ export function saysYes(quote: string): boolean {
     const said = fold(quote).match(written) ?? []
     if (said.length > 8) return false
     return said.some(word => yes.has(word)) && said.every(word => yes.has(word) || around.has(word))
+}
+
+/** Whether these words only say that something was noted. */
+export function takesNote(text: string): boolean {
+    const written = /[\p{L}\p{M}\p{N}]+/gu
+    if (unspaced.test(text)) {
+        const said = text.normalize('NFKC').match(written) ?? []
+        return said.length > 0 && said.every(word => unspacedHeard.test(word))
+    }
+    const said = fold(text).match(written) ?? []
+    return (
+        said.length <= 5 &&
+        said.some(word => noted.has(word)) &&
+        said.every(word => heard.has(word) || around.has(word))
+    )
 }
 
 /** Whether a message only says that the other one was read: a sign does that better. */

@@ -37,6 +37,30 @@ export const watchKinds: readonly DotWatchKind[] = [
     'article',
 ]
 
+/**
+ * What it watches from the start (ADR-118 §3). What it takes care of keeps some of these, and never
+ * adds one.
+ */
+export const bornWatching = ['comment', 'failed', 'article'] as const
+
+export const concernInstructions = `A companion takes care of one part of the communication of a person. You receive JSON: takes_care_of, in the words of the person. It may be told when:
+- comment: somebody writes a public comment under a post
+- failed: a planned post could not go out
+- article: a site the project follows has a new article
+
+Which of these does this part need? Leave out the others: they are not its business. Answer with one JSON object only: {"watch":["comment"]}. An empty list is right when none of them is.`
+
+/** The kinds an answer names; all of them when nothing can be read in it. */
+export function readConcerns(answer: string): readonly (typeof bornWatching)[number][] {
+    try {
+        const { watch } = JSON.parse(/\{[\s\S]*\}/.exec(answer)?.[0] ?? '') as { watch?: unknown }
+        if (Array.isArray(watch)) return bornWatching.filter(kind => watch.includes(kind))
+    } catch {
+        // It keeps its eyes open rather than closed.
+    }
+    return bornWatching
+}
+
 const twoDigits = (value: number) => String(value).padStart(2, '0')
 export const clock = (minute: number) =>
     `${twoDigits(Math.floor(minute / 60))}:${twoDigits(minute % 60)}`

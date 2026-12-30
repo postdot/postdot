@@ -1,12 +1,13 @@
 import type { AssistantBlock } from '@postdot/core'
-import { Button } from '@postdot/ui/components/button'
+import { Button, buttonVariants } from '@postdot/ui/components/button'
 import { useQuery } from '@tanstack/react-query'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { AssistantChoices } from '@/components/assistant-choices'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { ApplyToComposerButton } from '@/components/composer-assistant-actions'
 import { PublicationRow } from '@/components/dashboard-publication-parts'
+import { BotReady } from '@/components/dots/bot-card'
 import { EngagementHistoryChart } from '@/components/engagement-history-chart'
 import { ChannelAvatar } from '@/components/identity-visuals'
 import { DesignPicture } from '@/components/image-editor/panels/design-starts'
@@ -26,6 +27,8 @@ import type {
     PublisherConnection,
 } from '@/lib/api'
 import { assistantBlockHref, assistantProjectPath } from '@/lib/assistant-block-navigation'
+import { copyToClipboard } from '@/lib/clipboard'
+import { formatViewerDateTime } from '@/lib/date-time'
 import { deliveryCounters, deliveryDays } from '@/lib/delivery-analytics'
 import { formatDate, formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
@@ -36,13 +39,14 @@ import { calendarDateFromKey, formatCalendarTitle } from '@/lib/publication-cale
 import { canEditPublication } from '@/lib/publication-lifecycle'
 import { getTargetPreviewBody } from '@/lib/publication-preview'
 import { defaultPublicationQueueSort } from '@/lib/publication-queue'
+import { withFixedSpaces } from '@/lib/typography'
 import * as m from '@/paraglide/messages.js'
 import type { Locale } from '@/paraglide/runtime.js'
 import { providerRegistry } from '@/providers/registry'
 
 type DataBlock = Exclude<
     AssistantBlock,
-    { kind: 'choices' | 'memory-saved' | 'guideline-saved' | 'web-sources' }
+    { kind: 'choices' | 'memory-saved' | 'guideline-saved' | 'web-sources' | 'bot' }
 >
 type WebSources = Extract<AssistantBlock, { kind: 'web-sources' }>
 type PublicationBlock = Extract<DataBlock, { kind: 'calendar-extract' | 'publication-list' }>
@@ -87,6 +91,12 @@ export function AssistantBlockView({
                 <NotificationInboxBlock block={block} />
             ) : block.kind === 'web-sources' ? (
                 <WebSourcesBlock block={block} />
+            ) : block.kind === 'media-picture' ? (
+                <MediaPictureBlock block={block} />
+            ) : block.kind === 'comment' ? (
+                <CommentBlock block={block} />
+            ) : block.kind === 'bot' ? (
+                <BotReady bot={block} />
             ) : block.kind === 'memory-saved' || block.kind === 'guideline-saved' ? null : (
                 <PublicationBlockView block={block} />
             )}
@@ -126,6 +136,96 @@ function WebSourcesBlock({ block }: { readonly block: WebSources }) {
             </ul>
             <p className="text-xs text-muted-foreground">{m.assistant_web_sources_note()}</p>
         </section>
+    )
+}
+
+/** A picture or a clip of the library, as it is there now. */
+function MediaPictureBlock({
+    block,
+}: {
+    readonly block: Extract<AssistantBlock, { kind: 'media-picture' }>
+}) {
+    const query = useQuery({
+        queryKey: [
+            ...projectQueryKeys.data(block.projectId),
+            'media',
+            block.mediaAssetId,
+            'assistant-display',
+        ],
+        queryFn: () => api.getMedia(block.projectId, block.mediaAssetId),
+        retry: false,
+        refetchOnMount: 'always',
+    })
+    if (query.isError) return <Unavailable />
+    if (query.data === undefined) return <Loading />
+    return (
+        <BlockContent block={block}>
+            <MediaPreview
+                projectId={block.projectId}
+                asset={query.data}
+                representation={readyRepresentation(query.data)}
+                variant="preview"
+                alt={query.data.asset.defaultAccessibilityText ?? block.name}
+                className="max-h-96 w-full rounded-md bg-surface-inset object-contain"
+            />
+        </BlockContent>
+    )
+}
+
+/**
+ * A public comment. When Postdot cannot answer it, the reply that was prepared stands under it: one
+ * press copies the text, the other opens the place where it goes.
+ */
+function CommentBlock({ block }: { readonly block: Extract<AssistantBlock, { kind: 'comment' }> }) {
+    const { locale } = useLanguage()
+    const [copied, setCopied] = useState(false)
+    const { reply, url } = block
+    return (
+        <figure className="flex min-w-0 flex-col gap-2 text-sm">
+            <figcaption className="flex flex-wrap items-baseline gap-x-2 text-[13px] text-muted-foreground">
+                <bdi className="font-medium text-foreground">{block.author}</bdi>
+                <bdi>{block.channelName}</bdi>
+                <time className="ms-auto" dateTime={new Date(block.publishedAt).toISOString()}>
+                    {formatViewerDateTime(block.publishedAt, locale)}
+                </time>
+            </figcaption>
+            <blockquote dir="auto" className="leading-6 break-words whitespace-pre-wrap">
+                {withFixedSpaces(block.text)}
+            </blockquote>
+            {reply === undefined ? null : (
+                <p
+                    dir="auto"
+                    data-prepared-reply
+                    className="ms-4 rounded-md bg-surface-inset px-3 py-2 leading-6 break-words whitespace-pre-wrap">
+                    {withFixedSpaces(reply)}
+                </p>
+            )}
+            {reply === undefined && url === undefined ? null : (
+                <div className="mt-1 flex flex-wrap gap-2">
+                    {reply === undefined ? null : (
+                        <Button
+                            size="lg"
+                            className="flex-1"
+                            onClick={() => void copyToClipboard(reply).then(setCopied)}>
+                            {copied ? m.access_copied() : m.dot_comment_copy_button()}
+                        </Button>
+                    )}
+                    {url === undefined ? null : (
+                        <a
+                            href={url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={buttonVariants({
+                                variant: 'secondary',
+                                size: 'lg',
+                                className: 'flex-1',
+                            })}>
+                            {m.dot_comment_open_button()}
+                        </a>
+                    )}
+                </div>
+            )}
+        </figure>
     )
 }
 

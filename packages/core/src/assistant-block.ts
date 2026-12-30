@@ -153,6 +153,33 @@ export const assistantBlockSchema = Type.Union([
             Type.Union([Type.Literal('16:9'), Type.Literal('9:16'), Type.Literal('1:1')])
         ),
     }),
+    // A picture or a clip of the library, shown because the person asked to see it.
+    Type.Object({
+        kind: Type.Literal('media-picture'),
+        projectId: id,
+        mediaAssetId: id,
+        name: Type.String({ minLength: 1, maxLength: 240 }),
+    }),
+    // One public comment, as it was read. With a reply, the person posts it themselves where the
+    // comment is: Postdot cannot.
+    Type.Object({
+        kind: Type.Literal('comment'),
+        projectId: id,
+        publicationId: id,
+        author: Type.String({ maxLength: 200 }),
+        text: Type.String({ minLength: 1, maxLength: 5000 }),
+        publishedAt: timestamp,
+        channelName: Type.String({ minLength: 1, maxLength: 200 }),
+        url: Type.Optional(Type.String({ maxLength: 2048, pattern: '^https?://' })),
+        reply: Type.Optional(Type.String({ minLength: 1, maxLength: 8000 })),
+    }),
+    // A bot that was just created: the line leads to it.
+    Type.Object({
+        kind: Type.Literal('bot'),
+        dotId: id,
+        name: Type.String({ minLength: 1, maxLength: 60 }),
+        face: Type.String({ minLength: 1, maxLength: 200 }),
+    }),
     // The person's notification inbox. Notifications stay session-only, so the tool stores no
     // selection: Studio reads the latest items live with the person's session.
     Type.Object({

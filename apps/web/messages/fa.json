@@ -6665,7 +6665,7 @@
     "dot_face_own_label": "تصویر خودتان",
     "dot_picture_failed_message": "این تصویر قابل استفاده نیست. یک فایل PNG، JPEG یا WebP کمتر از ۲ مگابایت انتخاب کنید.",
     "dot_name_label": "نام",
-    "dot_projects_label": "رسیدگی به",
+    "dot_purpose_label": "رسیدگی به",
     "dot_projects_all_label": "همهٔ پروژه‌های من",
     "dot_alone_label": "بدون پرسیدن از شما",
     "dot_create_button": "ساخت {name}",
@@ -6769,5 +6769,16 @@
     "dot_bell_waits_label": "{name} منتظر پاسخ شماست",
     "dot_memory_installation_message": "آنچه افراد به {bots} می‌گویند همچنان به یاد می‌ماند.",
     "dot_memory_installation_button": "این هم خاموش شود",
-    "dot_word_label": "بات، بات‌ها"
+    "dot_word_label": "بات، بات‌ها",
+    "dot_purpose_hint": "مثلاً دیدگاه‌ها. خالی یعنی همه چیز.",
+    "dot_limit_message": "شما {count} {bots} دارید که بیشترین تعداد برای هر نفر است. برای ساختن یکی دیگر، یکی را حذف کنید.",
+    "dot_card_new_text_label": "متن تازه",
+    "dot_card_new_text_day_label": "متن تازه برای {day}",
+    "dot_ready_label": "{name} اینجاست و اول او برایتان می‌نویسد.",
+    "dot_open_button": "رفتن به {name}",
+    "dot_comment_copy_button": "کپی پاسخ",
+    "dot_comment_open_button": "باز کردن دیدگاه",
+    "dot_browsing_label": "{name} از مرورگر خود استفاده می‌کند",
+    "dot_page_show_button": "دیدن صفحه",
+    "assistant_action_create_bot_label": "ساختن {bot}"
 }

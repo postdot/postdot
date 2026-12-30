@@ -6763,7 +6763,7 @@
     "dot_face_own_label": "Uma imagem sua",
     "dot_picture_failed_message": "Esta imagem não serve. Escolha um ficheiro PNG, JPEG ou WebP com menos de 2 MB.",
     "dot_name_label": "Nome",
-    "dot_projects_label": "Cuida de",
+    "dot_purpose_label": "Cuida de",
     "dot_projects_all_label": "Todos os meus projetos",
     "dot_alone_label": "Sem lhe perguntar",
     "dot_create_button": "Criar {name}",
@@ -6867,5 +6867,16 @@
     "dot_bell_waits_label": "{name} espera pela sua resposta",
     "dot_memory_installation_message": "O que cada pessoa diz aos seus {bots} continua a ser recordado.",
     "dot_memory_installation_button": "Desligar isto também",
-    "dot_word_label": "bot, bots"
+    "dot_word_label": "bot, bots",
+    "dot_purpose_hint": "Dos comentários, por exemplo. Vazio: de tudo.",
+    "dot_limit_message": "Tem {count} {bots}, o máximo por pessoa. Remova um para criar outro.",
+    "dot_card_new_text_label": "Novo texto",
+    "dot_card_new_text_day_label": "Novo texto para {day}",
+    "dot_ready_label": "{name} já está aqui e escreve-lhe primeiro.",
+    "dot_open_button": "Ir ter com {name}",
+    "dot_comment_copy_button": "Copiar a resposta",
+    "dot_comment_open_button": "Abrir o comentário",
+    "dot_browsing_label": "{name} está a usar o navegador",
+    "dot_page_show_button": "Ver a página",
+    "assistant_action_create_bot_label": "Criar um {bot}"
 }

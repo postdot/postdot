@@ -276,7 +276,7 @@ export function createAssistantBrowserRoutes(options: {
             // any inaccessible resource, never another project's cookies.
             if (
                 !options.browserAccess ||
-                !(await options.browserAccess.canAccess(projectId, userId))
+                !(await options.browserAccess.canUse(projectId, userId, profile))
             ) {
                 return new Response(null, { status: 404 })
             }
@@ -378,7 +378,7 @@ export function createAssistantBrowserRoutes(options: {
                 }
                 if (
                     !options.browserAccess ||
-                    !(await options.browserAccess.canAccess(params.projectId, userId))
+                    !(await options.browserAccess.canUse(params.projectId, userId, profile))
                 ) {
                     return new Response(null, { status: 404 })
                 }
@@ -438,9 +438,10 @@ export function createAssistantBrowserRoutes(options: {
                             // owner narrowing access to owners only mid-session
                             // ends the stream at once.
                             return (
-                                (await options.browserAccess?.canAccess(
+                                (await options.browserAccess?.canUse(
                                     pending.projectId,
-                                    pending.userId
+                                    pending.userId,
+                                    pending.profile
                                 )) ?? false
                             )
                         },

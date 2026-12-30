@@ -6659,7 +6659,7 @@
     "dot_face_own_label": "รูปของคุณเอง",
     "dot_picture_failed_message": "ใช้รูปนี้ไม่ได้ เลือกไฟล์ PNG, JPEG หรือ WebP ที่เล็กกว่า 2 MB",
     "dot_name_label": "ชื่อ",
-    "dot_projects_label": "ดูแล",
+    "dot_purpose_label": "ดูแล",
     "dot_projects_all_label": "ทุกโปรเจกต์ของฉัน",
     "dot_alone_label": "โดยไม่ต้องถามคุณ",
     "dot_create_button": "สร้าง {name}",
@@ -6763,5 +6763,16 @@
     "dot_bell_waits_label": "{name} รอคำตอบของคุณ",
     "dot_memory_installation_message": "สิ่งที่ผู้คนบอก {bots} จะยังถูกจำไว้",
     "dot_memory_installation_button": "ปิดส่วนนี้ด้วย",
-    "dot_word_label": "บอต, บอต"
+    "dot_word_label": "บอต, บอต",
+    "dot_purpose_hint": "เช่น ความคิดเห็น เว้นว่างไว้หมายถึงทุกอย่าง",
+    "dot_limit_message": "คุณมี {bots} {count} ตัว ซึ่งเป็นจำนวนสูงสุดต่อคน นำออกหนึ่งตัวเพื่อสร้างใหม่",
+    "dot_card_new_text_label": "ข้อความใหม่",
+    "dot_card_new_text_day_label": "ข้อความใหม่สำหรับ {day}",
+    "dot_ready_label": "{name} มาแล้ว และจะเขียนถึงคุณก่อน",
+    "dot_open_button": "ไปที่ {name}",
+    "dot_comment_copy_button": "คัดลอกคำตอบ",
+    "dot_comment_open_button": "เปิดความคิดเห็น",
+    "dot_browsing_label": "{name} กำลังใช้เบราว์เซอร์",
+    "dot_page_show_button": "ดูหน้าเว็บ",
+    "assistant_action_create_bot_label": "สร้าง {bot}"
 }

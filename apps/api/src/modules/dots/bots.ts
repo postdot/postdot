@@ -1,0 +1,170 @@
+import {
+    botFaces,
+    botNameMax,
+    botPurposeMax,
+    botsMax,
+    isBotFace,
+    type AssistantApprovalSnapshot,
+    type BotChoice,
+    type BotProposal,
+    type ProposedBotLevel,
+} from '@postdot/core'
+import type { DotRecord } from '@postdot/db'
+
+import { AssistantToolError, isRecord, type AssistantToolSpec } from '../assistant/tool-support'
+import { DotError } from './memory'
+import { plain } from './text'
+
+/**
+ * A bot proposed in a conversation, by the Assistant or by another bot. It gives an access, so it is
+ * always a card, whatever its author may do alone. The card opens with what was proposed and lets
+ * the person change everything, within what the author itself has.
+ */
+
+export const createBotToolName = 'create_bot'
+
+export const createBotTool: AssistantToolSpec = {
+    name: createBotToolName,
+    description:
+        'Propose a new bot: a companion with a name and a face that stays for months, in one conversation of its own, watches what it takes care of and writes first. Use it when they ask for one, or for somebody who takes care of something lasting. A card shows it and lets them change everything; it is created when they accept, never before. One proposal at a time.',
+    parameters: {
+        type: 'object',
+        properties: {
+            name: {
+                type: 'string',
+                maxLength: botNameMax,
+                description: 'A short first name, theirs when they gave one, else one you find.',
+            },
+            purpose: {
+                type: 'string',
+                maxLength: botPurposeMax,
+                description:
+                    'What it takes care of, in one sentence, in their language. Leave it out when it carries the whole communication.',
+            },
+            projects: {
+                type: 'array',
+                items: { type: 'string' },
+                description: 'Project names or ids, when they said which.',
+            },
+            asks_first: {
+                type: 'boolean',
+                description: 'True when they want it to ask even before it writes a draft.',
+            },
+        },
+        required: ['name'],
+        additionalProperties: false,
+    },
+    approval: true,
+    write: true,
+    async run() {
+        throw new AssistantToolError('A bot cannot be created in this conversation.')
+    },
+}
+
+/** Who proposes the bot, and what it may give. */
+export interface BotAuthor {
+    /** The name of a bot; null for the Assistant. */
+    readonly name: string | null
+    readonly projects: ReadonlyMap<string, string>
+    readonly allProjects: boolean
+    /** Whether it may write drafts alone in this project. */
+    readonly writesAlone: (projectId: string) => Promise<boolean>
+}
+
+export async function proposeBot(
+    args: Readonly<Record<string, unknown>>,
+    author: BotAuthor,
+    existing: readonly Pick<DotRecord, 'name' | 'face'>[],
+    timeZone: string
+): Promise<AssistantApprovalSnapshot> {
+    if (existing.length >= botsMax)
+        throw new AssistantToolError(
+            `They already have ${botsMax} bots, the most one person may have: ${existing.map(({ name }) => plain(name)).join(', ')}. Tell them plainly: one must be removed first, on its page.`
+        )
+    const open = [...author.projects]
+    if (open.length === 0) throw new AssistantToolError('There is no project to give it yet.')
+    const name = plain(String(args.name ?? '')).slice(0, botNameMax)
+    if (name === '') throw new AssistantToolError('Give it a name.')
+    if (existing.some(item => item.name.toLowerCase() === name.toLowerCase()))
+        throw new AssistantToolError(`They already have a bot named ${name}. Find another name.`)
+    const wanted = Array.isArray(args.projects) ? args.projects.map(String) : []
+    const chosen = wanted.map(item => {
+        const text = item.trim().toLowerCase()
+        const found = open.find(([id, title]) => id === item || title.toLowerCase() === text)
+        if (found === undefined)
+            throw new AssistantToolError(
+                `No project ${item}. Yours: ${open.map(([, title]) => title).join(', ')}.`
+            )
+        return found[0]
+    })
+    let level: ProposedBotLevel = 'essential'
+    for (const [id] of open) if (!(await author.writesAlone(id))) level = 'each'
+    const proposal: BotProposal = {
+        by: author.name,
+        name,
+        face:
+            botFaces.find(face => existing.every(item => item.face !== face)) ??
+            botFaces[existing.length % botFaces.length]!,
+        purpose: plain(String(args.purpose ?? '')).slice(0, botPurposeMax),
+        projects: chosen.length > 0 ? [...new Set(chosen)] : author.allProjects ? 'all' : ids(open),
+        level: args.asks_first === true ? 'each' : level,
+        within: {
+            projects: open.map(([id, title]) => ({ id, name: title })),
+            all: author.allProjects,
+            level,
+        },
+    }
+    const [first] = chosen.length > 0 ? chosen : ids(open)
+    return {
+        project: { id: first!, name: author.projects.get(first!)!, timeZone },
+        targets: [],
+        bot: proposal,
+        // What a client that cannot draw the card shows of it.
+        summaryLines: [
+            proposal.name,
+            ...(proposal.purpose === '' ? [] : [proposal.purpose]),
+            ...(proposal.projects === 'all'
+                ? []
+                : [proposal.projects.map(id => author.projects.get(id)!).join(', ')]),
+        ],
+    }
+}
+
+const ids = (open: readonly (readonly [string, string])[]) => open.map(([id]) => id)
+
+/** What the person sends back with the card, checked for its shape alone. */
+export function readBotChoice(value: unknown): BotChoice | undefined {
+    if (!isRecord(value)) return undefined
+    const { name, face, purpose, projects, level } = value
+    return typeof name === 'string' &&
+        name.length <= botNameMax &&
+        isBotFace(face) &&
+        typeof purpose === 'string' &&
+        purpose.length <= botPurposeMax &&
+        (projects === 'all' ||
+            (Array.isArray(projects) &&
+                projects.length > 0 &&
+                projects.length <= 200 &&
+                projects.every(id => typeof id === 'string' && id.length <= 100))) &&
+        (level === 'each' || level === 'essential')
+        ? { name, face, purpose, projects: projects as 'all' | string[], level }
+        : undefined
+}
+
+/** The bot as it will be: the card, with the changes of the person, held to what the author has. */
+export function acceptedBot(
+    snapshot: AssistantApprovalSnapshot,
+    choice: BotChoice | undefined
+): BotChoice {
+    const { bot } = snapshot
+    if (bot === undefined) throw new DotError('dot_card', 'This card no longer waits.')
+    const wanted = choice ?? bot
+    const allowed = new Set(bot.within.projects.map(({ id }) => id))
+    if (wanted.projects === 'all' ? !bot.within.all : wanted.projects.some(id => !allowed.has(id)))
+        throw new DotError('dot_project', 'This project is not open to who proposes this bot.')
+    return {
+        ...wanted,
+        purpose: plain(wanted.purpose),
+        level: bot.within.level === 'each' ? 'each' : wanted.level,
+    }
+}

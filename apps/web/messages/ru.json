@@ -6861,7 +6861,7 @@
     "dot_face_own_label": "Своя картинка",
     "dot_picture_failed_message": "Эта картинка не подходит. Выберите файл PNG, JPEG или WebP меньше 2 МБ.",
     "dot_name_label": "Имя",
-    "dot_projects_label": "Занимается",
+    "dot_purpose_label": "Занимается",
     "dot_projects_all_label": "Все мои проекты",
     "dot_alone_label": "Не спрашивая вас",
     "dot_create_button": "Создать: {name}",
@@ -6965,5 +6965,16 @@
     "dot_bell_waits_label": "{name} ждёт вашего ответа",
     "dot_memory_installation_message": "{bots} всё равно запоминают то, что им говорят.",
     "dot_memory_installation_button": "Выключить и это",
-    "dot_word_label": "бот, боты"
+    "dot_word_label": "бот, боты",
+    "dot_purpose_hint": "Например, комментариями. Пусто: всем сразу.",
+    "dot_limit_message": "У вас {count} {bots}: это предел для одного человека. Удалите одного, чтобы создать другого.",
+    "dot_card_new_text_label": "Новый текст",
+    "dot_card_new_text_day_label": "Новый текст, дата: {day}",
+    "dot_ready_label": "{name} здесь и напишет вам первым.",
+    "dot_open_button": "Перейти: {name}",
+    "dot_comment_copy_button": "Копировать ответ",
+    "dot_comment_open_button": "Открыть комментарий",
+    "dot_browsing_label": "{name} работает в своём браузере",
+    "dot_page_show_button": "Посмотреть страницу",
+    "assistant_action_create_bot_label": "Создать: {bot}"
 }

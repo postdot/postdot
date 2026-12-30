@@ -41,6 +41,8 @@ export interface DotRecord {
     readonly tidiedAt: number
     /** The person's own words about how the dot should be. */
     readonly manner: string | null
+    /** What it takes care of, in one sentence; null when it carries the whole communication. */
+    readonly purpose: string | null
     readonly reasoningLevel: string | null
     /** The working transcript of the model, renewed by blocks; the conversation is in the lines. */
     readonly conversationId: string | null
@@ -142,6 +144,18 @@ export interface DotPublicationFact {
 /** Who a permission is given to, when it is this dot and not the Assistant of the person. */
 export const dotPermissionHolder = (dotId: string) => `dot:${dotId}`
 
+/**
+ * The browser of a dot: a session of its own in each project, named after it. Only its person may
+ * open it, whatever their role gives them in the project.
+ */
+export const dotBrowserSession = (dotId: string) => `bot-${dotId.replaceAll('-', '')}`
+/** The dot a browser session belongs to; null for the sessions of the project. */
+export function dotOfBrowserSession(name: string): string | null {
+    const [, a, b, c, d, e] =
+        /^bot-([a-f0-9]{8})([a-f0-9]{4})([a-f0-9]{4})([a-f0-9]{4})([a-f0-9]{12})$/.exec(name) ?? []
+    return a === undefined ? null : [a, b, c, d, e].join('-')
+}
+
 const publicationActions = {
     'publication.published': 'published',
     'publication.execution.succeeded': 'published',
@@ -166,6 +180,7 @@ export type DotPatch = Partial<
         | 'memoryConnectionId'
         | 'memoryModel'
         | 'manner'
+        | 'purpose'
         | 'reasoningLevel'
         | 'timeZone'
         | 'quietFrom'
@@ -196,7 +211,7 @@ const dotColumns = `id, user_id as "userId", name, face, state, all_projects as 
     last_message_at as "lastMessageAt", learned_message_id as "learnedMessageId",
     learning_failures as "learningFailures", event_sequence as "eventSequence",
     memory_changed_at as "memoryChangedAt", tidied_at as "tidiedAt",
-    manner, reasoning_level as "reasoningLevel", conversation_id as "conversationId",
+    manner, purpose, reasoning_level as "reasoningLevel", conversation_id as "conversationId",
     conversation_from as "conversationFrom", conversation_stale as "conversationStale", last_line_id as "lastLineId",
     heard_line_id as "heardLineId", answered_at as "answeredAt",
     read_line_id as "readLineId", turn_id as "turnId",
@@ -460,9 +475,19 @@ export function createDotStore({ sql }: DatabaseHandle) {
             dot: Pick<DotRecord, 'id' | 'userId' | 'name' | 'face' | 'allProjects'> & {
                 readonly projectIds: readonly string[]
             },
-            now: number
-        ): Promise<void> {
-            await sql.transaction(async () => {
+            now: number,
+            /** The most dots a person may have. */
+            most = Number.MAX_SAFE_INTEGER
+        ): Promise<boolean> {
+            return sql.transaction(async () => {
+                // Two at once must not pass the limit together.
+                if (postgres)
+                    await sql
+                        .statement<unknown, [string]>(
+                            'select id from "user" where id = ?1 for update'
+                        )
+                        .get(dot.userId)
+                if ((await list.all(dot.userId)).length >= most) return false
                 await sql
                     .statement<never, (string | number)[]>(
                         `insert into dots (id, user_id, name, face, all_projects, event_sequence,
@@ -478,6 +503,7 @@ export function createDotStore({ sql }: DatabaseHandle) {
                         now
                     )
                 await this.setProjects(dot.id, dot.projectIds)
+                return true
             }, 'immediate')
         },
         async read(id: string): Promise<DotRecord | null> {
@@ -501,6 +527,7 @@ export function createDotStore({ sql }: DatabaseHandle) {
                 memoryConnectionId: 'memory_connection_id',
                 memoryModel: 'memory_model',
                 manner: 'manner',
+                purpose: 'purpose',
                 reasoningLevel: 'reasoning_level',
                 timeZone: 'time_zone',
                 quietFrom: 'quiet_from',

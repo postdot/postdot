@@ -6659,7 +6659,7 @@
     "dot_face_own_label": "你自己的图片",
     "dot_picture_failed_message": "无法使用此图片。请选择小于 2 MB 的 PNG、JPEG 或 WebP 文件。",
     "dot_name_label": "名字",
-    "dot_projects_label": "负责的项目",
+    "dot_purpose_label": "负责的项目",
     "dot_projects_all_label": "我的所有项目",
     "dot_alone_label": "无需询问你",
     "dot_create_button": "创建{name}",
@@ -6763,5 +6763,16 @@
     "dot_bell_waits_label": "{name}在等待你的答复",
     "dot_memory_installation_message": "人们告诉{bots}的内容仍会被记住。",
     "dot_memory_installation_button": "也将其关闭",
-    "dot_word_label": "机器人, 机器人"
+    "dot_word_label": "机器人, 机器人",
+    "dot_purpose_hint": "例如评论。留空表示全部。",
+    "dot_limit_message": "你已有{count}个{bots}，这是每人的上限。移除一个后才能新建。",
+    "dot_card_new_text_label": "新文本",
+    "dot_card_new_text_day_label": "{day}的新文本",
+    "dot_ready_label": "{name}来了，会先给你写信。",
+    "dot_open_button": "前往{name}",
+    "dot_comment_copy_button": "复制回复",
+    "dot_comment_open_button": "打开评论",
+    "dot_browsing_label": "{name}正在使用自己的浏览器",
+    "dot_page_show_button": "查看页面",
+    "assistant_action_create_bot_label": "创建{bot}"
 }

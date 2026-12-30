@@ -1,6 +1,10 @@
 import { createHash } from 'node:crypto'
 
-import { parseAssistantReferences, type AssistantApprovalSnapshot } from '@postdot/core'
+import {
+    parseAssistantReferences,
+    type AssistantApprovalSnapshot,
+    type AssistantBlock,
+} from '@postdot/core'
 import { defaultPermissions, type PermissionFamily } from '@postdot/core/assistant-permissions'
 import {
     createAssistantPermissionStore,
@@ -18,6 +22,7 @@ import type { Companion, CompanionDecision } from '../assistant/companion'
 import { isRecord, type AssistantApi } from '../assistant/tool-support'
 import { usesDashes } from './dashes'
 import type { DotMemory } from './memory'
+import { commentBlock, inboxComment } from './shows'
 
 /**
  * What a dot may do: the tools of the Assistant, for its own projects, decided by the same
@@ -37,6 +42,9 @@ const elsewhere: ReadonlySet<string> = new Set([
     'read_workspace_analytics',
     'list_notifications',
     'mark_notifications_read',
+    'show_notifications',
+    // It asks in its own words.
+    'show_choices',
     'read_reference',
     'mark_published',
     'create_review_link',
@@ -45,7 +53,10 @@ const elsewhere: ReadonlySet<string> = new Set([
     'approve_publication_request',
     'reject_publication_request',
 ])
-export const offers = (tool: string) => !tool.startsWith('show_') && !elsewhere.has(tool)
+export const offers = (tool: string) => !elsewhere.has(tool)
+
+/** Browser actions that leave the page as it is. */
+const looks: ReadonlySet<string> = new Set(['browser_read', 'browser_screenshot', 'browser_wait'])
 
 /** Cards that may wait at once after turns the person did not start. */
 export const waitingCardsMax = 3
@@ -173,6 +184,13 @@ export function createDotHands(options: {
     /** The publications of the drafts it made, in the whole conversation. */
     readonly drafted: (dotId: string) => Promise<string>
     readonly onCard: (dot: DotRecord, cardId: string) => Promise<void>
+    /** Draws something in the conversation, for this call. */
+    readonly show: (
+        dot: DotRecord,
+        turn: DotTurnRecord,
+        call: { readonly id: string; readonly name: string },
+        block: AssistantBlock
+    ) => Promise<void>
     /** The words of a post as the project writes: without long dashes when it uses none. */
     readonly inItsWords: (
         dot: DotRecord,
@@ -202,16 +220,21 @@ export function createDotHands(options: {
         turn: DotTurnRecord,
         call: Parameters<Companion['before']>[0],
         snapshot: AssistantApprovalSnapshot,
-        remember: PermissionFamily | undefined
+        remember?: PermissionFamily
     ): Promise<CompanionDecision> {
         const waiting = await life.waitingCards(dot.id)
         const target = snapshot.targets[0]?.id
-        const same = waiting.filter(
-            card =>
-                target !== undefined &&
-                target !== 'new' &&
-                card.tool === call.name &&
-                (card.snapshot as unknown as AssistantApprovalSnapshot).targets[0]?.id === target
+        const same = waiting.filter(card =>
+            // One bot at a time, and one page: what it shows now is what the newest card is about.
+            snapshot.bot !== undefined
+                ? card.tool === call.name
+                : snapshot.browserSubmit !== undefined
+                  ? card.projectId === snapshot.project.id && card.tool.startsWith('browser_')
+                  : target !== undefined &&
+                    target !== 'new' &&
+                    card.tool === call.name &&
+                    (card.snapshot as unknown as AssistantApprovalSnapshot).targets[0]?.id ===
+                        target
         )
         const alone = turn.kind === 'wake' || turn.kind === 'event'
         if (alone && waiting.length - same.length >= waitingCardsMax)
@@ -240,7 +263,11 @@ export function createDotHands(options: {
         }
         return {
             kind: 'answer',
-            text: `Not done yet: a card with the exact content now waits for them in the conversation. It stays as long as needed, and you will know what they answer. ${
+            text: `${
+                snapshot.browserSubmit === undefined
+                    ? ''
+                    : 'Leave the page as it is until they answer: anything you do on it takes this card back. '
+            }Not done yet: a card with the exact content now waits for them in the conversation. It stays as long as needed, and you will know what they answer. ${
                 alone
                     ? 'If they should hear about it now, tell them why in a few words. '
                     : 'Say why in a few words. '
@@ -258,8 +285,17 @@ export function createDotHands(options: {
             const alone = turn.kind === 'wake' || turn.kind === 'event'
             if (alone && (dot.state === 'paused' || (await options.stopped())))
                 return { kind: 'refuse', why: 'Not done: you were paused. Stop here.' }
-            // A search or an address carries words out as surely as a post.
-            if (tool.write || call.name.startsWith('web_')) {
+            if (alone && call.name.startsWith('show_'))
+                return {
+                    kind: 'refuse',
+                    why: 'Not done: they are not here to see it. Only tell reaches them.',
+                }
+            // A search, an address or a page carries words out as surely as a post.
+            if (
+                tool.write ||
+                call.name.startsWith('web_') ||
+                (call.name.startsWith('browser_') && !looks.has(call.name))
+            ) {
                 const why = await leak(dotId, textsOf(call.arguments))
                 if (why !== null) return { kind: 'refuse', why }
             }
@@ -271,6 +307,28 @@ export function createDotHands(options: {
                     ...call,
                     arguments: await options.inItsWords(dot, project.id, call.arguments),
                 }
+            if (call.name === 'reply_to_comment') {
+                const { publication, comment, text } = call.arguments
+                const row = await inboxComment(api, project.id, publication, comment)
+                // Postdot cannot post it: the person does, with the text and the way there.
+                if (row?.canReply === false && typeof text === 'string' && text.trim() !== '') {
+                    if (alone)
+                        return {
+                            kind: 'refuse',
+                            why: 'Not done: Postdot cannot post a reply there, the person has to. When it deserves their time, tell them.',
+                        }
+                    await options.show(
+                        dot,
+                        turn,
+                        call,
+                        await commentBlock(life, project, row, text.trim())
+                    )
+                    return {
+                        kind: 'answer',
+                        text: 'Postdot cannot post a reply on this channel. They now see the comment with your text, a button to copy it and the way to the comment: posting it is one gesture for them. Say so in a few words, without repeating the text.',
+                    }
+                }
+            }
             if (call.name === 'create_draft') {
                 const silent = await withoutDescription(api, project.id, call.arguments)
                 if (silent !== null)
@@ -330,5 +388,30 @@ export function createDotHands(options: {
             }
         }
 
-    return { before, leak, publicTexts }
+    /** Pressing something on a page that sends it: a card, whatever it was given leave for. */
+    const onPage =
+        (dotId: string): Companion['onPage'] =>
+        async (call, project, submit) => {
+            const dot = await memory.requireDot(dotId)
+            const turn = dot.turnId === null ? null : await life.turn(dot.turnId)
+            if (turn === null) return { kind: 'refuse', why: 'Not done: this turn is over.' }
+            return askWithCard(dot, turn, call, {
+                project,
+                targets: [],
+                ...(submit.url === null ? {} : { url: submit.url }),
+                browserSubmit: submit,
+            })
+        }
+
+    /** What it does on a page takes back the card that was about it. */
+    async function pageMoves(dotId: string, projectId: string, action: string): Promise<boolean> {
+        if (looks.has(action)) return false
+        let moved = false
+        for (const card of await life.waitingCards(dotId))
+            if (card.projectId === projectId && card.tool.startsWith('browser_'))
+                moved = (await life.decideCard(dotId, card.id, 'withdrawn', null, now())) || moved
+        return moved
+    }
+
+    return { before, onPage, pageMoves, askWithCard, leak, publicTexts }
 }
