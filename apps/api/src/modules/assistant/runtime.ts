@@ -4307,7 +4307,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
     }
 
     // Repeat the bounded scan to recover a crash between committing a turn and indexing it.
-    queueMicrotask(() => void backfillSearch().catch(report))
+    const firstBackfill = Promise.resolve().then(backfillSearch).catch(report)
 
     // Closes quiet harnesses each minute; deletes conversations past the retention each hour.
     let minutes = 0
@@ -5581,6 +5581,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             clearInterval(sweep)
             closing ??= tail.then(async () => {
                 await options.stopShared?.()
+                // It reads the folder of the conversations, which may go once this one is closed.
+                await firstBackfill
                 for (const watch of workspaceWatches) watch.close()
                 await written()
                 const results = await Promise.allSettled([...openConversations.keys()].map(close))
