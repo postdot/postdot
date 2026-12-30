@@ -338,8 +338,67 @@ export function createProjectInboxStore(database: DatabaseHandle) {
         ProjectInboxRow,
         [string, string | null, string | null, string, number, number]
     >(`
-        select comments.comment_uri as id,
-               comments.publication_id as "publicationId",
+        with page as (
+            select comments.project_id,
+                   comments.publication_id,
+                   comments.comment_uri,
+                   comments.author_handle,
+                   comments.body,
+                   comments.published_at,
+                   comments.can_reply,
+                   comments.external_url
+            from project_inbox_comments as comments
+            where comments.project_id = ?1
+              and (
+                  cast(?3 as text) is null
+                  or lower(comments.body) like ?3 escape '\\'
+                  or lower(coalesce(comments.author_handle, '')) like ?3 escape '\\'
+              )
+              and exists (
+                  select 1
+                  from publications
+                  inner join posts
+                      on posts.project_id = publications.project_id
+                     and posts.id = publications.post_id
+                  inner join project_channel_attachments as attachments
+                      on attachments.project_id = publications.project_id
+                     and attachments.channel_id = publications.channel_id
+                  where publications.project_id = comments.project_id
+                    and publications.id = comments.publication_id
+                    and publications.state = 'published'
+                    and posts.deleted_at is null
+                    and (cast(?2 as text) is null or publications.channel_id = ?2)
+              )
+              and (
+                  cast(?4 as text) = 'all'
+                  or (
+                      cast(?4 as text) = 'unreplied'
+                      and not exists (
+                          select 1
+                          from publication_comment_replies as sent
+                          where sent.project_id = comments.project_id
+                            and sent.publication_id = comments.publication_id
+                            and sent.parent_uri = comments.comment_uri
+                            and sent.state in ('pending', 'running', 'sent', 'ambiguous')
+                      )
+                  )
+                  or (
+                      cast(?4 as text) = 'replied'
+                      and exists (
+                          select 1
+                          from publication_comment_replies as sent
+                          where sent.project_id = comments.project_id
+                            and sent.publication_id = comments.publication_id
+                            and sent.parent_uri = comments.comment_uri
+                            and sent.state in ('pending', 'running', 'sent', 'ambiguous')
+                      )
+                  )
+              )
+            order by comments.published_at desc, comments.comment_uri desc, comments.publication_id desc
+            limit ?5 offset ?6
+        )
+        select page.comment_uri as id,
+               page.publication_id as "publicationId",
                publications.channel_id as "channelId",
                channels.name as "channelName",
                case when publications.delivery_mode = 'automatic'
@@ -349,25 +408,25 @@ export function createProjectInboxStore(database: DatabaseHandle) {
                case when publications.confirmed_destination_revision = channels.destination_revision
                     then 1 else 0 end as "destinationConfirmed",
                channel_profiles.profile_id as provider,
-               comments.author_handle as "authorHandle",
-               comments.body as body,
-               comments.published_at as "publishedAt",
-               comments.can_reply as "canReply",
-               comments.external_url as "externalUrl",
+               page.author_handle as "authorHandle",
+               page.body as body,
+               page.published_at as "publishedAt",
+               page.can_reply as "canReply",
+               page.external_url as "externalUrl",
                posts.title as "postTitle",
                posts.source_content as "sourceContent",
                (
                    select count(*)
                    from publication_comment_replies as replies
-                   where replies.project_id = comments.project_id
-                     and replies.publication_id = comments.publication_id
-                     and replies.parent_uri = comments.comment_uri
+                   where replies.project_id = page.project_id
+                     and replies.publication_id = page.publication_id
+                     and replies.parent_uri = page.comment_uri
                      and replies.state in ('pending', 'running', 'sent', 'ambiguous')
                ) as "replyCount"
-        from project_inbox_comments as comments
+        from page
         inner join publications
-            on publications.project_id = comments.project_id
-           and publications.id = comments.publication_id
+            on publications.project_id = page.project_id
+           and publications.id = page.publication_id
         inner join project_channel_contexts as channels
             on channels.project_id = publications.project_id
            and channels.id = publications.channel_id
@@ -378,42 +437,7 @@ export function createProjectInboxStore(database: DatabaseHandle) {
         inner join posts
             on posts.project_id = publications.project_id
            and posts.id = publications.post_id
-        where comments.project_id = ?1
-          and publications.state = 'published'
-          and posts.deleted_at is null
-          and (cast(?2 as text) is null or publications.channel_id = ?2)
-          and (
-              cast(?3 as text) is null
-              or lower(comments.body) like ?3 escape '\\'
-              or lower(coalesce(comments.author_handle, '')) like ?3 escape '\\'
-          )
-          and (
-              cast(?4 as text) = 'all'
-              or (
-                  cast(?4 as text) = 'unreplied'
-                  and not exists (
-                      select 1
-                      from publication_comment_replies as sent
-                      where sent.project_id = comments.project_id
-                        and sent.publication_id = comments.publication_id
-                        and sent.parent_uri = comments.comment_uri
-                        and sent.state in ('pending', 'running', 'sent', 'ambiguous')
-                  )
-              )
-              or (
-                  cast(?4 as text) = 'replied'
-                  and exists (
-                      select 1
-                      from publication_comment_replies as sent
-                      where sent.project_id = comments.project_id
-                        and sent.publication_id = comments.publication_id
-                        and sent.parent_uri = comments.comment_uri
-                        and sent.state in ('pending', 'running', 'sent', 'ambiguous')
-                  )
-              )
-          )
-        order by comments.published_at desc, comments.comment_uri desc, comments.publication_id desc
-        limit ?5 offset ?6
+        order by page.published_at desc, page.comment_uri desc, page.publication_id desc
     `)
     const inboxCounts = database.sql.statement<
         ProjectInboxCountsRow,

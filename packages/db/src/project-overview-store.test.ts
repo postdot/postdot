@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'bun:test'
 
+import type { DatabaseHandle } from './client'
 import { createManualStore } from './manual-store'
 import { createProjectOverviewStore } from './project-overview-store'
+import type { SqlValue } from './sql/port'
 import { closeTestDatabase, openTestDatabase, seedTestWorkspace } from './testing'
 import { createWorkspaceActorStore } from './workspace-actor-store'
 
@@ -277,6 +279,112 @@ describe('project overview store', () => {
                 nextScheduled: null,
                 lastPublished: null,
             })
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('breaks timestamp ties deterministically without full-table window sorts', async () => {
+        const database = (await openTestDatabase()).database
+        try {
+            const store = createManualStore(database, { now: () => now })
+            const workspaceId = await seedTestWorkspace(database)
+            const project = await store.createProject({
+                workspaceId,
+                name: 'Tie-break project',
+                subjectId: 'user-1',
+                displayName: 'Operator',
+            })
+            const channel = await store.createChannel({
+                projectId: project.project.id,
+                subjectId: 'user-1',
+                name: 'Main channel',
+            })
+            expect(channel).not.toBeNull()
+
+            async function createPub(title: string, scheduledAt?: number) {
+                const created = await store.createPost({
+                    projectId: project.project.id,
+                    subjectId: 'user-1',
+                    sourceContent: { body: { text: title, format: 'plain_text' }, media: [] },
+                    publications:
+                        scheduledAt === undefined
+                            ? [{ channelId: channel!.id, deliveryMode: 'manual' as const }]
+                            : [
+                                  {
+                                      channelId: channel!.id,
+                                      deliveryMode: 'manual' as const,
+                                      scheduledAt,
+                                  },
+                              ],
+                })
+                const item = created!.publications[0]!
+                await database.sql
+                    .statement('update posts set title = ?1 where id = ?2')
+                    .run(title, item.postId)
+                return item
+            }
+
+            const schedA = await createPub('Scheduled A', now + 60_000)
+            const schedB = await createPub('Scheduled B', now + 60_000)
+            const pubA = await createPub('Published A')
+            const pubB = await createPub('Published B')
+            for (const pub of [pubA, pubB]) {
+                await database.sql
+                    .statement(
+                        'update publications set state = ?, published_at = ?, published_by_actor_id = ? where id = ?'
+                    )
+                    .run('published', now - 10_000, pub.createdByActorId, pub.id)
+            }
+
+            const executed: { sql: string; params: SqlValue[] }[] = []
+            const spyHandle: DatabaseHandle = {
+                sql: new Proxy(database.sql, {
+                    get(target, prop) {
+                        if (prop === 'statement') {
+                            return (text: string) => {
+                                const stmt = target.statement(text)
+                                return new Proxy(stmt, {
+                                    get(s, method) {
+                                        const val = Reflect.get(s, method, s)
+                                        if (typeof val !== 'function') return val
+                                        return (...args: SqlValue[]) => {
+                                            executed.push({ sql: text, params: args })
+                                            return val.apply(s, args)
+                                        }
+                                    },
+                                })
+                            }
+                        }
+                        const val = Reflect.get(target, prop, target)
+                        return typeof val === 'function' ? val.bind(target) : val
+                    },
+                }),
+            }
+
+            const summaries = await createProjectOverviewStore(spyHandle).getSummaries(
+                [project.project.id],
+                now
+            )
+            const expectedNext = schedA.id < schedB.id ? schedA : schedB
+            const expectedLast = pubA.id > pubB.id ? pubA : pubB
+            expect(summaries[0]!.nextScheduled?.publicationId).toBe(expectedNext.id)
+            expect(summaries[0]!.lastPublished?.publicationId).toBe(expectedLast.id)
+
+            const timelineQueries = executed.filter(
+                entry => entry.sql.includes('scheduled_at') || entry.sql.includes('published_at')
+            )
+            expect(timelineQueries.length).toBeGreaterThanOrEqual(2)
+            for (const entry of timelineQueries) {
+                const prefix =
+                    database.sql.dialect === 'sqlite' ? 'EXPLAIN QUERY PLAN ' : 'EXPLAIN '
+                const planRows = await database.sql
+                    .statement<Record<string, unknown>, SqlValue[]>(`${prefix}${entry.sql}`)
+                    .all(...entry.params)
+                const planText = planRows.map(row => Object.values(row).join(' ')).join('\n')
+                expect(planText).not.toContain('TEMP B-TREE')
+                expect(planText).not.toContain('WindowAgg')
+            }
         } finally {
             await closeTestDatabase(database)
         }

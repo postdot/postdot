@@ -307,6 +307,42 @@ describe('shared channel HTTP routes', () => {
             await closeTestDatabase(f.database)
         }
     })
+
+    it('lists workspace channels with a statement count that does not grow with the projects', async () => {
+        const f = await setup()
+        try {
+            const workspaceId = (await f.database.sql
+                .statement<{ workspace_id: string }, [string]>(
+                    'select workspace_id from projects where id=?'
+                )
+                .get(f.source))!.workspace_id
+            const credential = { cookie: f.cookie }
+            const measure = async () => {
+                f.counter.statements = 0
+                const response = await call(
+                    f.app,
+                    `/api/workspaces/${workspaceId}/channels`,
+                    credential
+                )
+                expect(response.status).toBe(200)
+                const body = (await response.json()) as {
+                    projects: { id: string; canCreate: boolean; canAttach: boolean }[]
+                }
+                return { cost: f.counter.statements, projects: body.projects.length }
+            }
+
+            await measure()
+            const narrow = await measure()
+
+            for (const name of ['Extra one', 'Extra two', 'Extra three', 'Extra four'])
+                await f.create(name)
+            const wide = await measure()
+            expect(wide.projects).toBe(narrow.projects + 4)
+            expect(wide.cost).toBe(narrow.cost)
+        } finally {
+            await closeTestDatabase(f.database)
+        }
+    })
 })
 
 describe('shared channel occupancy HTTP route', () => {

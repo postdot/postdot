@@ -1,5 +1,4 @@
 import type { AccessStore } from '@postdot/db'
-import { filterSequential, mapSequential } from '@postdot/db'
 import { Type } from 'typebox'
 
 import { createChannelAccessPolicy } from './channel-access-policy'
@@ -171,25 +170,33 @@ export function registerWorkspaceChannelRoutes<const Routes extends Record<strin
                     apiKeyPermissions,
                     apiKeyProjectIds,
                 })
-                const ctx = await context({
-                    ...params,
-                    userId: user.id,
-                    displayName: user.name,
-                    authMethod,
-                    apiKeyPermissions,
-                    apiKeyProjectIds,
+                const ctx = await manual.sharedChannels.workspaceContextFor({
+                    workspaceId: params.workspaceId,
+                    displayName: (await access.getInstanceMembership(user.id))?.name ?? user.name,
+                    subjectId: user.id,
+                    authorization,
                 })
-                const readable = await filterSequential(
-                    await manual.listProjectsForWorkspace(params.workspaceId),
-                    p => authorization.authorizeProject(p.id, 'read_channels')
+                const workspaceProjects = await manual.listProjectsForWorkspace(params.workspaceId)
+                const readableMap = await authorization.authorizeProjects(
+                    workspaceProjects.map(p => p.id),
+                    'read_channels'
                 )
-                const projects = await mapSequential(readable, async p => ({
+                const readable = workspaceProjects.filter(p => readableMap.get(p.id) === true)
+                const readableIds = readable.map(p => p.id)
+                const [creatableMap, attachableMap] =
+                    readableIds.length === 0
+                        ? [new Map<string, boolean>(), new Map<string, boolean>()]
+                        : await Promise.all([
+                              authorization.authorizeProjects(readableIds, 'create_channels'),
+                              authorization.authorizeProjects(readableIds, 'attach_channels'),
+                          ])
+                const projects = readable.map(p => ({
                     id: p.id,
                     name: p.name,
                     timeZone: p.timeZone,
                     clientId: p.clientId,
-                    canCreate: await authorization.authorizeProject(p.id, 'create_channels'),
-                    canAttach: await authorization.authorizeProject(p.id, 'attach_channels'),
+                    canCreate: creatableMap.get(p.id) === true,
+                    canAttach: attachableMap.get(p.id) === true,
                 }))
                 if (authMethod === 'user_api_key' && !ctx) return status(404, notFound)
                 // One batched read for the page, then one batched decision for
