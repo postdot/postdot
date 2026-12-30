@@ -550,6 +550,33 @@ describe('what it may do', () => {
         expect(world.seen[0]!.turn).toContain('could not be done')
     })
 
+    test('a text the person changed themselves leaves as they see it on the card', async () => {
+        const publicationId = await world.post(garden, 'The frost alert is here')
+        schedule(publicationId)
+        await say('Plan the frost post')
+        const [before] = await cards()
+        const change = (expectedRevision: number, text: string) =>
+            world.server.request(
+                world.ada.cookie,
+                'PATCH',
+                `/api/projects/${garden.id}/publications/${publicationId}/draft`,
+                {
+                    expectedRevision,
+                    sourceContent: { body: { format: 'plain_text', text }, media: [] },
+                }
+            )
+        await change(1, 'Frost comes tonight')
+        const [shown] = await cards()
+        expect(shown!.texts).toMatchObject([{ text: 'Frost comes tonight' }])
+        expect(shown!.seen).not.toBe(before!.seen)
+        const card = await world.server.life.answerCard(world.ada.id, dotId, shown!.id, {
+            allow: true,
+            seen: shown!.seen,
+        })
+        expect(card.state).toBe('done')
+        expect(await state(publicationId)).toBe('scheduled')
+    })
+
     test('a card that changes a text shows the new one', async () => {
         const publicationId = await world.post(garden, 'The frost alert is here', 'planned')
         world.mind = ({ results }) =>

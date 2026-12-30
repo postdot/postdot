@@ -243,6 +243,43 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                 dotId,
                 after
             ),
+        /** What waits for the person: the first line they did not read, how many, and the cards. */
+        async waitingForThem(dotId: string) {
+            const unread = await all<DotLineRecord>(
+                `select ${lineColumns} from dot_lines where dot_id = ?1 and author <> 'person'
+                    and kind <> 'did' and id > (select read_line_id from dots where id = ?1)
+                 order by id limit 100`,
+                dotId
+            )
+            return {
+                unread: unread.length,
+                first: unread[0] ?? null,
+                last: unread.at(-1) ?? null,
+                cards: Number(
+                    (
+                        await one<{ count: number }>(
+                            `select count(*) as count from dot_cards
+                             where dot_id = ?1 and state = 'waiting'`,
+                            dotId
+                        )
+                    )?.count ?? 0
+                ),
+            }
+        },
+        /** Marks everything up to a line as seen by the person; false when it already was. */
+        markRead: async (dotId: string, lineId: number): Promise<boolean> =>
+            (await run(
+                `update dots set read_line_id = case when ?2 < last_line_id then ?2 else last_line_id end
+                 where id = ?1 and read_line_id < ?2 and read_line_id < last_line_id`,
+                dotId,
+                lineId
+            )) > 0,
+        /** The picture of a dot, a small WebP in base64. */
+        picture: async (dotId: string): Promise<string | null> =>
+            (await one<{ picture: string | null }>('select picture from dots where id = ?1', dotId))
+                ?.picture ?? null,
+        writePicture: (dotId: string, picture: string, face: string) =>
+            run('update dots set picture = ?2, face = ?3 where id = ?1', dotId, picture, face),
         /** What the person wrote and no turn took in yet. */
         unheard: (dotId: string) =>
             all<DotLineRecord>(

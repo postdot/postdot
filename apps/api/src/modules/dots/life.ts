@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 
 import {
     extractTargetMediaReferences,
@@ -10,7 +10,11 @@ import {
     type AssistantApprovalSnapshot,
     type ProjectGuideline,
 } from '@postdot/core'
-import type { PermissionFamily } from '@postdot/core/assistant-permissions'
+import {
+    choicesOfLevel,
+    type PermissionFamily,
+    type PermissionLevel,
+} from '@postdot/core/assistant-permissions'
 import {
     createDotLifeStore,
     createDotStore,
@@ -1217,7 +1221,13 @@ export function createDotLife(options: DotLifeOptions) {
         userId: string,
         dotId: string,
         cardId: string,
-        answer: { readonly allow: boolean; readonly reason?: string; readonly remember?: boolean }
+        answer: {
+            readonly allow: boolean
+            readonly reason?: string
+            readonly remember?: boolean
+            /** What the card showed when they answered, as `cardView` names it. */
+            readonly seen?: string
+        }
     ): Promise<DotCardRecord> {
         const dot = await memory.read(userId, dotId)
         const card = await life.card(dotId, cardId)
@@ -1260,6 +1270,11 @@ export function createDotLife(options: DotLifeOptions) {
         if (!(await life.decideCard(dotId, cardId, 'running', null, at))) throw gone()
         await life.answered(dotId, at)
         try {
+            // They may have changed the text themselves since: they agree to what they see now.
+            const agreed =
+                answer.seen !== undefined &&
+                card.tool !== 'edit_draft' &&
+                answer.seen === (await cardView(userId, card)).seen
             const result = await runtime.companionAct(
                 userId,
                 {
@@ -1270,6 +1285,7 @@ export function createDotLife(options: DotLifeOptions) {
                         const why = await hands.leak(dotId, `${textsOf(card.arguments)}\n${texts}`)
                         if (why !== null) throw new AssistantToolError(why)
                     },
+                    ...(agreed ? { agreed: now => onlyTextChanged(snapshot, now) } : {}),
                 },
                 card.tool,
                 card.arguments,
@@ -1414,10 +1430,14 @@ export function createDotLife(options: DotLifeOptions) {
         async create(
             userId: string,
             input: Parameters<DotMemory['create']>[1],
-            settings: Parameters<DotMemory['update']>[2] = {}
+            settings: Parameters<DotMemory['update']>[2] = {},
+            level?: PermissionLevel
         ): Promise<DotRecord> {
             const { id } = await memory.create(userId, input)
             const dot = await memory.update(userId, id, settings)
+            if (level !== undefined && level !== 'essential')
+                for (const projectId of (await memory.openProjects(dot)).keys())
+                    await setPermissions(userId, id, projectId, choicesOfLevel(level))
             for (const kind of ['comment', 'failed', 'article'] as const)
                 await life.addWatch(dot.id, {
                     id: createId(),
@@ -1547,6 +1567,20 @@ export function createDotLife(options: DotLifeOptions) {
                 }))
             )
         },
+        waitingForThem: (dotId: string) => life.waitingForThem(dotId),
+        async read(userId: string, dotId: string, lineId: number): Promise<void> {
+            const dot = await memory.read(userId, dotId)
+            if (await life.markRead(dotId, lineId)) changed(dot, 'dot')
+        },
+        async picture(userId: string, dotId: string): Promise<string | null> {
+            await memory.read(userId, dotId)
+            return life.picture(dotId)
+        },
+        async setPicture(userId: string, dotId: string, webp: string): Promise<void> {
+            const dot = await memory.read(userId, dotId)
+            await life.writePicture(dotId, webp, `${pictureFace}${fingerprint(webp)}`)
+            changed(dot, 'dot')
+        },
         /** What it used by itself this month. */
         async spent(dotId: string) {
             return (await life.ownTurns(dotId, monthStart(now()))).tokens
@@ -1589,8 +1623,26 @@ export function createDotLife(options: DotLifeOptions) {
                 media: extractTargetMediaReferences(profile, content).map(item => item.assetId),
             })
         }
-        return { ...card, texts }
+        return { ...card, texts, seen: fingerprint(texts) }
     }
+}
+
+/** The face of a dot whose person gave it a picture; what follows changes with the picture. */
+export const pictureFace = 'picture:'
+
+const fingerprint = (value: unknown) =>
+    createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0, 24)
+
+/** The same posts for the same channels at the same time, whatever their words and pictures. */
+function onlyTextChanged(before: AssistantApprovalSnapshot, now: AssistantApprovalSnapshot) {
+    const shape = ({ project, targets, scheduledAt, url }: AssistantApprovalSnapshot) =>
+        JSON.stringify([
+            project.id,
+            scheduledAt ?? null,
+            url ?? null,
+            targets.map(({ id, channelId, state, scheduledAt: at }) => [id, channelId, state, at]),
+        ])
+    return shape(before) === shape(now)
 }
 
 /**

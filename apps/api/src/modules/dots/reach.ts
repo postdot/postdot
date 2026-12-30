@@ -14,7 +14,8 @@ const attemptsMax = 3
 const retryAfter = 5 * 60_000
 
 /** Where the conversation opens. */
-export const dotPath = (dotId: string) => `/dashboard/dots/${encodeURIComponent(dotId)}`
+export const dotPath = (dotId: string, lineId: number) =>
+    `/dashboard/dots/${encodeURIComponent(dotId)}?line=${lineId}`
 
 export function createDotReach(options: {
     readonly store: Pick<DotStore, 'read'>
@@ -46,7 +47,7 @@ export function createDotReach(options: {
             const dot = await options.store.read(item.dotId)
             const line = await life.line(item.dotId, item.lineId)
             if (dot === null || line === null || !(await life.claimDelivery(item))) continue
-            if (dot.answeredAt > line.saidAt) {
+            if (dot.answeredAt > line.saidAt || dot.readLineId >= line.id) {
                 await life.settleDelivery(item, 'read')
                 continue
             }
@@ -57,7 +58,7 @@ export function createDotReach(options: {
                 .sendMessage(dot.userId, item.channel, {
                     title: dot.name,
                     body: shorten(text, 600),
-                    urlPath: dotPath(dot.id),
+                    urlPath: dotPath(dot.id, line.id),
                     kind: 'dot_message',
                     eventId: `${dot.id}:${line.id}`,
                 })

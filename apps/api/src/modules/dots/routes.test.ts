@@ -50,6 +50,52 @@ test('the person makes a dot, writes to it, reads the conversation and erases a 
     expect((await call('GET', `/${id}/lines`)).body.lines).toHaveLength(2)
 })
 
+test('what waits for the person is known until they see it', async () => {
+    const dot = async () => (await call('GET', '')).body.dots[0]
+    expect(await dot()).toMatchObject({
+        unread: { count: 1, lineId: 1, text: 'Hello.' },
+        waitingCards: 0,
+        seenLineId: 0,
+    })
+    expect((await call('POST', `/${id}/read`, { lineId: 1 })).status).toBe(200)
+    expect((await dot()).unread).toBeNull()
+    // What comes later is new, even when the person says they read far ahead.
+    await call('POST', `/${id}/read`, { lineId: 900 })
+    const { body: written } = await call('POST', `/${id}/messages`, { text: 'For gardeners' })
+    await world.server.life.settled()
+    expect(await dot()).toMatchObject({
+        unread: { count: 1, lineId: written.lineId + 1 },
+        seenLineId: written.lineId,
+    })
+})
+
+test('it starts with the leave it was given, and may wear a picture of the person', async () => {
+    const made = await call('POST', '', {
+        name: 'Mo',
+        face: 'fern',
+        projects: [garden.id],
+        level: 'alone',
+    })
+    await world.server.life.settled()
+    const { body } = await call('GET', `/${made.body.id}/permissions`)
+    expect(body.projects).toMatchObject([{ projectId: garden.id, level: 'alone' }])
+
+    const pixel =
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
+    expect((await call('GET', `/${id}/picture`)).status).toBe(404)
+    const worn = await call('PUT', `/${id}/picture`, { base64: pixel })
+    expect(worn.body.face).toStartWith('picture:')
+    const shown = await world.server.app.handle(
+        new Request(`http://localhost:3000${root}/${id}/picture`, {
+            headers: { cookie: world.ada.cookie },
+        })
+    )
+    expect(shown.headers.get('content-type')).toBe('image/webp')
+    expect((await call('PUT', `/${id}/picture`, { base64: btoa('not a picture') })).status).toBe(400)
+    const eve = await world.signUp('Eve')
+    expect((await call('GET', `/${id}/picture`, undefined, eve.cookie)).status).toBe(404)
+})
+
 test('it learns until an administrator switches memory off, and not only leaves it off', async () => {
     const learns = async () => (await call('GET', `/${id}`)).body.learns
     const { limits } = world.settings.memory()

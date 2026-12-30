@@ -43,6 +43,8 @@ CREATE TABLE "dots" (
 	"last_line_id" bigint NOT NULL DEFAULT 0,
 	"heard_line_id" bigint NOT NULL DEFAULT 0,
 	"answered_at" bigint NOT NULL DEFAULT 0,
+	"read_line_id" bigint NOT NULL DEFAULT 0,
+	"picture" text,
 	"turn_id" text,
 	"turn_until" bigint NOT NULL DEFAULT 0,
 	"time_zone" text,

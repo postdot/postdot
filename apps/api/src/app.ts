@@ -2089,6 +2089,9 @@ export function createApp({
                 configured,
                 requiresTwoFactorSetup: userId =>
                     assistantSecuritySettings.requiresTwoFactorSetup(userId),
+                ...(dots === undefined
+                    ? {}
+                    : { dots: listener => dots.life.listen(userId => listener(userId)) }),
                 browserEnabled: async () =>
                     assistant?.browser !== undefined &&
                     (await browserLabsEnabled()) &&

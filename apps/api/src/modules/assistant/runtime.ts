@@ -4229,6 +4229,11 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             companion: Pick<Companion, 'within'> & {
                 /** A last look before it runs; what it throws stops the action. */
                 readonly check: (api: AssistantApi) => Promise<void>
+                /**
+                 * Whether what is there now is what the person just agreed to. Then it takes the
+                 * place of what the card was made with.
+                 */
+                readonly agreed?: (now: AssistantApprovalSnapshot) => boolean
             },
             name: string,
             args: Record<string, unknown>,
@@ -4242,7 +4247,13 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             if (client === null) throw new AssistantToolError('You have no access any more.')
             const api = companion.within(client.api)
             await companion.check(api)
-            const result = await runTool(tool, args, api, snapshot)
+            let shown = snapshot
+            if (companion.agreed !== undefined) {
+                const project = await resolveAssistantToolProject(api, args.project)
+                const current = await captureApprovalSnapshot(name, args, api, { project })
+                if (companion.agreed(current)) shown = current
+            }
+            const result = await runTool(tool, args, api, shown)
             return typeof result === 'string'
                 ? result
                 : isRecord(result) && typeof result.text === 'string'

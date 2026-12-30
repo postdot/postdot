@@ -41,6 +41,8 @@ export interface AssistantRoutesOptions {
     readonly transcription?: { current(): TranscriptionConfig | undefined }
     /** Replaces the network call to the transcription model in tests. */
     readonly transcriptionFetch?: typeof fetch
+    /** Tells when something changed in the dots of a person, for the same stream. */
+    readonly dots?: (listener: (userId: string) => void) => () => void
     /** When true, this cookie-authenticated person must set up two-factor first. */
     readonly requiresTwoFactorSetup?: (userId: string) => Promise<boolean>
 }
@@ -434,6 +436,11 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
                                 abort.signal,
                                 close
                             )
+                            const stopDots = options.dots?.(
+                                who => who === userId && write('event: dots\ndata: {}\n\n')
+                            )
+                            if (stopDots !== undefined)
+                                abort.signal.addEventListener('abort', stopDots, { once: true })
                         }
                         write(': assistant\n\n')
                         const heartbeatFrame = workspace

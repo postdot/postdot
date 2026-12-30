@@ -57,6 +57,8 @@ export interface DotRecord {
     readonly turnUntil: number
     /** Null follows the first project. */
     readonly timeZone: string | null
+    /** The last line the person saw. */
+    readonly readLineId: number
     /** Minutes of the day between which nothing rings; null when it may ring at any time. */
     readonly quietFrom: number | null
     readonly quietTo: number | null
@@ -196,7 +198,8 @@ const dotColumns = `id, user_id as "userId", name, face, state, all_projects as 
     memory_changed_at as "memoryChangedAt", tidied_at as "tidiedAt",
     manner, reasoning_level as "reasoningLevel", conversation_id as "conversationId",
     conversation_from as "conversationFrom", conversation_stale as "conversationStale", last_line_id as "lastLineId",
-    heard_line_id as "heardLineId", answered_at as "answeredAt", turn_id as "turnId",
+    heard_line_id as "heardLineId", answered_at as "answeredAt",
+    read_line_id as "readLineId", turn_id as "turnId",
     turn_until as "turnUntil", time_zone as "timeZone", quiet_from as "quietFrom",
     quiet_to as "quietTo", channels, monthly_tokens as "monthlyTokens",
     ceiling_told_at as "ceilingToldAt",

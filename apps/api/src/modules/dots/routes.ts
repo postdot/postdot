@@ -4,12 +4,20 @@ import {
     isPermissionChoice,
     isPermissionFamily,
     isPermissionLevel,
+    type PermissionLevel,
     levelOfChoices,
     permissionFamilies,
     defaultPermissions,
     type PermissionFamily,
 } from '@postdot/core/assistant-permissions'
-import type { DotCardRecord, DotEntryRecord, DotLineRecord, DotRecord } from '@postdot/db'
+import {
+    IdentityImageValidationError,
+    processIdentityImage,
+    type DotCardRecord,
+    type DotEntryRecord,
+    type DotLineRecord,
+    type DotRecord,
+} from '@postdot/db'
 import { Elysia } from 'elysia'
 
 import { keepResponseAliveBeyondIdleTimeout } from '../../serving'
@@ -30,10 +38,12 @@ import {
 } from '../assistant/settings'
 import { AssistantToolError, isRecord } from '../assistant/tool-support'
 import { AssistantBudgetError } from '../assistant/usage'
+import { extractUploadedImageBytes } from '../identity-images/shared'
 import { seenMark } from './context'
-import { readCause, type DotLife } from './life'
+import { pictureFace, readCause, type DotLife } from './life'
 import { DotError, type DotMemory } from './memory'
 import { watchKinds, type WakeupInput } from './waking'
+import { shorten } from './text'
 import { dotNotice } from './words'
 import type { DotWork } from './work'
 
@@ -83,6 +93,13 @@ const whole = (value: unknown, least: number, most: number, what: string): numbe
 }
 const orNull = <T>(value: unknown, read: (value: unknown) => T): T | null =>
     value === null ? null : read(value)
+
+/** One of the drawn faces: a picture comes through its own route. */
+function drawnFace(value: unknown): string {
+    const face = text(value, 'a face')
+    if (face.startsWith(pictureFace)) throw invalid('Send the picture itself.')
+    return face
+}
 
 function readProjects(value: unknown): 'all' | readonly string[] {
     if (value === 'all') return 'all'
@@ -157,6 +174,8 @@ export function createDotRoutes(options: DotRoutesOptions) {
 
     async function view(dot: DotRecord) {
         const turn = await life.turnOf(dot)
+        const waiting = await life.waitingForThem(dot.id)
+        const locale = (await options.language?.(dot.userId)) ?? null
         return {
             id: dot.id,
             name: dot.name,
@@ -179,6 +198,22 @@ export function createDotRoutes(options: DotRoutesOptions) {
             spentTokens: await life.spent(dot.id),
             /** The last message it read: a turn may end without an answer. */
             seenLineId: dot.heardLineId,
+            /** What waits for the person: messages they did not see, and cards without an answer. */
+            unread:
+                waiting.first === null || waiting.last === null
+                    ? null
+                    : {
+                          count: waiting.unread,
+                          lineId: waiting.first.id,
+                          at: waiting.last.saidAt,
+                          text: shorten(
+                              waiting.last.kind === 'notice'
+                                  ? dotNotice(waiting.last.text, dot.name, locale)
+                                  : waiting.last.text,
+                              160
+                          ),
+                      },
+            waitingCards: waiting.cards,
             working: turn === null ? null : { kind: turn.kind, startedAt: turn.startedAt },
             createdAt: dot.createdAt,
         }
@@ -224,7 +259,7 @@ export function createDotRoutes(options: DotRoutesOptions) {
         const quiet = body.quiet
         return {
             ...(body.name === undefined ? {} : { name: text(body.name, 'a name') }),
-            ...(body.face === undefined ? {} : { face: text(body.face, 'a face') }),
+            ...(body.face === undefined ? {} : { face: drawnFace(body.face) }),
             ...(body.projects === undefined ? {} : { projects: readProjects(body.projects) }),
             ...(body.learning === undefined ? {} : { learning: flag(body.learning, 'learning') }),
             ...(body.manner === undefined
@@ -313,7 +348,13 @@ export function createDotRoutes(options: DotRoutesOptions) {
         )
         .post(root, hidden, ({ request }) =>
             guarded(request, async userId => {
-                const { name, face, projects, ...rest } = readSettings(await readBody(request))
+                const body = await readBody(request)
+                const { name, face, projects, ...rest } = readSettings(body)
+                let level: PermissionLevel | undefined
+                if (body.level !== undefined) {
+                    if (!isPermissionLevel(body.level)) throw invalid('Choose a level.')
+                    level = body.level
+                }
                 const dot = await life.create(
                     userId,
                     {
@@ -321,7 +362,8 @@ export function createDotRoutes(options: DotRoutesOptions) {
                         face: face ?? '',
                         projects: projects ?? 'all',
                     },
-                    rest
+                    rest,
+                    level
                 )
                 return Response.json(await view(dot), { status: 201 })
             })
@@ -343,6 +385,52 @@ export function createDotRoutes(options: DotRoutesOptions) {
         .delete(one, hidden, ({ request, params }) =>
             guarded(request, async userId => {
                 await life.remove(userId, params.id)
+                return { ok: true }
+            })
+        )
+        .get(`${one}/picture`, hidden, ({ request, params }) =>
+            guarded(request, async userId => {
+                const picture = await life.picture(userId, params.id)
+                return picture === null
+                    ? problem(404, 'dot_missing', 'This dot has no picture.')
+                    : new Response(Buffer.from(picture, 'base64'), {
+                          headers: {
+                              'content-type': 'image/webp',
+                              'cache-control': 'private, max-age=31536000, immutable',
+                              'x-content-type-options': 'nosniff',
+                              'content-security-policy':
+                                  "default-src 'none'; frame-ancestors 'none'",
+                          },
+                      })
+            })
+        )
+        .put(`${one}/picture`, hidden, ({ request, params }) =>
+            guarded(request, async userId => {
+                const sent = await extractUploadedImageBytes(request)
+                if (!sent.ok) return problem(sent.status, sent.code, sent.message)
+                try {
+                    const { bytes } = await processIdentityImage(sent.bytes)
+                    await life.setPicture(
+                        userId,
+                        params.id,
+                        Buffer.from(bytes).toString('base64')
+                    )
+                } catch (error) {
+                    if (error instanceof IdentityImageValidationError)
+                        return problem(400, error.code, error.message)
+                    throw error
+                }
+                return view(await memory.read(userId, params.id))
+            })
+        )
+        .post(`${one}/read`, hidden, ({ request, params }) =>
+            guarded(request, async userId => {
+                const { lineId } = await readBody(request)
+                await life.read(
+                    userId,
+                    params.id,
+                    whole(lineId, 1, Number.MAX_SAFE_INTEGER, 'a line')
+                )
                 return { ok: true }
             })
         )
@@ -410,6 +498,7 @@ export function createDotRoutes(options: DotRoutesOptions) {
                         ? {}
                         : { reason: text(body.reason, 'a reason').slice(0, 1_000) }),
                     remember: body.remember === true,
+                    ...(typeof body.seen === 'string' ? { seen: body.seen } : {}),
                 })
                 return cardView(card)
             })
