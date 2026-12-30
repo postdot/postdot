@@ -424,7 +424,7 @@ export function usePostComposition(
             dispatch({ type: 'editText', scopeId, content }),
         editActiveText: (content: string) =>
             dispatch({ type: 'editText', scopeId: resolvedActiveContentScopeId, content }),
-        useSharedTargetContent: (targetId: string) => dispatch({ type: 'resetText', targetId }),
+        returnToSharedText: (targetId: string) => dispatch({ type: 'resetText', targetId }),
         removeTarget: (targetId: string) => dispatch({ type: 'removeTarget', targetId }),
         addTarget: (target: PostCompositionTarget) => dispatch({ type: 'addTarget', target }),
         handleDefaultDeliveryModeChange: (deliveryMode: DeliveryMode) =>

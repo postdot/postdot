@@ -347,9 +347,7 @@ export function ExistingPostChannels({
                                     locked={target.locked === true}
                                     onAccessRefused={onAccessRefused}
                                     onRefresh={() => session.reload()}
-                                    onResetText={() =>
-                                        composition.useSharedTargetContent(target.id)
-                                    }
+                                    onResetText={() => composition.returnToSharedText(target.id)}
                                     publication={publication}
                                     pending={actions.pending || session.saving || session.applying}
                                     onDuplicateDraft={

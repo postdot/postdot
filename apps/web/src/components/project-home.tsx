@@ -38,6 +38,7 @@ type AgendaItem = ReturnType<typeof agendaSections>[number]['items'][number]
  * next. Every line opens the thing it names; a block with nothing to say is left out.
  */
 export function ProjectHome() {
+    const failingBackups = useFailingBackups()
     const { locale } = useLanguage()
     const { channels, project, projectRole } = useProjectDashboard()
     const { due, publications, publicationSummary } = useProjectPublicationData(project.id)
@@ -126,7 +127,6 @@ export function ProjectHome() {
     const waiting = approvals.data?.requests.length ?? 0
     const unanswered = comments.data?.comments ?? []
     const { attention, dueIds, drafts, next } = sections
-    const failingBackups = useFailingBackups()
     const row = { channelsById, dueIds, locale, projectId: project.id, timeZone }
 
     return (
