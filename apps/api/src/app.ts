@@ -23,6 +23,7 @@ import {
     createProjectBrowserAccessStore,
     type ProjectBrowserAccessStore,
     createAssistantSearchStore,
+    createDotStore,
     type AssistantSearchStore,
     createAssistantComposerStore,
     type AssistantComposerStore,
@@ -216,6 +217,7 @@ import {
     createDiagnosticsReportService,
     type DiagnosticsReportService,
 } from './modules/diagnostics/report'
+import { createDotMemory, type DotMemory } from './modules/dots/memory'
 import type { EmailSettingsService } from './modules/email/settings'
 import { createStudioFrames, studioPersonReader } from './modules/extension/studio-frame'
 import type { GifSearchClient } from './modules/gif/routes'
@@ -703,6 +705,7 @@ function createDomainApp({
     redditFetcher,
     mediumFetcher,
     assistantMemory,
+    dotMemory,
     assistantSearch,
     guidelines,
     channelSets,
@@ -726,6 +729,7 @@ function createDomainApp({
     linksPageRoutes: ReturnType<typeof createLinksPageRoutes>
     signatures: ProjectSignatureService
     assistantMemory?: AssistantMemoryService
+    dotMemory?: DotMemory
     assistantSearch?: AssistantSearchStore
     /** Asks the shared Assistant worker to poll now; owned by the caller that starts it. */
     sharedAssistantWake?: () => void
@@ -1157,6 +1161,7 @@ function createDomainApp({
                 ...(transcriptionSettings === undefined ? {} : { transcriptionSettings }),
                 ...(webSearch === undefined ? {} : { webSearch }),
                 ...(assistantMemory === undefined ? {} : { assistantMemory }),
+                ...(dotMemory === undefined ? {} : { dotMemory }),
                 ...(assistantSearch === undefined ? {} : { assistantSearch }),
                 sharedAssistant,
                 recovery,
@@ -1627,6 +1632,12 @@ export function createApp({
         onEvent: event => console.info(`[postdot-assistant-memory] ${JSON.stringify(event)}`),
     })
 
+    const dotMemory = createDotMemory({
+        store: createDotStore(database),
+        access: assistantAccess,
+        projectActive: async projectId => (await lifecycle.projectState(projectId)) === 'active',
+    })
+
     const assistantCredentials =
         assistant &&
         createAssistantCredentials({
@@ -1889,6 +1900,7 @@ export function createApp({
         assistantRelay: relay,
         assistantState,
         assistantMemory,
+        dotMemory,
         ...(assistant === undefined ? {} : { assistantSearch }),
         guidelines,
         channelSets,

@@ -134,6 +134,7 @@ import type { ConnectionLinkService } from '../connect/service'
 import type { DiagnosticsChecksService } from '../diagnostics/checks'
 import type { DiagnosticsReportService } from '../diagnostics/report'
 import { registerDiagnosticsRoutes } from '../diagnostics/routes'
+import type { DotMemory } from '../dots/memory'
 import type { EmailSettingsService } from '../email/settings'
 import { registerEmailSettingsRoutes } from '../email/settings-routes'
 import { registerErrorReportingRoutes } from '../error-reporting/routes'
@@ -386,6 +387,8 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly pastPosts: PastPostsService
     readonly signatures: ProjectSignatureService
     readonly assistantMemory?: AssistantMemoryService
+    /** What the dots remember, erased with an access like the Assistant memory (ADR-117). */
+    readonly dotMemory?: Pick<DotMemory, 'prune'>
     readonly assistantSearch?: AssistantSearchStore
     readonly sharedAssistant?: SharedAssistantStores
     readonly emailAlerts?: {
@@ -481,30 +484,34 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
 }
 
 /**
- * A person who leaves a project loses their Assistant memory for it (ADR-106 §4). Grant removals
- * erase at once; other ways of losing access are caught when memory is next read and by the
- * daily sweep. The prototype keeps the store's own `this` bindings.
+ * A person who leaves a project loses what the Assistant and their dots remember of it (ADR-106 §4,
+ * ADR-117 §6). Grant removals erase at once; other ways of losing access are caught when a memory
+ * is next read and by the daily sweep. The prototype keeps the store's own `this` bindings.
  */
-function withMemoryErasure(access: AccessStore, memory: AssistantMemoryService): AccessStore {
+function withMemoryErasure(
+    access: AccessStore,
+    memories: readonly { prune(userId?: string, projectId?: string): Promise<void> }[]
+): AccessStore {
     const wrapped: AccessStore = Object.create(access)
     wrapped.removeProjectUserAccess = async (projectId, userId, actorUserId) => {
         const removed = await access.removeProjectUserAccess(projectId, userId, actorUserId)
-        if (removed) await memory.prune(userId, projectId)
+        if (removed) for (const memory of memories) await memory.prune(userId, projectId)
         return removed
     }
     wrapped.removeProjectTeamAccess = async (projectId, teamId, actorUserId) => {
         const removed = await access.removeProjectTeamAccess(projectId, teamId, actorUserId)
-        if (removed) await memory.prune(undefined, projectId)
+        if (removed) for (const memory of memories) await memory.prune(undefined, projectId)
         return removed
     }
     return wrapped
 }
 
 export function createProjectModule(input: ProjectModuleOptions) {
+    const memories = [input.assistantMemory, input.dotMemory].filter(item => item !== undefined)
     const options =
-        input.assistantMemory === undefined
+        memories.length === 0
             ? input
-            : { ...input, access: withMemoryErasure(input.access, input.assistantMemory) }
+            : { ...input, access: withMemoryErasure(input.access, memories) }
     const authenticated = createAuthenticatedElysia(options.auth, {
         resourceLifecycle: options.resourceLifecycle,
         connectionLinks: options.connectionLinks,

@@ -1,0 +1,216 @@
+// cspell:ignore øłđðıæœ
+import { normalizeAssistantMemoryText } from '@postdot/core'
+import { foldSearchText, searchTextTerms } from '@postdot/db'
+
+/** The checks a dot's memory rests on. None of them asks a model. */
+
+/** Letters that no accent rule takes apart. */
+const letters: Readonly<Record<string, string>> = {
+    ø: 'o',
+    ł: 'l',
+    đ: 'd',
+    ð: 'd',
+    ı: 'i',
+    æ: 'ae',
+    œ: 'oe',
+}
+const fold = (text: string) =>
+    foldSearchText(text.replace(/[\p{Cf}\u0640]/gu, '')).replace(
+        /[øłđðıæœ]/gu,
+        letter => letters[letter]!
+    )
+
+const words = (text: string) => fold(text).match(/[\p{L}\p{N}]+/gu) ?? []
+
+/** Scripts written without spaces between words, where a term can start anywhere. */
+const unspaced = /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Thai}\p{sc=Lao}\p{sc=Khmer}]/u
+
+/**
+ * Whether a text contains a term, whatever its accents, case, spacing or punctuation. A short term
+ * must be whole words; a long one also counts inside a longer word, such as a hashtag.
+ */
+export function containsTerm(text: string, term: string): boolean {
+    const wanted = words(term).join('')
+    if (wanted === '') return false
+    const found = words(text)
+    if (unspaced.test(wanted)) return found.join('').includes(wanted)
+    if (wanted.length >= 6 && found.some(word => word.includes(wanted))) return true
+    return found.some((_, start) => {
+        let joined = ''
+        for (let index = start; index < found.length && joined.length < wanted.length; index++)
+            joined += found[index]!
+        return joined === wanted || (wanted.length >= 4 && joined === `${wanted}s`)
+    })
+}
+
+/** What the person wrote themselves: without quoted lines and pasted blocks. */
+export function ownWords(text: string): string {
+    return text
+        .replace(/^[ \t]*(```|~~~)[\s\S]*?(?:^[ \t]*\1[ \t]*$|$(?![\s\S]))/gmu, '\n\u0000\n')
+        .replace(/^[ \t]*>.*$/gmu, '\u0000')
+}
+
+const classes: readonly (readonly [RegExp, string])[] = [
+    [/^\s+$/u, String.raw`\s+`],
+    [/^['’‘ʼ`]$/u, "['’‘ʼ`]"],
+    [/^["“”„«»]$/u, '["“”„«»]'],
+    [/^[-‐‑–—]$/u, '[-‐‑–—]'],
+]
+
+/**
+ * The words of the person a quote stands for, as they are in the message, or null when they are
+ * not there. Only case, spacing and the shape of quotation marks and dashes may differ.
+ */
+export function findQuote(message: string, quote: string): string | null {
+    const wanted = quote.trim().replace(/^["“„«]\s*|\s*["”»]$/gu, '')
+    if (searchTextTerms(wanted).length === 0) return null
+    const pattern = (wanted.match(/\s+|[^\s]/gu) ?? [])
+        .map(
+            part =>
+                classes.find(([kind]) => kind.test(part))?.[1] ??
+                part.replace(/[\\^$.*+?()[\]{}|/]/g, String.raw`\$&`)
+        )
+        .join('')
+    return new RegExp(pattern, 'iu').exec(ownWords(message))?.[0] ?? null
+}
+
+/** The start of a word that its plural or its other endings share. */
+const stem = (word: string) =>
+    /\d/.test(word) || word.length < 6 ? word : word.slice(0, Math.max(5, word.length - 2))
+
+const pairs = (text: string) =>
+    unspaced.test(text)
+        ? Array.from(text.slice(0, -1), (_, index) => text.slice(index, index + 2))
+        : []
+
+/** The parts of a text worth comparing: stems of words of three letters or more, and numbers. */
+function parts(text: string): Set<string> {
+    return new Set(
+        words(text).flatMap(word =>
+            unspaced.test(word)
+                ? pairs(word)
+                : word.length >= 3 || /\d/.test(word)
+                  ? [stem(word)]
+                  : []
+        )
+    )
+}
+
+/** Whether a statement speaks of what its quote speaks of: they share a word or a number. */
+export function speaksOf(statement: string, quote: string): boolean {
+    const quoted = parts(quote)
+    return [...parts(statement)].some(part => quoted.has(part))
+}
+
+/** Names, as far as capitals show them: not the first word of a sentence. */
+const names = (text: string) =>
+    [...text.matchAll(/(?<=[^.!?:\s]\s+["“«(]?)\p{Lu}[\p{L}\p{N}]+/gu)].map(match => match[0])
+
+/** Whether a shorter text only says what the texts it stands for said. */
+export function saysOnly(text: string, sources: readonly string[]): boolean {
+    const known = new Set(sources.flatMap(source => [...parts(source)]))
+    const said = [...parts(text)]
+    const numbers = (value: Iterable<string>) => [...value].filter(part => /\d/.test(part))
+    return (
+        said.length > 0 &&
+        said.filter(part => known.has(part)).length >= said.length * 0.7 &&
+        numbers(said).every(part => known.has(part)) &&
+        numbers(known).every(part => said.includes(part)) &&
+        sources.flatMap(names).every(name => containsTerm(text, name))
+    )
+}
+
+export const sameStatement = (left: string, right: string) =>
+    words(left).join(' ') === words(right).join(' ')
+
+/** What a memory section is made of cannot open or close a section of the prompt. */
+export const plain = (text: string) =>
+    normalizeAssistantMemoryText(text).replace(/<(?=\s*\/?\s*[a-z_]+)/gi, '&lt;')
+
+/** At most `length` characters, cut at a word. */
+export function shorten(text: string, length: number): string {
+    const characters = [...text]
+    if (characters.length <= length) return text
+    const cut = characters.slice(0, length - 1).join('')
+    return `${cut.replace(/\s+\S*$/u, '') || cut}…`
+}
+
+export interface SubjectTerm {
+    readonly term: string
+    /** Match the words that start with it; a number is matched whole. */
+    readonly prefix: boolean
+}
+
+/** What to look for in the past, from the subject at hand: its words, names and numbers. */
+export function subjectTerms(subject: string): SubjectTerm[] {
+    const found = new Map<string, SubjectTerm>()
+    for (const word of searchTextTerms(subject)) {
+        const number = /\d/.test(word)
+        if (!number && word.length < 3 && !unspaced.test(word)) continue
+        const term = number ? word : stem(word)
+        found.set(term, { term, prefix: !number && word.length >= 4 })
+    }
+    return [...found.values()].slice(0, 40)
+}
+
+const day = 86_400_000
+let monthNames: ReadonlyMap<string, number> | undefined
+
+/** Every way the languages of Postdot name a month. */
+function months(): ReadonlyMap<string, number> {
+    if (monthNames !== undefined) return monthNames
+    const names = new Map<string, number>()
+    const languages = 'en fr es de it pt nl pl ja zh ko id ru tr vi th hi ar fa ur'.split(' ')
+    for (const language of languages)
+        for (const month of ['long', 'short'] as const) {
+            const format = new Intl.DateTimeFormat(`${language}-u-ca-gregory`, {
+                day: 'numeric',
+                month,
+                timeZone: 'UTC',
+            })
+            for (let index = 0; index < 12; index++) {
+                const part = format
+                    .formatToParts(Date.UTC(2026, index, 15))
+                    .find(item => item.type === 'month')?.value
+                const name = part === undefined ? '' : fold(part).replace(/[.\s]/g, '')
+                if (name.length >= 3 && !/\d/.test(name) && !names.has(name)) names.set(name, index)
+            }
+        }
+    monthNames = names
+    return names
+}
+
+/** The days a text names, `YYYY-MM-DD`. Without a year, the last one that has passed. */
+export function daysNamed(text: string, now: number): string[] {
+    const found = new Set<string>()
+    const add = (year: number | null, month: number, date: number) => {
+        const thisYear = new Date(now).getUTCFullYear()
+        let start = Date.UTC(year ?? thisYear, month, date)
+        if (year === null && start > now + day) start = Date.UTC(thisYear - 1, month, date)
+        const read = new Date(start)
+        if (read.getUTCMonth() === month && read.getUTCDate() === date)
+            found.add(read.toISOString().slice(0, 10))
+    }
+    for (const match of text.matchAll(/\b(\d{4})-(\d{2})-(\d{2})\b/g))
+        add(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+    for (const match of text.matchAll(/(?<![\d/])(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?(?![\d/])/g))
+        add(
+            match[3] === undefined ? null : Number(match[3]),
+            Number(match[2]) - 1,
+            Number(match[1])
+        )
+    const said = words(text)
+    for (const [index, word] of said.entries()) {
+        const month = months().get(word)
+        if (month === undefined) continue
+        const date = [said[index - 1], said[index - 2], said[index + 1]].find(
+            near => near !== undefined && /^\d{1,2}(?:er|st|nd|rd|th)?$/.test(near)
+        )
+        const year = [said[index + 1], said[index + 2]].find(
+            near => near !== undefined && /^(?:19|20)\d{2}$/.test(near)
+        )
+        if (date !== undefined)
+            add(year === undefined ? null : Number(year), month, Number.parseInt(date, 10))
+    }
+    return [...found]
+}

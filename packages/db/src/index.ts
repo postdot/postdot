@@ -1115,3 +1115,20 @@ export {
     type SavedPermission,
     type SavedPermissions,
 } from './assistant-permission-store'
+export {
+    createDotStore,
+    type DotDirectionAuthor,
+    type DotDirectionRecord,
+    type DotEntryClosing,
+    type DotEntryKind,
+    type DotEntryRecord,
+    type DotEntrySource,
+    type DotMessageRecord,
+    type DotPatch,
+    type DotPublicationAction,
+    type DotPublicationFact,
+    type DotRecord,
+    type DotState,
+    type DotStore,
+} from './dot-store'
+export { foldSearchText, searchTextTerms } from './assistant-search-text'

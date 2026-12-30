@@ -29,6 +29,7 @@ import {
     createAssistantConnectionsStore,
     createAssistantDueStore,
     createAssistantUsageStore,
+    createDotStore,
     createMediaGenerationStore,
     createAssistantMemoryStore,
     createAssistantPeopleStore,
@@ -123,6 +124,8 @@ import { createBackupService } from './modules/backups/service'
 import { serveRestoreInProgress } from './modules/backups/waiting'
 import { createDemoService } from './modules/demo/demo-service'
 import { createSafeProblemRecorder } from './modules/diagnostics/problem-recorder'
+import { createDotMemory } from './modules/dots/memory'
+import { createDotScheduler, createDotWork } from './modules/dots/work'
 import { createPostdotAuthEmailDelivery } from './modules/email/delivery'
 import { createEmailSettingsService } from './modules/email/settings'
 import { createProjectExportRuntime } from './modules/exports/export-runtime'
@@ -595,6 +598,24 @@ export async function assembleProductionApp(
         current: () => assistantLeadership?.current() ?? assistantRuntime,
         enabled: () => assistantSettings.current() !== undefined,
         onError: () => console.error('[postdot-assistant] automation runtime error'),
+    })
+    // What the dots remember (ADR-117) is kept up to date between their conversations.
+    const dotStore = createDotStore(database)
+    const dotLifecycle = createResourceLifecycleStore(database)
+    const dotMemory = createDotMemory({
+        store: dotStore,
+        access,
+        projectActive: async projectId => (await dotLifecycle.projectState(projectId)) === 'active',
+    })
+    const dotScheduler = createDotScheduler({
+        memory: dotMemory,
+        work: createDotWork({
+            store: dotStore,
+            memory: dotMemory,
+            settings: { current: () => assistantSettings.current() },
+            usage: createAssistantUsageStore(database),
+        }),
+        onError: () => console.error('[postdot-dots] memory runtime error'),
     })
     let assistantLeadership: AssistantLeadership | undefined
     const assistantCipher = createSecretCipher({
@@ -1341,6 +1362,7 @@ export async function assembleProductionApp(
         await assistantBrowser?.flushTabs?.().catch(() => {})
         await assistantDueRuntime.stop()
         await automationScheduler.stop()
+        await dotScheduler.stop()
         await assistantLeadership?.stop()
         await assistantRuntime?.close()
         await Promise.all([worker.stop(), ...postPublishSchedulers.map(check => check.stop())])
@@ -1698,6 +1720,7 @@ export async function assembleProductionApp(
         feedPollingRuntime,
         assistantDueRuntime,
         automationScheduler,
+        dotScheduler,
         usagePulseRuntime,
         mediaMaintenance,
         demoService,
@@ -1801,6 +1824,7 @@ async function startServerWithRuntimeLock(
             .catch(error => console.error('[postdot-demo] reaper start failed', error))
         assembled.assistantDueRuntime.start()
         assembled.automationScheduler.start()
+        assembled.dotScheduler.start()
         void assembled.backups
             .start()
             .catch(error => console.error('[postdot-backup] schedule start failed', error))
