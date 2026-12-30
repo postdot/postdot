@@ -380,6 +380,18 @@ export type WebApiRequests = {
     listMastodonProviderAnalytics: Readonly<
         RequestQuery<ProjectRoute['analytics']['provider']['mastodon']['get']>
     >
+    listDailydevProviderAnalytics: Pick<
+        RequestQuery<ProjectRoute['analytics']['provider']['dailydev']['get']>,
+        | 'from'
+        | 'to'
+        | 'limit'
+        | 'providerSubjectId'
+        | 'postdotEntityId'
+        | 'subjectType'
+        | 'postdotEntityType'
+        | 'metricName'
+        | 'cursor'
+    >
     listDevtoProviderAnalytics: Pick<
         RequestQuery<ProjectRoute['analytics']['provider']['devto']['get']>,
         | 'from'

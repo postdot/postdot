@@ -31,6 +31,8 @@ const messagesDirectory = resolve(webDirectory, 'messages')
  */
 const unchangedInEveryLocale: ReadonlySet<string> = new Set([
     'backups_bucket_name', // Bucket is what S3 consoles call it in every language written in Latin script.
+    'channel_dailydev_profile', // daily.dev brand name in every supported locale.
+    'provider_dailydev_api_key_help', // URL path daily.dev/settings/api in every supported locale.
     'image_zoom_label', // Zoom is the loanword in most supported locales.
     'image_filter_noir_label', // Film noir names this look in every supported locale.
     'publication_gif_tab', // GIF is the acronym in every supported locale.
@@ -294,6 +296,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'de',
         new Set([
+            'provider_dailydev_squad',
             'assistant_settings_region_china_label', // The same word as in English.
             'assistant_settings_region_international_label', // The same word as in English.
             'assistant_settings_region_label', // The same word as in English.

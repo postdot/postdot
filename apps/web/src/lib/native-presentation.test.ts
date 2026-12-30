@@ -9,6 +9,7 @@ test('native presentation follows explicit execution, not custom identity', () =
         'telegram',
         'facebook',
         'instagram',
+        'dailydev',
         'devto',
         'linkedin',
         'bluesky',
@@ -24,6 +25,7 @@ test('native presentation follows explicit execution, not custom identity', () =
 
 test('only supported native execution grants a rich editor dialect', () => {
     expect(getNativeEditorProfile({ kind: 'built_in', contractId: 'discord' })).toBe('discord')
+    expect(getNativeEditorProfile({ kind: 'built_in', contractId: 'dailydev' })).toBe('article')
     expect(getNativeEditorProfile({ kind: 'built_in', contractId: 'devto' })).toBe('article')
     expect(getNativeEditorProfile({ kind: 'built_in', contractId: 'x' })).toBe('plain')
     expect(getNativeEditorProfile({ kind: 'built_in', contractId: 'instagram' })).toBe('plain')

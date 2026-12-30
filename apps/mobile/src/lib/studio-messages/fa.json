@@ -2567,6 +2567,8 @@
     "provider_connect_title": "اتصال {provider}",
     "provider_connection_secret": "رمز اتصال",
     "provider_custom_header": "سرآیند سفارشی",
+    "provider_dailydev_api_key": "توکن API سرویس daily.dev",
+    "provider_dailydev_squad": "Squad (اختیاری)",
     "provider_devto_api_key": "کلید API مربوط به DEV.to",
     "provider_discord_channel_id": "شناسه کانال Discord",
     "provider_discourse_api_key": "کلید API مربوط به Discourse",

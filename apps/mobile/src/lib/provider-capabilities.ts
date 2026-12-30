@@ -39,6 +39,12 @@ export const providerRemoteCapabilities: Readonly<Record<string, ProviderRemoteC
         editOnceWithinMs: 5 * 60 * 1000,
         threadReceiptNeedsCid: true,
     },
+    dailydev: {
+        id: 'dailydev',
+        name: 'daily.dev',
+        supportsRemoteRemoval: true,
+        supportsRemoteEdit: true,
+    },
     devto: {
         id: 'devto',
         name: 'DEV.to',
@@ -112,6 +118,7 @@ export const providerRemoteCapabilities: Readonly<Record<string, ProviderRemoteC
 
 /** How the text of a network is written, where it is more than plain text. */
 export const providerEditors: Readonly<Record<string, EditorKind>> = {
+    dailydev: 'article',
     devto: 'article',
     discord: 'discord',
     discourse: 'article',

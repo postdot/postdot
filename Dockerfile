@@ -33,6 +33,7 @@ COPY packages/cli/package.json packages/cli/package.json
 COPY packages/client/package.json packages/client/package.json
 COPY packages/core/package.json packages/core/package.json
 COPY packages/custom-http/package.json packages/custom-http/package.json
+COPY packages/dailydev/package.json packages/dailydev/package.json
 COPY packages/db/package.json packages/db/package.json
 COPY packages/devto/package.json packages/devto/package.json
 COPY packages/ghost/package.json packages/ghost/package.json

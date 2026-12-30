@@ -2607,6 +2607,8 @@
     "provider_connect_title": "Collega {provider}",
     "provider_connection_secret": "Segreto di connessione",
     "provider_custom_header": "Header personalizzato",
+    "provider_dailydev_api_key": "Token API daily.dev",
+    "provider_dailydev_squad": "Squad (facoltativo)",
     "provider_devto_api_key": "Chiave API DEV.to",
     "provider_discord_channel_id": "ID del canale Discord",
     "provider_discourse_api_key": "Chiave API Discourse",

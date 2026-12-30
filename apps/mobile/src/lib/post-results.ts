@@ -34,6 +34,15 @@ export const postMetrics: Readonly<Record<string, readonly PostMetric[]>> = {
         quoteCount: quotes,
         bookmarkCount: studioKey('performance_bookmarks'),
     }),
+    dailydev: metrics({
+        impressions: views,
+        reach,
+        clicks,
+        upvotes: likes,
+        comments,
+        bookmarks: studioKey('performance_bookmarks'),
+        shares,
+    }),
     devto: metrics({ page_views: views, reactions, comments }),
     facebook: metrics({
         post_media_view: views,

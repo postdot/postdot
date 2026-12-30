@@ -7,6 +7,7 @@ import { channelHasBrandIcon } from './identity-visuals'
 describe('channel identity visuals', () => {
     it('uses a local brand icon for every built-in provider', () => {
         expect(channelHasBrandIcon('bluesky')).toBe(true)
+        expect(channelHasBrandIcon('dailydev')).toBe(true)
         expect(channelHasBrandIcon('devto')).toBe(true)
         expect(channelHasBrandIcon('discord')).toBe(true)
         expect(channelHasBrandIcon('discourse')).toBe(true)

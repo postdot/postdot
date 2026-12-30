@@ -2567,6 +2567,8 @@
     "provider_connect_title": "{provider} bağla",
     "provider_connection_secret": "Bağlantı sırrı",
     "provider_custom_header": "Özel başlık",
+    "provider_dailydev_api_key": "daily.dev API anahtarı",
+    "provider_dailydev_squad": "Squad (isteğe bağlı)",
     "provider_devto_api_key": "DEV.to API anahtarı",
     "provider_discord_channel_id": "Discord kanal kimliği",
     "provider_discourse_api_key": "Discourse API anahtarı",

@@ -1506,6 +1506,41 @@ const fixtures = [
     [
         [
             'publishers',
+            'list-dailydev-squads',
+            '--project',
+            'test-projectId',
+            '--channel',
+            'test-channelId',
+            '--api-key-file',
+            '{secret}',
+        ],
+        'POST /api/projects/test-projectId/channels/test-channelId/publisher/dailydev/squads',
+        {},
+        {
+            apiKey: 'test-secret',
+        },
+    ],
+    [
+        [
+            'publishers',
+            'connect-dailydev',
+            '--project',
+            'test-projectId',
+            '--confirm',
+            '--channel',
+            'test-channelId',
+            '--api-key-file',
+            '{secret}',
+        ],
+        'POST /api/projects/test-projectId/channels/test-channelId/publisher/dailydev/connect',
+        {},
+        {
+            apiKey: 'test-secret',
+        },
+    ],
+    [
+        [
+            'publishers',
             'connect-devto',
             '--project',
             'test-projectId',
@@ -2272,6 +2307,47 @@ const fixtures = [
         {},
         {
             channelId: 'test-channelId',
+        },
+    ],
+    [
+        ['analytics', 'dailydev', 'history', '--project', 'test-projectId'],
+        'GET /api/projects/test-projectId/analytics/provider/dailydev',
+        {},
+        null,
+    ],
+    [
+        [
+            'analytics',
+            'dailydev',
+            'latest',
+            '--project',
+            'test-projectId',
+            '--publication-ids',
+            'test-one,test-two',
+        ],
+        'GET /api/projects/test-projectId/analytics/provider/dailydev/latest',
+        {
+            publicationIds: ['test-one', 'test-two'],
+        },
+        null,
+    ],
+    [
+        [
+            'analytics',
+            'dailydev',
+            'collect',
+            '--project',
+            'test-projectId',
+            '--channel-id',
+            'test-channelId',
+            '--publication-id',
+            'test-publicationId',
+        ],
+        'POST /api/projects/test-projectId/analytics/provider/dailydev/collect',
+        {},
+        {
+            channelId: 'test-channelId',
+            publicationId: 'test-publicationId',
         },
     ],
     [

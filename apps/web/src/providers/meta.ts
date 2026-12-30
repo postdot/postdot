@@ -150,6 +150,13 @@ export const providerMetaTable: readonly ProviderMeta[] = [
         editor: 'plain',
     },
     {
+        id: 'dailydev',
+        name: 'daily.dev',
+        suggestedName: 'daily.dev',
+        profileLabel: () => m.channel_dailydev_profile(),
+        editor: 'article',
+    },
+    {
         id: 'devto',
         name: 'DEV.to',
         suggestedName: 'DEV.to',

@@ -1,4 +1,5 @@
 import { blueskyApi } from './bluesky/api'
+import { dailydevApi } from './dailydev/api'
 import { devtoApi } from './devto/api'
 import { discordApi } from './discord/api'
 import { discourseApi } from './discourse/api'
@@ -25,6 +26,7 @@ import { wordpressApi } from './wordpress/api'
 import { xApi } from './x/api'
 import { youtubeApi } from './youtube/api'
 export const providerApi = {
+    ...dailydevApi,
     ...devtoApi,
     ...ghostApi,
     ...hashnodeApi,

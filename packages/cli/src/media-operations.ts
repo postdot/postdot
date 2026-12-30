@@ -273,6 +273,94 @@ export function registerMediaOperations(program: Command) {
         const command = useProject(
             commandAt(
                 program,
+                'analytics dailydev history',
+                'Read persisted daily.dev provider observations.'
+            )
+        )
+        command.option('--from <value>', 'From', nonnegativeInteger)
+        command.option('--to <value>', 'To', nonnegativeInteger)
+        command.option('--metric-name <value>', 'Metric name')
+        command.addOption(
+            new Option('--postdot-entity-type <value>', 'Postdot entity type').choices([
+                'channel',
+                'publication',
+            ])
+        )
+        command.option('--cursor <value>', 'Cursor')
+        command.addOption(
+            new Option('--subject-type <value>', 'Subject type').choices(['account', 'content'])
+        )
+        command.option('--provider-subject-id <value>', 'Provider subject id')
+        command.option('--postdot-entity-id <value>', 'Postdot entity id')
+        command.option('--limit <value>', 'Limit', nonnegativeInteger)
+        runOperation<{
+            from?: number
+            to?: number
+            metricName?: string
+            postdotEntityType?: 'channel' | 'publication'
+            cursor?: string
+            subjectType?: 'account' | 'content'
+            providerSubjectId?: string
+            postdotEntityId?: string
+            limit?: number
+        }>(command, 'project', ({ client, projectId, options }) =>
+            client.api.projects({ projectId }).analytics.provider.dailydev.get({
+                query: {
+                    from: options.from,
+                    to: options.to,
+                    metricName: options.metricName,
+                    postdotEntityType: options.postdotEntityType,
+                    cursor: options.cursor,
+                    subjectType: options.subjectType,
+                    providerSubjectId: options.providerSubjectId,
+                    postdotEntityId: options.postdotEntityId,
+                    limit: options.limit,
+                },
+            })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'analytics dailydev latest',
+                'Read the latest persisted daily.dev observation per publication metric.'
+            )
+        )
+        command.requiredOption('--publication-ids <value>', 'Publication ids', commaSeparatedIds)
+        runOperation<{ publicationIds: string[] }>(
+            command,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api.projects({ projectId }).analytics.provider.dailydev.latest.get({
+                    query: { publicationIds: options.publicationIds },
+                })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'analytics dailydev collect',
+                'Collect one bounded daily.dev publication snapshot.'
+            )
+        )
+        command.requiredOption('--channel-id <value>', 'Channel id')
+        command.requiredOption('--publication-id <value>', 'Publication id')
+        runOperation<{ channelId: string; publicationId: string }>(
+            command,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api.projects({ projectId }).analytics.provider.dailydev.collect.post({
+                    channelId: options.channelId,
+                    publicationId: options.publicationId,
+                })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
                 'analytics devto history',
                 'Read persisted DEV.to provider observations.'
             )

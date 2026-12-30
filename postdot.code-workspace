@@ -81,6 +81,10 @@
       "path": "packages/db",
     },
     {
+      "name": "dailydev",
+      "path": "packages/dailydev",
+    },
+    {
       "name": "devto",
       "path": "packages/devto",
     },

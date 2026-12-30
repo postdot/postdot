@@ -47,8 +47,8 @@ test('registration rejects duplicate or blank identities before rendering', () =
     expect(() => createProviderRegistry([{ ...synthetic, id: ' ' }])).toThrow('nonblank')
 })
 
-test('all twenty-six installed modules retain their native presentation and configuration', () => {
-    expect(new Set(installedProviders.map(provider => provider.id)).size).toBe(26)
+test('all twenty-seven installed modules retain their native presentation and configuration', () => {
+    expect(new Set(installedProviders.map(provider => provider.id)).size).toBe(27)
     expect(
         installedProviders
             .filter(provider => 'application' in provider)
@@ -120,8 +120,8 @@ test('the lightweight meta table matches every installed provider identity', () 
 })
 
 test('registers analytics and comment capabilities for the supported destinations', () => {
-    expect(installedProviders.filter(provider => provider.analytics)).toHaveLength(7)
-    expect(installedProviders.filter(provider => provider.comments)).toHaveLength(7)
+    expect(installedProviders.filter(provider => provider.analytics)).toHaveLength(8)
+    expect(installedProviders.filter(provider => provider.comments)).toHaveLength(8)
     expect(
         installedProviders.filter(
             provider =>

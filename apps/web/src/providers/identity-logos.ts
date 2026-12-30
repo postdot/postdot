@@ -44,6 +44,13 @@ const nostrIcon = {
     height: 213,
 }
 
+/** Minimal geometric monogram for daily.dev; avoids copying platform brand assets. */
+const dailydevIcon = {
+    body: '<path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm5 4v8h2.5a4 4 0 0 0 0-8H9zm2 2h.5a2 2 0 0 1 0 4H11v-4zm5 4a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z" fill="currentColor" fill-rule="evenodd"/>',
+    width: 24,
+    height: 24,
+}
+
 /**
  * The ink a mark draws when its icon set ships the brand without one. A channel mark sits on a
  * white tile in both themes (ADR-103 §3), so a glyph left on `currentColor` takes the page's ink
@@ -59,6 +66,7 @@ function inked<T extends { readonly body: string }>(icon: T): T {
 
 export const channelIcons = {
     bluesky: inked(blueskyIcon),
+    dailydev: inked(dailydevIcon),
     devto: inked(devIcon),
     ghost: inked(ghostIcon),
     hashnode: inked(hashnodeIcon),

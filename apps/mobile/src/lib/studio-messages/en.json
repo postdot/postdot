@@ -2567,6 +2567,8 @@
     "provider_connect_title": "Connect {provider}",
     "provider_connection_secret": "Connection secret",
     "provider_custom_header": "Custom header",
+    "provider_dailydev_api_key": "daily.dev API token",
+    "provider_dailydev_squad": "Squad (optional)",
     "provider_devto_api_key": "DEV.to API key",
     "provider_discord_channel_id": "Discord channel ID",
     "provider_discourse_api_key": "Discourse API key",

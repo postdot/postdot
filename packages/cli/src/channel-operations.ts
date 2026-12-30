@@ -578,6 +578,7 @@ export function registerChannelOperations(program: Command) {
                 'telegram',
                 'facebook',
                 'instagram',
+                'dailydev',
                 'devto',
                 'x',
                 'youtube',
@@ -594,6 +595,7 @@ export function registerChannelOperations(program: Command) {
                 | 'telegram'
                 | 'facebook'
                 | 'instagram'
+                | 'dailydev'
                 | 'devto'
                 | 'x'
                 | 'youtube'
@@ -755,6 +757,67 @@ export function registerChannelOperations(program: Command) {
                         options.botTokenStdin
                     ),
                     chatReference: options.chatReference,
+                })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'publishers list-dailydev-squads',
+                'List daily.dev squads available to an API token.'
+            )
+        )
+        command.requiredOption('--channel <value>', 'Channel id')
+        command.option('--cursor <value>', 'Pagination cursor')
+        secretOptions(command, 'api-key', 'apiKey')
+        runOperation<{
+            channel: string
+            cursor?: string
+            apiKeyFile?: string
+            apiKeyStdin?: boolean
+        }>(command, 'project', async ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                .channels({ channelId: options.channel })
+                .publisher.dailydev.squads.post({
+                    apiKey: await requiredSecret(
+                        'api key',
+                        options.apiKeyFile,
+                        options.apiKeyStdin
+                    ),
+                    ...(options.cursor === undefined ? {} : { cursor: options.cursor }),
+                })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'publishers connect-dailydev',
+                'Create a daily.dev publisher connection.'
+            )
+        )
+        requireConfirmation(command)
+        command.requiredOption('--channel <value>', 'Channel id')
+        command.option('--squad <id>', 'Optional daily.dev squad id')
+        secretOptions(command, 'api-key', 'apiKey')
+        runOperation<{
+            channel: string
+            squad?: string
+            apiKeyFile?: string
+            apiKeyStdin?: boolean
+        }>(command, 'project', async ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                .channels({ channelId: options.channel })
+                .publisher.dailydev.connect.post({
+                    apiKey: await requiredSecret(
+                        'api key',
+                        options.apiKeyFile,
+                        options.apiKeyStdin
+                    ),
+                    ...(options.squad === undefined ? {} : { squadId: options.squad }),
                 })
         )
     }
