@@ -5,7 +5,14 @@ import type {
     PermissionLevel,
 } from '@postdot/core/assistant-permissions'
 import { botsMax } from '@postdot/core/bots'
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+    queryOptions,
+    useMutation,
+    useQuery,
+    useQueryClient,
+    type QueryClient,
+} from '@tanstack/react-query'
+import { createContext, useContext } from 'react'
 
 import { getBrowserTimeZone, getZonedDateTimeParts } from '@/lib/date-time'
 import { createDateTimeFormatter } from '@/lib/format'
@@ -238,9 +245,19 @@ export const dotsQuery = queryOptions({
     retry: false,
 })
 
+/**
+ * Where everything about the dots is kept. A project page has a cache of its own, which their live
+ * events do not reach: the dots are the person's, so they stay in one place, whatever the page.
+ */
+export const DotsClient = createContext<QueryClient | null>(null)
+export function useDotsClient(): QueryClient {
+    const here = useQueryClient()
+    return useContext(DotsClient) ?? here
+}
+
 /** The dots of the person; nothing is read while the Assistant is off. */
 export function useDots(enabled: boolean) {
-    return useQuery({ ...dotsQuery, enabled })
+    return useQuery({ ...dotsQuery, enabled }, useDotsClient())
 }
 
 export const dotMemoryQuery = (id: string) =>
@@ -262,7 +279,7 @@ export const dotPermissionsQuery = (id: string) =>
 
 /** One change to a dot; what it touches is read again before the change counts as done. */
 export function useDotChange(id: string) {
-    const client = useQueryClient()
+    const client = useDotsClient()
     return useMutation({
         mutationFn: ({
             path = '',

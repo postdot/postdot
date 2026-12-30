@@ -105,7 +105,9 @@ export async function proposeBot(
         face:
             botFaces.find(face => existing.every(item => item.face !== face)) ??
             botFaces[existing.length % botFaces.length]!,
-        purpose: plain(String(args.purpose ?? '')).slice(0, botPurposeMax),
+        purpose: plain(String(args.purpose ?? ''))
+            .slice(0, botPurposeMax)
+            .replace(/^\p{Ll}/u, letter => letter.toLocaleUpperCase()),
         projects: chosen.length > 0 ? [...new Set(chosen)] : author.allProjects ? 'all' : ids(open),
         level: args.asks_first === true ? 'each' : level,
         within: {

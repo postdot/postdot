@@ -2996,7 +2996,13 @@ describe('postdot-browser streaming uploads, submit policy, and download denial'
                             ) => {
                                 locatedSelectors.push(selector)
                                 return fn(
-                                    [selector === 'button[type=submit]' ? submitButton : textInput],
+                                    selector === '#nowhere'
+                                        ? []
+                                        : [
+                                              selector === 'button[type=submit]'
+                                                  ? submitButton
+                                                  : textInput,
+                                          ],
                                     arg
                                 )
                             },
@@ -3063,7 +3069,7 @@ describe('postdot-browser streaming uploads, submit policy, and download denial'
             wouldSubmit: true,
             targetKind: 'post-shortcut',
         })
-        expect(locatedSelectors).toEqual(['button[type=submit]', '#title'])
+        expect(locatedSelectors).toEqual(['button[type=submit]', '#title', '#nowhere'])
         await profiles.stop()
     })
 

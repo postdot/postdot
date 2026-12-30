@@ -350,6 +350,10 @@ test('a bot proposed in the Assistant is changed on its card, created, and one p
         await card.getByRole('textbox', { name: en.dot_name_label }).fill('Mina')
         await audit(page)
         await card.getByRole('button', { name: named(en.dot_create_button, 'Mina') }).click()
+        // It joins the others at once, on a project page too, and waits there with its first words.
+        await expect(
+            page.getByRole('link', { name: `Mina ${en.dot_state_unread_label}` })
+        ).toBeVisible()
         await page.getByRole('link', { name: named(en.dot_open_button, 'Mina') }).click()
         await expect(page.getByRole('log', { name: 'Mina' })).toContainText('Hello')
         await page.getByRole('link', { name: named(en.dot_page_label, 'Mina') }).click()

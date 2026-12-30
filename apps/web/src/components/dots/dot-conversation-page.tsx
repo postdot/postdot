@@ -24,7 +24,6 @@ import { GlobalIcon } from '@solar-icons/react/linear/global'
 import { GraphUpIcon } from '@solar-icons/react/linear/graph-up'
 import { LetterIcon } from '@solar-icons/react/linear/letter'
 import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
-import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import {
     Fragment,
@@ -60,6 +59,7 @@ import {
     dotsKey,
     newBotLabel,
     useDotChange,
+    useDotsClient,
     useDots,
     type Dot,
     type DotCauseKind,
@@ -222,7 +222,7 @@ function Conversation({
     readonly target: number | undefined
 }) {
     const { locale } = useLanguage()
-    const client = useQueryClient()
+    const client = useDotsClient()
     const navigate = useNavigate()
     const workspace = useAssistantWorkspace()
     const { userId, split } = workspace

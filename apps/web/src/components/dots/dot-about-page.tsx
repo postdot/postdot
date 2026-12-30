@@ -57,6 +57,7 @@ import {
     dotWakingQuery,
     shortDay,
     useDotChange,
+    useDotsClient,
     useDots,
     type Dot,
     type DotEntry,
@@ -119,11 +120,12 @@ function Loaded<Data>({
 
 function About({ dot }: { readonly dot: Dot }) {
     useLanguage()
+    const client = useDotsClient()
     const change = useDotChange(dot.id)
     const projects = useDotProjects(dot)
-    const memory = useQuery(dotMemoryQuery(dot.id))
-    const waking = useQuery(dotWakingQuery(dot.id))
-    const permissions = useQuery(dotPermissionsQuery(dot.id))
+    const memory = useQuery(dotMemoryQuery(dot.id), client)
+    const waking = useQuery(dotWakingQuery(dot.id), client)
+    const permissions = useQuery(dotPermissionsQuery(dot.id), client)
     const paused = dot.state === 'paused'
     return (
         <main className="mx-auto flex w-full max-w-[42rem] flex-col gap-7 px-4 pt-3 pb-12 sm:px-6">

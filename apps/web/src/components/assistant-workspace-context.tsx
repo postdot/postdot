@@ -39,7 +39,14 @@ import {
     type BrowserPanelPreferences,
 } from '@/lib/browser-panel'
 import { useIsLabsFeatureEnabled } from '@/lib/dashboard-context'
-import { conversationDotId, dotIdOfPath, dotPath, dotsKey, isDotsPath } from '@/lib/dots'
+import {
+    conversationDotId,
+    dotIdOfPath,
+    dotPath,
+    DotsClient,
+    dotsKey,
+    isDotsPath,
+} from '@/lib/dots'
 import {
     isInExtensionPanel,
     readPanelSubject,
@@ -1028,7 +1035,9 @@ export function AssistantWorkspaceProvider({
     const [client] = useState(() => new QueryClient())
     return (
         <QueryClientProvider client={client}>
-            <AssistantWorkspaceState userId={userId}>{children}</AssistantWorkspaceState>
+            <DotsClient value={client}>
+                <AssistantWorkspaceState userId={userId}>{children}</AssistantWorkspaceState>
+            </DotsClient>
         </QueryClientProvider>
     )
 }

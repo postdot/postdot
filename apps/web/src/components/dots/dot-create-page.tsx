@@ -5,7 +5,6 @@ import { Input } from '@postdot/ui/components/input'
 import { Textarea } from '@postdot/ui/components/textarea'
 import { ToggleGroup, ToggleGroupItem } from '@postdot/ui/components/toggle-group'
 import { GalleryAddIcon } from '@solar-icons/react/linear/gallery-add'
-import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useId, useRef, useState } from 'react'
 
@@ -15,7 +14,15 @@ import { EmptyState } from '@/components/empty-state'
 import { levelWords } from '@/lib/assistant-permissions'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { readDashboardScope } from '@/lib/dashboard-scope'
-import { botLimitMessage, dotRequest, dotsKey, newBotLabel, useDots, type Dot } from '@/lib/dots'
+import {
+    botLimitMessage,
+    dotRequest,
+    dotsKey,
+    newBotLabel,
+    useDots,
+    useDotsClient,
+    type Dot,
+} from '@/lib/dots'
 import { useLanguage } from '@/lib/i18n'
 import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
@@ -254,7 +261,7 @@ function proposedName(taken: readonly string[]): string {
 export function DotCreatePage() {
     useLanguage()
     const navigate = useNavigate()
-    const client = useQueryClient()
+    const client = useDotsClient()
     const { enabled, userId } = useAssistantWorkspace()
     const { projects } = useDashboardGlobal()
     const list = useDots(enabled)

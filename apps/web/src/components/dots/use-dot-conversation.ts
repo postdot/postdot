@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 
 import {
@@ -7,6 +7,7 @@ import {
     mergeNewest,
     mergeOlder,
     readLines,
+    useDotsClient,
     type DotConversation,
 } from '@/lib/dots'
 
@@ -20,18 +21,21 @@ const retryMs = [1_000, 3_000, 10_000, 30_000]
 
 /** The conversation of a dot: what was said, and what is being written now. */
 export function useDotConversation(dotId: string) {
-    const client = useQueryClient()
+    const client = useDotsClient()
     const key = dotLinesKey(dotId)
-    const lines = useQuery({
-        queryKey: key,
-        queryFn: async ({ signal }) =>
-            mergeNewest(
-                client.getQueryData<DotConversation>(key),
-                await readLines(dotId, undefined, signal)
-            ),
-        staleTime: 0,
-        retry: 1,
-    })
+    const lines = useQuery(
+        {
+            queryKey: key,
+            queryFn: async ({ signal }) =>
+                mergeNewest(
+                    client.getQueryData<DotConversation>(key),
+                    await readLines(dotId, undefined, signal)
+                ),
+            staleTime: 0,
+            retry: 1,
+        },
+        client
+    )
 
     const reading = useRef<Promise<boolean> | null>(null)
     /** Reads one more page of the past; false once there is none. */
