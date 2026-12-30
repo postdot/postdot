@@ -1154,3 +1154,11 @@ export {
     type DotStore,
 } from './dot-store'
 export { foldSearchText, searchTextTerms } from './assistant-search-text'
+export {
+    createProjectSourceStore,
+    extractSourcePassage,
+    sliceSourceDocument,
+    type CreateProjectSourceInput,
+    type ProjectSourceStore,
+    type UpsertSourceDocumentInput,
+} from './project-source-store'

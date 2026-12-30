@@ -45,6 +45,7 @@ export const projectArchiveCollections = [
     'cadences',
     'feeds',
     'feedItems',
+    'sources',
     'mediaAssets',
 ] as const
 

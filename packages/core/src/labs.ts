@@ -76,6 +76,13 @@ export const labsFeatures = [
             'Studio offers a few actions to an agent built into the browser, through WebMCP, a proposed web standard that still changes. The agent acts as the person signed in. It can search, open pages, fill the new-post page and save an idea. It cannot schedule or publish.',
         status: 'experimental',
     },
+    {
+        id: 'assistant-source-shell',
+        name: 'Assistant shell over project sources',
+        description:
+            'The Studio assistant and bots can inspect a project’s reading copies with read-only shell commands (rg, cat, ls, jq, head) in a short-lived isolated process without network or server secrets.',
+        status: 'experimental',
+    },
 ] as const satisfies readonly LabsFeatureDefinition[]
 
 export type LabsFeatureId = (typeof labsFeatures)[number] extends never
