@@ -726,6 +726,27 @@ describe('what happens in Postdot', () => {
         expect(await known()).toBe(view)
     })
 
+    test('a refusal stays in view after many accepted cards, which stay findable', async () => {
+        const card = (index: number) => ({
+            id: `card-${index}`,
+            at: clock,
+            projectId: 'garden',
+            subject: `card:${index}`,
+            what: 'a post',
+            text: `Harvest number ${index}`,
+        })
+        await memory.record(dotId, { ...card(100), type: 'card_refused', reason: 'Too loud' })
+        for (let index = 101; index < 141; index++) {
+            clock += day
+            await memory.record(dotId, { ...card(index), type: 'card_accepted' })
+        }
+        const context = await memory.context(dotId, { subject: 'harvest 105' })
+        expect(context.known).toContain('Too loud')
+        expect(context.known).toContain('Harvest number 140')
+        expect(context.known).not.toContain('Harvest number 105')
+        expect(context.recalled).toContain('Harvest number 105')
+    })
+
     test('keeps a refusal with its reason and the permission in force', async () => {
         await memory.record(dotId, {
             type: 'card_refused',

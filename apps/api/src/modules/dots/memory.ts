@@ -31,7 +31,7 @@ export const dotStatementMaxLength = 300
 export const dotDirectionMaxLength = 500
 const quoteMaxLength = 300
 const privateTermsMax = 6
-/** What a publication did stops being news; it stays findable. */
+/** What a card or a publication did stops being news; it stays findable. */
 const resultLifetime = 180 * 86_400_000
 const eventBatch = 500
 
@@ -583,7 +583,10 @@ export function createDotMemory(options: DotMemoryOptions) {
                     id: event.id,
                     projectId: event.projectId,
                     subject: event.subject,
-                    kind: 'decision',
+                    // A yes is news for a while; a no and a permission keep guiding the dot.
+                    ...(event.type === 'card_accepted'
+                        ? { kind: 'result' as const, expiresAt: event.at + resultLifetime }
+                        : { kind: 'decision' as const }),
                     statement: statementOfEvent(event),
                     at: event.at,
                 })
