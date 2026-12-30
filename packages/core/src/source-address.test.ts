@@ -113,7 +113,7 @@ describe('pagesOfAnswer', () => {
                 'The museum opens at nine on weekdays.\nTickets are sold at the entrance of the museum.'
             )
         ).toBe('')
-        expect(quoted('Le capteur est en panne.', 'The sensor goes in the port marked W.')).toBe('')
+        expect(quoted('Buy another sensor.', 'The sensor goes in the port marked W.')).toBe('')
     })
 
     test('finds the sentence in languages that put no space between words', () => {
