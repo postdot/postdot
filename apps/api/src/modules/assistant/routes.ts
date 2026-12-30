@@ -330,7 +330,11 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
         .post('/api/assistant/approvals', hidden, ({ request }) =>
             guarded(request, async (userId, runtime) => {
                 const body = await readJson(request)
-                if (typeof body?.callId !== 'string' || typeof body.allow !== 'boolean')
+                if (
+                    typeof body?.callId !== 'string' ||
+                    typeof body.allow !== 'boolean' ||
+                    (body.remember !== undefined && typeof body.remember !== 'boolean')
+                )
                     return problem(400, 'invalid_decision', 'Expected callId and allow')
                 // A memory card may carry the person's edits (ADR-106 §7).
                 const statement = body.statement
@@ -357,7 +361,8 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
                             ? {}
                             : { scope: scope as 'all_projects' | 'project' }),
                         ...(remove === undefined ? {} : { remove: remove as string[] }),
-                    }
+                    },
+                    body.remember === true
                 ))
                     ? { ok: true }
                     : problem(409, 'approval_gone', 'This action no longer waits for approval')

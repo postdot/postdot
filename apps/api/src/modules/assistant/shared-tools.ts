@@ -9,6 +9,7 @@ import {
 import { sharedProjectRuleTopics } from '@postdot/db'
 
 import { assistantAllTools, type AssistantToolSpec } from './assistant-tools'
+import { readCommentsToolName, replyToolName } from './comment-tools'
 import { seeDesignToolName } from './design-tools'
 import { openToolsSpecFor, toolsOfSubject, waitingToolNames } from './tool-loading'
 
@@ -70,6 +71,9 @@ export const sharedExcludedToolNames: ReadonlySet<string> = new Set([
     'rename_client',
     'delete_client',
     'assign_client',
+    // Strangers write public comments, and everybody in the conversation would answer for one.
+    readCommentsToolName,
+    replyToolName,
     // Results reach every reader of a shared conversation as text, and a picture is not text.
     seeDesignToolName,
 ])

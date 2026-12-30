@@ -7,6 +7,7 @@
  */
 
 import { assistantPersonToken, type AssistantGenerationSnapshot } from '@postdot/core'
+import { isPermissionFamily, type PermissionFamily } from '@postdot/core/assistant-permissions'
 
 import type { MessageKey } from './i18n'
 
@@ -189,6 +190,8 @@ export interface SharedApprovalView {
     readonly publishedCopies: boolean
     /** What a picture or a video would be made from. Null for any other action. */
     readonly generation: AssistantGenerationSnapshot | null
+    /** The answer may be remembered for this kind of action, in this project. */
+    readonly remember: PermissionFamily | null
 }
 
 function readGeneration(value: unknown): AssistantGenerationSnapshot | null {
@@ -276,6 +279,7 @@ export function readSharedApproval(snapshot: string | null): SharedApprovalView 
         exceedCadence: record.exceedCadence === true,
         publishedCopies: rows.some(row => row.state === 'published'),
         generation: readGeneration(record.generation),
+        remember: isPermissionFamily(record.remember) ? record.remember : null,
     }
 }
 

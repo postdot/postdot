@@ -296,6 +296,10 @@ function Settings({
                             : { value: personalMemoryValue })}
                         onPress={() => router.push('/assistant/memory')}
                     />
+                    <SettingsRow
+                        label={say('nav_preferences_assistant_permissions')}
+                        onPress={() => router.push('/assistant/permissions')}
+                    />
                 </GroupedSection>
 
                 <GroupedSection>

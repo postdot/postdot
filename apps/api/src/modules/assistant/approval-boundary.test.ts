@@ -5,8 +5,12 @@ import { join } from 'node:path'
 
 import type { PostdotAuth } from '@postdot/auth'
 import type { AssistantApprovalSnapshot } from '@postdot/core'
-import { createAssistantConversationStore } from '@postdot/db'
-import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
+import {
+    createAssistantConversationStore,
+    createAssistantPermissionStore,
+    type AssistantPermissionStore,
+} from '@postdot/db'
+import { closeTestDatabase, openTestDatabase, seedTestWorkspace } from '@postdot/db/testing'
 
 import { createAssistantRoutes } from './routes'
 import { createAssistantRuntime } from './runtime'
@@ -45,6 +49,15 @@ const script: Record<string, { name: string; args: Record<string, unknown> }> = 
         name: 'schedule_publications',
         args: { project: 'p1', publications: ['pub1'], time: '2030-01-01 10:00' },
     },
+    ...Object.fromEntries(
+        ['FOR_GOOD', 'QUIETLY', 'WITHDRAWN', 'REFUSED'].map(marker => [
+            marker,
+            {
+                name: 'schedule_publications',
+                args: { project: 'p1', publications: ['pub1'], time: '2030-01-01 10:00' },
+            },
+        ])
+    ),
     POST_CANCEL: { name: 'cancel_post', args: { project: 'p1', post: 'post1' } },
     CANCEL: { name: 'cancel_publications', args: { project: 'p1', publications: ['pub1'] } },
     DUPLICATE_POST: { name: 'duplicate_post', args: { project: 'p1', post: 'post1' } },
@@ -89,6 +102,7 @@ const state = {
 let database: Awaited<ReturnType<typeof openTestDatabase>>['database']
 let directory: string
 let provider: ReturnType<typeof Bun.serve>
+let permissions: AssistantPermissionStore
 let runtime: ReturnType<typeof createAssistantRuntime>
 let app: ReturnType<typeof createAssistantRoutes>
 
@@ -169,7 +183,9 @@ beforeAll(async () => {
             )
         },
     })
+    permissions = createAssistantPermissionStore(database)
     runtime = createAssistantRuntime({
+        permissions,
         settings: {
             current: () => ({
                 defaultConnectionId: 'local',
@@ -466,6 +482,14 @@ beforeAll(async () => {
             'insert into "user" (id, name, email, email_verified, created_at, updated_at) values (?1, ?1, ?2, 1, 100, 100)'
         )
         .run('ada', 'ada@postdot.test')
+    const workspace = await seedTestWorkspace(database)
+    for (const id of ['p1', 'p2'])
+        await database.sql
+            .statement(
+                `insert into projects (id, name, time_zone, workspace_id, created_at, updated_at)
+                 values (?1, ?1, 'UTC', ?2, 100, 100)`
+            )
+            .run(id, workspace)
     const auth = {
         api: { getSession: async () => ({ user: { id: 'ada' } }) },
     } as unknown as PostdotAuth
@@ -494,26 +518,39 @@ async function conversation() {
     const stream = await request(`/stream${query}`)
     const reader = stream.body!.pipeThrough(new TextDecoderStream()).getReader()
     let received = ''
+    const frames: AssistantFrame[] = []
+    async function nextFrame(): Promise<AssistantFrame> {
+        while (frames.length === 0) {
+            const next = await reader.read()
+            if (next.done) throw new Error('The conversation ended')
+            const lines = (received + next.value).split('\n')
+            received = lines.pop() ?? ''
+            for (const line of lines)
+                if (line.startsWith('data: ')) frames.push(JSON.parse(line.slice(6)))
+        }
+        return frames.shift()!
+    }
     return {
         query,
         send: (text: string) => request(`/messages${query}`, { text, projectId: 'p1' }),
-        decide: (callId: string, allow: boolean) =>
-            request(`/approvals${query}`, { callId, allow }),
+        decide: (callId: string, allow: boolean, remember?: boolean) =>
+            request(`/approvals${query}`, { callId, allow, remember }),
+        /** The next line the conversation says about a permission. */
+        async permission() {
+            for (;;) {
+                const frame = await nextFrame()
+                const found = frame.entries?.find(entry => entry.permission !== undefined)
+                if (found) return found.permission
+            }
+        },
         async approval(name: string) {
             for (;;) {
-                const next = await reader.read()
-                if (next.done) throw new Error(`${name} did not wait for approval`)
-                const lines = (received + next.value).split('\n')
-                received = lines.pop() ?? ''
-                for (const line of lines) {
-                    if (!line.startsWith('data: ')) continue
-                    const frame = JSON.parse(line.slice(6)) as AssistantFrame
-                    const found = frame.approvals?.find(item => item.name === name)
-                    if (found)
-                        return found as typeof found & {
-                            readonly snapshot?: AssistantApprovalSnapshot
-                        }
-                }
+                const frame = await nextFrame()
+                const found = frame.approvals?.find(item => item.name === name)
+                if (found)
+                    return found as typeof found & {
+                        readonly snapshot?: AssistantApprovalSnapshot
+                    }
             }
         },
         close: () => reader.cancel(),
@@ -739,6 +776,7 @@ test('delete_post flags cross-project writes in its approval snapshot', async ()
 
 test('restore_post parks with the trashed snapshot and fails closed if removed meanwhile', async () => {
     const chat = await conversation()
+    await permissions.choose('ada', 'p1', { write: 'ask' })
     try {
         state.writes = []
         state.trashedPresent = true
@@ -756,6 +794,7 @@ test('restore_post parks with the trashed snapshot and fails closed if removed m
         expect(state.writes).toEqual([])
     } finally {
         state.trashedPresent = true
+        await permissions.choose('ada', 'p1', { write: null })
         await chat.close()
     }
 })
@@ -814,6 +853,60 @@ test('set_publication_recurrence fails closed when the publication changes after
         const result = await resultFor('call-CYCLE_STALE').promise
         expect(result).toContain('changed after approval')
         expect(state.writes).toEqual([])
+    } finally {
+        state.publicationUpdatedAt = 10
+        await chat.close()
+    }
+})
+
+test('an answer for good is saved with its action, serves the next one and can be withdrawn', async () => {
+    const chat = await conversation()
+    const schedule = 'PATCH /api/projects/p1/publications/schedule'
+    state.publicationUpdatedAt = 10
+    try {
+        state.writes = []
+        await chat.send('FOR_GOOD')
+        const card = await chat.approval('schedule_publications')
+        expect(card.snapshot?.remember).toBe('plan')
+        expect(await permissions.read('ada', 'p1')).toEqual({})
+        expect((await chat.decide(card.callId, true, true)).status).toBe(200)
+        const about = { family: 'plan' as const, project: { id: 'p1', name: 'Editorial' } }
+        expect(await chat.permission()).toEqual({ kind: 'allowed', ...about, before: null })
+        expect(state.writes).toEqual([schedule])
+
+        // The answer ends the run before the next message is taken.
+        const send = async (text: string) => {
+            for (let attempt = 0; attempt < 100; attempt++) {
+                if ((await chat.send(text)).status === 200) return
+                await Bun.sleep(20)
+            }
+            throw new Error('The conversation stayed busy')
+        }
+        await send('QUIETLY')
+        expect(await chat.permission()).toEqual({ kind: 'used', ...about })
+        expect(state.writes).toEqual([schedule, schedule])
+
+        await permissions.choose('ada', 'p1', { plan: null })
+        await send('WITHDRAWN')
+        const again = await chat.approval('schedule_publications')
+        expect(state.writes).toEqual([schedule, schedule])
+        await chat.decide(again.callId, false)
+        expect(await resultFor('call-WITHDRAWN').promise).toContain('declined')
+    } finally {
+        await permissions.choose('ada', 'p1', { plan: null })
+        await chat.close()
+    }
+})
+
+test('an action that fails leaves no permission behind', async () => {
+    const chat = await conversation()
+    try {
+        await chat.send('REFUSED')
+        const card = await chat.approval('schedule_publications')
+        state.publicationUpdatedAt = 77
+        await chat.decide(card.callId, true, true)
+        expect(await resultFor('call-REFUSED').promise).toContain('changed after approval')
+        expect(await permissions.read('ada', 'p1')).toEqual({})
     } finally {
         state.publicationUpdatedAt = 10
         await chat.close()

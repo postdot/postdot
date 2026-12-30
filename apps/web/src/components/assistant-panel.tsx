@@ -72,6 +72,7 @@ import {
 } from '@/components/assistant-mention-composer'
 import { AssistantUserMessage } from '@/components/assistant-message-parts'
 import { AssistantModelPicker } from '@/components/assistant-model-picker'
+import { AssistantPermissionLine } from '@/components/assistant-permission-line'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { ApplyToComposerButton } from '@/components/composer-assistant-actions'
 import { MediaAttachmentPicker, type MediaSelection } from '@/components/media-attachment-picker'
@@ -671,6 +672,12 @@ export function AssistantConversation({
                                 ) : null}
                                 <motion.ol layout className="flex flex-col gap-3">
                                     {transcriptRows.map((row, index) => {
+                                        if ('kind' in row && row.kind === 'permission')
+                                            return (
+                                                <motion.li layout key={row.id} className="min-w-0">
+                                                    <AssistantPermissionLine note={row.note} />
+                                                </motion.li>
+                                            )
                                         if ('kind' in row) {
                                             return (
                                                 <motion.li layout key={row.id} className="min-w-0">
@@ -798,10 +805,11 @@ export function AssistantConversation({
                                             approval={approval}
                                             label={assistantActionLabel(approval.name)}
                                             renderOpen={href => <AssistantOpenButton href={href} />}
-                                            onDecide={allow =>
+                                            onDecide={(allow, remember) =>
                                                 void post(scoped('/api/assistant/approvals'), {
                                                     callId: approval.callId,
                                                     allow,
+                                                    ...(remember ? { remember } : {}),
                                                 })
                                             }
                                         />

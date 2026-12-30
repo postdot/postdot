@@ -373,3 +373,23 @@ describe('pictures and videos', () => {
         expect(render('generate_image', { project, targets: [] })).toContain('disabled=""')
     })
 })
+
+describe('the answer for good', () => {
+    const snapshot = { project, targets: [target('a')], scheduledAt: Date.UTC(2026, 11, 2) }
+
+    test('is offered with what it allows and where, only when the server offers it', () => {
+        const offered = render('schedule_publications', { ...snapshot, remember: 'plan' })
+        expect(offered).toContain('data-approve-always')
+        expect(offered.split('data-approve-always')[1]).toContain('Editorial')
+        expect(render('schedule_publications', snapshot)).not.toContain('data-approve-always')
+    })
+
+    test('never appears on an action nobody can approve', () => {
+        const broken = render('schedule_publications', {
+            ...snapshot,
+            targets: [],
+            remember: 'plan',
+        })
+        expect(broken).not.toContain('data-approve-always')
+    })
+})

@@ -98,6 +98,8 @@ const names: Readonly<Record<string, StudioMessageKey>> = {
     publish_manual_publication: studioKey('assistant_action_mark_published'),
     generate_image: studioKey('assistant_slash_command_image_description'),
     generate_video: studioKey('assistant_action_generate_video_label'),
+    list_inbox_comments: studioKey('assistant_action_list_inbox_comments_label'),
+    reply_to_comment: studioKey('assistant_action_reply_to_comment_label'),
     web_search: studioKey('web_search_settings_title'),
     web_fetch: studioKey('assistant_action_tab_read_label'),
     tab_switch: studioKey('assistant_action_tab_open_label'),

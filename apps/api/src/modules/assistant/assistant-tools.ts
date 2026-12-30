@@ -25,6 +25,7 @@ import {
     assistantAnalyticsMetricDescription,
     assistantAnalyticsUnavailable,
 } from '../../providers/operation-registry'
+import { commentTools, findInboxComment } from './comment-tools'
 import { designApprovalSnapshot, designTools } from './design-tools'
 import { untrustedData } from './prompt'
 import {
@@ -1739,6 +1740,18 @@ export async function captureApprovalSnapshot(
                     // (Omni 720p list price), so the person knows the spend up front.
                     estimatedCost: (seconds * 69_500) / 1_000_000,
                 },
+            }
+        }
+        case 'reply_to_comment': {
+            const comment = await findInboxComment(api, project, input)
+            return {
+                project,
+                ...cross,
+                targets: [await readPublicationTarget(api, project, comment.publicationId)],
+                summaryLines: [
+                    [comment.author, comment.body].filter(part => part !== '').join(': '),
+                    requiredText(input.text, 'the reply'),
+                ],
             }
         }
         case 'add_post_comment':
@@ -5047,6 +5060,7 @@ export const assistantAllTools: readonly AssistantToolSpec<unknown>[] = [
     ...assistantTools,
     ...assistantDisplayTools,
     ...designTools,
+    ...commentTools,
 ]
 
 export const assistantApprovalToolNames: ReadonlySet<string> = new Set(

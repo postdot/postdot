@@ -44,6 +44,7 @@ const autonomyWords = {
     sending: 'autonomy_sending',
     each: 'autonomy_each',
 } as const
+const levelNames = { all: 'level_all', sending: 'level_sending', each: 'level_each' } as const
 
 /** Asks the browser for a site during the press itself, and keeps it when it says yes. */
 async function allowSite(front: FrontPage, settings: Settings) {
@@ -220,7 +221,12 @@ function WorkMenu({
                     <DropdownMenuLabel>{say('autonomy_title')}</DropdownMenuLabel>
                     {pageAutonomies.map(level => (
                         <DropdownMenuRadioItem key={level} value={level}>
-                            {say(autonomyWords[level])}
+                            <span>
+                                {say(levelNames[level])}
+                                <span className="block text-xs text-muted-foreground">
+                                    {say(autonomyWords[level])}
+                                </span>
+                            </span>
                         </DropdownMenuRadioItem>
                     ))}
                 </DropdownMenuRadioGroup>

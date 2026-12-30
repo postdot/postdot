@@ -58,6 +58,7 @@ export * from './assistant-reference'
 export * from './assistant-local-time'
 export * from './assistant-block'
 export * from './assistant-approval'
+export * from './assistant-permissions'
 export * from './assistant-memory'
 export * from './composer-assist'
 

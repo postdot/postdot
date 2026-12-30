@@ -5,6 +5,8 @@
  * records still match the pinned project and revisions before mutating.
  */
 
+import type { PermissionFamily } from './assistant-permissions'
+
 export interface AssistantApprovalProject {
     readonly id: string
     readonly name: string
@@ -109,6 +111,8 @@ export interface AssistantApprovalSnapshot {
     readonly summaryLines?: readonly string[]
     /** What a picture or a video would be made from, and what it is expected to cost. */
     readonly generation?: AssistantGenerationSnapshot
+    /** The card may also be answered for good: this family then stops asking in this project. */
+    readonly remember?: PermissionFamily
 }
 
 export interface AssistantGenerationSnapshot {

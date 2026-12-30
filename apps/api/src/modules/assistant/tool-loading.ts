@@ -26,6 +26,7 @@ const toolSubjects = {
     repeat: ['set_publication_recurrence'],
     notifications: ['list_notifications', 'mark_notifications_read', 'show_notifications'],
     feeds: ['read_feed_items'],
+    inbox: ['list_inbox_comments', 'reply_to_comment'],
     all_projects_analytics: ['read_workspace_analytics'],
 } as const satisfies Record<string, readonly string[]>
 
@@ -42,6 +43,7 @@ const subjectNotes: Partial<Record<ToolSubject, string>> = {
     team_approval: '(send for approval, approve, reject, assign a post to a member)',
     repeat: '(publish again on a rhythm)',
     feeds: '(articles from followed sites)',
+    inbox: '(public comments under published posts, and replies)',
 }
 
 /** `offers` says which tools this kind of conversation may use: a subject without one is left out. */

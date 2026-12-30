@@ -1,6 +1,11 @@
 import { expect, test } from 'bun:test'
 
 import type { AssistantApprovalSnapshot } from '@postdot/core'
+import {
+    permissionFamilies,
+    type PermissionChoice,
+    type PermissionFamily,
+} from '@postdot/core/assistant-permissions'
 import type { PageAutonomy } from '@postdot/core/page-actions'
 
 import { decideAction, decideOnPage, writtenInPanel, type PageActionFacts } from './action-decision'
@@ -29,31 +34,39 @@ interface Asked {
     readonly said: string
     readonly snapshot: AssistantApprovalSnapshot
     readonly readOutside: boolean
+    readonly everReadOutside: boolean
     readonly made: string
+    readonly choices: Partial<Record<PermissionFamily, PermissionChoice>>
+    readonly unattended: boolean
 }
 
 const specs = new Map(assistantAllTools.map(tool => [tool.name, tool]))
-const alone = async (change: Partial<Asked>) => {
-    const { level, tool, said, snapshot, ...work }: Asked = {
+const decide = (change: Partial<Asked>) => {
+    const { level, tool, said, snapshot, choices, unattended, ...work }: Asked = {
         level: 'all',
         tool: 'schedule_publications',
         said: 'Plan this for tomorrow at 10:00',
         snapshot: tomorrow,
         readOutside: false,
+        everReadOutside: change.readOutside ?? false,
         made: '',
+        choices: {},
+        unattended: false,
         ...change,
     }
-    const decision = await decideAction({
+    return decideAction({
         tool,
         free: specs.get(tool)?.approval === false,
         crossProject: snapshot.crossProject === true,
         said,
         level: async () => level,
+        choice: async family => choices[family] ?? null,
+        unattended,
         look: async () => ({ snapshot, ...work }),
         now: () => now,
     })
-    return decision.kind === 'run'
 }
+const alone = async (change: Partial<Asked>) => (await decide(change)).kind === 'run'
 
 // Columns: Studio and the phone, then the three levels of the panel. The person asked for it, in
 // a project of the conversation, for a draft that nothing plans.
@@ -71,6 +84,7 @@ const decisions: readonly (readonly [string, string, ...boolean[]])[] = [
     ['Publish it', 'retry_failed', ask, run, ask, ask],
     ['Publish it', 'mark_published', ask, run, ask, ask],
     ['Repeat it every week', 'set_publication_recurrence', ask, run, ask, ask],
+    ['Reply to it', 'reply_to_comment', ask, run, ask, ask],
     ['Cancel it', 'cancel_publications', ask, run, run, ask],
     ['Cancel it', 'cancel_post', ask, run, run, ask],
     ['Delete it', 'delete_post', ask, run, run, ask],
@@ -92,7 +106,7 @@ const decisions: readonly (readonly [string, string, ...boolean[]])[] = [
         'rename_channel_set',
         'create_signature',
         'edit_signature',
-    ].map(tool => ['Edit it', tool, ask, run, run, ask] as const),
+    ].map(tool => ['Edit it', tool, run, run, run, ask] as const),
     ...[
         'create_client',
         'rename_client',
@@ -123,6 +137,108 @@ test.each(decisions)('%s: %s', async (said, tool, ...expected) => {
 test('a free action asks in a project the person did not bring in', async () => {
     const snapshot = { ...post(), crossProject: true }
     expect(await alone({ level: null, tool: 'create_draft', snapshot })).toBe(false)
+})
+
+// Studio and the phone, where the person said nothing that asks for it. What each line of the page
+// lets go alone, and the actions it covers.
+const covered: readonly (readonly [PermissionFamily, string, AssistantApprovalSnapshot])[] = [
+    ['write', 'edit_draft', post()],
+    ['write', 'create_tag', post('')],
+    ['plan', 'schedule_publications', tomorrow],
+    ['plan', 'set_publication_recurrence', post()],
+    ['plan', 'edit_draft', post('scheduled')],
+    ['publish', 'schedule_publications', atOnce],
+    ['publish', 'retry_failed', post('failed')],
+    ['publish', 'mark_published', post('ready')],
+    ['reply', 'reply_to_comment', post('published')],
+    ['delete', 'delete_draft', post()],
+    ['delete', 'cancel_publications', post('scheduled')],
+    ['spend', 'generate_image', { project, targets: [] }],
+    ['spend', 'generate_video', { project, targets: [] }],
+]
+const quiet = { level: null, said: 'Take care of the week' }
+
+test.each(covered)('%s covers %s, and no other line does', async (family, tool, snapshot) => {
+    const all = Object.fromEntries(permissionFamilies.map(name => [name, 'alone' as const]))
+    const asks = { ...all, [family]: 'ask' as const }
+    expect(await decide({ ...quiet, tool, snapshot, choices: { [family]: 'alone' } })).toEqual({
+        kind: 'run',
+        snapshot,
+        permission: family,
+    })
+    expect(await alone({ ...quiet, tool, snapshot, choices: asks })).toBe(false)
+    // It never reaches another project, a run nobody asked for or a limit of the channel.
+    for (const change of [
+        { snapshot: { ...snapshot, crossProject: true } },
+        { snapshot: { ...snapshot, exceedCadence: true } },
+        { unattended: true },
+    ])
+        expect(await alone({ ...quiet, tool, snapshot, choices: all, ...change })).toBe(false)
+})
+
+test('nothing lets go who may see or decide what', async () => {
+    const choices = Object.fromEntries(permissionFamilies.map(name => [name, 'alone' as const]))
+    for (const tool of [
+        'assign_client',
+        'approve_publication_request',
+        'reject_publication_request',
+        'create_review_link',
+        'revoke_review_link',
+        'a_tool_added_later',
+    ])
+        expect([tool, await alone({ ...quiet, tool, snapshot: post(), choices })]).toEqual([
+            tool,
+            false,
+        ])
+})
+
+test('a card offers to remember the everyday lines, and never losing or spending', async () => {
+    for (const [family, tool, snapshot] of covered) {
+        const decision = await decide({ ...quiet, tool, snapshot, choices: { [family]: 'ask' } })
+        expect([tool, 'remember' in decision ? decision.remember : undefined]).toEqual([
+            tool,
+            ['delete', 'spend'].includes(family) ? undefined : family,
+        ])
+    }
+    // Remembering would change nothing here.
+    expect(await decide({ level: 'each' })).toEqual({ kind: 'ask', snapshot: tomorrow })
+})
+
+test('once something from outside was read, a permission needs the words of the person', async () => {
+    const read = { ...quiet, everReadOutside: true, choices: { plan: 'alone' as const } }
+    expect(await alone(read)).toBe(false)
+    expect(await alone({ ...read, said: 'Plan it for tomorrow' })).toBe(true)
+    // Read in answer to this very message: only what was made here or pointed at.
+    const just = { ...read, readOutside: true, said: 'Read this page and plan it for tomorrow' }
+    expect(await alone(just)).toBe(false)
+    expect(await alone({ ...just, made: 'Publications: - pub1 on Bluesky' })).toBe(true)
+
+    const reply = { tool: 'reply_to_comment', snapshot: post('published'), readOutside: true }
+    const choices = { reply: 'alone' as const }
+    expect(await alone({ ...quiet, ...reply, choices })).toBe(false)
+    expect(await alone({ ...quiet, ...reply, choices, said: 'Reply to the comments' })).toBe(true)
+})
+
+test('in the panel, its level holds until the person chooses for the project', async () => {
+    // Asked in words the server does not know: the panel shows a card, as it always did.
+    expect(await alone({ said: 'Take care of it' })).toBe(false)
+    expect(await alone({ tool: 'edit_draft', said: 'Take care of it', snapshot: post() })).toBe(
+        false
+    )
+    const choices = { plan: 'alone' as const, publish: 'ask' as const }
+    expect(await alone({ said: 'Take care of it', choices })).toBe(true)
+    expect(await alone({ level: 'sending', choices })).toBe(true)
+    expect(await alone({ said: 'Publish it now', snapshot: atOnce, choices })).toBe(false)
+    expect(await alone({ level: 'each', choices })).toBe(false)
+})
+
+test('asking each time covers what is free otherwise', async () => {
+    const choices = { write: 'ask' as const }
+    for (const tool of ['create_draft', 'add_post_comment', 'submit_for_approval', 'edit_draft'])
+        expect(await decide({ level: null, tool, snapshot: post(), choices })).toMatchObject({
+            kind: 'ask',
+            remember: 'write',
+        })
 })
 
 const onPage = (change: Partial<PageActionFacts>) =>

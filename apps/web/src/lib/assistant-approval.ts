@@ -102,6 +102,10 @@ export function loadApprovalDetails(approval: ApprovalRequest): ApprovalDetails 
             canApprove = (snapshot.generation?.prompt ?? '') !== ''
             path = 'media'
             break
+        case 'reply_to_comment':
+            canApprove = targets.length === 1 && (snapshot.summaryLines?.length ?? 0) === 2
+            path = 'inbox'
+            break
         case 'mark_published': {
             // Mirrors the server rule: the requested URL must parse, and match what was pinned.
             const requested = parseAssistantPublishedUrl(approval.arguments.url)

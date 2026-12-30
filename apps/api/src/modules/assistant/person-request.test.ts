@@ -72,6 +72,43 @@ test('a sentence about publishing asks for nothing', () => {
     }
 })
 
+test('reads a request to reply, in the languages of Studio', () => {
+    for (const text of [
+        'Reply to the new comments',
+        'Can you answer them?',
+        'Peux-tu répondre aux commentaires ?',
+        'Réponds à Ana',
+        'Antworte auf die Kommentare',
+        'Responde a los comentarios',
+        'Rispondi ai commenti',
+        'Responda aos comentários',
+        'Beantwoord de reacties',
+        'Odpowiedz na komentarze',
+        'Ответь на комментарии',
+        'Yorumları yanıtla',
+        'Balas komentarnya',
+        'Trả lời các bình luận',
+        'コメントに返信して',
+        '댓글에 답장해 줘',
+        '回复这些评论',
+        'ตอบกลับความคิดเห็น',
+        'टिप्पणियों का जवाब दो',
+        'رد على التعليقات',
+        'به نظرها پاسخ بده',
+        'تبصروں کا جواب دیں',
+    ])
+        expect([text, asks(text).includes('reply')]).toEqual([text, true])
+    for (const text of [
+        'Did they reply?',
+        'Do not reply to anybody',
+        'Summarise the replies',
+        'Ne réponds pas aux commentaires',
+        'Lis la réponse de Bo',
+        'How do I reply to this?',
+    ])
+        expect([text, asks(text).includes('reply')]).toEqual([text, false])
+})
+
 test('tells deletions, repetitions, changes and later times apart', () => {
     expect(asks('Delete this draft')).toEqual(['remove'])
     expect(asks('Supprime ce post')).toEqual(['remove'])

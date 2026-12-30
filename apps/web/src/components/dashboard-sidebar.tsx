@@ -38,6 +38,7 @@ import { LightbulbIcon } from '@solar-icons/react/linear/lightbulb'
 import { NotebookBookmarkIcon } from '@solar-icons/react/linear/notebook-bookmark'
 import { PlugIcon } from '@solar-icons/react/linear/plug'
 import { SettingsIcon } from '@solar-icons/react/linear/settings'
+import { ShieldCheckIcon } from '@solar-icons/react/linear/shield-check'
 import { UserIcon } from '@solar-icons/react/linear/user'
 import { UserPlusRoundedIcon } from '@solar-icons/react/linear/user-plus-rounded'
 import { UsersGroupTwoRoundedIcon } from '@solar-icons/react/linear/users-group-two-rounded'
@@ -103,6 +104,7 @@ export type DashboardSection =
     | 'preferences-api-keys'
     | 'preferences-account'
     | 'preferences-assistant-memory'
+    | 'preferences-assistant-permissions'
     | 'preferences-notifications'
 
 interface DashboardSidebarProps {
@@ -351,6 +353,17 @@ export function DashboardSidebar({
                                             destination="preferences-assistant-memory"
                                             icon={<NotebookBookmarkIcon aria-hidden="true" />}
                                             label={m.nav_preferences_assistant_memory()}
+                                            projectId={selectedProjectId}
+                                            workspaceId={selectedWorkspaceId}
+                                        />
+                                        <WorkspaceMenuItem
+                                            active={
+                                                activeSection ===
+                                                'preferences-assistant-permissions'
+                                            }
+                                            destination="preferences-assistant-permissions"
+                                            icon={<ShieldCheckIcon aria-hidden="true" />}
+                                            label={m.nav_preferences_assistant_permissions()}
                                             projectId={selectedProjectId}
                                             workspaceId={selectedWorkspaceId}
                                         />
@@ -676,6 +689,8 @@ export function workspaceSection(pathname: string, fromCalendar = false): Dashbo
     if (pathname === '/dashboard/preferences/api-keys') return 'preferences-api-keys'
     if (pathname === '/dashboard/preferences/assistant-memory')
         return 'preferences-assistant-memory'
+    if (pathname === '/dashboard/preferences/assistant-permissions')
+        return 'preferences-assistant-permissions'
     if (pathname === '/dashboard/preferences/notifications') return 'preferences-notifications'
     if (pathname === '/dashboard/preferences') return 'preferences'
     if (pathname === '/dashboard/settings/archives') return 'settings-archives'
@@ -740,6 +755,8 @@ export function workspaceSectionLabel(section: DashboardSection) {
     if (section === 'preferences-account') return m.nav_preferences_account()
     if (section === 'preferences-api-keys') return m.nav_preferences_api_keys()
     if (section === 'preferences-assistant-memory') return m.nav_preferences_assistant_memory()
+    if (section === 'preferences-assistant-permissions')
+        return m.nav_preferences_assistant_permissions()
     if (section === 'preferences-notifications') return m.notifications_title()
     return m.nav_overview()
 }
@@ -997,6 +1014,21 @@ function workspaceLink(
         return (
             <Link
                 to="/dashboard/preferences/assistant-memory"
+                search={{
+                    workspaceId: workspaceId ?? undefined,
+                    projectId: projectId ?? 'none',
+                }}
+                activeOptions={{ exact: true }}
+                aria-label={ariaLabel}
+                aria-current={active ? 'page' : undefined}
+            />
+        )
+    }
+
+    if (destination === 'preferences-assistant-permissions') {
+        return (
+            <Link
+                to="/dashboard/preferences/assistant-permissions"
                 search={{
                     workspaceId: workspaceId ?? undefined,
                     projectId: projectId ?? 'none',

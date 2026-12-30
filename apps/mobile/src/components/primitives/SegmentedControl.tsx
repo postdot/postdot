@@ -15,7 +15,8 @@ export function SegmentedControl<T extends string>({
     label,
 }: {
     readonly options: readonly { readonly value: T; readonly label: string }[]
-    readonly value: T
+    /** Null when none of them says what is chosen. */
+    readonly value: T | null
     readonly onChange: (value: T) => void
     readonly label: string
 }) {

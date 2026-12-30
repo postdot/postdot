@@ -13,6 +13,7 @@ import { AssistantGesture } from '@/components/assistant-gesture'
 import { ChannelAvatar } from '@/components/identity-visuals'
 import { loadApprovalDetails } from '@/lib/assistant-approval'
 import { assistantProjectPath } from '@/lib/assistant-block-navigation'
+import { permissionScope } from '@/lib/assistant-permissions'
 import { formatProjectDateTime } from '@/lib/date-time'
 import { formatNumber } from '@/lib/format'
 import { formatMessageNumber } from '@/lib/message-number'
@@ -158,7 +159,8 @@ export function ApprovalCard({
 }: {
     readonly approval: PanelState['approvals'][number]
     readonly label: string
-    readonly onDecide?: ((allow: boolean) => void) | undefined
+    /** `remember` also stops asking for this kind of action in the project. */
+    readonly onDecide?: ((allow: boolean, remember?: boolean) => void) | undefined
     readonly renderOpen?: (href: string) => ReactNode
     readonly notice?: string
     readonly busy?: boolean
@@ -166,6 +168,10 @@ export function ApprovalCard({
     const data = loadApprovalDetails(approval)
     const snapshot = data?.snapshot
     const project = snapshot?.project
+    const remembered =
+        snapshot?.remember === undefined
+            ? undefined
+            : permissionScope(snapshot.remember, snapshot.project.name)
     const isPostAction = postActionNames.has(approval.name)
     const hasPostHeader = snapshot?.post !== undefined
     const hasPublishedCopies =
@@ -382,6 +388,19 @@ export function ApprovalCard({
                     ) : null}
                     {href && renderOpen ? <div className="ms-auto">{renderOpen(href)}</div> : null}
                 </div>
+            ) : null}
+            {onDecide && remembered !== undefined && data?.canApprove ? (
+                <Button
+                    data-approve-always
+                    variant="secondary"
+                    disabled={busy}
+                    onClick={() => onDecide(true, true)}
+                    className="mt-2 h-auto w-full flex-col gap-0 py-2 whitespace-normal">
+                    {m.assistant_approve_always_button()}
+                    <span className="text-xs font-normal text-muted-foreground">
+                        <bdi>{remembered}</bdi>
+                    </span>
+                </Button>
             ) : null}
         </section>
     )

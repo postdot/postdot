@@ -1,4 +1,10 @@
 import { parseAssistantReferences, type AssistantApprovalSnapshot } from '@postdot/core'
+import {
+    canRemember,
+    defaultPermissions,
+    type PermissionChoice,
+    type PermissionFamily,
+} from '@postdot/core/assistant-permissions'
 import type { PageAutonomy } from '@postdot/core/page-actions'
 
 import { personRequests, type PersonRequest } from './person-request'
@@ -11,7 +17,7 @@ import { contextPrefix } from './view'
  * model says about it counts for nothing.
  */
 
-type Reach = Extract<PersonRequest, 'publish' | 'remove' | 'change' | 'repeat'>
+type Reach = Extract<PersonRequest, 'publish' | 'remove' | 'change' | 'repeat' | 'reply'>
 
 /**
  * What each tool does. One that is not named keeps its card at every level: who may see or do what,
@@ -43,38 +49,43 @@ const reaches: Readonly<Record<string, Reach>> = {
     rename_channel_set: 'change',
     create_signature: 'change',
     edit_signature: 'change',
+    reply_to_comment: 'reply',
 }
+
+/** What costs money. Its own line of the page counts, and nothing else does. */
+const spends: ReadonlySet<string> = new Set(['generate_image', 'generate_video'])
 
 /** Tools whose answer names the publications they made. */
 export const makesPublications: ReadonlySet<string> = new Set(['create_draft', 'duplicate_post'])
 
-interface PanelAction {
-    readonly level: PageAutonomy
+interface PersonAction extends ConversationWork {
     readonly tool: string
-    /** The newest words of the person, without the choices the model offered them. */
     readonly said: string
     readonly snapshot: AssistantApprovalSnapshot
-    /** Whether the Assistant read something from outside since then. */
-    readonly readOutside: boolean
-    /** The answers of the tools that made publications in this conversation. */
-    readonly made: string
     readonly now: number
 }
 
 /** Closer than this, a post is on its way before anybody could look at it. */
 const soonMs = 10 * 60_000
 
-/** Whether an action asked for in the panel goes without a card. */
-function goesAlone(action: PanelAction): boolean {
-    const { level, tool, said, snapshot, now } = action
-    const reach = reaches[tool]
-    if (reach === undefined || level === 'each' || snapshot.crossProject === true) return false
-    // Past the limit of a channel is for the person to agree to.
-    if (snapshot.exceedCadence === true) return false
-    const dated = snapshot.targets.some(({ state }) => !['', 'draft', 'cancelled'].includes(state))
-    const leaves = reach === 'publish' || reach === 'repeat' || (reach === 'change' && dated)
-    if (level === 'sending' && leaves) return false
+const isDated = (snapshot: AssistantApprovalSnapshot) =>
+    snapshot.targets.some(({ state }) => !['', 'draft', 'cancelled'].includes(state))
 
+/** Whether the action goes under the level of the panel. */
+function levelAllows(level: PageAutonomy, action: PersonAction): boolean {
+    const reach = reaches[action.tool]
+    if (reach === undefined || level === 'each') return false
+    const leaves =
+        ['publish', 'repeat', 'reply'].includes(reach) ||
+        (reach === 'change' && isDated(action.snapshot))
+    return !(level === 'sending' && leaves) && personAsked(action)
+}
+
+/** Whether the person asked for this action in their own words, about these posts. */
+function personAsked(action: PersonAction): boolean {
+    const { tool, said, snapshot, now } = action
+    const reach = spends.has(tool) ? 'change' : reaches[tool]
+    if (reach === undefined) return false
     const { asks, later } = personRequests(said)
     const sends = asks.has('publish') || asks.has('plan')
     if (reach === 'publish') {
@@ -85,16 +96,48 @@ function goesAlone(action: PanelAction): boolean {
         if (atOnce && (!asks.has('publish') || later)) return false
     } else if (reach === 'change') {
         // Making a draft fit is part of planning it. Another text for what has a date is not.
-        if (!asks.has('change') && !(sends && !dated)) return false
+        if (!asks.has('change') && !(sends && !isDated(snapshot))) return false
     } else if (!asks.has(reach)) return false
 
+    // What a reply answers was always written by somebody else: the request alone counts.
+    if (reach === 'reply') return true
     // A page, or a quotation of one, may name other posts: only what was made here, or what the
     // person pointed at, goes on from there.
-    const readSomething = action.readOutside || /^[ \t]*>/mu.test(said)
-    return !readSomething || snapshot.targets.every(({ id }) => ours(id, action))
+    return !readSomething(action) || snapshot.targets.every(({ id }) => ours(id, action))
 }
 
-function ours(id: string, { said, snapshot, made }: PanelAction): boolean {
+const readSomething = ({ readOutside, said }: PersonAction) =>
+    readOutside || /^[ \t]*>/mu.test(said)
+
+/** The line of the page an action belongs to; null when it always asks. */
+export function familyOf(
+    tool: string,
+    snapshot: AssistantApprovalSnapshot,
+    now: number
+): PermissionFamily | null {
+    if (spends.has(tool)) return 'spend'
+    const reach = reaches[tool]
+    if (reach === undefined) return null
+    switch (reach) {
+        case 'remove':
+            return 'delete'
+        case 'reply':
+            return 'reply'
+        case 'repeat':
+            return 'plan'
+        case 'change':
+            // Another text for what is already planned changes what goes out.
+            return isDated(snapshot) ? 'plan' : 'write'
+        case 'publish':
+            return tool === 'schedule_publications' &&
+                snapshot.scheduledAt !== undefined &&
+                snapshot.scheduledAt - now >= soonMs
+                ? 'plan'
+                : 'publish'
+    }
+}
+
+function ours(id: string, { said, snapshot, made }: PersonAction): boolean {
     if (id === 'new' || made.includes(id)) return true
     return parseAssistantReferences(said).some(
         reference => reference.id === id || reference.id === snapshot.post?.id
@@ -105,6 +148,8 @@ function ours(id: string, { said, snapshot, made }: PanelAction): boolean {
 export interface ConversationWork {
     /** Whether the Assistant read something from outside since the person last wrote. */
     readonly readOutside: boolean
+    /** Whether it ever did in this conversation: what it read is still there. */
+    readonly everReadOutside: boolean
     /** The answers of the tools that made publications in this conversation. */
     readonly made: string
 }
@@ -118,32 +163,74 @@ export interface ActionFacts {
     readonly said: string
     /** The level of the panel, when the person wrote there. Read again at the last moment. */
     level(): Promise<PageAutonomy | null>
+    /** What the person chose for this line in this project; null when they chose nothing. */
+    choice(family: PermissionFamily): Promise<PermissionChoice | null>
+    /** Nobody wrote the request: a scheduled run. No permission applies. */
+    readonly unattended: boolean
     /** What the action touches, looked up only when the answer depends on it. */
     look(): Promise<ConversationWork & { readonly snapshot: AssistantApprovalSnapshot }>
     now(): number
 }
 
 export type ActionDecision =
-    | { readonly kind: 'run'; readonly snapshot?: AssistantApprovalSnapshot }
-    | { readonly kind: 'ask'; readonly snapshot: AssistantApprovalSnapshot }
+    | {
+          readonly kind: 'run'
+          readonly snapshot?: AssistantApprovalSnapshot
+          /** The person's own choice let it go: it is read again before the action resumes. */
+          readonly permission?: PermissionFamily
+      }
+    | {
+          readonly kind: 'ask'
+          readonly snapshot: AssistantApprovalSnapshot
+          /** The answer may be remembered for this line. */
+          readonly remember?: PermissionFamily
+      }
 
-/** An action in Postdot itself. Rights, keys and limits are checked elsewhere, before and after. */
+/**
+ * An action in Postdot itself. Rights, keys and limits are checked elsewhere, before and after.
+ *
+ * What the person chose for the project comes before the level of the panel, except that asking
+ * before each action always wins. Without a choice, the panel follows its level, and Studio and
+ * the phone start where everybody does.
+ */
 export async function decideAction(facts: ActionFacts): Promise<ActionDecision> {
-    const { tool, free, crossProject, said } = facts
-    const first = await facts.level()
+    const { tool, free, crossProject, said, unattended } = facts
+    const level = await facts.level()
+    const inPanel = level !== null
+    const mayStayQuiet = !crossProject && level !== 'each'
     if (
         free &&
-        !crossProject &&
-        first !== 'each' &&
-        (first === null || tool !== 'submit_for_approval')
+        mayStayQuiet &&
+        !(inPanel && tool === 'submit_for_approval') &&
+        (unattended || (await facts.choice('write')) !== 'ask')
     )
         return { kind: 'run' }
+
     const { snapshot, ...work } = await facts.look()
-    const level = first === null ? null : await facts.level()
-    if (level !== null && goesAlone({ level, tool, said, snapshot, ...work, now: facts.now() }))
+    // Past the limit of a channel is for the person to agree to.
+    if (!mayStayQuiet || snapshot.exceedCadence === true) return { kind: 'ask', snapshot }
+    const now = facts.now()
+    const action: PersonAction = { tool, said, snapshot, ...work, now }
+    const family = free ? 'write' : familyOf(tool, snapshot, now)
+    // Both are read at the last moment: the person may have changed them.
+    const levelNow = inPanel ? await facts.level() : null
+    if (levelNow === 'each') return { kind: 'ask', snapshot }
+    if (family === null || unattended) return { kind: 'ask', snapshot }
+    const choice = await facts.choice(family)
+    if (choice !== 'ask' && levelNow !== null && levelAllows(levelNow, action))
         return { kind: 'run', snapshot }
-    return { kind: 'ask', snapshot }
+    if ((choice ?? (inPanel ? 'ask' : defaultPermissions[family])) === 'alone') {
+        // What was read from outside may ask for things too. Then the words of the person decide.
+        const outside = work.everReadOutside || readSomething(action)
+        if (!outside || personAsked(action)) return { kind: 'run', snapshot, permission: family }
+        return { kind: 'ask', snapshot }
+    }
+    return { kind: 'ask', snapshot, ...(canRemember(family) ? { remember: family } : {}) }
 }
+
+/** Whether a permission that let an action go still does, when the action resumes. */
+export const stillAllowed = (family: PermissionFamily, choice: PermissionChoice | null) =>
+    (choice ?? defaultPermissions[family]) === 'alone'
 
 export interface PageActionFacts {
     readonly action: string

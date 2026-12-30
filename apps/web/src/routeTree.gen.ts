@@ -31,6 +31,7 @@ import { Route as DashboardPreferencesIndexRouteImport } from './routes/dashboar
 import { Route as DashboardPreferencesAccountRouteImport } from './routes/dashboard/preferences/account'
 import { Route as DashboardPreferencesApiKeysRouteImport } from './routes/dashboard/preferences/api-keys'
 import { Route as DashboardPreferencesAssistantMemoryRouteImport } from './routes/dashboard/preferences/assistant-memory'
+import { Route as DashboardPreferencesAssistantPermissionsRouteImport } from './routes/dashboard/preferences/assistant-permissions'
 import { Route as DashboardPreferencesNotificationsRouteImport } from './routes/dashboard/preferences/notifications'
 import { Route as DashboardProjectsProjectIdRouteImport } from './routes/dashboard/projects/$projectId'
 import { Route as DashboardSettingsIndexRouteImport } from './routes/dashboard/settings/index'
@@ -183,6 +184,12 @@ const DashboardPreferencesAssistantMemoryRoute =
   DashboardPreferencesAssistantMemoryRouteImport.update({
     id: '/assistant-memory',
     path: '/assistant-memory',
+    getParentRoute: () => DashboardPreferencesRoute,
+  } as any)
+const DashboardPreferencesAssistantPermissionsRoute =
+  DashboardPreferencesAssistantPermissionsRouteImport.update({
+    id: '/assistant-permissions',
+    path: '/assistant-permissions',
     getParentRoute: () => DashboardPreferencesRoute,
   } as any)
 const DashboardPreferencesNotificationsRoute =
@@ -438,6 +445,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/preferences/account': typeof DashboardPreferencesAccountRoute
   '/dashboard/preferences/api-keys': typeof DashboardPreferencesApiKeysRoute
   '/dashboard/preferences/assistant-memory': typeof DashboardPreferencesAssistantMemoryRoute
+  '/dashboard/preferences/assistant-permissions': typeof DashboardPreferencesAssistantPermissionsRoute
   '/dashboard/preferences/notifications': typeof DashboardPreferencesNotificationsRoute
   '/dashboard/projects/$projectId': typeof DashboardProjectsProjectIdRouteWithChildren
   '/dashboard/settings/access': typeof DashboardSettingsAccessRoute
@@ -500,6 +508,7 @@ export interface FileRoutesByTo {
   '/dashboard/preferences/account': typeof DashboardPreferencesAccountRoute
   '/dashboard/preferences/api-keys': typeof DashboardPreferencesApiKeysRoute
   '/dashboard/preferences/assistant-memory': typeof DashboardPreferencesAssistantMemoryRoute
+  '/dashboard/preferences/assistant-permissions': typeof DashboardPreferencesAssistantPermissionsRoute
   '/dashboard/preferences/notifications': typeof DashboardPreferencesNotificationsRoute
   '/dashboard/projects/$projectId': typeof DashboardProjectsProjectIdRouteWithChildren
   '/dashboard/settings/access': typeof DashboardSettingsAccessRoute
@@ -563,6 +572,7 @@ export interface FileRoutesById {
   '/dashboard/preferences/account': typeof DashboardPreferencesAccountRoute
   '/dashboard/preferences/api-keys': typeof DashboardPreferencesApiKeysRoute
   '/dashboard/preferences/assistant-memory': typeof DashboardPreferencesAssistantMemoryRoute
+  '/dashboard/preferences/assistant-permissions': typeof DashboardPreferencesAssistantPermissionsRoute
   '/dashboard/preferences/notifications': typeof DashboardPreferencesNotificationsRoute
   '/dashboard/projects/$projectId': typeof DashboardProjectsProjectIdRouteWithChildren
   '/dashboard/settings/access': typeof DashboardSettingsAccessRoute
@@ -628,6 +638,7 @@ export interface FileRouteTypes {
     | '/dashboard/preferences/account'
     | '/dashboard/preferences/api-keys'
     | '/dashboard/preferences/assistant-memory'
+    | '/dashboard/preferences/assistant-permissions'
     | '/dashboard/preferences/notifications'
     | '/dashboard/projects/$projectId'
     | '/dashboard/settings/access'
@@ -690,6 +701,7 @@ export interface FileRouteTypes {
     | '/dashboard/preferences/account'
     | '/dashboard/preferences/api-keys'
     | '/dashboard/preferences/assistant-memory'
+    | '/dashboard/preferences/assistant-permissions'
     | '/dashboard/preferences/notifications'
     | '/dashboard/projects/$projectId'
     | '/dashboard/settings/access'
@@ -752,6 +764,7 @@ export interface FileRouteTypes {
     | '/dashboard/preferences/account'
     | '/dashboard/preferences/api-keys'
     | '/dashboard/preferences/assistant-memory'
+    | '/dashboard/preferences/assistant-permissions'
     | '/dashboard/preferences/notifications'
     | '/dashboard/projects/$projectId'
     | '/dashboard/settings/access'
@@ -966,6 +979,13 @@ declare module '@tanstack/react-router' {
       path: '/assistant-memory'
       fullPath: '/dashboard/preferences/assistant-memory'
       preLoaderRoute: typeof DashboardPreferencesAssistantMemoryRouteImport
+      parentRoute: typeof DashboardPreferencesRoute
+    }
+    '/dashboard/preferences/assistant-permissions': {
+      id: '/dashboard/preferences/assistant-permissions'
+      path: '/assistant-permissions'
+      fullPath: '/dashboard/preferences/assistant-permissions'
+      preLoaderRoute: typeof DashboardPreferencesAssistantPermissionsRouteImport
       parentRoute: typeof DashboardPreferencesRoute
     }
     '/dashboard/preferences/notifications': {
@@ -1248,6 +1268,7 @@ interface DashboardPreferencesRouteChildren {
   DashboardPreferencesAccountRoute: typeof DashboardPreferencesAccountRoute
   DashboardPreferencesApiKeysRoute: typeof DashboardPreferencesApiKeysRoute
   DashboardPreferencesAssistantMemoryRoute: typeof DashboardPreferencesAssistantMemoryRoute
+  DashboardPreferencesAssistantPermissionsRoute: typeof DashboardPreferencesAssistantPermissionsRoute
   DashboardPreferencesNotificationsRoute: typeof DashboardPreferencesNotificationsRoute
   DashboardPreferencesIndexRoute: typeof DashboardPreferencesIndexRoute
 }
@@ -1257,6 +1278,8 @@ const DashboardPreferencesRouteChildren: DashboardPreferencesRouteChildren = {
   DashboardPreferencesApiKeysRoute: DashboardPreferencesApiKeysRoute,
   DashboardPreferencesAssistantMemoryRoute:
     DashboardPreferencesAssistantMemoryRoute,
+  DashboardPreferencesAssistantPermissionsRoute:
+    DashboardPreferencesAssistantPermissionsRoute,
   DashboardPreferencesNotificationsRoute:
     DashboardPreferencesNotificationsRoute,
   DashboardPreferencesIndexRoute: DashboardPreferencesIndexRoute,

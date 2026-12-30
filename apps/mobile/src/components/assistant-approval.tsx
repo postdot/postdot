@@ -9,6 +9,7 @@ import {
     type SharedApprovalCard,
 } from '../lib/assistant'
 import { approvalActionKey } from '../lib/assistant-actions'
+import { permissionScope } from '../lib/assistant-permissions'
 import { formatDateTime } from '../lib/dates'
 import { formatList } from '../lib/list-format'
 import { useApp } from '../lib/state'
@@ -33,7 +34,8 @@ export function AssistantApproval({
     readonly approval: SharedApprovalCard
     readonly deciding: boolean
     readonly failed: boolean
-    readonly onDecide: (decision: 'approve' | 'decline') => void
+    /** `remember` also stops asking for this kind of action in the project. */
+    readonly onDecide: (decision: 'approve' | 'decline', remember?: boolean) => void
 }) {
     const { say, t, theme, locale } = useApp()
     const [open, setOpen] = useState(false)
@@ -44,6 +46,8 @@ export function AssistantApproval({
     const generates = approval.tool === 'generate_image' || approval.tool === 'generate_video'
     const canApprove =
         detail !== null && label !== null && (!generates || detail.generation !== null)
+    const remembered =
+        detail?.remember == null ? null : permissionScope(detail.remember, detail.projectName, say)
 
     if (detail === null) {
         return (
@@ -230,6 +234,43 @@ export function AssistantApproval({
                     onPress={() => onDecide('decline')}
                 />
             </View>
+            {canApprove && remembered !== null ? (
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`${say('assistant_approve_always_button')} ${remembered}`}
+                    disabled={deciding}
+                    onPress={() => onDecide('approve', true)}
+                    style={({ pressed }) => ({
+                        minHeight: 48,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        paddingHorizontal: 12,
+                        paddingVertical: 8,
+                        marginTop: 2,
+                        borderRadius: RADIUS,
+                        backgroundColor: theme.recessed,
+                        opacity: pressed || deciding ? 0.6 : 1,
+                    })}>
+                    <Text
+                        style={{
+                            color: theme.ink,
+                            textAlign: 'center',
+                            fontFamily: fontFor(500, locale),
+                            fontSize: 15,
+                        }}>
+                        {say('assistant_approve_always_button')}
+                    </Text>
+                    <Text
+                        style={{
+                            color: theme.muted,
+                            textAlign: 'center',
+                            fontFamily: fontFor(400, locale),
+                            fontSize: 13,
+                        }}>
+                        {remembered}
+                    </Text>
+                </Pressable>
+            ) : null}
         </View>
     )
 }
