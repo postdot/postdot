@@ -426,6 +426,7 @@ function CommentBlock({ block }: { readonly block: Extract<AssistantBlock, { kin
                 <Text
                     numberOfLines={1}
                     style={{
+                        alignSelf: 'flex-start',
                         color: theme.ink,
                         fontFamily: fontFor(600, locale),
                         fontSize: 14,

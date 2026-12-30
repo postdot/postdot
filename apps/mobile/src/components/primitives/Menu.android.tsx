@@ -18,7 +18,7 @@ import {
 } from '@expo/ui/jetpack-compose/modifiers'
 import * as Haptics from 'expo-haptics'
 import { Fragment, useEffect, useRef, useState, type ComponentRef } from 'react'
-import { Pressable, View } from 'react-native'
+import { Dimensions, Pressable, View } from 'react-native'
 
 import { shortValue, submenuAt } from '../../lib/menu-path'
 import { useApp } from '../../lib/state'
@@ -41,6 +41,8 @@ const LEAVE_MS = 250
  */
 const ICON_BUTTON_MAX = 56
 const ICON_INSET = 10
+/** What a held menu needs at its side: its own width, and a margin. */
+const HELD_ROOM = 228
 
 /**
  * Android's own menu, held to the button that opens it: for a few actions or choices, where a
@@ -215,7 +217,9 @@ export function Menu({
                     ? {
                           onLongPress: ({ nativeEvent: { pageX, pageY } }) =>
                               frame.current?.measureInWindow((x, y) => {
-                                  setHeld({ x: pageX - x, y: pageY - y })
+                                  // Under the finger, and never against the edge of the screen.
+                                  const most = Dimensions.get('window').width - HELD_ROOM
+                                  setHeld({ x: Math.min(pageX, most) - x, y: pageY - y })
                                   show()
                               }),
                       }

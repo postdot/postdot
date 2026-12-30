@@ -231,18 +231,27 @@ function Conversation({
         return () => clearTimeout(timer)
     }, [marked])
     const loaded = rows.length > 0
+    const { refresh } = lines
     useEffect(() => {
         if (target === null || !loaded) return
         let live = true
-        void goTo(
-            ({ lines: all }) => all.find(({ id }) => id === target)?.id,
-            // Lines around it are here and it is not: it was erased.
-            ({ lines: all }) => (all[0]?.id ?? 0) < target
-        ).then(found => live && setGone(!found))
+        void (async () => {
+            const newest = queryCache
+                .peek<DotConversation>(queryKeys.botLines(bot.id))
+                ?.lines.at(-1)
+            // It was said since this phone last read: what is new comes first.
+            if ((newest?.id ?? 0) < target && !(await refresh())) return
+            const found = await goTo(
+                ({ lines: all }) => all.find(({ id }) => id === target)?.id,
+                // Lines around it are here and it is not: it was erased.
+                ({ lines: all }) => (all[0]?.id ?? 0) < target
+            )
+            if (live) setGone(!found)
+        })()
         return () => {
             live = false
         }
-    }, [target, loaded, goTo])
+    }, [target, loaded, goTo, refresh, bot.id])
 
     const [problem, setProblem] = useState<string | null>(null)
     const fail = useCallback(

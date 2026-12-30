@@ -150,7 +150,7 @@ export const ConversationLine = memo(function ConversationLine({
     if (line.block) {
         const { block } = line
         content = (
-            <View style={{ gap: 4 }}>
+            <View style={{ gap: 4, maxWidth: 520 }}>
                 {projectName === null || block.kind === 'bot' ? null : (
                     <Text numberOfLines={1} style={{ ...quiet, ...contentTextStyle(projectName) }}>
                         {projectName}

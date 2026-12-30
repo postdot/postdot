@@ -66,6 +66,7 @@ export function TalkRow({
                 <Text
                     numberOfLines={1}
                     style={{
+                        alignSelf: 'flex-start',
                         color: quiet ? theme.muted : theme.ink,
                         fontFamily: fontFor(calls ? 600 : 500, locale),
                         fontSize: 16,
@@ -77,6 +78,7 @@ export function TalkRow({
                     <Text
                         numberOfLines={1}
                         style={{
+                            alignSelf: 'flex-start',
                             color: theme.muted,
                             fontFamily: fontFor(400, locale),
                             fontSize: 13,

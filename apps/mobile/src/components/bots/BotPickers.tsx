@@ -207,8 +207,8 @@ export function IdentityFields({
                         backgroundColor: theme.surface,
                         color: theme.ink,
                         fontFamily: fontFor(400, locale),
+                        // No height of line: with large words, the hint would lose its last one.
                         fontSize: 15,
-                        lineHeight: 22,
                         textAlignVertical: 'top',
                         ...contentTextStyle(purpose || say('dot_purpose_hint')),
                     }}

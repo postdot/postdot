@@ -69,6 +69,7 @@ async function start(
     options: {
         readonly tabs?: BrowserTabSet
         readonly conversationId?: string
+        readonly session?: string
         readonly answer?: (path: string, init: { method: string; body?: unknown }) => unknown
     } = {}
 ) {
@@ -86,6 +87,7 @@ async function start(
         },
         projectId: 'p1',
         conversationId: options.conversationId ?? null,
+        session: options.session,
         locale: 'fr',
         onFrame: frame => frames.push(frame),
         openSocket: (url, headers) => {
@@ -388,4 +390,14 @@ test('releases a still-mode lease and retakes over the live stream when it retur
     expect(socket().of('take')).toHaveLength(1)
     await give()
     expect(view.snapshot()).toMatchObject({ still: false, owned: true })
+})
+
+test('the browser of a bot is its own session, and asks nothing of the tabs of the project', async () => {
+    const { view, socket, asked } = await start({ session: 'bot-1' })
+    expect(socket().url).toContain('/stream?profile=bot-1&')
+    socket().open()
+    socket().tell(page(HOME))
+    await soon()
+    expect(asked).toEqual([])
+    expect(view.snapshot().tabs?.tabs).toHaveLength(1)
 })

@@ -148,18 +148,20 @@ function About({ bot, onClose }: { readonly bot: Dot; readonly onClose: () => vo
                     <SolarIcon name="arrowLeft" color={theme.ink} size={22} mirrored={rtl} />
                 </Pressable>
                 <BotFace bot={bot} size={34} />
-                <Text
-                    accessibilityRole="header"
-                    numberOfLines={1}
-                    style={{
-                        flex: 1,
-                        color: theme.ink,
-                        fontFamily: fontFor(600, locale),
-                        fontSize: 19,
-                        ...contentTextStyle(bot.name),
-                    }}>
-                    {bot.name}
-                </Text>
+                <View style={{ flex: 1 }}>
+                    <Text
+                        accessibilityRole="header"
+                        numberOfLines={1}
+                        style={{
+                            alignSelf: 'flex-start',
+                            color: theme.ink,
+                            fontFamily: fontFor(600, locale),
+                            fontSize: 19,
+                            ...contentTextStyle(bot.name),
+                        }}>
+                        {bot.name}
+                    </Text>
+                </View>
                 <ActionButton
                     variant="secondary"
                     label={paused ? say('dot_resume_button') : say('dot_pause_button')}

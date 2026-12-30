@@ -68,14 +68,11 @@ function ChannelLine({
             )}
             <Text
                 numberOfLines={1}
-                style={{
-                    ...words,
-                    flexGrow: 1,
-                    flexShrink: 1,
-                    ...contentTextStyle(target.channelName),
-                }}>
+                style={{ ...words, flexShrink: 1, ...contentTextStyle(target.channelName) }}>
                 {target.channelName}
             </Text>
+            {/* The name stays beside its logo, whichever way it is written. */}
+            <View style={{ flexGrow: 1 }} />
             {when === null ? null : <Text style={words}>{when}</Text>}
         </View>
     )
