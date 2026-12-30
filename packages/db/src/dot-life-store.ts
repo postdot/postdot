@@ -274,6 +274,30 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                 dotId,
                 lineId
             )) > 0,
+        /**
+         * Takes back a turn that ended without an answer: what the person wrote waits again. False
+         * when something else was said since.
+         */
+        reopen: (dotId: string, notice: DotLineRecord): Promise<boolean> =>
+            change(async () => {
+                const last = await one<{ id: number | null }>(
+                    'select max(id) as id from dot_lines where dot_id = ?1',
+                    dotId
+                )
+                if (Number(last?.id) !== notice.id) return false
+                await run('delete from dot_lines where dot_id = ?1 and id = ?2', dotId, notice.id)
+                const heard = await one<{ id: number | null }>(
+                    `select max(id) as id from dot_lines where dot_id = ?1 and author <> 'person'
+                        and kind in ('said', 'notice')`,
+                    dotId
+                )
+                await run(
+                    'update dots set heard_line_id = ?2 where id = ?1 and turn_id is null',
+                    dotId,
+                    Number(heard?.id ?? 0)
+                )
+                return true
+            }),
         /** The picture of a dot, a small WebP in base64. */
         picture: async (dotId: string): Promise<string | null> =>
             (await one<{ picture: string | null }>('select picture from dots where id = ?1', dotId))

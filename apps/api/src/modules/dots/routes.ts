@@ -344,6 +344,7 @@ export function createDotRoutes(options: DotRoutesOptions) {
         .get(root, hidden, ({ request }) =>
             guarded(request, async userId => ({
                 dots: await Promise.all((await memory.list(userId)).map(view)),
+                stopped: await life.stopped(),
             }))
         )
         .post(root, hidden, ({ request }) =>
@@ -452,6 +453,13 @@ export function createDotRoutes(options: DotRoutesOptions) {
                 return { ok: true }
             })
         )
+        .post(`${one}/retry`, hidden, ({ request, params }) =>
+            guarded(request, async userId =>
+                (await life.retry(userId, params.id))
+                    ? { ok: true }
+                    : problem(409, 'dot_card', 'There is nothing to try again.')
+            )
+        )
         .get(`${one}/lines`, hidden, ({ request, params }) =>
             guarded(request, async userId => {
                 const query = new URL(request.url).searchParams
@@ -542,11 +550,21 @@ export function createDotRoutes(options: DotRoutesOptions) {
             )
         )
         .get(`${one}/memory`, hidden, ({ request, params }) =>
-            guarded(request, async userId => ({
-                learns: memory.learns(await memory.read(userId, params.id)),
-                directions: await memory.directions(userId, params.id),
-                entries: (await memory.entries(userId, params.id)).map(entryView),
-            }))
+            guarded(request, async userId => {
+                const entries = await memory.entries(userId, params.id)
+                const refusals = await life.refusals(
+                    params.id,
+                    entries.flatMap(entry => entry.messageId ?? [])
+                )
+                return {
+                    learns: memory.learns(await memory.read(userId, params.id)),
+                    directions: await memory.directions(userId, params.id),
+                    entries: entries.map(entry => ({
+                        ...entryView(entry),
+                        onRefusal: entry.messageId !== null && refusals.has(entry.messageId),
+                    })),
+                }
+            })
         )
         .get(`${one}/memory/export`, hidden, ({ request, params }) =>
             guarded(request, async userId =>

@@ -1000,7 +1000,11 @@ export function createDotLife(options: DotLifeOptions) {
                     turnId: turn.id,
                     callId: 'answer',
                 })
-            else if (!stopped && result?.status !== 'done')
+            // Silence is an answer, but not to a question, and not as a first message.
+            else if (
+                !stopped &&
+                (result?.status !== 'done' || turn.kind === 'first' || asksSomething(asked))
+            )
                 await addLine(dot, {
                     kind: 'notice',
                     author: 'postdot',
@@ -1568,6 +1572,38 @@ export function createDotLife(options: DotLifeOptions) {
             )
         },
         waitingForThem: (dotId: string) => life.waitingForThem(dotId),
+        /** Whether the administrator stopped what nobody started (ADR-105). */
+        stopped: async () => (await usage.readBudgetSettings()).automationsPaused,
+        /** Tries again after an answer that did not come. */
+        async retry(userId: string, dotId: string): Promise<boolean> {
+            const dot = await memory.read(userId, dotId)
+            await checkAssistantBudget(usage, userId, { source: 'chat', now: now() })
+            const [last] = await life.linesBefore(dotId, Number.MAX_SAFE_INTEGER, 1)
+            if (dot.turnId !== null || last?.kind !== 'notice' || last.text !== 'failed')
+                return false
+            const turn = last.turnId === null ? null : await life.turn(last.turnId)
+            if (!(await life.reopen(dotId, last))) return false
+            if (turn?.kind === 'first')
+                await life.happened(dotId, {
+                    id: `first:${now()}`,
+                    kind: 'first',
+                    projectId: null,
+                    subject: '',
+                    body: '',
+                    outside: null,
+                    happenedAt: now(),
+                })
+            changed(dot, 'lines')
+            void wake(dotId)
+            return true
+        },
+        /** The messages among these that came with the refusal of a card. */
+        async refusals(dotId: string, messageIds: readonly number[]): Promise<ReadonlySet<number>> {
+            const found = new Set<number>()
+            for (const id of new Set(messageIds))
+                if ((await life.line(dotId, id))?.cardId != null) found.add(id)
+            return found
+        },
         async read(userId: string, dotId: string, lineId: number): Promise<void> {
             const dot = await memory.read(userId, dotId)
             if (await life.markRead(dotId, lineId)) changed(dot, 'dot')
@@ -1645,13 +1681,15 @@ function onlyTextChanged(before: AssistantApprovalSnapshot, now: AssistantApprov
     return shape(before) === shape(now)
 }
 
+const asksSomething = (text: string) => /[?？؟]/u.test(text)
+
 /**
  * What the person reads of an answer; nothing when it only says that they were read (ADR-118 §4).
  * A question they asked is always answered, even in one word.
  */
 export function readAnswer(answer: string, asked: string | null): string {
     const text = answer.replaceAll(seenMark, '').trim()
-    return asked !== null && !/[?？؟]/u.test(asked) && onlyAcknowledges(text) ? '' : text
+    return asked !== null && !asksSomething(asked) && onlyAcknowledges(text) ? '' : text
 }
 
 /**

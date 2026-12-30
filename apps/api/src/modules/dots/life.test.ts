@@ -147,6 +147,40 @@ describe('one conversation', () => {
         }
     })
 
+    test('an answer that did not come is asked again without writing again', async () => {
+        world.mind = () => ''
+        await say('What would help gardeners?')
+        expect((await lines()).at(-1)).toMatchObject({ kind: 'notice', text: 'failed' })
+        world.seen.length = 0
+        world.mind = () => 'What do they grow?'
+        expect(await world.server.life.retry(world.ada.id, dotId)).toBe(true)
+        await settle()
+        expect(world.seen[0]!.turn).toContain('What would help gardeners?')
+        expect((await said()).slice(-2)).toEqual([
+            'person: What would help gardeners?',
+            'dot: What do they grow?',
+        ])
+        expect(await world.server.life.retry(world.ada.id, dotId)).toBe(false)
+    })
+
+    test('a first message that did not come is written again as the first', async () => {
+        world.mind = () => ''
+        dotId = (
+            await world.server.life.create(world.ada.id, {
+                name: 'Mo',
+                face: 'fern',
+                projects: [garden.id],
+            })
+        ).id
+        await settle()
+        expect(await lines()).toMatchObject([{ kind: 'notice', text: 'failed' }])
+        world.mind = () => 'Hello, I am Mo.'
+        await world.server.life.retry(world.ada.id, dotId)
+        await settle()
+        expect(world.seen.at(-1)!.turn).toContain('They have just created you')
+        expect(await said()).toEqual(['dot: Hello, I am Mo.'])
+    })
+
     test('two servers never run the same turn', async () => {
         world.mind = () => 'Once.'
         await world.rows.happened(dotId, {
