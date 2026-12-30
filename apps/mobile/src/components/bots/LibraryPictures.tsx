@@ -24,36 +24,36 @@ export function LibraryPictures({
     const [ratio, setRatio] = useState(4 / 3)
     if (ids.length === 0 || connection === null) return null
     const alone = ids.length === 1
+    // Two or three in a line. A line that wraps would give its pictures no height.
+    const across = ids.length === 2 || ids.length === 4 ? 2 : 3
+    const lines = Array.from({ length: Math.ceil(ids.length / across) }, (_, line) =>
+        ids.slice(line * across, (line + 1) * across)
+    )
+    const picture = (id: string) => (
+        <Image
+            key={id}
+            accessibilityLabel={label ?? say('assistant_reference_media')}
+            source={mediaPreviewSource(connection.serverUrl, connection.credentials, projectId, id)}
+            cachePolicy="memory-disk"
+            contentFit="cover"
+            transition={120}
+            onLoad={({ source: { width, height } }) => {
+                if (alone && width > 0 && height > 0) setRatio(between(width / height))
+            }}
+            style={{
+                ...(alone ? { width: '100%', aspectRatio: ratio } : { flex: 1, aspectRatio: 1 }),
+                borderRadius: RADIUS,
+                backgroundColor: theme.recessed,
+            }}
+        />
+    )
+    if (alone) return picture(ids[0]!)
     return (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>
-            {ids.map(id => (
-                <Image
-                    key={id}
-                    accessibilityLabel={label ?? say('assistant_reference_media')}
-                    source={mediaPreviewSource(
-                        connection.serverUrl,
-                        connection.credentials,
-                        projectId,
-                        id
-                    )}
-                    cachePolicy="memory-disk"
-                    contentFit="cover"
-                    transition={120}
-                    {...(alone
-                        ? {
-                              onLoad: ({ source: { width, height } }) => {
-                                  if (width > 0 && height > 0) setRatio(between(width / height))
-                              },
-                          }
-                        : {})}
-                    style={{
-                        ...(alone
-                            ? { width: '100%', aspectRatio: ratio }
-                            : { flexGrow: 1, flexBasis: '31%', aspectRatio: 1 }),
-                        borderRadius: RADIUS,
-                        backgroundColor: theme.recessed,
-                    }}
-                />
+        <View style={{ gap: 4 }}>
+            {lines.map(line => (
+                <View key={line[0]} style={{ flexDirection: 'row', gap: 4 }}>
+                    {line.map(picture)}
+                </View>
             ))}
         </View>
     )

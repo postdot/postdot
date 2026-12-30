@@ -622,6 +622,7 @@ function Conversation({
                                           viewPosition: target === null ? 0 : 0.3,
                                       },
                                   })}
+                            recycleItems={false}
                             alignItemsAtEnd
                             maintainScrollAtEnd={{ animated: false }}
                             maintainVisibleContentPosition={{ data: true, size: true }}

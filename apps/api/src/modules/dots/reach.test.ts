@@ -9,8 +9,9 @@ const minute = 60_000
 let world: DotWorld
 let dotId: string
 let alerts: string[]
+let setUp: string[]
 let outcomes: string[]
-let sent: { channel: string; title: string; body: string; urlPath: string }[]
+let sent: { channel: string; title: string; body: string; urlPath: string; face?: string }[]
 let reach: ReturnType<typeof createDotReach>
 
 beforeEach(async () => {
@@ -20,6 +21,7 @@ beforeEach(async () => {
     ).id
     await world.server.life.settled()
     alerts = ['email', 'ntfy']
+    setUp = ['email', 'ntfy', 'telegram']
     outcomes = []
     sent = []
     reach = createDotReach({
@@ -31,7 +33,7 @@ beforeEach(async () => {
                 ({
                     channels: ['email', 'ntfy', 'telegram', 'mobile'].map(channel => ({
                         channel,
-                        configured: channel !== 'mobile',
+                        configured: setUp.includes(channel),
                     })),
                     preferences: ['email', 'ntfy', 'telegram', 'mobile'].map(channel => ({
                         channel,
@@ -83,6 +85,13 @@ describe('the channels of the person', () => {
             { channel: 'email', title: 'Jo', body: 'The frost alert deserves a post.' },
             { channel: 'ntfy', urlPath: `/dashboard/bots/${dotId}?line=2` },
         ])
+    })
+
+    test('a phone rings without any other alert, with the face of the bot', async () => {
+        alerts = []
+        setUp = ['email', 'mobile']
+        await message('Hello')
+        expect(sent).toMatchObject([{ channel: 'mobile', title: 'Jo', face: 'moss' }])
     })
 
     test('the choice made for the dot wins over the alerts, and never a channel that is not set up', async () => {

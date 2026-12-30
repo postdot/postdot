@@ -1,5 +1,6 @@
 import type { DotLifeStore, DotRecord, DotStore, PersonalNotificationStore } from '@postdot/db'
 
+import { mobileChannelId } from '../notifications/channels/mobile-adapter'
 import type { PersonalNotificationSender } from '../notifications/personal-sender'
 import { plain, shorten } from './text'
 import { dotNotice, reminderText } from './words'
@@ -28,7 +29,10 @@ export function createDotReach(options: {
     const { life, notifications } = options
     const now = options.now ?? Date.now
 
-    /** The channels that are set up, and where the person lets some alert through. */
+    /**
+     * The channels that are set up, and where the person lets some alert through. A phone needs no
+     * alert besides: it is only set up once its person said yes to notifications on it.
+     */
     async function channelsOf(dot: DotRecord): Promise<readonly string[]> {
         const settings = await notifications.getSettings(dot.userId)
         return settings.channels
@@ -36,7 +40,8 @@ export function createDotReach(options: {
             .map(item => item.channel)
             .filter(channel =>
                 dot.channels === null
-                    ? settings.preferences.some(item => item.channel === channel && item.enabled)
+                    ? channel === mobileChannelId ||
+                      settings.preferences.some(item => item.channel === channel && item.enabled)
                     : dot.channels.includes(channel)
             )
     }

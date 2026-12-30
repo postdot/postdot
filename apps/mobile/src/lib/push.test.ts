@@ -10,6 +10,7 @@ import {
     isPushRegistrationEnabled,
     keepPushRegistered,
     parsePushDeepLink,
+    validatePushRoute,
     peekPendingTarget,
     pendingTargetStorageKey,
     PENDING_TARGET_TTL_MS,
@@ -378,6 +379,19 @@ describe('deep link validation', () => {
         ).toEqual({ name: 'notification-settings' })
         expect(parsePushDeepLink('postdot:///')).toEqual({ name: 'queue' })
         expect(parsePushDeepLink('https://example.test/dashboard')).toEqual({ name: 'queue' })
+    })
+
+    it('opens the conversation of a bot at the line it said, and nothing malformed', () => {
+        const line = (url: string) => parsePushDeepLink(url)
+        const jo = { name: 'bot', botId: 'jo-1', lineId: 42 } as const
+        expect(line('https://studio.test/dashboard/bots/jo-1?line=42')).toEqual(jo)
+        expect(line('postdot:///dashboard/bots/jo-1?line=42')).toEqual(jo)
+        expect(line('/dashboard/bots/jo-1')).toEqual({ ...jo, lineId: null })
+        expect(line('/dashboard/bots/jo-1?line=-3')).toEqual({ ...jo, lineId: null })
+        expect(line('/dashboard/bots/..%2Fkeys')).toBeNull()
+        // It survives signing in, and only in its own shape.
+        expect(validatePushRoute(JSON.parse(JSON.stringify(jo)))).toEqual(jo)
+        expect(validatePushRoute({ name: 'bot', botId: 'a/b' })).toBeNull()
     })
 
     it('rejects unknown routes, schemes and malformed ids', () => {

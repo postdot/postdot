@@ -19,6 +19,7 @@ import { useApp } from '../../lib/state'
 import { contentTextStyle } from '../../lib/text-direction'
 import { fontFor, RADIUS } from '../../lib/theme'
 import { ChannelAvatar } from '../brand/ChannelAvatar'
+import { ProviderLogo } from '../brand/ProviderLogo'
 import { SolarIcon } from '../Icon'
 import { ActionButton } from '../primitives/ActionButton'
 import { Menu } from '../primitives/Menu'
@@ -50,23 +51,20 @@ function ChannelLine({
                 columnGap: 8,
                 rowGap: 2,
             }}>
-            {target.channelId === undefined ? null : (
+            {target.channelImageUrl != null && connection !== null ? (
                 <ChannelAvatar
                     name={target.channelName}
                     size={20}
-                    profileId={target.channelProfileId ?? 'custom'}
-                    imageSource={
-                        target.channelImageUrl != null && connection !== null
-                            ? channelImageSource(
-                                  target.channelImageUrl,
-                                  connection.serverUrl,
-                                  connection.credentials
-                              )
-                            : null
-                    }
+                    imageSource={channelImageSource(
+                        target.channelImageUrl,
+                        connection.serverUrl,
+                        connection.credentials
+                    )}
                     backgroundColor={theme.recessed}
                     foregroundColor={theme.ink}
                 />
+            ) : target.channelProfileId === undefined ? null : (
+                <ProviderLogo profileId={target.channelProfileId} size={16} color={theme.ink} />
             )}
             <Text
                 numberOfLines={1}
@@ -289,6 +287,7 @@ export function ActionCard({
                     <Quiet>{say('dot_card_gone_note')}</Quiet>
                     <ActionButton
                         variant="secondary"
+                        style={{ alignSelf: 'flex-start' }}
                         label={say('dot_card_back_button')}
                         disabled={pending}
                         onPress={() => void send(onTakeBack)}

@@ -16,7 +16,7 @@ import { useRouter } from 'expo-router'
 import { useState, type ReactNode } from 'react'
 import { Pressable, Text, TextInput, View } from 'react-native'
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
+import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { ModelPage } from '../components/assistant/ModelPage'
 import { BotFace } from '../components/bots/BotFace'
@@ -89,7 +89,7 @@ export function BotAboutScreen({
     return (
         <SafeAreaView
             style={{ flex: 1, backgroundColor: theme.background }}
-            edges={['top', 'left', 'right']}>
+            edges={['top', 'bottom', 'left', 'right']}>
             <About key={bot.id} bot={bot} onClose={onClose} />
         </SafeAreaView>
     )
@@ -97,7 +97,6 @@ export function BotAboutScreen({
 
 function About({ bot, onClose }: { readonly bot: Dot; readonly onClose: () => void }) {
     const { say, theme, locale, rtl, connection, expireSession } = useApp()
-    const insets = useSafeAreaInsets()
     const projects = useBotProjects(bot)
     const memory = useCachedQuery(queryKeys.botMemory(bot.id), () =>
         readBotMemory(connection!, bot.id)
@@ -178,7 +177,7 @@ function About({ bot, onClose }: { readonly bot: Dot; readonly onClose: () => vo
                         gap: 24,
                         padding: 16,
                         paddingTop: 8,
-                        paddingBottom: insets.bottom + 32,
+                        paddingBottom: 32,
                     }}>
                     <GroupedSection title={say('dot_purpose_label')}>
                         <Sentence
