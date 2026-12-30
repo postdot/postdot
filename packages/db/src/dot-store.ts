@@ -39,6 +39,30 @@ export interface DotRecord {
     readonly eventSequence: number
     readonly memoryChangedAt: number
     readonly tidiedAt: number
+    /** The person's own words about how the dot should be. */
+    readonly manner: string | null
+    readonly reasoningLevel: string | null
+    /** The working transcript of the model, renewed by blocks; the conversation is in the lines. */
+    readonly conversationId: string | null
+    /** The last line that was there before this transcript started. */
+    readonly conversationFrom: number
+    readonly lastLineId: number
+    /** The last line a turn took in. */
+    readonly heardLineId: number
+    /** When the person last wrote or answered a card. */
+    readonly answeredAt: number
+    readonly turnId: string | null
+    readonly turnUntil: number
+    /** Null follows the first project. */
+    readonly timeZone: string | null
+    /** Minutes of the day between which nothing rings; null when it may ring at any time. */
+    readonly quietFrom: number | null
+    readonly quietTo: number | null
+    /** Where its messages go besides Postdot; null follows the alerts the person turned on. */
+    readonly channels: readonly string[] | null
+    /** What it may use in a month for what it does by itself; null has no limit. */
+    readonly monthlyTokens: number | null
+    readonly ceilingToldAt: number
     readonly createdAt: number
     readonly updatedAt: number
 }
@@ -111,6 +135,9 @@ export interface DotPublicationFact {
     readonly occurredAt: number
 }
 
+/** Who a permission is given to, when it is this dot and not the Assistant of the person. */
+export const dotPermissionHolder = (dotId: string) => `dot:${dotId}`
+
 const publicationActions = {
     'publication.published': 'published',
     'publication.execution.succeeded': 'published',
@@ -134,10 +161,18 @@ export type DotPatch = Partial<
         | 'model'
         | 'memoryConnectionId'
         | 'memoryModel'
+        | 'manner'
+        | 'reasoningLevel'
+        | 'timeZone'
+        | 'quietFrom'
+        | 'quietTo'
+        | 'channels'
+        | 'monthlyTokens'
     >
 >
 
-type DotRow = Omit<DotRecord, 'projectIds' | 'allProjects' | 'learning'> & {
+type DotRow = Omit<DotRecord, 'projectIds' | 'allProjects' | 'learning' | 'channels'> & {
+    readonly channels: string | null
     readonly allProjects: number
     readonly learning: number
 }
@@ -153,6 +188,12 @@ const dotColumns = `id, user_id as "userId", name, face, state, all_projects as 
     last_message_at as "lastMessageAt", learned_message_id as "learnedMessageId",
     learning_failures as "learningFailures", event_sequence as "eventSequence",
     memory_changed_at as "memoryChangedAt", tidied_at as "tidiedAt",
+    manner, reasoning_level as "reasoningLevel", conversation_id as "conversationId",
+    conversation_from as "conversationFrom", last_line_id as "lastLineId",
+    heard_line_id as "heardLineId", answered_at as "answeredAt", turn_id as "turnId",
+    turn_until as "turnUntil", time_zone as "timeZone", quiet_from as "quietFrom",
+    quiet_to as "quietTo", channels, monthly_tokens as "monthlyTokens",
+    ceiling_told_at as "ceilingToldAt",
     created_at as "createdAt", updated_at as "updatedAt"`
 
 const entryColumns = `id, dot_id as "dotId", project_id as "projectId", kind, statement, private,
@@ -202,6 +243,7 @@ export function createDotStore({ sql }: DatabaseHandle) {
             ...row,
             allProjects: Number(row.allProjects) === 1,
             learning: Number(row.learning) === 1,
+            channels: row.channels === null ? null : termsOf(row.channels),
             projectIds: (await projects.all(row.id)).map(item => item.projectId),
         }
     }
@@ -211,6 +253,7 @@ export function createDotStore({ sql }: DatabaseHandle) {
     const setEvent = set('event_sequence')
     const setTidied = set('tidied_at')
     const setChanged = set('memory_changed_at')
+    const setStale = set('conversation_stale')
     const setLearned = sql.statement<never, [string, number, number]>(
         'update dots set learned_message_id = ?2, learning_failures = ?3 where id = ?1'
     )
@@ -344,6 +387,10 @@ export function createDotStore({ sql }: DatabaseHandle) {
             union select dot_id, project_id from dot_directions
             union select dot_id, project_id from dot_entries where project_id is not null
             union select dot_id, project_id from dot_messages where project_id is not null
+            union select dot_id, project_id from dot_lines where project_id is not null
+            union select dot_id, project_id from dot_cards
+            union select dot_id, project_id from dot_happenings where project_id is not null
+            union select dot_id, project_id from dot_watches where project_id is not null
          ) held on held.dot_id = dots.id
          where (cast(?1 as text) is null or dots.user_id = ?1)
             and (cast(?2 as text) is null or held.project_id = ?2)`
@@ -443,13 +490,23 @@ export function createDotStore({ sql }: DatabaseHandle) {
                 model: 'model',
                 memoryConnectionId: 'memory_connection_id',
                 memoryModel: 'memory_model',
+                manner: 'manner',
+                reasoningLevel: 'reasoning_level',
+                timeZone: 'time_zone',
+                quietFrom: 'quiet_from',
+                quietTo: 'quiet_to',
+                channels: 'channels',
+                monthlyTokens: 'monthly_tokens',
             } as const satisfies Record<keyof DotPatch, string>
             const given = (Object.keys(columns) as (keyof DotPatch)[]).filter(
                 key => patch[key] !== undefined
             )
             const values = given.map(key => {
                 const value = patch[key]
-                return typeof value === 'boolean' ? Number(value) : (value ?? null)
+                if (typeof value === 'boolean') return Number(value)
+                return typeof value === 'object' && value !== null
+                    ? JSON.stringify(value)
+                    : (value ?? null)
             })
             await sql
                 .statement<never, (string | number | null)[]>(
@@ -460,7 +517,14 @@ export function createDotStore({ sql }: DatabaseHandle) {
                 .run(id, now, ...values)
         },
         async remove(id: string): Promise<void> {
-            await sql.statement<never, [string]>('delete from dots where id = ?1').run(id)
+            await sql.transaction(async () => {
+                await sql
+                    .statement<never, [string]>(
+                        'delete from assistant_permissions where holder = ?1'
+                    )
+                    .run(dotPermissionHolder(id))
+                await sql.statement<never, [string]>('delete from dots where id = ?1').run(id)
+            }, 'immediate')
         },
         async setProjects(dotId: string, projectIds: readonly string[]): Promise<void> {
             await sql.transaction(async () => {
@@ -626,12 +690,27 @@ export function createDotStore({ sql }: DatabaseHandle) {
                         union select message_id from dot_directions
                             where dot_id = ?1 and project_id = ?2 and message_id is not null))`,
                     'delete from dot_entries where dot_id = ?1 and project_id = ?2',
+                    ...['dot_lines', 'dot_cards', 'dot_happenings', 'dot_watches'].map(
+                        table => `delete from ${table} where dot_id = ?1 and project_id = ?2`
+                    ),
                     'delete from dot_directions where dot_id = ?1 and project_id = ?2',
                     'delete from dot_projects where dot_id = ?1 and project_id = ?2',
                 ])
                     await sql.statement<never, [string, string]>(statement).run(dotId, projectId)
+                await setStale.run(dotId, 1)
             }, 'immediate')
         },
+        /** Every dot, or those of one person. */
+        ids: async (userId: string | null) =>
+            (
+                await sql
+                    .statement<{ id: string }, [string | null]>(
+                        'select id from dots where cast(?1 as text) is null or user_id = ?1 order by id'
+                    )
+                    .all(userId)
+            ).map(row => row.id),
+        /** The model must no longer read what it was working with: something in it was erased. */
+        staleConversation: (dotId: string) => setStale.run(dotId, 1),
         /** Erases everything a dot remembers; the dot stays, and nothing older is read again. */
         async removeMemory(dotId: string): Promise<void> {
             await sql.transaction(async () => {
@@ -642,7 +721,7 @@ export function createDotStore({ sql }: DatabaseHandle) {
                 await sql
                     .statement<never, [string]>(
                         `update dots set learned_message_id = last_message_id,
-                            learning_failures = 0 where id = ?1`
+                            learning_failures = 0, conversation_stale = 1 where id = ?1`
                     )
                     .run(dotId)
                 await setEvent.run(dotId, Number((await latestEvent.get())?.sequence ?? 0))

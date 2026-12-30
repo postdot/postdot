@@ -47,14 +47,18 @@ source is a message with an exact quote, an event of the server, or the person's
   messages are read. Quoted lines and pasted blocks are left out. The model proposes; the server
   checks the message, the quote, the project, credentials and the exclusions of ADR-106. The dot can
   ask to keep a fact at once, through the same check.
-- The dot's own words and outside content are never a source.
+- The dot's own words and outside content are never a source by themselves. When the person clearly
+  says yes to the one thing the dot had just asked, their yes and the words of that question are
+  kept together as the source.
 
 ### 3. Truth stays
 
 A new fact closes the old one and is linked to it. A fact about one project never closes a general
 one: it is an exception. An older message never closes a newer fact. When the person denies having
 said something that has a source, the entry is marked as disputed and stays in view with its quote,
-even when the model proposes to close it. It leaves the view when the person asks to drop it.
+even when the model proposes to close it. A denial marks one entry at most: the one its words name,
+or the one the dot had just spoken of. When nothing tells which, none is marked and the dot asks. It
+leaves the view when the person asks to drop it.
 
 Once a day at most, and only after a change, a tidying pass closes what expired and lets the model
 merge or shorten. The server refuses a wording that loses a name or a number, or adds something. The
@@ -81,10 +85,15 @@ rest.
 ### 6. Erasure
 
 - Forgetting an entry erases it, everything it replaced, and the copies of the messages that hold
-  it. The visible conversation is the person's and is erased on its own.
+  it. A quote of a word or two, such as "no", takes only its own message with it. The visible conversation is the person's and is erased on its own.
 - Losing access to a project erases what the dot held about it. When the person only takes the
   project away from the dot, the entries stay closed to it and come back with the project.
 - Deleting the dot, the account or the project erases everything in the same transaction.
+- When an administrator erases Assistant memory (ADR-106), for one person or for everybody, what the
+  dots of the same people remember is erased too, in the same transaction and under the same record,
+  which holds no text. The dots, their conversation and their permissions stay.
+- Memory switched off for the installation also stops every dot from learning. What is said
+  meanwhile is not read afterwards.
 
 ### 7. Cost
 
@@ -96,5 +105,6 @@ model can be chosen for it.
 
 - A person who never opens the list may have a wrong fact about them kept for a while. The quote
   limits what can be invented, not what can be misread.
-- A short answer such as "yes, exactly" teaches nothing, because the question of the dot is not read.
+- A yes counts only when the dot had asked one thing, without a choice. A yes to two questions, or
+  one the list of words does not know, teaches nothing: the dot has to ask again.
 - Words are compared by their beginning, so recall is weaker in languages written without spaces.

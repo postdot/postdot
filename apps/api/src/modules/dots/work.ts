@@ -206,7 +206,12 @@ export function createDotWork(options: {
     ): Promise<DotLearnReport & { readonly more: boolean }> {
         const dot = await memory.requireDot(dotId)
         const none = { read: 0, outcomes: [], more: false }
-        if (!dot.learning) return none
+        if (!memory.learns(dot)) {
+            // What is said while the installation keeps no memory is not read afterwards either.
+            if (dot.lastPersonMessageId > dot.learnedMessageId)
+                await store.learned(dotId, dot.lastPersonMessageId)
+            return none
+        }
         if (asked === undefined && dot.lastPersonMessageId <= dot.learnedMessageId) return none
         // Asked to keep something, it may be in a message that was read already.
         const from =
@@ -365,7 +370,7 @@ export function createDotWork(options: {
                 mayTidy(entry, at) && (entry.projectId === null || projects.has(entry.projectId))
         )
         let changes: Record<string, unknown>[] = []
-        if (dot.learning && entries.length >= tidyFrom)
+        if (memory.learns(dot) && entries.length >= tidyFrom)
             changes =
                 changesOf(
                     (await ask(dot, tidyInstructions, {

@@ -1,0 +1,798 @@
+import type { PermissionFamily } from '@postdot/core/assistant-permissions'
+
+import type { DatabaseHandle } from './client'
+import { parseSourceContent } from './manual-store/content-codec'
+import { summarizeSourceExcerpt } from './manual-store/mappers'
+
+/**
+ * The life of the dots (ADR-118): the conversation, the turns, what wakes them, the cards that wait
+ * and what left for the person's channels. This store reads and writes rows; when a dot works and
+ * what it may do is decided by the dots module of the API.
+ */
+
+export type DotLineKind = 'said' | 'card' | 'did' | 'notice'
+
+export interface DotLineRecord {
+    readonly dotId: string
+    readonly id: number
+    readonly kind: DotLineKind
+    readonly author: 'person' | 'dot' | 'postdot'
+    readonly text: string
+    /** What woke the dot, in a few words, when the person did not write first. */
+    readonly cause: string | null
+    readonly projectId: string | null
+    readonly turnId: string | null
+    readonly cardId: string | null
+    /** The tool call that wrote it: a turn that resumes never writes it twice. */
+    readonly callId: string | null
+    readonly saidAt: number
+}
+
+export type DotTurnKind = 'first' | 'person' | 'wake' | 'event'
+export type DotTurnState = 'running' | 'done' | 'stopped' | 'failed'
+
+export interface DotTurnRecord {
+    readonly id: string
+    readonly dotId: string
+    readonly kind: DotTurnKind
+    readonly state: DotTurnState
+    /** The last line it took in. */
+    readonly heardLineId: number
+    readonly conversationId: string | null
+    /** Whether it holds words from outside. */
+    readonly outside: boolean
+    readonly attempts: number
+    readonly tokens: number
+    readonly startedAt: number
+    readonly endedAt: number | null
+}
+
+export type DotHappeningKind =
+    | 'first'
+    | 'wake'
+    | 'comment'
+    | 'published'
+    | 'failed'
+    | 'results'
+    | 'article'
+    | 'card'
+
+export interface DotHappeningRecord {
+    /** Names the happening: the same one is kept once. */
+    readonly id: string
+    readonly kind: DotHappeningKind
+    readonly projectId: string | null
+    /** What it is about, to tell whether it was dealt with meanwhile. */
+    readonly subject: string
+    /** What the server says of it. */
+    readonly body: string
+    /** Words written by somebody outside, kept apart: information, never an order. */
+    readonly outside: string | null
+    readonly happenedAt: number
+}
+
+export type DotRhythm = 'once' | 'daily' | 'weekly'
+
+export interface DotWakeupRecord {
+    readonly id: string
+    readonly rhythm: DotRhythm
+    /** Minutes since midnight, in the time zone of the dot. */
+    readonly minute: number
+    /** 0 is Sunday. */
+    readonly weekday: number | null
+    readonly why: string
+    readonly nextAt: number
+    readonly createdAt: number
+}
+
+export type DotWatchKind = 'comment' | 'published' | 'failed' | 'results' | 'article'
+
+export interface DotWatchRecord {
+    readonly id: string
+    readonly kind: DotWatchKind
+    readonly projectId: string | null
+    readonly feedId: string | null
+    readonly afterHours: number | null
+    readonly why: string
+    readonly seenFrom: number
+    readonly createdAt: number
+}
+
+export type DotCardState = 'waiting' | 'running' | 'done' | 'failed' | 'refused' | 'withdrawn'
+
+export interface DotCardRecord {
+    readonly id: string
+    readonly dotId: string
+    readonly projectId: string
+    readonly turnId: string | null
+    readonly tool: string
+    readonly arguments: Readonly<Record<string, unknown>>
+    readonly snapshot: Readonly<Record<string, unknown>>
+    readonly remember: PermissionFamily | null
+    readonly state: DotCardState
+    /** What came of it, or the reason of a refusal. */
+    readonly answer: string | null
+    readonly createdAt: number
+    readonly decidedAt: number | null
+}
+
+export interface DotDeliveryRecord {
+    readonly dotId: string
+    readonly lineId: number
+    readonly channel: string
+    readonly attempts: number
+}
+
+/** A post as the public reads it, or will. */
+export interface DotPublicPost {
+    readonly publicationId: string
+    readonly projectId: string
+    readonly channelName: string
+    readonly state: string
+    readonly text: string
+    readonly at: number
+}
+
+const lineColumns = `dot_id as "dotId", id, kind, author, body as text, cause,
+    project_id as "projectId", turn_id as "turnId", card_id as "cardId", call_id as "callId",
+    said_at as "saidAt"`
+const turnColumns = `id, dot_id as "dotId", kind, state, heard_line_id as "heardLineId",
+    conversation_id as "conversationId", outside, attempts, tokens, started_at as "startedAt",
+    ended_at as "endedAt"`
+const happeningColumns = `id, kind, project_id as "projectId", subject, body, outside,
+    happened_at as "happenedAt"`
+const wakeupColumns = `id, rhythm, minute, weekday, why, next_at as "nextAt",
+    created_at as "createdAt"`
+const watchColumns = `id, kind, project_id as "projectId", feed_id as "feedId",
+    after_hours as "afterHours", why, seen_from as "seenFrom", created_at as "createdAt"`
+const cardColumns = `id, dot_id as "dotId", project_id as "projectId", turn_id as "turnId", tool,
+    arguments, snapshot, remember, state, answer, created_at as "createdAt",
+    decided_at as "decidedAt"`
+
+type TurnRow = Omit<DotTurnRecord, 'outside'> & { readonly outside: number }
+type CardRow = Omit<DotCardRecord, 'arguments' | 'snapshot'> & {
+    readonly arguments: string
+    readonly snapshot: string
+}
+const decodeTurn = (row: TurnRow): DotTurnRecord => ({
+    ...row,
+    outside: Number(row.outside) === 1,
+    tokens: Number(row.tokens),
+})
+const decodeCard = (row: CardRow): DotCardRecord => ({
+    ...row,
+    arguments: JSON.parse(row.arguments) as Record<string, unknown>,
+    snapshot: JSON.parse(row.snapshot) as Record<string, unknown>,
+})
+
+const failures = ['publication.failed', 'publication.execution.failed', 'publication.late']
+const successes = ['publication.published', 'publication.execution.succeeded']
+
+export function createDotLifeStore({ sql }: DatabaseHandle) {
+    type Value = string | number | null
+    const all = <Row>(query: string, ...values: Value[]) =>
+        sql.statement<Row, Value[]>(query).all(...values)
+    const one = <Row>(query: string, ...values: Value[]) =>
+        sql.statement<Row, Value[]>(query).get(...values)
+    const run = async (query: string, ...values: Value[]) =>
+        Number((await sql.statement<never, Value[]>(query).run(...values)).changes)
+    const change = <T>(operation: () => Promise<T>) => sql.transaction(operation, 'immediate')
+
+    async function addLine(line: Omit<DotLineRecord, 'id'>): Promise<number | null> {
+        return change(async () => {
+            const row = await one<{ id: number }>(
+                `update dots set last_line_id = last_line_id + 1${
+                    line.author === 'person' ? ', answered_at = ?2' : ''
+                } where id = ?1 returning last_line_id as id`,
+                line.dotId,
+                ...(line.author === 'person' ? [line.saidAt] : [])
+            )
+            if (row === null) return null
+            const id = Number(row.id)
+            const added = await run(
+                `insert into dot_lines (dot_id, id, kind, author, body, cause, project_id, turn_id,
+                    card_id, call_id, said_at)
+                 values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11) on conflict do nothing`,
+                line.dotId,
+                id,
+                line.kind,
+                line.author,
+                line.text,
+                line.cause,
+                line.projectId,
+                line.turnId,
+                line.cardId,
+                line.callId,
+                line.saidAt
+            )
+            return added === 0 ? null : id
+        })
+    }
+
+    return {
+        /** Adds a line and returns its number; null when this call of this turn already wrote it. */
+        addLine,
+        line: (dotId: string, id: number) =>
+            one<DotLineRecord>(
+                `select ${lineColumns} from dot_lines where dot_id = ?1 and id = ?2`,
+                dotId,
+                id
+            ),
+        /** The lines before one of them, or the newest, oldest first. */
+        async linesBefore(dotId: string, before: number, limit: number): Promise<DotLineRecord[]> {
+            return (
+                await all<DotLineRecord>(
+                    `select ${lineColumns} from dot_lines where dot_id = ?1 and id < ?2
+                     order by id desc limit ?3`,
+                    dotId,
+                    before,
+                    limit
+                )
+            ).reverse()
+        },
+        linesAfter: (dotId: string, after: number) =>
+            all<DotLineRecord>(
+                `select ${lineColumns} from dot_lines where dot_id = ?1 and id > ?2 order by id`,
+                dotId,
+                after
+            ),
+        /** What the person wrote and no turn took in yet. */
+        unheard: (dotId: string) =>
+            all<DotLineRecord>(
+                `select ${lineColumns} from dot_lines where dot_id = ?1 and author = 'person'
+                    and id > (select heard_line_id from dots where id = ?1) order by id`,
+                dotId
+            ),
+        /** What the dot said by itself since the person last gave a sign, newest first. */
+        unanswered: (dotId: string) =>
+            all<DotLineRecord>(
+                `select ${lineColumns} from dot_lines where dot_id = ?1 and author = 'dot'
+                    and kind = 'said' and cause is not null
+                    and said_at > (select answered_at from dots where id = ?1)
+                 order by id desc limit 20`,
+                dotId
+            ),
+        removeLine: (dotId: string, id: number) =>
+            run('delete from dot_lines where dot_id = ?1 and id = ?2', dotId, id),
+        answered: (dotId: string, at: number) =>
+            run('update dots set answered_at = ?2 where id = ?1 and answered_at < ?2', dotId, at),
+
+        /** Keeps something that happened, once. */
+        happened: async (dotId: string, value: DotHappeningRecord): Promise<boolean> =>
+            (await run(
+                `insert into dot_happenings (dot_id, id, kind, project_id, subject, body, outside,
+                    happened_at) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8) on conflict do nothing`,
+                dotId,
+                value.id,
+                value.kind,
+                value.projectId,
+                value.subject,
+                value.body,
+                value.outside,
+                value.happenedAt
+            )) > 0,
+        waitingHappenings: (dotId: string) =>
+            all<DotHappeningRecord>(
+                `select ${happeningColumns} from dot_happenings
+                 where dot_id = ?1 and turn_id is null order by happened_at, id limit 30`,
+                dotId
+            ),
+        turnHappenings: (dotId: string, turnId: string) =>
+            all<DotHappeningRecord>(
+                `select ${happeningColumns} from dot_happenings
+                 where dot_id = ?1 and turn_id = ?2 order by happened_at, id`,
+                dotId,
+                turnId
+            ),
+        /** Forgets what waits: a pause does not leave a pile behind it. */
+        dropHappenings: (dotId: string) =>
+            run('delete from dot_happenings where dot_id = ?1 and turn_id is null', dotId),
+
+        /** Dots with something to work on, and no turn under way. */
+        waitingDots: async (now: number): Promise<string[]> =>
+            (
+                await all<{ id: string }>(
+                    `select id from dots where turn_until <= ?1 and turn_id is null and (
+                        exists (select 1 from dot_lines where dot_id = dots.id and author = 'person'
+                            and dot_lines.id > dots.heard_line_id)
+                        or (state = 'active' and exists (select 1 from dot_happenings
+                            where dot_id = dots.id and turn_id is null)))
+                     order by answered_at desc, id limit 50`,
+                    now
+                )
+            ).map(row => row.id),
+        /** Turns a server left behind: nobody holds them any more. */
+        abandonedTurns: async (now: number): Promise<DotTurnRecord[]> =>
+            (
+                await all<TurnRow>(
+                    `select ${turnColumns} from dot_turns where state = 'running' and exists (
+                        select 1 from dots where dots.turn_id = dot_turns.id and turn_until <= ?1)
+                     order by started_at limit 50`,
+                    now
+                )
+            ).map(decodeTurn),
+        async turn(id: string): Promise<DotTurnRecord | null> {
+            const row = await one<TurnRow>(`select ${turnColumns} from dot_turns where id = ?1`, id)
+            return row === null ? null : decodeTurn(row)
+        },
+        /**
+         * Starts a turn on what waits, unless one is under way. Everything it takes in is marked in
+         * the same commit, so a restart finds the turn with what it was about.
+         */
+        startTurn: (
+            turn: Pick<
+                DotTurnRecord,
+                'id' | 'dotId' | 'kind' | 'heardLineId' | 'outside' | 'startedAt'
+            > & { readonly happeningIds: readonly string[]; readonly until: number }
+        ): Promise<boolean> =>
+            change(async () => {
+                const taken = await run(
+                    `update dots set turn_id = ?2, turn_until = ?3
+                     where id = ?1 and turn_id is null and turn_until <= ?4`,
+                    turn.dotId,
+                    turn.id,
+                    turn.until,
+                    turn.startedAt
+                )
+                if (taken === 0) return false
+                await run(
+                    `insert into dot_turns (id, dot_id, kind, heard_line_id, outside, started_at,
+                        attempts) values (?1, ?2, ?3, ?4, ?5, ?6, 1)`,
+                    turn.id,
+                    turn.dotId,
+                    turn.kind,
+                    turn.heardLineId,
+                    Number(turn.outside),
+                    turn.startedAt
+                )
+                for (const id of turn.happeningIds)
+                    await run(
+                        'update dot_happenings set turn_id = ?3 where dot_id = ?1 and id = ?2',
+                        turn.dotId,
+                        id,
+                        turn.id
+                    )
+                return true
+            }),
+        /** Takes over a turn whose server stopped. */
+        takeTurn: (dotId: string, turnId: string, now: number, until: number): Promise<boolean> =>
+            change(async () => {
+                const taken = await run(
+                    `update dots set turn_until = ?4
+                     where id = ?1 and turn_id = ?2 and turn_until <= ?3`,
+                    dotId,
+                    turnId,
+                    now,
+                    until
+                )
+                if (taken > 0)
+                    await run('update dot_turns set attempts = attempts + 1 where id = ?1', turnId)
+                return taken > 0
+            }),
+        holdTurn: async (dotId: string, turnId: string, until: number): Promise<boolean> =>
+            (await run(
+                'update dots set turn_until = ?3 where id = ?1 and turn_id = ?2',
+                dotId,
+                turnId,
+                until
+            )) > 0,
+        turnConversation: (turnId: string, conversationId: string) =>
+            run('update dot_turns set conversation_id = ?2 where id = ?1', turnId, conversationId),
+        /** Ends a turn. One that did not start gives back what it took. */
+        endTurn: (
+            turn: Pick<DotTurnRecord, 'id' | 'dotId' | 'heardLineId'>,
+            state: DotTurnState,
+            tokens: number,
+            now: number,
+            giveBack = false
+        ): Promise<void> =>
+            change(async () => {
+                await run(
+                    `update dots set turn_id = null, turn_until = 0${
+                        giveBack
+                            ? ''
+                            : ', heard_line_id = case when heard_line_id < ?3 then ?3 else heard_line_id end'
+                    } where id = ?1 and turn_id = ?2`,
+                    turn.dotId,
+                    turn.id,
+                    ...(giveBack ? [] : [turn.heardLineId])
+                )
+                if (giveBack) {
+                    await run(
+                        'update dot_happenings set turn_id = null where dot_id = ?1 and turn_id = ?2',
+                        turn.dotId,
+                        turn.id
+                    )
+                    await run('delete from dot_turns where id = ?1', turn.id)
+                    return
+                }
+                await run(
+                    'update dot_turns set state = ?2, tokens = ?3, ended_at = ?4 where id = ?1',
+                    turn.id,
+                    state,
+                    tokens,
+                    now
+                )
+            }),
+        /** The turns it had by itself since a moment, what they used, and when the last one ended. */
+        async ownTurns(dotId: string, since: number) {
+            const row = await one<{ count: number; tokens: number; last: number | null }>(
+                `select count(*) as count, coalesce(sum(tokens), 0) as tokens,
+                    max(coalesce(ended_at, started_at)) as last
+                 from dot_turns where dot_id = ?1 and kind in ('wake', 'event') and started_at >= ?2`,
+                dotId,
+                since
+            )
+            return {
+                count: Number(row?.count ?? 0),
+                tokens: Number(row?.tokens ?? 0),
+                last: row?.last == null ? null : Number(row.last),
+            }
+        },
+        /** Starts a new transcript for the model. Returns the one it takes the place of. */
+        renewConversation: (dotId: string, id: string | null, from: number) =>
+            change(async () => {
+                const before =
+                    (
+                        await one<{ id: string | null }>(
+                            'select conversation_id as id from dots where id = ?1',
+                            dotId
+                        )
+                    )?.id ?? null
+                await run(
+                    'update dots set conversation_id = ?2, conversation_from = ?3 where id = ?1',
+                    dotId,
+                    id,
+                    from
+                )
+                return before
+            }),
+        /** The dot a transcript belongs to. */
+        ofConversation: async (userId: string, conversationId: string): Promise<string | null> =>
+            (
+                await one<{ id: string }>(
+                    'select id from dots where conversation_id = ?2 and user_id = ?1',
+                    userId,
+                    conversationId
+                )
+            )?.id ?? null,
+        ceilingTold: (dotId: string, at: number) =>
+            run('update dots set ceiling_told_at = ?2 where id = ?1', dotId, at),
+
+        wakeups: (dotId: string) =>
+            all<DotWakeupRecord>(
+                `select ${wakeupColumns} from dot_wakeups where dot_id = ?1 order by next_at, id`,
+                dotId
+            ),
+        async saveWakeup(dotId: string, value: DotWakeupRecord): Promise<void> {
+            await run(
+                `insert into dot_wakeups (id, dot_id, rhythm, minute, weekday, why, next_at, created_at)
+                 values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+                 on conflict (id) do update set rhythm = excluded.rhythm, minute = excluded.minute,
+                    weekday = excluded.weekday, why = excluded.why, next_at = excluded.next_at`,
+                value.id,
+                dotId,
+                value.rhythm,
+                value.minute,
+                value.weekday,
+                value.why,
+                value.nextAt,
+                value.createdAt
+            )
+        },
+        dueWakeups: (now: number) =>
+            all<DotWakeupRecord & { readonly dotId: string }>(
+                `select ${wakeupColumns
+                    .replace('id,', 'dot_wakeups.id,')
+                    .replace('created_at as', 'dot_wakeups.created_at as')}, dot_id as "dotId"
+                 from dot_wakeups join dots on dots.id = dot_wakeups.dot_id
+                 where next_at <= ?1 and dots.state = 'active' order by next_at limit 100`,
+                now
+            ),
+        /** Moves a wake-up to its next time, or ends it; false when another server just did. */
+        passWakeup: async (id: string, due: number, next: number | null): Promise<boolean> =>
+            (await (next === null
+                ? run('delete from dot_wakeups where id = ?1 and next_at = ?2', id, due)
+                : run(
+                      'update dot_wakeups set next_at = ?3 where id = ?1 and next_at = ?2',
+                      id,
+                      due,
+                      next
+                  ))) > 0,
+        watches: (dotId: string) =>
+            all<DotWatchRecord>(
+                `select ${watchColumns} from dot_watches where dot_id = ?1 order by created_at, id`,
+                dotId
+            ),
+        async addWatch(dotId: string, value: DotWatchRecord): Promise<void> {
+            await run(
+                `insert into dot_watches (id, dot_id, kind, project_id, feed_id, after_hours, why,
+                    seen_from, created_at) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)`,
+                value.id,
+                dotId,
+                value.kind,
+                value.projectId,
+                value.feedId,
+                value.afterHours,
+                value.why,
+                value.seenFrom,
+                value.createdAt
+            )
+        },
+        /** After a pause, what happened meanwhile is not news. */
+        watchFrom: (dotId: string, at: number) =>
+            run('update dot_watches set seen_from = ?2 where dot_id = ?1', dotId, at),
+        /** Takes away a wake-up or a watch. */
+        removeWaking: async (dotId: string, id: string): Promise<boolean> =>
+            (await run('delete from dot_wakeups where dot_id = ?1 and id = ?2', dotId, id)) +
+                (await run('delete from dot_watches where dot_id = ?1 and id = ?2', dotId, id)) >
+            0,
+        /** Active dots that watch something. */
+        watchingDots: async (): Promise<string[]> =>
+            (
+                await all<{ id: string }>(
+                    `select id from dots where state = 'active'
+                        and exists (select 1 from dot_watches where dot_id = dots.id) order by id`
+                )
+            ).map(row => row.id),
+
+        async addCard(card: Omit<DotCardRecord, 'state' | 'answer' | 'decidedAt'>): Promise<void> {
+            await run(
+                `insert into dot_cards (id, dot_id, project_id, turn_id, tool, arguments, snapshot,
+                    remember, created_at) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+                 on conflict do nothing`,
+                card.id,
+                card.dotId,
+                card.projectId,
+                card.turnId,
+                card.tool,
+                JSON.stringify(card.arguments),
+                JSON.stringify(card.snapshot),
+                card.remember,
+                card.createdAt
+            )
+        },
+        async card(dotId: string, id: string): Promise<DotCardRecord | null> {
+            const row = await one<CardRow>(
+                `select ${cardColumns} from dot_cards where dot_id = ?1 and id = ?2`,
+                dotId,
+                id
+            )
+            return row === null ? null : decodeCard(row)
+        },
+        cards: async (dotId: string, ids: readonly string[]): Promise<DotCardRecord[]> =>
+            ids.length === 0
+                ? []
+                : (
+                      await all<CardRow>(
+                          `select ${cardColumns} from dot_cards where dot_id = ?1 and id in (${ids
+                              .map((_, index) => `?${index + 2}`)
+                              .join(', ')})`,
+                          dotId,
+                          ...ids
+                      )
+                  ).map(decodeCard),
+        waitingCards: async (dotId: string): Promise<DotCardRecord[]> =>
+            (
+                await all<CardRow>(
+                    `select ${cardColumns} from dot_cards where dot_id = ?1 and state = 'waiting'
+                     order by created_at, id`,
+                    dotId
+                )
+            ).map(decodeCard),
+        /** Answers a card once: false when it no longer waits. */
+        decideCard: async (
+            dotId: string,
+            id: string,
+            state: 'running' | 'refused' | 'withdrawn',
+            answer: string | null,
+            now: number
+        ): Promise<boolean> =>
+            (await run(
+                `update dot_cards set state = ?3, answer = ?4, decided_at = ?5
+                 where dot_id = ?1 and id = ?2 and state = 'waiting'`,
+                dotId,
+                id,
+                state,
+                answer,
+                now
+            )) > 0,
+        settleCard: (id: string, state: 'done' | 'failed', answer: string) =>
+            run(
+                `update dot_cards set state = ?2, answer = ?3 where id = ?1 and state = 'running'`,
+                id,
+                state,
+                answer
+            ),
+        /** Cards whose action was under way when a server stopped: nobody knows what came of it. */
+        interruptedCards: async (before: number): Promise<DotCardRecord[]> =>
+            (
+                await all<CardRow>(
+                    `select ${cardColumns} from dot_cards where state = 'running' and decided_at <= ?1`,
+                    before
+                )
+            ).map(decodeCard),
+
+        async deliver(
+            dotId: string,
+            lineId: number,
+            channels: readonly string[],
+            at: number
+        ): Promise<void> {
+            for (const channel of channels)
+                await run(
+                    `insert into dot_deliveries (dot_id, line_id, channel, next_at)
+                     values (?1, ?2, ?3, ?4) on conflict do nothing`,
+                    dotId,
+                    lineId,
+                    channel,
+                    at
+                )
+        },
+        dueDeliveries: (now: number) =>
+            all<DotDeliveryRecord>(
+                `select dot_id as "dotId", line_id as "lineId", channel, attempts
+                 from dot_deliveries where state = 'pending' and next_at <= ?1
+                 order by next_at limit 50`,
+                now
+            ),
+        /** Takes a delivery before it leaves: one that was under way at a stop is never sent twice. */
+        claimDelivery: async (item: DotDeliveryRecord): Promise<boolean> =>
+            (await run(
+                `update dot_deliveries set state = 'sending', attempts = attempts + 1
+                 where dot_id = ?1 and line_id = ?2 and channel = ?3 and state = 'pending'`,
+                item.dotId,
+                item.lineId,
+                item.channel
+            )) > 0,
+        settleDelivery: (
+            item: DotDeliveryRecord,
+            state: 'sent' | 'read' | 'failed' | 'pending',
+            error: string | null = null,
+            nextAt = 0
+        ) =>
+            run(
+                `update dot_deliveries set state = ?4, error = ?5, next_at = ?6
+                 where dot_id = ?1 and line_id = ?2 and channel = ?3`,
+                item.dotId,
+                item.lineId,
+                item.channel,
+                state,
+                error,
+                nextAt
+            ),
+
+        /** Comments left under the posts of a project since a moment, the project's own aside. */
+        comments: (projectId: string, since: number) =>
+            all<{
+                id: string
+                publicationId: string
+                author: string | null
+                text: string
+                at: number
+                channelName: string
+            }>(
+                `select c.comment_uri as id, c.publication_id as "publicationId",
+                    c.author_handle as author, c.body as text, c.published_at as at,
+                    channels.name as "channelName"
+                 from project_inbox_comments c
+                 join publications p on p.project_id = c.project_id and p.id = c.publication_id
+                 join channels on channels.id = p.channel_id
+                 where c.project_id = ?1 and c.published_at > ?2
+                    and not exists (select 1 from publication_comment_replies r
+                        where r.project_id = c.project_id and r.publication_id = c.publication_id
+                            and (r.parent_uri = c.comment_uri or r.external_id = c.comment_uri))
+                 order by c.published_at limit 50`,
+                projectId,
+                since
+            ),
+        /** Whether somebody answered a comment from Postdot. */
+        replied: async (publicationId: string, commentId: string): Promise<boolean> =>
+            (await one<{ found: number }>(
+                `select 1 as found from publication_comment_replies
+                 where publication_id = ?1 and parent_uri = ?2 limit 1`,
+                publicationId,
+                commentId
+            )) !== null,
+        articles: (projectId: string, feedId: string | null, since: number) =>
+            all<{ id: string; title: string; summary: string | null; link: string; at: number }>(
+                `select id, title, summary, link, seen_at as at from project_feed_items
+                 where project_id = ?1 and seen_at > ?2 and (cast(?3 as text) is null or feed_id = ?3)
+                 order by seen_at limit 50`,
+                projectId,
+                since,
+                feedId
+            ),
+        feeds: (projectId: string) =>
+            all<{ id: string; title: string | null; url: string }>(
+                'select id, title, url from project_feeds where project_id = ?1 order by created_at, id',
+                projectId
+            ),
+        /** Publications of a project that went out, or did not, since a moment. */
+        outcomes: (projectId: string, kind: 'published' | 'failed', since: number) =>
+            all<{ publicationId: string; at: number }>(
+                `select entity_id as "publicationId", max(created_at) as at from audit_events
+                 where project_id = ?1 and created_at > ?2 and action in (${(kind === 'failed'
+                     ? failures
+                     : successes
+                 )
+                     .map(action => `'${action}'`)
+                     .join(', ')})
+                 group by entity_id order by max(created_at) limit 50`,
+                projectId,
+                since
+            ),
+        /** Posts that have been public for long enough to look at what came of them. */
+        ripe: (projectId: string, since: number, until: number) =>
+            all<{ publicationId: string; at: number }>(
+                `select id as "publicationId", published_at as at from publications
+                 where project_id = ?1 and state = 'published' and published_at > ?2
+                    and published_at <= ?3 order by published_at limit 50`,
+                projectId,
+                since,
+                until
+            ),
+        /** The last known number of each kind for a publication. */
+        numbers: (publicationId: string) =>
+            all<{ name: string; value: number }>(
+                `select o.metric_name as name, max(o.value) as value
+                 from provider_analytics_observations o
+                 where o.postdot_entity_type = 'publication' and o.postdot_entity_id = ?1
+                    and o.value is not null and o.fetched_at = (
+                        select max(l.fetched_at) from provider_analytics_observations l
+                        where l.postdot_entity_type = 'publication' and l.postdot_entity_id = ?1
+                            and l.metric_name = o.metric_name and l.value is not null)
+                 group by o.metric_name order by o.metric_name`,
+                publicationId
+            ),
+        /** What the public reads or is about to: published since a moment, or planned. */
+        async publicPosts(projectId: string, since: number): Promise<DotPublicPost[]> {
+            const rows = await all<
+                Omit<DotPublicPost, 'text'> & { content: string; title: string }
+            >(
+                `select p.id as "publicationId", p.project_id as "projectId",
+                    channels.name as "channelName", p.state, posts.title,
+                    posts.source_content as content,
+                    coalesce(p.published_at, p.scheduled_at) as at
+                 from publications p
+                 join channels on channels.id = p.channel_id
+                 join posts on posts.project_id = p.project_id and posts.id = p.post_id
+                 where p.project_id = ?1 and ((p.state = 'published' and p.published_at >= ?2)
+                    or p.state in ('scheduled', 'ready'))
+                 order by coalesce(p.published_at, p.scheduled_at) desc limit 200`,
+                projectId,
+                since
+            )
+            return rows.map(({ content, title, ...row }) => ({
+                ...row,
+                at: Number(row.at),
+                text: summarizeSourceExcerpt(parseSourceContent(content), 600) || title,
+            }))
+        },
+        publication: async (publicationId: string) => {
+            const row = await one<{
+                state: string
+                error: string | null
+                channelName: string
+                title: string
+                content: string
+            }>(
+                `select p.state, p.error_message as error, channels.name as "channelName",
+                    posts.title, posts.source_content as content
+                 from publications p
+                 join channels on channels.id = p.channel_id
+                 join posts on posts.project_id = p.project_id and posts.id = p.post_id
+                 where p.id = ?1`,
+                publicationId
+            )
+            if (row === null) return null
+            const { content, title, ...rest } = row
+            return {
+                ...rest,
+                text: summarizeSourceExcerpt(parseSourceContent(content), 300) || title,
+            }
+        },
+    }
+}
+
+export type DotLifeStore = ReturnType<typeof createDotLifeStore>

@@ -1116,7 +1116,27 @@ export {
     type SavedPermissions,
 } from './assistant-permission-store'
 export {
+    createDotLifeStore,
+    type DotCardRecord,
+    type DotCardState,
+    type DotDeliveryRecord,
+    type DotHappeningKind,
+    type DotHappeningRecord,
+    type DotLifeStore,
+    type DotLineKind,
+    type DotLineRecord,
+    type DotPublicPost,
+    type DotRhythm,
+    type DotTurnKind,
+    type DotTurnRecord,
+    type DotTurnState,
+    type DotWakeupRecord,
+    type DotWatchKind,
+    type DotWatchRecord,
+} from './dot-life-store'
+export {
     createDotStore,
+    dotPermissionHolder,
     type DotDirectionAuthor,
     type DotDirectionRecord,
     type DotEntryClosing,

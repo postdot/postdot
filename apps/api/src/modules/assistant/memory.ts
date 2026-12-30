@@ -89,6 +89,8 @@ export interface AssistantMemoryEvent {
 export interface AssistantMemoryServiceOptions {
     readonly store: AssistantMemoryStore
     readonly eraseConversationSearch?: (userId: string | null, now: number) => Promise<void>
+    /** Erases what the dots of the same people remember (ADR-117). */
+    readonly eraseDotMemory?: (userId: string | null) => Promise<void>
     readonly access: Pick<AccessStore, 'canAccessProject' | 'isInstanceAdmin'>
     /** Whether the project is active; archived projects keep entries but stop injecting them. */
     readonly projectActive?: (projectId: string) => Promise<boolean>
@@ -638,6 +640,7 @@ export function createAssistantMemoryService(options: AssistantMemoryServiceOpti
         async erase(actorId: string, userId: string | null): Promise<number> {
             const count = await store.transaction(async () => {
                 await options.eraseConversationSearch?.(userId, now())
+                await options.eraseDotMemory?.(userId)
                 return userId === null ? store.removeEverything() : store.removeAll(userId)
             })
             record({

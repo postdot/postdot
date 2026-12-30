@@ -606,6 +606,7 @@ export async function assembleProductionApp(
         store: dotStore,
         access,
         projectActive: async projectId => (await dotLifecycle.projectState(projectId)) === 'active',
+        allowed: () => assistantSettings.memory().enabled,
     })
     const dotScheduler = createDotScheduler({
         memory: dotMemory,

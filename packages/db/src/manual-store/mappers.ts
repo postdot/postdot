@@ -291,12 +291,15 @@ function parseRecurrenceVariants(value: string | null | undefined): readonly str
     }
 }
 
-export function summarizeSourceExcerpt(sourceContent: ReturnType<typeof parseSourceContent>) {
+export function summarizeSourceExcerpt(
+    sourceContent: ReturnType<typeof parseSourceContent>,
+    length = 96
+) {
     const candidate = sourceContent.body?.text.trim() || sourceContent.headline?.trim() || ''
     if (candidate === '') return null
 
     const normalized = candidate.replace(/\s+/g, ' ')
-    return normalized.length > 96 ? `${normalized.slice(0, 93)}…` : normalized
+    return normalized.length > length ? `${normalized.slice(0, length - 3)}…` : normalized
 }
 
 export function toWorkingDraft(row: WorkingDraftRow): PublicationWorkingDraft {

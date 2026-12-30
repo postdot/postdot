@@ -129,6 +129,8 @@ export interface DotMemoryOptions {
     readonly access: Pick<AccessStore, 'canAccessProject' | 'listProjectMembershipsForUser'>
     /** An archived project keeps what is known and stops showing it. */
     readonly projectActive?: (projectId: string) => Promise<boolean>
+    /** The memory switch of the installation (ADR-106): off, no dot learns. */
+    readonly allowed?: () => boolean
     readonly now?: () => number
     readonly createId?: () => string
 }
@@ -141,6 +143,8 @@ export function createDotMemory(options: DotMemoryOptions) {
     const { store, access } = options
     const now = options.now ?? Date.now
     const createId = options.createId ?? randomUUID
+
+    const learns = (dot: DotRecord) => dot.learning && options.allowed?.() !== false
 
     async function requireDot(dotId: string): Promise<DotRecord> {
         const dot = await store.read(dotId)
@@ -409,7 +413,7 @@ export function createDotMemory(options: DotMemoryOptions) {
             const outcomes: DotOutcome[] = []
             for (const proposal of proposals)
                 outcomes.push(
-                    current.learning
+                    learns(current)
                         ? await decide(current, projects, timeZone, proposal)
                         : { kept: false, why: 'learning_off' }
                 )
@@ -452,7 +456,7 @@ export function createDotMemory(options: DotMemoryOptions) {
 
     /** Keeps what happened to the publications of the dot's projects since the last time. */
     async function readEvents(dot: DotRecord, projects: ReadonlyMap<string, string>) {
-        if (!dot.learning) return store.skipEvents(dot.id)
+        if (!learns(dot)) return store.skipEvents(dot.id)
         const timeZone = await zone(projects)
         await store.change(dot.id, async () => {
             const after = (await requireDot(dot.id)).eventSequence
@@ -509,6 +513,7 @@ export function createDotMemory(options: DotMemoryOptions) {
     return {
         apply,
         prune,
+        learns,
         openProjects,
         zone,
         requireDot,
@@ -644,7 +649,7 @@ export function createDotMemory(options: DotMemoryOptions) {
             const projects = await openProjects(await requireDot(dotId))
             if (event.projectId !== null && !projects.has(event.projectId)) return
             await store.change(dotId, async () => {
-                if (!(await requireDot(dotId)).learning) return
+                if (!learns(await requireDot(dotId))) return
                 await insertEvent(dotId, {
                     id: event.id,
                     projectId: event.projectId,
@@ -817,7 +822,10 @@ export function createDotMemory(options: DotMemoryOptions) {
                         messages.add(message.id)
                 for (const id of messages) await store.removeMessage(dotId, id)
                 for (const entry of gone.values()) await store.removeEntry(dotId, entry.id)
-                if (gone.size > 0) await store.memoryChanged(dotId, now())
+                if (gone.size > 0) {
+                    await store.memoryChanged(dotId, now())
+                    await store.staleConversation(dotId)
+                }
                 return gone.size
             })
         },
@@ -825,6 +833,14 @@ export function createDotMemory(options: DotMemoryOptions) {
         async forgetEverything(userId: string, dotId: string): Promise<void> {
             await own(userId, dotId)
             await store.change(dotId, () => store.removeMemory(dotId))
+        },
+        /**
+         * An administrator erases what the dots of one person remember, or everybody's (ADR-106).
+         * The dots, their conversation and their permissions stay.
+         */
+        async eraseFor(userId: string | null): Promise<void> {
+            for (const dotId of await store.ids(userId))
+                await store.change(dotId, () => store.removeMemory(dotId))
         },
         async export(userId: string, dotId: string) {
             const dot = await own(userId, dotId)

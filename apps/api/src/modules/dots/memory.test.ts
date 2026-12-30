@@ -4,9 +4,11 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { blueskyChannelProfile } from '@postdot/bluesky'
 import {
     createAccessStore,
+    createAssistantPermissionStore,
     createAssistantUsageStore,
     createDotStore,
     createManualStore,
+    dotPermissionHolder,
 } from '@postdot/db'
 import { closeTestDatabase, openTestDatabase, seedTestWorkspace } from '@postdot/db/testing'
 
@@ -40,6 +42,7 @@ type Input = {
 let opened: Awaited<ReturnType<typeof openTestDatabase>>
 let clock: number
 let reachable: Set<string>
+let allowed: boolean
 let answer: (input: Input) => object[]
 let calls: Input[]
 let store: ReturnType<typeof createDotStore>
@@ -54,6 +57,7 @@ beforeEach(async () => {
     clock = start
     reachable = new Set(['garden', 'choir'])
     answer = () => []
+    allowed = true
     calls = []
     said = 0
     const { sql } = opened.database
@@ -85,6 +89,7 @@ beforeEach(async () => {
             canAccessProject: async (projectId, userId) =>
                 userId === 'ada' && reachable.has(projectId),
         },
+        allowed: () => allowed,
         now: () => clock,
     })
     const complete: DotComplete = async call => {
@@ -1021,6 +1026,61 @@ describe('the control of the person', () => {
         await memory.forget('ada', dotId, kept!.id)
         expect(await store.message(dotId, messageId)).toBeNull()
         expect(await recalled('greenhouse')).toContain('at noon')
+    })
+
+    test('an administrator erases what the dots of a person remember, and nothing else of them', async () => {
+        const other = (await memory.create('grace', { name: 'Mo', face: 'fern', projects: [] })).id
+        await memory.say(other, {
+            id: 1,
+            author: 'person',
+            projectId: null,
+            text: 'No emoji',
+            saidAt: clock,
+        })
+        await memory.apply(other, [
+            {
+                op: 'add',
+                kind: 'preference',
+                projectId: null,
+                statement: 'No emoji.',
+                messageId: 1,
+                quote: 'No emoji',
+            },
+        ])
+        await keep('No hashtags')
+        const permissions = createAssistantPermissionStore(
+            opened.database,
+            () => clock,
+            dotPermissionHolder(dotId)
+        )
+        await permissions.choose('ada', 'garden', { reply: 'alone' })
+        await memory.eraseFor('ada')
+        expect(await memory.entries('ada', dotId)).toEqual([])
+        expect((await memory.read('ada', dotId)).name).toBe('Jo')
+        expect((await permissions.read('ada', 'garden')).reply?.choice).toBe('alone')
+        expect(await memory.entries('grace', other)).toHaveLength(1)
+        await memory.eraseFor(null)
+        expect(await memory.entries('grace', other)).toEqual([])
+    })
+
+    test('memory switched off for the installation stops the learning, for good for what was said', async () => {
+        allowed = false
+        await say('No hashtags in my posts')
+        answer = () => [
+            {
+                op: 'add',
+                kind: 'preference',
+                project: null,
+                text: 'No hashtags.',
+                m: 1,
+                quote: 'No hashtags',
+            },
+        ]
+        await work.learn(dotId)
+        allowed = true
+        await work.learn(dotId)
+        expect(calls).toEqual([])
+        expect(await memory.entries('ada', dotId)).toEqual([])
     })
 
     test('forgetting everything keeps the dot and nothing else', async () => {

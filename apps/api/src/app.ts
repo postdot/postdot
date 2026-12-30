@@ -1611,8 +1611,17 @@ export function createApp({
         active: async projectId => (await lifecycle.projectState(projectId)) === 'active',
     })
     const assistantSearch = createAssistantSearchStore(database)
+    const dotMemory = createDotMemory({
+        store: createDotStore(database),
+        access: assistantAccess,
+        projectActive: async projectId => (await lifecycle.projectState(projectId)) === 'active',
+        ...(assistantSettingsService === undefined
+            ? {}
+            : { allowed: () => assistantSettingsService.memory().enabled }),
+    })
     const assistantMemory = createAssistantMemoryService({
         eraseConversationSearch: assistantSearch.erase,
+        eraseDotMemory: dotMemory.eraseFor,
         store: memoryStore,
         access: assistantAccess,
         projectActive: async projectId => (await lifecycle.projectState(projectId)) === 'active',
@@ -1630,12 +1639,6 @@ export function createApp({
               }),
         // The audit trail of ISSUE-240 will take these; until then the server log keeps them.
         onEvent: event => console.info(`[postdot-assistant-memory] ${JSON.stringify(event)}`),
-    })
-
-    const dotMemory = createDotMemory({
-        store: createDotStore(database),
-        access: assistantAccess,
-        projectActive: async projectId => (await lifecycle.projectState(projectId)) === 'active',
     })
 
     const assistantCredentials =
