@@ -137,49 +137,61 @@ export function createProjectOverviewStore(database: DatabaseHandle): ProjectOve
 
             const nextRows = await sql
                 .statement<TimelineRow, [number, ...string[]]>(
-                    `select ranked."projectId", ranked."publicationId", ranked."postId",
-                            ranked.title, ranked."channelId", ranked."channelName", ranked.at
+                    `select p.project_id as "projectId", p.id as "publicationId",
+                            p.post_id as "postId", post.title,
+                            p.channel_id as "channelId", c.name as "channelName",
+                            p.scheduled_at as at
                      from (
-                        select p.project_id as "projectId", p.id as "publicationId",
-                               p.post_id as "postId", post.title,
-                               p.channel_id as "channelId", c.name as "channelName",
-                               p.scheduled_at as at,
-                               row_number() over (
-                                   partition by p.project_id
-                                   order by p.scheduled_at asc, p.id asc
-                               ) as rn
-                        from publications p
-                        join posts post on post.project_id = p.project_id and post.id = p.post_id
-                        join projects pr on pr.id = p.project_id
-                        join channels c on c.workspace_id = pr.workspace_id and c.id = p.channel_id
-                        where p.state = 'scheduled' and p.scheduled_at is not null
-                          and p.scheduled_at > ?1 and p.project_id in (${placeholders})
-                     ) ranked
-                     where ranked.rn = 1`
+                        select pr.id as project_id, pr.workspace_id,
+                               (select min(p.id)
+                                from publications p
+                                where p.project_id = pr.id
+                                  and p.state = 'scheduled'
+                                  and p.scheduled_at = (
+                                      select min(p2.scheduled_at)
+                                      from publications p2
+                                      where p2.project_id = pr.id
+                                        and p2.state = 'scheduled'
+                                        and p2.scheduled_at > ?1
+                                  )) as publication_id
+                        from projects pr
+                        where pr.id in (${placeholders})
+                     ) picked
+                     join publications p
+                       on p.project_id = picked.project_id and p.id = picked.publication_id
+                     join posts post on post.project_id = p.project_id and post.id = p.post_id
+                     join channels c
+                       on c.workspace_id = picked.workspace_id and c.id = p.channel_id`
                 )
                 .all(now, ...unique)
 
             const lastRows = await sql
                 .statement<TimelineRow, string[]>(
-                    `select ranked."projectId", ranked."publicationId", ranked."postId",
-                            ranked.title, ranked."channelId", ranked."channelName", ranked.at
+                    `select p.project_id as "projectId", p.id as "publicationId",
+                            p.post_id as "postId", post.title,
+                            p.channel_id as "channelId", c.name as "channelName",
+                            p.published_at as at
                      from (
-                        select p.project_id as "projectId", p.id as "publicationId",
-                               p.post_id as "postId", post.title,
-                               p.channel_id as "channelId", c.name as "channelName",
-                               p.published_at as at,
-                               row_number() over (
-                                   partition by p.project_id
-                                   order by p.published_at desc, p.id desc
-                               ) as rn
-                        from publications p
-                        join posts post on post.project_id = p.project_id and post.id = p.post_id
-                        join projects pr on pr.id = p.project_id
-                        join channels c on c.workspace_id = pr.workspace_id and c.id = p.channel_id
-                        where p.state = 'published' and p.published_at is not null
-                          and p.project_id in (${idPlaceholders})
-                     ) ranked
-                     where ranked.rn = 1`
+                        select pr.id as project_id, pr.workspace_id,
+                               (select max(p.id)
+                                from publications p
+                                where p.project_id = pr.id
+                                  and p.state = 'published'
+                                  and p.published_at = (
+                                      select max(p2.published_at)
+                                      from publications p2
+                                      where p2.project_id = pr.id
+                                        and p2.state = 'published'
+                                        and p2.published_at is not null
+                                  )) as publication_id
+                        from projects pr
+                        where pr.id in (${idPlaceholders})
+                     ) picked
+                     join publications p
+                       on p.project_id = picked.project_id and p.id = picked.publication_id
+                     join posts post on post.project_id = p.project_id and post.id = p.post_id
+                     join channels c
+                       on c.workspace_id = picked.workspace_id and c.id = p.channel_id`
                 )
                 .all(...unique)
 
