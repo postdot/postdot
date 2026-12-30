@@ -439,6 +439,18 @@
         "typescript": "7.1.2",
       },
     },
+    "packages/dailydev": {
+      "name": "@postdot/dailydev",
+      "version": "0.0.0",
+      "dependencies": {
+        "@postdot/core": "workspace:*",
+      },
+      "devDependencies": {
+        "@tala-tools/tsconfig": "0.2.0",
+        "@types/bun": "1.5.0",
+        "typescript": "7.1.2",
+      },
+    },
     "packages/db": {
       "name": "@postdot/db",
       "version": "0.0.0",
@@ -2233,6 +2245,8 @@
     "@postdot/core": ["@postdot/core@workspace:packages/core"],
 
     "@postdot/custom-http": ["@postdot/custom-http@workspace:packages/custom-http"],
+
+    "@postdot/dailydev": ["@postdot/dailydev@workspace:packages/dailydev"],
 
     "@postdot/db": ["@postdot/db@workspace:packages/db"],
 
