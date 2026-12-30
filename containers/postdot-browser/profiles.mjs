@@ -1440,6 +1440,7 @@ export async function openProfile(
 
 export function createProfiles(options = {}) {
     const open = options.openProfile ?? openProfile
+    const sharedHost = options.sharedHost ?? null
     const now = options.now ?? Date.now
     const idleMs = options.idleMs ?? defaultIdleMs
     const checkpointIntervalMs = options.checkpointIntervalMs ?? defaultCheckpointIntervalMs
@@ -1938,6 +1939,41 @@ export function createProfiles(options = {}) {
                 )
             })
         },
+        async recoverFromCrash(crashed) {
+            if (stopping || !Array.isArray(crashed) || crashed.length === 0) return
+            const toReopen = []
+            for (const item of crashed) {
+                const id = item?.id
+                if (!id) continue
+                const profile = active.get(id)
+                const key = keys.get(id)
+                if (!profile || !key) continue
+                const snapshot = item.snapshot ?? { tabs: [], activeIndex: 0 }
+                pendingRestores.delete(id)
+                pendingRestores.set(id, snapshot)
+                restartedPending.add(id)
+                await emitRestart(id, 'closing', profile)
+                active.delete(id)
+                allocated.delete(profile.slot)
+                toReopen.push({ id, key })
+            }
+            await Promise.allSettled(
+                toReopen.map(({ id, key }) =>
+                    enqueue(id, async () => {
+                        if (stopping || active.has(id)) return
+                        try {
+                            const reopened = await openFresh(id, key)
+                            await emitRestart(id, 'restarted', reopened)
+                        } catch (error) {
+                            logError('browser.shared.reopen_failed', {
+                                session: sessionRef(id),
+                                reason: error instanceof Error ? error.message : String(error),
+                            })
+                        }
+                    })
+                )
+            )
+        },
         async delete(id) {
             if (stopping) throw new Error('Browser worker is stopping')
             await enqueue(id, async () => {
@@ -1946,15 +1982,17 @@ export function createProfiles(options = {}) {
                 pendingRestores.delete(id)
                 restartedPending.delete(id)
                 await rm(`${profilesDir}/${id}.aes`, { force: true }).catch(() => {})
+                await rm(`${profilesDir}/${id}.state.aes`, { force: true }).catch(() => {})
             })
         },
         async exists(id) {
-            try {
-                await stat(`${profilesDir}/${id}.aes`)
-                return true
-            } catch {
-                return false
+            for (const candidate of [`${profilesDir}/${id}.state.aes`, `${profilesDir}/${id}.aes`]) {
+                try {
+                    await stat(candidate)
+                    return true
+                } catch {}
             }
+            return false
         },
         async stop() {
             stopping = true
@@ -1963,6 +2001,9 @@ export function createProfiles(options = {}) {
             const results = await Promise.allSettled(
                 [...ids].map(id => enqueue(id, () => close(id, { save: true })))
             )
+            if (sharedHost && typeof sharedHost.stop === 'function') {
+                await sharedHost.stop().catch(() => {})
+            }
             return results.every(result => result.status === 'fulfilled')
         },
     }

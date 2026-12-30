@@ -1,6 +1,6 @@
 FROM node:24-bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates chromium fonts-liberation fonts-noto-color-emoji fonts-noto-core fonts-noto-cjk iptables \
+    ca-certificates chromium chromium-headless-shell fonts-liberation fonts-noto-color-emoji fonts-noto-core fonts-noto-cjk iptables \
     && rm -f /usr/share/fonts/opentype/noto/NotoSerifCJK* \
     && rm -rf /var/lib/apt/lists/*
 RUN groupadd --gid 65000 postdot-browser \
