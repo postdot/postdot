@@ -1,0 +1,253 @@
+import { describe, expect, test } from 'bun:test'
+
+import { createAuth } from '@postdot/auth'
+import { readZipEntries } from '@postdot/core'
+import { createAccessStore, createProjectArchiveStore, createProjectSourceStore } from '@postdot/db'
+import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
+
+import { createApp } from '../../app'
+import { writeProjectArchive } from '../exports/project-archive'
+import { createPublisherRuntime } from '../publishers/runtime'
+
+const origin = 'http://localhost:3000'
+const now = 1_800_000_000_000
+
+async function setup() {
+    const database = (await openTestDatabase()).database
+    const access = createAccessStore(database, { now: () => now })
+    const store = createProjectSourceStore(database)
+    const auth = createAuth(database, {
+        baseURL: origin,
+        secret: 'source-routes-secret-over-thirty-two-characters',
+        access,
+        allowAdditionalSignups: true,
+    })
+    const publisher = createPublisherRuntime(database, {
+        apiOrigin: origin,
+        webOrigin: origin,
+        publisherEncryptionKey: new Uint8Array(32).fill(7),
+        publisherEncryptionKeyId: 'source-routes',
+    })
+    let nudged = 0
+    const app = createApp({
+        database,
+        access,
+        auth,
+        publisher,
+        manualStore: { now: () => now },
+        sourceOwnOrigins: ['https://postdot.local'],
+        sourceResolveHostname: async hostname => {
+            if (hostname === 'internal.example')
+                return [{ address: '10.0.0.8', family: 4 as const }]
+            return [{ address: '93.184.216.34', family: 4 as const }]
+        },
+        onSourceChanged: () => {
+            nudged += 1
+        },
+    })
+
+    async function signUp(name: string, email: string) {
+        const res = await app.handle(
+            new Request(`${origin}/api/auth/sign-up/email`, {
+                method: 'POST',
+                headers: { 'content-type': 'application/json', origin },
+                body: JSON.stringify({ name, email, password: 'Password1234!' }),
+            })
+        )
+        const setCookie = res.headers.get('set-cookie') ?? ''
+        const cookie = setCookie.split(';')[0] ?? ''
+        const data = (await res.json()) as { user: { id: string } }
+        return { cookie, userId: data.user.id }
+    }
+
+    const call = (method: string, path: string, cookie: string, body?: unknown) =>
+        app.handle(
+            new Request(`${origin}${path}`, {
+                method,
+                headers: {
+                    cookie,
+                    origin,
+                    ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+                },
+                ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+            })
+        )
+
+    const editor = await signUp('Editor', 'editor@example.com')
+    const viewer = await signUp('Viewer', 'viewer@example.com')
+    const other = await signUp('Other', 'other@example.com')
+
+    const p1Res = await call('POST', '/api/projects', editor.cookie, {
+        name: 'Park',
+        timeZone: 'UTC',
+    })
+    const p1 = ((await p1Res.json()) as { project: { id: string } }).project
+
+    await access.grantProjectUserAccess({
+        projectId: p1.id,
+        userId: viewer.userId,
+        role: 'viewer',
+    })
+
+    return {
+        database,
+        access,
+        store,
+        p1,
+        editor,
+        viewer,
+        other,
+        call,
+        getNudged: () => nudged,
+    }
+}
+
+describe('project source routes', () => {
+    test('enforces editor/viewer permissions, project isolation, egress policy, access withdrawal, and export', async () => {
+        const ctx = await setup()
+        try {
+            // Viewer cannot add a source (403).
+            const viewerAdd = await ctx.call(
+                'POST',
+                `/api/projects/${ctx.p1.id}/sources`,
+                ctx.viewer.cookie,
+                { kind: 'note', name: 'Rules', text: 'Bikes allowed' }
+            )
+            expect(viewerAdd.status).toBe(403)
+
+            // Editor cannot add an internal network address (400).
+            const badAdd = await ctx.call(
+                'POST',
+                `/api/projects/${ctx.p1.id}/sources`,
+                ctx.editor.cookie,
+                { kind: 'site', address: 'https://internal.example' }
+            )
+            expect(badAdd.status).toBe(400)
+
+            // Editor adds a site and a note.
+            const addSite = await ctx.call(
+                'POST',
+                `/api/projects/${ctx.p1.id}/sources`,
+                ctx.editor.cookie,
+                { kind: 'site', name: 'Park website', address: 'https://park.example' }
+            )
+            expect(addSite.status).toBe(201)
+            const siteJson = (await addSite.json()) as { source: { id: string; state: string } }
+            expect(siteJson.source.state).toBe('reading')
+            expect(ctx.getNudged()).toBe(1)
+
+            const addNote = await ctx.call(
+                'POST',
+                `/api/projects/${ctx.p1.id}/sources`,
+                ctx.editor.cookie,
+                {
+                    kind: 'note',
+                    name: 'FAQ note',
+                    text: 'Child bicycles are welcome on green paths.',
+                }
+            )
+            expect(addNote.status).toBe(201)
+            const noteJson = (await addNote.json()) as { source: { id: string; state: string } }
+            expect(noteJson.source.state).toBe('ready')
+
+            // Viewer can list and inspect sources.
+            const listRes = await ctx.call(
+                'GET',
+                `/api/projects/${ctx.p1.id}/sources`,
+                ctx.viewer.cookie
+            )
+            expect(listRes.status).toBe(200)
+            const listJson = (await listRes.json()) as {
+                sources: { id: string }[]
+                canManage: boolean
+            }
+            expect(listJson.sources).toHaveLength(2)
+            expect(listJson.canManage).toBe(false)
+
+            // Other project's user cannot see p1's sources (404).
+            const crossRes = await ctx.call(
+                'GET',
+                `/api/projects/${ctx.p1.id}/sources`,
+                ctx.other.cookie
+            )
+            expect(crossRes.status).toBe(404)
+
+            // Rename and refresh work for editor.
+            const renameRes = await ctx.call(
+                'PATCH',
+                `/api/projects/${ctx.p1.id}/sources/${siteJson.source.id}`,
+                ctx.editor.cookie,
+                { name: 'Official park site' }
+            )
+            expect(renameRes.status).toBe(200)
+            expect(((await renameRes.json()) as { source: { name: string } }).source.name).toBe(
+                'Official park site'
+            )
+
+            const refreshRes = await ctx.call(
+                'POST',
+                `/api/projects/${ctx.p1.id}/sources/${siteJson.source.id}/refresh`,
+                ctx.editor.cookie
+            )
+            expect(refreshRes.status).toBe(202)
+            expect(ctx.getNudged()).toBe(2)
+
+            // Withdrawing viewer's membership revokes access immediately (404).
+            await ctx.access.removeProjectUserAccess(ctx.p1.id, ctx.viewer.userId)
+            const afterRevoke = await ctx.call(
+                'GET',
+                `/api/projects/${ctx.p1.id}/sources`,
+                ctx.viewer.cookie
+            )
+            expect(afterRevoke.status).toBe(404)
+
+            // Project export includes the list of sources, NOT the reading copies.
+            const archiveStore = createProjectArchiveStore(ctx.database)
+            const chunks: Uint8Array[] = []
+            const { manifest } = await writeProjectArchive({
+                projectId: ctx.p1.id,
+                store: archiveStore,
+                media: {
+                    storeId: 'test',
+                    maxObjectBytes: 1024,
+                    async put() {
+                        return { key: '', size: 0, sha256: '', lastModified: new Date(0) }
+                    },
+                    async stat() {
+                        return null
+                    },
+                    async open() {
+                        return null
+                    },
+                    async delete() {
+                        return
+                    },
+                },
+                mediaObjects: [],
+                write: chunk => {
+                    chunks.push(chunk.slice())
+                },
+                now: () => 10_000,
+                generator: 'test',
+            })
+            expect(manifest.counts.sources).toBe(2)
+            const entries = await readZipEntries(chunks)
+            const sourcesEntry = entries.find(e => e.name === 'collections/sources.json')
+            expect(sourcesEntry).toBeDefined()
+            const exportedText = new TextDecoder().decode(sourcesEntry!.bytes)
+            expect(exportedText).toContain('Official park site')
+            expect(exportedText).not.toContain('Child bicycles are welcome')
+
+            // Delete removes source and its reading copies.
+            const delRes = await ctx.call(
+                'DELETE',
+                `/api/projects/${ctx.p1.id}/sources/${noteJson.source.id}`,
+                ctx.editor.cookie
+            )
+            expect(delRes.status).toBe(200)
+            expect(await ctx.store.search(ctx.p1.id, 'child bicycles')).toHaveLength(0)
+        } finally {
+            await closeTestDatabase(ctx.database)
+        }
+    })
+})

@@ -17,6 +17,8 @@ import {
     createAssistantDueStore,
     createOnboardingChecklistStore,
     createProjectArchiveStore,
+    createProjectSourceStore,
+    type ProjectSourceStore,
     createProjectOverviewStore,
     type AgenticAutomationStore,
     type ResourceLifecycleStore,
@@ -169,6 +171,7 @@ import { registerProviderSetupRoutes } from '../publishers/provider-setup-routes
 import { registerRecoveryRoutes } from '../recovery/routes'
 import { registerOidcSettingsRoutes } from '../sign-in/oidc-routes'
 import type { OidcSettingsService } from '../sign-in/oidc-settings'
+import { registerSourceRoutes } from '../sources/source-routes'
 import { registerUpdateNoticeRoutes } from '../updates/notice-routes'
 import type { UpdateStatusReader } from '../updates/release-check'
 import { registerUpdateSettingsRoutes } from '../updates/settings-routes'
@@ -404,6 +407,10 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly feedStore?: FeedStore
     /** Resolution for the feed add-time egress check; real DNS when absent. */
     readonly feedResolveHostname?: CustomHttpEgressOptions['resolveHostname']
+    readonly sourceStore?: ProjectSourceStore
+    readonly sourceResolveHostname?: CustomHttpEgressOptions['resolveHostname']
+    readonly sourceOwnOrigins?: readonly string[]
+    readonly onSourceChanged?: () => void
     /** Hands the leader-only collection runtime to the host that starts it. */
     readonly onAnalyticsCollection?: (runtime: AnalyticsCollectionRuntime) => void
     readonly onConnectionHealth?: (runtime: ConnectionHealthRuntime) => void
@@ -1193,6 +1200,19 @@ export function createProjectModule(input: ProjectModuleOptions) {
             ? {}
             : { resolveHostname: options.feedResolveHostname }),
     })
+    const sourceStore = options.sourceStore ?? createProjectSourceStore(options.database)
+    const sourceRoutes = registerSourceRoutes(widenAuthenticatedElysia(feedRoutes), {
+        store: sourceStore,
+        access: options.access,
+        mediaAssets: options.media,
+        ...(options.demoMode === true ? { demoMode: true } : {}),
+        ...(options.sourceOwnOrigins === undefined ? {} : { ownOrigins: options.sourceOwnOrigins }),
+        ...(options.sourceResolveHostname === undefined
+            ? {}
+            : { resolveHostname: options.sourceResolveHostname }),
+        ...(options.onSourceChanged === undefined ? {} : { onChanged: options.onSourceChanged }),
+        now: options.now,
+    })
     const projectArchives = options.projectArchives ?? createProjectArchiveStore(options.database)
     // A minimal test app has no object store; the routes still describe the
     // surface, and asking for an archive there fails with a clear error instead
@@ -1215,7 +1235,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
                 return
             },
         } satisfies MediaStore)
-    const exportRoutes = registerExportRoutes(widenAuthenticatedElysia(feedRoutes), {
+    const exportRoutes = registerExportRoutes(widenAuthenticatedElysia(sourceRoutes), {
         store: projectArchives,
         access: options.access,
         media: exportMedia,
@@ -1423,6 +1443,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
                 (typeof bestTimeRoutes)['~Routes'] &
                 (typeof insightRoutes)['~Routes'] &
                 (typeof feedRoutes)['~Routes'] &
+                (typeof sourceRoutes)['~Routes'] &
                 (typeof exportRoutes)['~Routes'] &
                 (typeof providerAnalyticsRoutes)['~Routes'] &
                 (typeof commentRoutes)['~Routes'] &
