@@ -509,10 +509,23 @@ describe('what its projects say about themselves', () => {
             projectId: garden.id,
         })
         expect(sent.status).toBeLessThan(300)
-        for (let i = 0; i < 100; i++) {
-            if (world.seen.some(({ turn }) => turn.includes('May children come?'))) break
-            await Bun.sleep(20)
-        }
+        // The answer is written before the world closes.
+        const stream = new AbortController()
+        const over = Promise.withResolvers<void>()
+        let answering = false
+        await world.server.runtime()!.watch(
+            world.ada.id,
+            id,
+            ({ running }) => {
+                if (running) answering = true
+                else if (answering || world.seen.some(({ turn }) => turn.includes('May children')))
+                    over.resolve()
+            },
+            stream.signal,
+            () => {}
+        )
+        await over.promise
+        stream.abort()
         const heard = world.seen.find(({ turn }) => turn.includes('May children come?'))!
         expect(heard.tools).toContain('search_sources')
         await settle()

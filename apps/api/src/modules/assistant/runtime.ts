@@ -604,6 +604,13 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
     const owner = options.instanceId ?? randomUUID()
     let tail: Promise<unknown> = Promise.resolve()
     let closing: Promise<void> | undefined
+    /** What is written after an answer: its use, its title. A shutdown waits for them a moment. */
+    const writing = new Set<Promise<unknown>>()
+    function inBackground(work: Promise<unknown>) {
+        const kept = work.catch(report).finally(() => writing.delete(kept))
+        writing.add(kept)
+    }
+    const written = () => Promise.race([Promise.allSettled(writing), Bun.sleep(500)])
     let storageCloseFailed = false
     const workspaceWatches = new Set<{
         userId: string
@@ -3965,6 +3972,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             let pendingApproval = record.pending !== 0
             let question = ''
             let titled = record.named !== 0
+            /** The frame being written; closing waits for it. */
+            let observing: Promise<unknown> = Promise.resolve()
             const observe = async (value: Parameters<AssistantFrameTracker['next']>[0]) => {
                 // The conversation of a dot has its own record, titles and search.
                 if (companion !== undefined) return
@@ -4005,29 +4014,34 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 )
                 if (answer && question && !titled) {
                     titled = true
-                    void (
-                        enabled
+                    inBackground(
+                        (enabled
                             ? nameConversation(settings, question, answer.text, id)
                             : Promise.resolve(conversationTitle(question))
-                    )
-                        .then(async title => {
+                        ).then(async title => {
+                            // A server that stops keeps the first words as the title.
+                            if (closing !== undefined) return
                             await index.name(userId, id, title)
                             notifyHistory(userId)
                         })
-                        .catch(report)
+                    )
                 }
             }
             try {
                 await observe(watch.value as Parameters<typeof observe>[0])
                 watch.start(async call => {
-                    if (call.kind === 'value')
-                        await observe(call.value as Parameters<typeof observe>[0]).catch(report)
+                    if (call.kind !== 'value') return
+                    observing = observe(call.value as Parameters<typeof observe>[0]).catch(report)
+                    await observing
                 })
             } catch (error) {
                 await watch.stop().catch(report)
                 throw error
             }
-            assistant.stopIndexing = () => watch.stop()
+            assistant.stopIndexing = async () => {
+                await watch.stop()
+                await observing
+            }
             return assistant
         }
     }
@@ -4710,9 +4724,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                     lib.chord.BACKGROUND_CONTEXT
                 )
                 if (options.usage !== undefined)
-                    void submission
-                        .wait(lib.chord.BACKGROUND_CONTEXT)
-                        .then(async () =>
+                    inBackground(
+                        submission.wait(lib.chord.BACKGROUND_CONTEXT).then(async () =>
                             meterTurn(
                                 {
                                     userId,
@@ -4723,7 +4736,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                 await turnEntries(assistant, turnStartedAt)
                             )
                         )
-                        .catch(report)
+                    )
                 await index.activity(userId, id, now())
                 const placed = assistant.memoryContext.projectId
                 if (placed !== null && placed !== record.projectId) {
@@ -5484,7 +5497,9 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             closing ??= tail.then(async () => {
                 await options.stopShared?.()
                 for (const watch of workspaceWatches) watch.close()
+                await written()
                 const results = await Promise.allSettled([...openConversations.keys()].map(close))
+                await written()
                 if (storageCloseFailed || results.some(result => result.status === 'rejected'))
                     throw new Error('Could not close all Assistant conversations')
             })
