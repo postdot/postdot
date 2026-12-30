@@ -23,6 +23,7 @@ import {
 } from './profiles.mjs'
 import { startProxy } from './proxy.mjs'
 import { createStreamHub, navigateHistoryDirection, StreamInputError } from './screencast.mjs'
+import { createSharedBrowserHost, resolveBrowserMode } from './shared-browser.mjs'
 
 const maxCommandTimeoutMs = 60_000
 const maxUploadBytes = 10 * 1024 * 1024
@@ -1540,7 +1541,18 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const control = createProfileControl()
     const parsedMaxAgeMs = Number(process.env.POSTDOT_BROWSER_MAX_PROFILE_AGE_MS)
     const parsedQuietMs = Number(process.env.POSTDOT_BROWSER_RECYCLE_QUIET_MS)
-    const profiles = createProfiles({
+    const mode = resolveBrowserMode()
+    let profiles
+    const sharedHost =
+        mode === 'shared'
+            ? createSharedBrowserHost({
+                  onCrash: crashed => {
+                      void profiles?.recoverFromCrash?.(crashed).catch(() => {})
+                  },
+              })
+            : null
+    profiles = createProfiles({
+        ...(sharedHost ? { openProfile: sharedHost.openProfile, sharedHost } : {}),
         // Leased and paused profiles are protected from recycling and
         // idle close; a merely watched profile is governed by the
         // activity quiet window instead.
@@ -1553,6 +1565,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
             ? { recycleQuietMs: Math.floor(parsedQuietMs) }
             : {}),
     })
+    logInfo('browser.server.mode', { mode })
     const proxy = process.env.POSTDOT_BROWSER_EXTERNAL_PROXY === '1' ? undefined : startProxy()
     const server = createBrowserServer({ secret, profiles, control })
     server.listen(8080, bindHost, () => {
