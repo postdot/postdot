@@ -12,16 +12,20 @@ import {
     createAssistantUsageStore,
     createDotLifeStore,
     createDotStore,
+    createInstallationLabsSettingsStore,
     createManualStore,
     createMediaAssetStore,
+    createProjectBrowserSessionsStore,
     createSecretCipher,
 } from '@postdot/db'
 import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
 import { createLocalMediaStore } from '@postdot/media'
 
 import { createApp } from '../../app'
+import { createAssistantBrowser } from '../assistant/browser'
 import type { AssistantRuntime } from '../assistant/runtime'
 import { createAssistantSettingsService } from '../assistant/settings'
+import { createProjectBrowserAccessGate } from '../projects/browser-access'
 import { createPublisherRuntime } from '../publishers/runtime'
 import type { DotLife } from './life'
 import type { DotMemory } from './memory'
@@ -54,8 +58,58 @@ const textOf = (content: unknown): string =>
           ? content.map(part => (typeof part?.text === 'string' ? part.text : '')).join('')
           : ''
 
-export async function openDotWorld() {
+/** What a browser was told, and by whom: the archive names the session. */
+export interface BrowserCall {
+    readonly archive: string
+    readonly action: string
+    readonly input: Readonly<Record<string, unknown>>
+}
+
+/** A browser service with one page for each session; a control named "send" sends something. */
+function openBrowser() {
+    const calls: BrowserCall[] = []
+    const pages = new Map<string, string>()
+    const server = Bun.serve({
+        port: 0,
+        hostname: '127.0.0.1',
+        async fetch(request) {
+            const { id, action, ...input } = (await request.json()) as Record<string, string>
+            if (id === undefined || action === undefined)
+                return Response.json({ error: 'Invalid browser session' }, { status: 400 })
+            calls.push({ archive: id, action, input })
+            if (action === 'open') pages.set(id, input.url!)
+            if (action === 'probeSubmit')
+                return Response.json({ wouldSubmit: input.selector === 'send' })
+            return Response.json({ url: pages.get(id) ?? 'about:blank', text: 'A page' })
+        },
+    })
+    return {
+        calls,
+        pages,
+        config: { origin: server.url.origin, token: 'browser-token'.repeat(3) },
+        server,
+    }
+}
+
+const onePixel =
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
+
+export async function openDotWorld(
+    has: {
+        /** The installation has a browser service. */
+        readonly browser?: boolean
+        /** Its connection makes pictures. */
+        readonly pictures?: boolean
+    } = {}
+) {
     const { database } = await openTestDatabase()
+    const browser = openBrowser()
+    const labsSettings = createInstallationLabsSettingsStore(database, {
+        initialEnabledFeatures: [
+            ...(has.browser ? (['assistant-browser'] as const) : []),
+            ...(has.pictures ? (['assistant-media-generation'] as const) : []),
+        ],
+    })
     const directory = await mkdtemp(join(tmpdir(), 'postdot-dots-'))
     const world = {
         clock: Date.UTC(2027, 0, 4, 19),
@@ -65,6 +119,9 @@ export async function openDotWorld() {
         seen: [] as Seen[],
         sent: [] as { line: number; at: number }[],
         errors: [] as unknown[],
+        /** The pictures that were paid for. */
+        pictures: [] as string[],
+        browser,
         /** Resolves when the model is asked something. */
         asked: Promise.withResolvers<void>(),
     }
@@ -77,7 +134,7 @@ export async function openDotWorld() {
         async fetch(request) {
             const { messages, tools } = (await request.json()) as {
                 messages: { role: string; content: unknown }[]
-                tools?: { function: { name: string } }[]
+                tools?: { function?: { name: string } }[]
             }
             const opened = messages.findLastIndex(message => message.role === 'user')
             const seen: Seen = {
@@ -91,7 +148,7 @@ export async function openDotWorld() {
                     .slice(opened)
                     .filter(message => message.role === 'tool')
                     .map(message => textOf(message.content)),
-                tools: (tools ?? []).map(tool => tool.function.name),
+                tools: (tools ?? []).flatMap(tool => tool.function?.name ?? []),
             }
             world.seen.push(seen)
             world.asked.resolve()
@@ -145,13 +202,109 @@ export async function openDotWorld() {
         ),
         memoryStore: createAssistantMemoryStore(database),
         initial: {
-            provider: 'openai-compatible',
-            model: 'fixture',
-            baseUrl: `${provider.url}v1`,
+            provider: has.pictures ? 'openrouter' : 'openai-compatible',
+            // One that OpenRouter serves in the format the stand-in speaks.
+            model: has.pictures ? '' : 'fixture',
+            ...(has.pictures ? {} : { baseUrl: `${provider.url}v1` }),
             apiKey: 'test',
         },
     })
+    /** The same stand-in, in the other format a provider may speak. */
+    async function speakMessages(body: object): Promise<Response> {
+        const { system, messages, tools } = body as {
+            system?: unknown
+            messages: { role: string; content: unknown }[]
+            tools?: { name: string }[]
+        }
+        const response = await network(`${provider.url}v1/chat/completions`, {
+            method: 'POST',
+            body: JSON.stringify({
+                messages: [
+                    { role: 'system', content: system },
+                    ...messages.flatMap(({ role, content }) =>
+                        Array.isArray(content) && content[0]?.type === 'tool_result'
+                            ? content.map(part => ({ role: 'tool', content: part.content }))
+                            : [{ role, content }]
+                    ),
+                ],
+                tools: tools?.map(({ name }) => ({ function: { name } })),
+            }),
+        })
+        const [first = ''] = (await response.text()).split('\n\n')
+        const { delta } = JSON.parse(first.slice('data: '.length)).choices[0]
+        const call = delta.tool_calls?.[0]
+        const events: Record<string, unknown>[] = [
+            {
+                type: 'message_start',
+                message: { id: 'm', role: 'assistant', content: [], usage: { input_tokens: 1 } },
+            },
+            {
+                type: 'content_block_start',
+                index: 0,
+                content_block: call
+                    ? { type: 'tool_use', id: call.id, name: call.function.name, input: {} }
+                    : { type: 'text', text: '' },
+            },
+            {
+                type: 'content_block_delta',
+                index: 0,
+                delta: call
+                    ? { type: 'input_json_delta', partial_json: call.function.arguments }
+                    : { type: 'text_delta', text: delta.content },
+            },
+            { type: 'content_block_stop', index: 0 },
+            {
+                type: 'message_delta',
+                delta: { stop_reason: call ? 'tool_use' : 'end_turn' },
+                usage: { output_tokens: 1 },
+            },
+            { type: 'message_stop' },
+        ]
+        return new Response(
+            events
+                .map(event => `event: ${String(event.type)}\ndata: ${JSON.stringify(event)}\n\n`)
+                .join(''),
+            { headers: { 'content-type': 'text/event-stream' } }
+        )
+    }
+    // The network of the only provider that makes pictures, which has no address of its own to set.
+    const network = globalThis.fetch
+    if (has.pictures)
+        globalThis.fetch = Object.assign(
+            async (input: string | URL | Request, init?: RequestInit) => {
+                const request = new Request(input as string, init)
+                if (new URL(request.url).host !== 'openrouter.ai') return network(request)
+                const asked = await request.text()
+                const body = JSON.parse(asked) as {
+                    modalities?: unknown
+                    messages: { content: { text: string }[] }[]
+                }
+                if (body.modalities === undefined) return speakMessages(body)
+                world.pictures.push(body.messages[0]!.content[0]!.text)
+                return Response.json({
+                    choices: [
+                        {
+                            finish_reason: 'stop',
+                            message: {
+                                images: [
+                                    { image_url: { url: `data:image/png;base64,${onePixel}` } },
+                                ],
+                            },
+                        },
+                    ],
+                })
+            },
+            { preconnect: network.preconnect }
+        )
     const access = createAccessStore(database, { now })
+    const browserSessions = createProjectBrowserSessionsStore(
+        database,
+        createSecretCipher({ domain: 'postdot.project-browser-session', keyId: 'test-v1', key })
+    )
+    const browserAccess = createProjectBrowserAccessGate({
+        access,
+        botOwner: async id => (await createDotStore(database).read(id))?.userId ?? null,
+    })
     const auth = createAuth(database, { baseURL, secret, access, allowAdditionalSignups: true })
 
     /** One server on the database and the conversations. */
@@ -169,6 +322,11 @@ export async function openDotWorld() {
                 publisherEncryptionKeyId: 'test-v1',
             }),
             manualStore: { now },
+            labsSettings,
+            accountOrigins: [baseURL],
+            ...(has.browser
+                ? { browserService: browser.config, browserSessions, browserAccess }
+                : {}),
             media: createMediaAssetStore(
                 database,
                 createLocalMediaStore({
@@ -195,6 +353,15 @@ export async function openDotWorld() {
                     runtime = value
                 },
                 onError: error => world.errors.push(error),
+                ...(has.browser
+                    ? {
+                          browser: createAssistantBrowser({
+                              ...browser.config,
+                              sessions: browserSessions,
+                              authorize: browserAccess.canUse,
+                          }),
+                      }
+                    : {}),
                 dots: {
                     now,
                     complete: call => world.small(call),
@@ -302,6 +469,7 @@ export async function openDotWorld() {
 
     return Object.assign(world, {
         database,
+        browserSessions,
         settings,
         server,
         openServer,
@@ -323,7 +491,9 @@ export async function openDotWorld() {
         },
         async close() {
             await server.runtime()?.close()
+            globalThis.fetch = network
             await provider.stop(true)
+            await browser.server.stop(true)
             await closeTestDatabase(database)
             await rm(directory, { recursive: true, force: true })
         },

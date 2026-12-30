@@ -427,7 +427,7 @@ export function AssistantOpenButton({
         <Button
             type="button"
             size="sm"
-            variant="outline"
+            variant="secondary"
             onClick={() => void workspace.openBeside(href)}>
             {showAll
                 ? m.assistant_show_all_queue()

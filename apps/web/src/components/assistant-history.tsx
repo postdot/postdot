@@ -297,7 +297,7 @@ export function AssistantHistory({ projectId }: { readonly projectId: string | n
             {groups.map(group =>
                 group.rows.length ? (
                     <SidebarGroup key={group.title} className="px-0 pt-2 pb-1 first:pt-0">
-                        <SidebarGroupLabel className="h-7 px-2 text-[11px] font-semibold tracking-wider text-muted-foreground/75 uppercase">
+                        <SidebarGroupLabel className="h-7 px-2 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
                             {group.title}
                         </SidebarGroupLabel>
                         {group.rows.map(row => {

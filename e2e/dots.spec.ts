@@ -46,6 +46,28 @@ async function companion() {
                     return steps === 0
                         ? { name: 'remember', arguments: { what: 'No exclamation marks' } }
                         : '[seen]'
+                const project = /Project ([^\\\n]+)/u.exec(
+                    messages.map(({ content }) => text(content)).join('\n')
+                )?.[1]
+                if (turn.includes('Show me the post'))
+                    return steps === 0
+                        ? { name: 'list_publications', arguments: { project, state: 'draft' } }
+                        : steps === 2
+                          ? {
+                                name: 'show_post_preview',
+                                arguments: {
+                                    project,
+                                    publication: /([\w-]{36}) \|/u.exec(last)?.[1],
+                                },
+                            }
+                          : 'Here it is.'
+                if (turn.includes('Make me a bot'))
+                    return steps === 0
+                        ? {
+                              name: 'create_bot',
+                              arguments: { name: 'Lou', purpose: 'The comments' },
+                          }
+                        : 'Lou would read them first.'
                 if (turn.includes('Bring a post')) {
                     if (steps === 0)
                         return {
@@ -112,11 +134,53 @@ async function companion() {
     }
 }
 
-async function audit(page: Page) {
-    const { violations } = await new AxeBuilder({ page }).analyze()
+async function audit(page: Page, part = 'body') {
+    const { violations } = await new AxeBuilder({ page }).include(part).analyze()
     expect(
         violations.map(({ id, nodes }) => `${id}: ${nodes.map(({ target }) => target).join(' ')}`)
     ).toEqual([])
+}
+
+/** A project with one channel, and the Assistant answering from the stand-in. */
+async function prepare(page: Page, modelUrl: string) {
+    const { projectId } = await createAuthenticatedProject(page)
+    const headers = { origin: process.env.POSTDOT_E2E_ORIGIN! }
+    const channel = await page.request.post(`/api/projects/${projectId}/channels`, {
+        data: { name: 'Bakery blog', profile: 'manual-message' },
+    })
+    expect(channel.status()).toBe(201)
+    const created = await page.request.post('/api/settings/assistant/connections', {
+        headers,
+        data: {
+            provider: 'openai-compatible',
+            label: 'Stand-in',
+            baseUrl: modelUrl,
+            enabled: true,
+            models: [{ id: 'stand-in' }],
+            contextWindow: null,
+            defaultModel: 'stand-in',
+        },
+    })
+    const { connection } = (await created.json()) as { connection: { id: string } }
+    const saved = await page.request.put('/api/settings/assistant', {
+        headers,
+        data: {
+            enabled: true,
+            defaultConnectionId: connection.id,
+            defaultModel: 'stand-in',
+            limits: { maxRunning: 2, maxTurns: 8, answerTimeoutSeconds: 30, retentionDays: 30 },
+        },
+    })
+    expect(saved.ok()).toBe(true)
+    return { projectId, headers, channelId: (await channel.json()).channel.id as string }
+}
+
+async function removeBots(page: Page, headers: Record<string, string>) {
+    const dots = await page.request.get('/api/assistant/dots')
+    if (dots.ok())
+        for (const { id } of ((await dots.json()) as { dots: { id: string }[] }).dots)
+            await page.request.delete(`/api/assistant/dots/${id}`, { headers })
+    await resetAssistantSettings(page)
 }
 
 const named = (message: string, name = 'Mo') => message.replace('{name}', name)
@@ -125,38 +189,9 @@ test('a dot is created, speaks first, brings a post, remembers, pauses and goes'
     page,
 }) => {
     test.setTimeout(90_000)
-    const { projectId } = await createAuthenticatedProject(page)
-    const headers = { origin: process.env.POSTDOT_E2E_ORIGIN! }
-    const channel = await page.request.post(`/api/projects/${projectId}/channels`, {
-        data: { name: 'Bakery blog', profile: 'manual-message' },
-    })
-    expect(channel.status()).toBe(201)
     const model = await companion()
+    const { projectId, headers } = await prepare(page, model.url)
     try {
-        const created = await page.request.post('/api/settings/assistant/connections', {
-            headers,
-            data: {
-                provider: 'openai-compatible',
-                label: 'Stand-in',
-                baseUrl: model.url,
-                enabled: true,
-                models: [{ id: 'stand-in' }],
-                contextWindow: null,
-                defaultModel: 'stand-in',
-            },
-        })
-        const { connection } = (await created.json()) as { connection: { id: string } }
-        const saved = await page.request.put('/api/settings/assistant', {
-            headers,
-            data: {
-                enabled: true,
-                defaultConnectionId: connection.id,
-                defaultModel: 'stand-in',
-                limits: { maxRunning: 2, maxTurns: 8, answerTimeoutSeconds: 30, retentionDays: 30 },
-            },
-        })
-        expect(saved.ok()).toBe(true)
-
         // From the project, with the keyboard alone until the dot has spoken.
         await page.setViewportSize({ width: 1440, height: 900 })
         await page.goto(`/dashboard/projects/${projectId}/overview`)
@@ -229,11 +264,98 @@ test('a dot is created, speaks first, brings a post, remembers, pauses and goes'
         const left = await page.request.get('/api/assistant/dots')
         expect(((await left.json()) as { dots: unknown[] }).dots).toEqual([])
     } finally {
-        const dots = await page.request.get('/api/assistant/dots')
-        if (dots.ok())
-            for (const { id } of ((await dots.json()) as { dots: { id: string }[] }).dots)
-                await page.request.delete(`/api/assistant/dots/${id}`, { headers })
-        await resetAssistantSettings(page)
+        await removeBots(page, headers)
+        model.close()
+    }
+})
+
+test('what a bot shows opens beside the conversation, and on a phone leads back to it', async ({
+    page,
+}) => {
+    test.setTimeout(90_000)
+    const model = await companion()
+    const { projectId, headers, channelId } = await prepare(page, model.url)
+    const post = await page.request.post(`/api/projects/${projectId}/posts`, {
+        data: {
+            sourceContent: { body: { format: 'plain_text', text: 'The oven is on' }, media: [] },
+            publications: [{ channelId, deliveryMode: 'manual' }],
+        },
+    })
+    expect(post.status()).toBe(201)
+    try {
+        const made = await page.request.post('/api/assistant/dots', {
+            headers,
+            data: { name: 'Mo', face: 'moss', projects: [projectId] },
+        })
+        const { id } = (await made.json()) as { id: string }
+        await page.setViewportSize({ width: 1440, height: 900 })
+        await page.goto(`/dashboard/bots/${id}`)
+        const log = page.getByRole('log', { name: 'Mo' })
+        await expect(log).toContainText('Who is the bakery for?')
+        const composer = page.getByRole('textbox', { name: named(en.dot_write_label) })
+        await composer.fill('Show me the post')
+        await composer.press('Enter')
+
+        // Drawn in the conversation, then its page beside it.
+        const shown = log.locator('[data-assistant-block="post-preview"]')
+        await expect(shown).toContainText('The oven is on')
+        await expect(log).toContainText('Here it is.')
+        await composer.fill('Not sent yet')
+        await shown.getByRole('button', { name: en.assistant_open_beside }).click()
+        await expect(page).toHaveURL(/\/posts\//u)
+        await expect(page.locator('#assistant-studio-page')).toBeVisible()
+        await expect(log).toBeVisible()
+        await expect(log).toContainText('Here it is.')
+        await expect(composer).toHaveText('Not sent yet')
+        await audit(page, '#assistant-conversation-pane')
+        await page.getByRole('button', { name: en.assistant_close_page }).click()
+        await expect(page).toHaveURL(new RegExp(`/dashboard/bots/${id}$`, 'u'))
+        await expect(page.locator('#assistant-studio-page')).toBeHidden()
+
+        // On a narrow screen the page takes the place, with the way back.
+        await page.setViewportSize({ width: 390, height: 844 })
+        await shown.getByRole('button', { name: en.assistant_open_page }).click()
+        await expect(page).toHaveURL(/\/posts\//u)
+        await expect(log).toBeHidden()
+        await page.getByRole('button', { name: en.assistant_back_to_conversation }).click()
+        await expect(shown).toBeInViewport()
+
+        // Leaving is leaving: the project comes back alone.
+        await page.setViewportSize({ width: 1440, height: 900 })
+        await page.getByRole('button', { name: en.release_studio, exact: true }).first().click()
+        await expect(log).toHaveCount(0)
+    } finally {
+        await removeBots(page, headers)
+        model.close()
+    }
+})
+
+test('a bot proposed in the Assistant is changed on its card, created, and one press away', async ({
+    page,
+}) => {
+    test.setTimeout(90_000)
+    const model = await companion()
+    const { projectId, headers } = await prepare(page, model.url)
+    try {
+        await page.setViewportSize({ width: 1440, height: 900 })
+        await page.goto(`/dashboard/projects/${projectId}/overview`)
+        await page.getByRole('button', { name: en.assistant_title, exact: true }).first().click()
+        const composer = page.locator('[data-assistant-composer]').getByRole('textbox')
+        await composer.fill('Make me a bot for the comments')
+        await composer.press('Enter')
+        const card = page.locator('[data-bot-card]')
+        await expect(card).toContainText('The comments')
+        await audit(page)
+        await card.getByRole('button', { name: en.common_edit }).click()
+        await card.getByRole('textbox', { name: en.dot_name_label }).fill('Mina')
+        await audit(page)
+        await card.getByRole('button', { name: named(en.dot_create_button, 'Mina') }).click()
+        await page.getByRole('link', { name: named(en.dot_open_button, 'Mina') }).click()
+        await expect(page.getByRole('log', { name: 'Mina' })).toContainText('Hello')
+        await page.getByRole('link', { name: named(en.dot_page_label, 'Mina') }).click()
+        await expect(page.getByText('The comments', { exact: true })).toBeVisible()
+    } finally {
+        await removeBots(page, headers)
         model.close()
     }
 })

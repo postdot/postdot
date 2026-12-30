@@ -1099,7 +1099,10 @@ export function AssistantMentionComposer({
                 uploadInlineFiles(files, range.from, range.to)
             },
             insertMentionTrigger,
-            focus: () => editor?.commands.focus(),
+            // Drawn again after its page waited for something, it is a new editor a moment later.
+            focus: () => {
+                if (editor?.isDestroyed === false) editor.commands.focus()
+            },
         }
         return () => {
             composerRef.current = null

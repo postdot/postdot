@@ -76,9 +76,9 @@ export function BotCard({
                             onPurpose={purpose => change({ purpose })}
                         />
                     </div>
-                    <h4 id={`${id}-projects`} className={headingClass}>
+                    <p id={`${id}-projects`} className={headingClass}>
                         {m.nav_projects()}
-                    </h4>
+                    </p>
                     <DotProjectPicker
                         value={bot.projects}
                         among={proposal.within.projects}
@@ -86,9 +86,9 @@ export function BotCard({
                         labelledBy={`${id}-projects`}
                         onChange={next => change({ projects: next })}
                     />
-                    <h4 id={`${id}-level`} className={headingClass}>
+                    <p id={`${id}-level`} className={headingClass}>
                         {m.dot_alone_label()}
-                    </h4>
+                    </p>
                     <DotLevelPicker
                         level={bot.level}
                         most={proposal.within.level}
@@ -100,9 +100,9 @@ export function BotCard({
                 <div className="flex items-start gap-3.5">
                     <DotFace face={bot.face} className="size-14" />
                     <div className="min-w-0 flex-1">
-                        <h3 className="text-base font-semibold break-words">
+                        <p className="text-base font-semibold break-words">
                             <bdi>{name}</bdi>
-                        </h3>
+                        </p>
                         {bot.purpose === '' ? null : (
                             <p dir="auto" className="text-sm break-words">
                                 {withFixedSpaces(bot.purpose)}

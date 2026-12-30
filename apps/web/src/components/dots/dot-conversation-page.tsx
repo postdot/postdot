@@ -610,6 +610,11 @@ function Conversation({
                 </div>
             </div>
             <div className="relative">
+                {/* What goes on under the field fades: a line cut in half reads as a mistake. */}
+                <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 bottom-full h-5 bg-linear-to-t from-surface-background to-transparent"
+                />
                 {away || buried ? (
                     <div className="pointer-events-none absolute inset-x-0 bottom-full flex justify-center gap-2 pb-2 [&>*]:pointer-events-auto">
                         {buried ? (
@@ -769,7 +774,7 @@ function LineRow({
     const time = formatViewerDateTime(line.saidAt, locale)
     if (line.block)
         return (
-            <li {...place} className="w-full max-w-[34rem] rounded-md outline-none">
+            <li {...place} className="w-full max-w-[30rem] rounded-md outline-none">
                 <AssistantBlockView block={line.block} disabled onChoose={() => {}} />
             </li>
         )
