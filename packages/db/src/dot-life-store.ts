@@ -182,7 +182,9 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
     const unknown = (id: string, dot: number) =>
         `not exists (select 1 from dot_happenings known where known.dot_id = ?${dot} and known.id = ${id})`
 
-    async function addLine(line: Omit<DotLineRecord, 'id'>): Promise<number | null> {
+    async function addLine(
+        line: Omit<DotLineRecord, 'id'> & { readonly made?: readonly string[] }
+    ): Promise<number | null> {
         return change(async () => {
             const row = await one<{ id: number }>(
                 `update dots set last_line_id = last_line_id + 1${
@@ -195,8 +197,8 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
             const id = Number(row.id)
             const added = await run(
                 `insert into dot_lines (dot_id, id, kind, author, body, cause, project_id, turn_id,
-                    card_id, call_id, said_at)
-                 values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11) on conflict do nothing`,
+                    card_id, call_id, said_at, made)
+                 values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12) on conflict do nothing`,
                 line.dotId,
                 id,
                 line.kind,
@@ -207,7 +209,8 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                 line.turnId,
                 line.cardId,
                 line.callId,
-                line.saidAt
+                line.saidAt,
+                line.made === undefined || line.made.length === 0 ? null : line.made.join(' ')
             )
             return added === 0 ? null : id
         })
@@ -256,6 +259,16 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                  order by id desc limit 20`,
                 dotId
             ),
+        /** The publications it made in this conversation. */
+        made: async (dotId: string): Promise<string> =>
+            (
+                await all<{ made: string }>(
+                    'select made from dot_lines where dot_id = ?1 and made is not null',
+                    dotId
+                )
+            )
+                .map(row => row.made)
+                .join(' '),
         removeLine: (dotId: string, id: number) =>
             run('delete from dot_lines where dot_id = ?1 and id = ?2', dotId, id),
         answered: (dotId: string, at: number) =>

@@ -206,6 +206,7 @@ CREATE TABLE "dot_lines" (
 	"turn_id" text,
 	"card_id" text,
 	"call_id" text,
+	"made" text,
 	"said_at" bigint NOT NULL,
 	PRIMARY KEY("dot_id", "id"),
 	CONSTRAINT "dot_lines_kind_valid" CHECK("kind" IN ('said', 'card', 'did', 'notice')),

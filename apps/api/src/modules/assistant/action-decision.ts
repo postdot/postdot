@@ -169,7 +169,8 @@ export interface ActionFacts {
     readonly unattended: boolean
     /**
      * The leave was given to somebody lasting, for what they do by themselves: a dot told to reply
-     * answers what strangers write, which is what the leave is about. It covers replies alone.
+     * answers what strangers write, which is what the leave is about. It also goes on with the
+     * drafts it made itself, which nobody sees. It covers nothing else.
      */
     readonly standing?: boolean
     /** What the action touches, looked up only when the answer depends on it. */
@@ -227,7 +228,13 @@ export async function decideAction(facts: ActionFacts): Promise<ActionDecision> 
     if ((choice ?? (inPanel ? 'ask' : defaultPermissions[family])) === 'alone') {
         // What was read from outside may ask for things too. Then the words of the person decide.
         const outside = work.everReadOutside || readSomething(action)
-        const leave = facts.standing === true && family === 'reply' && choice === 'alone'
+        const leave =
+            facts.standing === true &&
+            (family === 'reply'
+                ? choice === 'alone'
+                : family === 'write' &&
+                  snapshot.targets.length > 0 &&
+                  snapshot.targets.every(({ id }) => action.made.includes(id)))
         if (!outside || leave || personAsked(action))
             return { kind: 'run', snapshot, permission: family }
         return { kind: 'ask', snapshot }

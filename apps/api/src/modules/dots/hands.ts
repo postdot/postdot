@@ -141,6 +141,8 @@ export function createDotHands(options: {
     readonly said: (dot: DotRecord, turn: DotTurnRecord) => Promise<string>
     /** Whether words from outside are still in what the model reads. */
     readonly outsideInView: (dot: DotRecord) => Promise<boolean>
+    /** The publications of the drafts it made, in the whole conversation. */
+    readonly drafted: (dotId: string) => Promise<string>
     readonly onCard: (dot: DotRecord, cardId: string) => Promise<void>
     /** The switch that stops everything nobody started (ADR-105). */
     readonly stopped: () => Promise<boolean>
@@ -240,7 +242,7 @@ export function createDotHands(options: {
                     const work = await look.work()
                     return {
                         snapshot: await look.capture(project),
-                        made: work.made,
+                        made: `${work.made}\n${await options.drafted(dotId)}`,
                         readOutside: work.readOutside || turn.outside,
                         everReadOutside:
                             work.everReadOutside ||

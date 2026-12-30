@@ -109,6 +109,28 @@ export function sharedParts(left: string, right: string): number {
     return [...parts(left)].filter(part => tells(part) && known.has(part)).length
 }
 
+/**
+ * How many words each text shares with a subject, without those that say nothing here: the names of
+ * the projects, and words most of the texts hold.
+ */
+export function likeness(
+    subject: string,
+    texts: readonly string[],
+    names: readonly string[]
+): number[] {
+    const held = texts.map(parts)
+    const named = new Set(names.flatMap(name => [...parts(name)]))
+    const wanted = [...parts(subject)].filter(part => {
+        const everywhere = held.filter(text => text.has(part)).length
+        return (
+            (part.length >= 4 || /\d/.test(part) || unspaced.test(part)) &&
+            !named.has(part) &&
+            (everywhere <= 2 || everywhere <= held.length / 4)
+        )
+    })
+    return held.map(text => wanted.filter(part => text.has(part)).length)
+}
+
 /** Whether a statement says what a question asked: its numbers are there, and most of its words. */
 export function restsOn(statement: string, question: string): boolean {
     const known = parts(question)

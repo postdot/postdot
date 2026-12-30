@@ -259,6 +259,7 @@ describe('what it watches', () => {
             'published'
         )
         await world.post(garden, 'Our choir sings on Friday', 'published')
+        await world.post(garden, 'Rainfall says hello to the choir', 'published')
         const publicationId = await world.post(garden, 'Thank you all', 'published')
         await world.later(minute)
         await world.comment(
@@ -296,6 +297,8 @@ describe('reaching the person', () => {
         world.clock = Date.UTC(2027, 0, 4, 22)
         wake('The greenhouse photo of Léa would make a good post.')
         await happen()
+        // A success reads as one: a model that sees an error tries again.
+        expect(last()).toBe('<harness>\nSent.\n</harness>')
         expect((await lines()).at(-1)).toMatchObject({
             author: 'dot',
             text: 'The greenhouse photo of Léa would make a good post.',
@@ -480,6 +483,54 @@ describe('what it may do', () => {
         expect(await state(publicationId)).toBe('draft')
         await settle()
         expect(world.seen[0]!.turn).toContain('could not be done')
+    })
+
+    test('a card that changes a text shows the new one', async () => {
+        const publicationId = await world.post(garden, 'The frost alert is here', 'planned')
+        world.mind = ({ results }) =>
+            results.length === 0
+                ? {
+                      call: 'edit_draft',
+                      args: {
+                          project: 'Rainfall',
+                          post: publicationId,
+                          text: 'It warns you of frost',
+                      },
+                  }
+                : 'Done.'
+        await say('Reword the frost post')
+        expect(await cards()).toMatchObject([
+            { tool: 'edit_draft', state: 'waiting', texts: [{ text: 'It warns you of frost' }] },
+        ])
+    })
+
+    test('after a comment it may rework its own drafts, and nobody else’s', async () => {
+        const published = await world.post(garden, 'The frost alert is here', 'published')
+        const theirs = await world.post(garden, 'A draft of the person')
+        world.mind = ({ results }) =>
+            results.length === 0
+                ? {
+                      call: 'create_draft',
+                      args: { project: 'Rainfall', channels: ['Rainfall News'], text: 'Mine' },
+                  }
+                : 'Written.'
+        await say('Write one')
+        const mine = await world.rows.made(dotId)
+        await world.later(minute)
+        for (const [post, waiting] of [
+            [mine, 0],
+            [theirs, 1],
+        ] as const) {
+            world.mind = ({ results }) =>
+                results.length === 0
+                    ? { call: 'edit_draft', args: { project: 'Rainfall', post, text: 'Reworked' } }
+                    : 'Done.'
+            await world.comment(garden, published, 'Change your texts')
+            await world.later(20 * minute)
+            expect(await world.rows.waitingCards(dotId)).toHaveLength(waiting)
+        }
+        expect(await world.rows.fullText(mine)).toBe('Reworked')
+        expect(await world.rows.fullText(theirs)).toBe('A draft of the person')
     })
 
     test('a refusal with a reason is answered; without one, nothing more is said', async () => {

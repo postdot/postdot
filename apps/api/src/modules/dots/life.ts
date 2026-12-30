@@ -19,6 +19,7 @@ import {
     type DotWatchKind,
 } from '@postdot/db'
 
+import { makesPublications } from '../assistant/action-decision'
 import { nextAutomationRunAt } from '../assistant/automation-schedule'
 import type {
     Companion,
@@ -48,7 +49,7 @@ import {
     lookAgain,
     readVerdict,
 } from './second-look'
-import { plain, sharedParts, shorten } from './text'
+import { likeness, plain, shorten } from './text'
 import {
     addWatch,
     nextTime,
@@ -146,7 +147,8 @@ export function createDotLife(options: DotLifeOptions) {
     /** Adds a line to the conversation, and to what the dot can find again when it was said. */
     async function addLine(
         dot: DotRecord,
-        line: Partial<DotLineRecord> & Pick<DotLineRecord, 'kind' | 'author' | 'text'>
+        line: Partial<DotLineRecord> &
+            Pick<DotLineRecord, 'kind' | 'author' | 'text'> & { readonly made?: readonly string[] }
     ): Promise<number | null> {
         const id = await store.change(dot.id, async () => {
             const added = await life.addLine({
@@ -185,6 +187,7 @@ export function createDotLife(options: DotLifeOptions) {
                 .reverse()
                 .join('\n'),
         outsideInView: dot => life.outsideSince(dot.id, dot.conversationFrom - linesKept),
+        drafted: dotId => life.made(dotId),
         stopped: async () => (await usage.readBudgetSettings()).automationsPaused,
         async onCard(dot, cardId) {
             const card = (await life.card(dot.id, cardId))!
@@ -522,7 +525,9 @@ export function createDotLife(options: DotLifeOptions) {
                     const { recalled } = await memory.context(dotId, {
                         subject: String(args.about ?? ''),
                     })
-                    return recalled === '' ? 'Nothing about this.' : recalled
+                    return recalled === ''
+                        ? 'Nothing about this.'
+                        : untrustedData('recall', recalled)
                 },
             },
             {
@@ -661,12 +666,19 @@ export function createDotLife(options: DotLifeOptions) {
         subject: string,
         timeZone: string
     ): Promise<string> {
-        const found = []
-        for (const projectId of projects.keys())
-            for (const post of await life.publicPosts(projectId, now() - publicReach)) {
-                const shared = sharedParts(subject, post.text)
-                if (shared >= 2) found.push({ post, shared })
-            }
+        const posts = (
+            await Promise.all(
+                [...projects.keys()].map(id => life.publicPosts(id, now() - publicReach))
+            )
+        ).flat()
+        const alike = likeness(
+            subject,
+            posts.map(post => post.text),
+            [...projects.values()]
+        )
+        const found = posts
+            .map((post, index) => ({ post, shared: alike[index]! }))
+            .filter(item => item.shared >= 2)
         if (found.length === 0) return ''
         const lines = found
             .sort((a, b) => b.shared - a.shared || b.post.at - a.post.at)
@@ -745,7 +757,7 @@ export function createDotLife(options: DotLifeOptions) {
                     projects.size === 0
                         ? ' There is no project to read yet: a short hello and one question.'
                         : ' When there is nothing to understand yet, say hello and ask one question.'
-                }${language == null ? '' : ` They read Postdot in “${language}”: write in that language, unless their posts are clearly in another.`}`
+                }${language == null ? ' Write in the language of their posts.' : ` They read Postdot in “${language}”: write in that language, unless their posts are clearly in another.`}`
             )
         }
         if (recalled !== '') parts.push(recalled)
@@ -1344,7 +1356,7 @@ export function createDotLife(options: DotLifeOptions) {
                     if (!prompts.has(dot.id)) await prepare(await memory.requireDot(dot.id), '')
                     return prompts.get(dot.id)![name]
                 },
-                async did(call, snapshot) {
+                async did(call, snapshot, result) {
                     const current = await memory.requireDot(dot.id)
                     await addLine(current, {
                         kind: 'did',
@@ -1358,6 +1370,9 @@ export function createDotLife(options: DotLifeOptions) {
                         projectId: snapshot?.project.id ?? null,
                         turnId: current.turnId,
                         callId: `did:${call.id}`,
+                        made: makesPublications.has(call.name)
+                            ? [...result.matchAll(/^- (\S+) on /gm)].map(match => match[1]!)
+                            : [],
                     })
                 },
             }
@@ -1530,7 +1545,11 @@ export function createDotLife(options: DotLifeOptions) {
         const snapshot = card.snapshot as unknown as AssistantApprovalSnapshot
         const texts: { id: string; text: string }[] = []
         for (const target of snapshot.targets) {
-            const text = await life.fullText(target.id)
+            // A card that changes a text shows the new one: that is what they agree to.
+            const text =
+                card.tool === 'edit_draft'
+                    ? (snapshot.summaryLines ?? []).join('\n\n')
+                    : await life.fullText(target.id)
             if (text !== null) texts.push({ id: target.id, text })
         }
         return { ...card, texts }

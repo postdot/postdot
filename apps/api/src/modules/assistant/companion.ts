@@ -60,7 +60,11 @@ export interface Companion {
         }
     ): Promise<CompanionDecision>
     /** Told once an action that changes something is done. */
-    did(call: CompanionCall, snapshot: AssistantApprovalSnapshot | undefined): Promise<void>
+    did(
+        call: CompanionCall,
+        snapshot: AssistantApprovalSnapshot | undefined,
+        result: string
+    ): Promise<void>
 }
 
 export interface CompanionHost {

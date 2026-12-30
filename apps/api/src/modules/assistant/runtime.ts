@@ -149,6 +149,7 @@ import {
     assistantSystemPrompt,
     compactionSystemPrompt,
     compactionUserPrompt,
+    isLabeledToolResult,
     sanitizeCompactionSummary,
     sanitizeModelMessages,
     studioContextLine,
@@ -509,6 +510,16 @@ function entryUserText(entry: {
         .map(part => (part as { text: string }).text)
         .join('')
 }
+
+/** What Postdot itself tells a dot: a success, in its own words and not somebody else's. */
+const companionText = (text: string): ToolExecutionResult => ({
+    output: [
+        {
+            type: 'text',
+            text: isLabeledToolResult(text) ? text : `<harness>\n${text}\n</harness>`,
+        },
+    ],
+})
 
 function isDisplayToolResult(
     value: unknown
@@ -932,7 +943,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                     context
                 ): Promise<ToolExecutionResult> {
                     const answer = companion && (await execApi.memo(ANSWER_MEMO, context))
-                    if (typeof answer === 'string') return toolText(answer)
+                    if (typeof answer === 'string') return companionText(answer)
                     const rawSnapshot = await execApi.memo(APPROVAL_SNAPSHOT_MEMO, context)
                     const snapshot = isApprovalSnapshot(rawSnapshot) ? rawSnapshot : undefined
                     // A granted automation action (issue 573 step 4) runs on the
@@ -959,7 +970,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                         if (tool.write === true)
                             await companion?.did(
                                 { id: execApi.callId, name: tool.name, arguments: args },
-                                snapshot
+                                snapshot,
+                                isRecord(result) ? String(result.text) : String(result)
                             )
                         const text =
                             typeof result === 'string'
@@ -3183,7 +3195,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                     execApi
                 ): Promise<ToolExecutionResult> {
                     try {
-                        return toolText(await tool.run(args, execApi.callId))
+                        return companionText(await tool.run(args, execApi.callId))
                     } catch (error) {
                         if (error instanceof AssistantToolError)
                             return toolText(`Not done: ${error.message}`)
