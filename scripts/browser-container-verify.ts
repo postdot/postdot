@@ -13,18 +13,30 @@ const isolatedContainerName = `postdot-browser-verify-isolated-${runId}`
 const isolatedVolumeName = `postdot-browser-verify-isolated-vol-${runId}`
 const failLoudContainerName = `postdot-browser-fail-loud-${runId}`
 
-// Shared mode runs one `chromium-headless-shell` under `/run/chromium/shared-*`
-// with one isolated BrowserContext per profile (after the default context[0]);
-// isolated mode runs one Chromium per profile under `/run/chromium/profile-*`.
+// Shared mode runs one `chromium-headless-shell` under `/run/chromium/shared-*` with one isolated
+// BrowserContext per profile; isolated mode runs one Chromium per profile under `profile-*`.
+// A second client sees the pages of all contexts in the default one, next to a blank page that
+// belongs to nobody. In shared mode only the pages of a context of their own are kept.
+// No apostrophe in it: a shell reads it between quotes.
 const cdpConnectContextSnippet = `
     const dir = fs.readdirSync("/run/chromium").find(name => name.startsWith("shared-") || name.startsWith("profile-"));
     if (!dir) throw new Error("No shared-* or profile-* directory in /run/chromium");
     const port = fs.readFileSync(path.join("/run/chromium", dir, "data", "DevToolsActivePort"), "utf8").split("\\n")[0];
     const browser = await chromium.connectOverCDP("http://127.0.0.1:" + port);
-    const contexts = browser.contexts();
-    const context = (dir.startsWith("shared-") ? contexts.slice(1).find(c => c.pages().length > 0) : null)
-        ?? contexts.find(c => c.pages().length > 0)
-        ?? contexts[0];
+    const root = await browser.newBrowserCDPSession();
+    let mine = [];
+    for (let attempt = 0; attempt < 100 && mine.length === 0; attempt++) {
+        if (attempt > 0) await new Promise(resolve => setTimeout(resolve, 50));
+        const own = new Set((await root.send("Target.getBrowserContexts")).browserContextIds);
+        for (const page of browser.contexts().flatMap(item => item.pages())) {
+            const session = await page.context().newCDPSession(page);
+            const { targetInfo } = await session.send("Target.getTargetInfo");
+            await session.detach();
+            if (dir.startsWith("profile-") || own.has(targetInfo.browserContextId)) mine.push(page);
+        }
+    }
+    if (mine.length === 0) throw new Error("No page of a person in " + dir);
+    const context = { pages: () => mine };
 `
 const controlNetwork = `postdot-browser-ctrl-${runId}`
 const egressNetwork = `postdot-browser-egress-${runId}`
