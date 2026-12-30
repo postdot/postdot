@@ -43,6 +43,7 @@ export function projectRefreshKeys(projectId: string, scope: string) {
     if (scope === 'tags') return [projectQueryKeys.projectTagsCatalog(projectId), ...publications]
     return [
         projectQueryKeys.data(projectId),
+        projectQueryKeys.postPolicy(projectId),
         projectQueryKeys.publicationQueues(projectId),
         projectQueryKeys.deliveryAnalytics(projectId),
         projectQueryKeys.calendarPublications(projectId),
