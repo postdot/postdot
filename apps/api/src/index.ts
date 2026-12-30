@@ -256,6 +256,7 @@ export type {
     WorkspaceClientResponse,
 } from './modules/projects/models'
 export type { BlueskyAnalyticsCollectionResponse } from './providers/bluesky/analytics'
+export type { DailydevAnalyticsCollectionResponse } from './providers/dailydev/analytics'
 export type { DevtoAnalyticsCollectionResponse } from './providers/devto/analytics'
 export type { FacebookAnalyticsCollectionResponse } from './providers/facebook/analytics'
 export type { InstagramAnalyticsCollectionResponse } from './providers/instagram/analytics'

@@ -1,4 +1,5 @@
 import { blueskyAccountMetricNames, blueskyContentMetricNames } from '@postdot/bluesky'
+import { dailydevPostMetricNames } from '@postdot/dailydev'
 import { instagramMediaMetricNames } from '@postdot/instagram'
 import {
     linkedInMemberAccountMetrics,
@@ -78,7 +79,7 @@ function catalogEntry(input: {
     }
 }
 
-/** The seven providers whose insights Postdot can collect today. */
+/** The eight providers whose insights Postdot can collect today. */
 export const providerMetricCatalog: readonly ProviderMetricAvailability[] = [
     catalogEntry({
         provider: 'bluesky',
@@ -153,6 +154,20 @@ export const providerMetricCatalog: readonly ProviderMetricAvailability[] = [
         accountMetrics: [{ role: 'followers', metricName: 'page_follows' }],
     }),
     catalogEntry({
+        provider: 'dailydev',
+        name: 'daily.dev',
+        publicationMetrics: [
+            { role: 'impressions', metricName: 'impressions' },
+            { role: 'reach', metricName: 'reach' },
+            { role: 'clicks', metricName: 'clicks' },
+            { role: 'likes', metricName: 'upvotes' },
+            { role: 'comments', metricName: 'comments' },
+            { role: 'saves', metricName: 'bookmarks' },
+            { role: 'shares', metricName: 'shares' },
+        ],
+        accountMetrics: [],
+    }),
+    catalogEntry({
         provider: 'devto',
         name: 'DEV Community',
         publicationMetrics: [
@@ -180,6 +195,7 @@ export const publicationMetricNames: Readonly<Record<string, readonly string[]>>
         'post_reactions_by_type_total',
         'post_clicks',
     ],
+    dailydev: dailydevPostMetricNames,
     devto: ['page_views', 'reactions', 'comments'],
 }
 
@@ -193,6 +209,7 @@ export function providerMetrics(provider: string): ProviderMetricAvailability | 
  */
 export const declaredProviderMetricNames: Readonly<Record<string, readonly string[]>> = {
     bluesky: [...blueskyContentMetricNames, ...blueskyAccountMetricNames],
+    dailydev: [...dailydevPostMetricNames],
     mastodon: [...mastodonAccountMetricNames],
     x: [...xPostMetrics, ...xAccountMetrics],
     linkedin: [

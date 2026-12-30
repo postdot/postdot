@@ -8,6 +8,7 @@ import type { PostPublishCheckFactory } from '../modules/workflow/post-publish-c
 import type { ProviderAccessTokenRenewalInput } from './access-token-renewal'
 import { blueskyModule, createBlueskyAdapters } from './bluesky/module'
 import { createBlueskyRuntime, type BlueskyRuntimeOptions } from './bluesky/runtime'
+import { dailydevModule, createDailydevAdapters } from './dailydev/module'
 import { devtoModule, createDevtoAdapters } from './devto/module'
 import { discordModule, createDiscordAdapters } from './discord/module'
 import { discourseModule, createDiscourseAdapters } from './discourse/module'
@@ -67,6 +68,7 @@ export const serverProviders = [
     telegramModule,
     facebookModule,
     instagramModule,
+    dailydevModule,
     devtoModule,
     ghostModule,
     hashnodeModule,
@@ -263,6 +265,7 @@ export const providerWorkerFactories = [
     createTelegramAdapters,
     createFacebookAdapters,
     createInstagramAdapters,
+    createDailydevAdapters,
     createDevtoAdapters,
     createGhostAdapters,
     createHashnodeAdapters,

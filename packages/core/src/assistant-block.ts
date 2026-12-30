@@ -13,6 +13,7 @@ export const assistantQueueState = Type.Union([
 export const assistantHistoryProvider = Type.Union([
     Type.Literal('bluesky'),
     Type.Literal('mastodon'),
+    Type.Literal('dailydev'),
     Type.Literal('devto'),
     Type.Literal('facebook'),
     Type.Literal('instagram'),

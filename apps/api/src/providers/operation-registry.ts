@@ -2,6 +2,7 @@ import type { McpToolEntry } from '../modules/mcp/tool-catalog'
 
 export const nonInteractiveConnectProviders = new Set([
     'custom-http',
+    'dailydev',
     'devto',
     'ghost',
     'hashnode',
@@ -24,6 +25,7 @@ export const nonInteractiveConnectProviders = new Set([
 ])
 export const providerAnalyticsIds = new Set([
     'bluesky',
+    'dailydev',
     'devto',
     'facebook',
     'instagram',
@@ -36,6 +38,7 @@ export const providerAnalyticsIds = new Set([
 // and to assistantHistoryProvider in packages/core/src/assistant-block.ts (registry test).
 export const assistantAnalyticsProviders = [
     'bluesky',
+    'dailydev',
     'devto',
     'facebook',
     'instagram',

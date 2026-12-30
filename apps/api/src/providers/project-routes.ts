@@ -1,4 +1,5 @@
 import type { BlueskyFetcher, BlueskyThreadReader } from '@postdot/bluesky'
+import type { DailydevCommentsReader } from '@postdot/dailydev'
 import type { AccessStore, ProviderAnalyticsStore } from '@postdot/db'
 import type { DevtoCommentsReader } from '@postdot/devto'
 import type {
@@ -20,6 +21,8 @@ import { createBlueskyAnalyticsService, type BlueskyAnalyticsService } from './b
 import { registerBlueskyAnalyticsRoutes } from './bluesky/analytics-routes'
 import { createProviderCommentsReaders } from './comments-readers'
 import { registerConnectedAnalyticsRoutes } from './connected-analytics-routes'
+import { createDailydevAnalyticsService, type DailydevAnalyticsService } from './dailydev/analytics'
+import { registerDailydevAnalyticsRoutes } from './dailydev/analytics-routes'
 import { createDevtoAnalyticsService, type DevtoAnalyticsService } from './devto/analytics'
 import { registerDevtoAnalyticsRoutes } from './devto/analytics-routes'
 import { createFacebookAnalyticsService, type FacebookAnalyticsService } from './facebook/analytics'
@@ -39,6 +42,7 @@ function registerProviderAnalyticsRoutes<const Routes extends Record<string, unk
     app: AuthenticatedElysia<Routes>,
     store: ProviderAnalyticsStore,
     bluesky: BlueskyAnalyticsService,
+    dailydev: DailydevAnalyticsService,
     devto: DevtoAnalyticsService,
     facebook: FacebookAnalyticsService,
     instagram: InstagramAnalyticsService,
@@ -50,8 +54,14 @@ function registerProviderAnalyticsRoutes<const Routes extends Record<string, unk
         bluesky,
         access
     )
-    const withDevto = registerDevtoAnalyticsRoutes(
+    const withDailydev = registerDailydevAnalyticsRoutes(
         widenAuthenticatedElysia(withBluesky),
+        store,
+        dailydev,
+        access
+    )
+    const withDevto = registerDevtoAnalyticsRoutes(
+        widenAuthenticatedElysia(withDailydev),
         store,
         devto,
         access
@@ -71,6 +81,7 @@ function registerProviderAnalyticsRoutes<const Routes extends Record<string, unk
     return preserveAuthenticatedRoutes<
         Routes &
             (typeof withBluesky)['~Routes'] &
+            (typeof withDailydev)['~Routes'] &
             (typeof withDevto)['~Routes'] &
             (typeof withFacebook)['~Routes'] &
             (typeof withInstagram)['~Routes']
@@ -82,6 +93,7 @@ export interface ProjectProviderOptions extends ProviderConnectionFetchers {
     readonly mastodonCommentsReader?: MastodonThreadReader
     readonly facebookCommentsReader?: FacebookCommentsReader
     readonly instagramCommentsReader?: InstagramCommentsReader
+    readonly dailydevCommentsReader?: DailydevCommentsReader
     readonly devtoCommentsReader?: DevtoCommentsReader
     readonly mastodonAnalyticsReader?: MastodonAnalyticsReader
     readonly facebookAnalyticsReader?: FacebookAnalyticsReader
@@ -106,6 +118,12 @@ export function createProviderAnalyticsServices(options: ProjectModuleOptions) {
             fetcher: options.blueskyAnalyticsFetcher,
             timeoutMs: options.blueskyAnalyticsTimeoutMs,
             now: options.blueskyAnalyticsNow,
+        }),
+        dailydev: createDailydevAnalyticsService({
+            providerAnalytics: options.providerAnalytics,
+            publisher: options.publisher,
+            fetcher: options.dailydevFetcher,
+            now: options.now,
         }),
         devto: createDevtoAnalyticsService({
             providerAnalytics: options.providerAnalytics,
@@ -155,6 +173,7 @@ export function registerProjectProviderAnalytics<const Routes extends Record<str
         widenAuthenticatedElysia(analyticsRoutes),
         options.providerAnalytics,
         services.bluesky,
+        services.dailydev,
         services.devto,
         services.facebook,
         services.instagram,
@@ -199,6 +218,7 @@ export function createProjectCommentsReaders(options: ProjectProviderOptions) {
         mastodonReader: options.mastodonCommentsReader,
         facebookReader: options.facebookCommentsReader,
         instagramReader: options.instagramCommentsReader,
+        dailydevReader: options.dailydevCommentsReader,
         devtoReader: options.devtoCommentsReader,
     })
 }

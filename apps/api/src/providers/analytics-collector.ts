@@ -66,7 +66,16 @@ export function createProviderAnalyticsCollector(
             }
             const results: (Collected | null)[] = []
             for (const publicationId of publicationIds) {
-                if (provider === 'devto') {
+                if (provider === 'dailydev') {
+                    results.push(
+                        await services.dailydev.collect({
+                            projectId,
+                            subjectId,
+                            channelId,
+                            publicationId,
+                        })
+                    )
+                } else if (provider === 'devto') {
                     results.push(
                         await services.devto.collect({
                             projectId,

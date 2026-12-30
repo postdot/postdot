@@ -1,4 +1,5 @@
 import type { CustomHttpFetcher } from '@postdot/custom-http'
+import type { DailydevFetcher } from '@postdot/dailydev'
 import type { createManualStore, AccessStore } from '@postdot/db'
 import type { DevtoFetcher } from '@postdot/devto'
 import type { DiscordFetcher } from '@postdot/discord'
@@ -29,6 +30,7 @@ import {
     type AuthenticatedElysia,
 } from '../plugins/auth'
 import { registerBlueskyPublisherRoutes } from './bluesky/routes'
+import { registerDailydevPublisherRoutes } from './dailydev/routes'
 import { registerDevtoPublisherRoutes } from './devto/routes'
 import { registerDiscordPublisherRoutes } from './discord/routes'
 import { registerDiscoursePublisherRoutes } from './discourse/routes'
@@ -71,6 +73,7 @@ export interface ProviderConnectionFetchers {
     readonly micropubFetcher?: MicropubFetcher
     readonly discordFetcher?: DiscordFetcher
     readonly telegramFetcher?: TelegramFetcher
+    readonly dailydevFetcher?: DailydevFetcher
     readonly devtoFetcher?: DevtoFetcher
     readonly ghostFetcher?: GhostFetcher
     readonly hashnodeFetcher?: HashnodeFetcher
@@ -125,8 +128,13 @@ export function registerProviderPublisherRoutes<const Routes extends Record<stri
         publisher,
         options
     )
-    const withDevto = registerDevtoPublisherRoutes(
+    const withDailydev = registerDailydevPublisherRoutes(
         widenAuthenticatedElysia(withBluesky),
+        publisher,
+        options
+    )
+    const withDevto = registerDevtoPublisherRoutes(
+        widenAuthenticatedElysia(withDailydev),
         publisher,
         options
     )
@@ -233,6 +241,7 @@ export function registerProviderPublisherRoutes<const Routes extends Record<stri
             (typeof withLinkedIn)['~Routes'] &
             (typeof withTelegram)['~Routes'] &
             (typeof withBluesky)['~Routes'] &
+            (typeof withDailydev)['~Routes'] &
             (typeof withDevto)['~Routes'] &
             (typeof withDiscord)['~Routes'] &
             (typeof withMastodon)['~Routes'] &
