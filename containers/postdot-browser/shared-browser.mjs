@@ -57,6 +57,12 @@ export function resolveHeadlessShellExecutable(env = process.env) {
             useFullChromium: !env.POSTDOT_BROWSER_EXECUTABLE.includes('headless-shell'),
         }
     }
+    // Prefer the direct binary over Debian's /usr/bin/chromium-headless-shell
+    // sh wrapper (which forks without exec), so process-group signals reach
+    // Chromium and all helper processes cleanly.
+    if (existsSync('/usr/lib/chromium/chromium-headless-shell')) {
+        return { path: '/usr/lib/chromium/chromium-headless-shell', useFullChromium: false }
+    }
     if (existsSync('/usr/bin/chromium-headless-shell')) {
         return { path: '/usr/bin/chromium-headless-shell', useFullChromium: false }
     }
@@ -425,6 +431,7 @@ async function launchSharedBrowserProcess({ allowUnsandboxed, executable, runRoo
             browserProduct,
             directory,
             async kill() {
+                await browserCdp?.send('Browser.close').catch(() => {})
                 await browser.close().catch(() => {})
                 try {
                     if (child.pid) process.kill(-child.pid, 'SIGTERM')
@@ -646,9 +653,31 @@ export function createSharedBrowserHost(options = {}) {
             })
             context.setDefaultTimeout(7500)
 
+            const presentationSessions = new WeakMap()
+            async function ensurePagePresentation(page) {
+                if (!page || page.isClosed?.() || typeof context.newCDPSession !== 'function') {
+                    return
+                }
+                try {
+                    let cdp = presentationSessions.get(page)
+                    if (!cdp) {
+                        cdp = await context.newCDPSession(page)
+                        presentationSessions.set(page, cdp)
+                        page.once?.('close', () => {
+                            presentationSessions.delete(page)
+                            void cdp.detach?.().catch(() => {})
+                        })
+                    }
+                    await applyBrowserPresentation(cdp, presentationHolder.current)
+                } catch {}
+            }
+
             const tracker = await createPageTracker(context, {
                 presentation: () => presentationHolder.current,
             })
+            if (tracker.current && !tracker.current.isClosed()) {
+                await ensurePagePresentation(tracker.current)
+            }
 
             let alive = true
             let closing = false
@@ -794,23 +823,18 @@ export function createSharedBrowserHost(options = {}) {
                     presentationHolder.current = next
                     for (const page of tracker.listPages()) {
                         if (page.isClosed()) continue
-                        try {
-                            const cdp = await context.newCDPSession(page)
-                            await applyBrowserPresentation(cdp, next)
-                            await cdp.detach().catch(() => {})
-                        } catch {}
+                        await ensurePagePresentation(page)
                     }
                 },
                 async getPage() {
                     const current = tracker.current
-                    if (current && !current.isClosed()) return current
+                    if (current && !current.isClosed()) {
+                        await ensurePagePresentation(current)
+                        return current
+                    }
                     const fresh = await context.newPage()
                     watchPage(fresh)
-                    try {
-                        const cdp = await context.newCDPSession(fresh)
-                        await applyBrowserPresentation(cdp, presentationHolder.current)
-                        await cdp.detach().catch(() => {})
-                    } catch {}
+                    await ensurePagePresentation(fresh)
                     return fresh
                 },
                 isAlive: () => alive && !host.dead,
