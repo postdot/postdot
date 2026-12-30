@@ -6600,11 +6600,8 @@
     "provider_dailydev_profile_option": "自分のアカウント",
     "provider_connect_dailydev": "daily.dev を接続",
     "editor_field_dailydev_post_kind_required": "タイトルまたはリンク URL を入力してください。",
-    "editor_field_dailydev_post_kind_conflict": "タイトルかリンク URL のどちらか一方にしてください。",
     "editor_field_dailydev_url_invalid": "認証情報を含まない有効な HTTP/HTTPS URL を入力してください。",
-    "editor_field_dailydev_link_field_conflict": "リンク共有時は本文とメディアを削除してください。",
-    "editor_field_dailydev_written_field_conflict": "記事投稿時はリンクコメントを削除してください。",
+    "editor_field_dailydev_link_field_conflict": "リンクを共有する場合は、メディアを削除してください。",
     "editor_field_dailydev_text_blank": "空白以外の値を入力するか空にしてください。",
-    "dailydev_field_url": "リンク URL",
-    "dailydev_field_commentary": "コメント"
+    "dailydev_field_url": "リンク URL"
 }

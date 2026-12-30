@@ -6600,11 +6600,8 @@
     "provider_dailydev_profile_option": "我的账号",
     "provider_connect_dailydev": "连接 daily.dev",
     "editor_field_dailydev_post_kind_required": "请输入标题或链接 URL。",
-    "editor_field_dailydev_post_kind_conflict": "请只选择标题或链接 URL 之一。",
     "editor_field_dailydev_url_invalid": "请输入不含凭据的有效 HTTP 或 HTTPS URL。",
-    "editor_field_dailydev_link_field_conflict": "分享链接时请移除正文和媒体。",
-    "editor_field_dailydev_written_field_conflict": "发布文章时请移除链接说明。",
+    "editor_field_dailydev_link_field_conflict": "分享链接时请移除媒体。",
     "editor_field_dailydev_text_blank": "请输入非空内容或清空此字段。",
-    "dailydev_field_url": "链接 URL",
-    "dailydev_field_commentary": "说明"
+    "dailydev_field_url": "链接 URL"
 }

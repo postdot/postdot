@@ -6606,11 +6606,8 @@
     "provider_dailydev_profile_option": "My account",
     "provider_connect_dailydev": "Connect daily.dev",
     "editor_field_dailydev_post_kind_required": "Enter a title or a link URL.",
-    "editor_field_dailydev_post_kind_conflict": "Choose a title or a link URL, not both.",
     "editor_field_dailydev_url_invalid": "Enter a valid HTTP or HTTPS URL without embedded credentials.",
-    "editor_field_dailydev_link_field_conflict": "Remove body content and media when sharing a link.",
-    "editor_field_dailydev_written_field_conflict": "Remove link commentary when writing a post.",
+    "editor_field_dailydev_link_field_conflict": "Remove the media when sharing a link.",
     "editor_field_dailydev_text_blank": "Enter a non-blank value or clear this field.",
-    "dailydev_field_url": "Link URL",
-    "dailydev_field_commentary": "Commentary"
+    "dailydev_field_url": "Link URL"
 }

@@ -6606,11 +6606,8 @@
     "provider_dailydev_profile_option": "حساب من",
     "provider_connect_dailydev": "اتصال daily.dev",
     "editor_field_dailydev_post_kind_required": "عنوان یا نشانی پیوند را وارد کنید.",
-    "editor_field_dailydev_post_kind_conflict": "فقط عنوان یا نشانی پیوند را انتخاب کنید.",
     "editor_field_dailydev_url_invalid": "نشانی HTTP یا HTTPS معتبر بدون اطلاعات ورود وارد کنید.",
-    "editor_field_dailydev_link_field_conflict": "هنگام اشتراک‌گذاری پیوند، متن و رسانه را حذف کنید.",
-    "editor_field_dailydev_written_field_conflict": "هنگام نوشتن مطلب، یادداشت پیوند را حذف کنید.",
+    "editor_field_dailydev_link_field_conflict": "برای اشتراک‌گذاری پیوند، رسانه را بردارید.",
     "editor_field_dailydev_text_blank": "مقدار غیرخالی وارد کنید یا این فیلد را پاک کنید.",
-    "dailydev_field_url": "نشانی پیوند",
-    "dailydev_field_commentary": "یادداشت"
+    "dailydev_field_url": "نشانی پیوند"
 }

@@ -6600,11 +6600,8 @@
     "provider_dailydev_profile_option": "บัญชีของฉัน",
     "provider_connect_dailydev": "เชื่อมต่อ daily.dev",
     "editor_field_dailydev_post_kind_required": "กรอกหัวข้อหรือ URL ลิงก์",
-    "editor_field_dailydev_post_kind_conflict": "เลือกอย่างใดอย่างหนึ่งระหว่างหัวข้อหรือ URL ลิงก์",
     "editor_field_dailydev_url_invalid": "กรอก URL HTTP หรือ HTTPS ที่ถูกต้องโดยไม่มีข้อมูลรับรอง",
-    "editor_field_dailydev_link_field_conflict": "ลบเนื้อหาและสื่อเมื่อแชร์ลิงก์",
-    "editor_field_dailydev_written_field_conflict": "ลบข้อความลิงก์เมื่อเขียนโพสต์",
+    "editor_field_dailydev_link_field_conflict": "นำสื่อออกเมื่อแชร์ลิงก์",
     "editor_field_dailydev_text_blank": "กรอกค่าที่ไม่ว่างหรือล้างช่องนี้",
-    "dailydev_field_url": "URL ลิงก์",
-    "dailydev_field_commentary": "คำบรรยาย"
+    "dailydev_field_url": "URL ลิงก์"
 }

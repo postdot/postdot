@@ -15,15 +15,13 @@ export const dailydevProvider = {
     }),
     validationMessages: {
         'dailydev.post_kind_required': () => m.editor_field_dailydev_post_kind_required(),
-        'dailydev.post_kind_conflict': () => m.editor_field_dailydev_post_kind_conflict(),
         'dailydev.url_invalid': () => m.editor_field_dailydev_url_invalid(),
         'dailydev.link_field_conflict': () => m.editor_field_dailydev_link_field_conflict(),
-        'dailydev.written_field_conflict': () => m.editor_field_dailydev_written_field_conflict(),
+        'dailydev.link_text_too_long': () => m.editor_field_max_length({ count: '250' }),
         'dailydev.text_blank': () => m.editor_field_dailydev_text_blank(),
     },
     fieldLabels: {
         '/url': locale => m.dailydev_field_url({}, { locale }),
-        '/commentary': locale => m.dailydev_field_commentary({}, { locale }),
     },
     name: 'daily.dev',
     suggestedName: 'daily.dev',

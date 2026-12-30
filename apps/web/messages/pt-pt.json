@@ -6704,11 +6704,8 @@
     "provider_dailydev_profile_option": "A minha conta",
     "provider_connect_dailydev": "Ligar daily.dev",
     "editor_field_dailydev_post_kind_required": "Introduza um título ou URL da ligação.",
-    "editor_field_dailydev_post_kind_conflict": "Escolha um título ou um URL, não ambos.",
     "editor_field_dailydev_url_invalid": "Introduza um URL HTTP ou HTTPS válido sem credenciais.",
-    "editor_field_dailydev_link_field_conflict": "Remova texto e multimédia ao partilhar um link.",
-    "editor_field_dailydev_written_field_conflict": "Remova o comentário de link ao escrever.",
+    "editor_field_dailydev_link_field_conflict": "Remova os ficheiros multimédia para partilhar uma ligação.",
     "editor_field_dailydev_text_blank": "Introduza um valor ou limpe este campo.",
-    "dailydev_field_url": "URL da ligação",
-    "dailydev_field_commentary": "Comentário"
+    "dailydev_field_url": "URL da ligação"
 }

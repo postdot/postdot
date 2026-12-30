@@ -171,8 +171,10 @@ describe('daily.dev publisher connection routes', () => {
             jsonResponse(squadsPayload),
             jsonResponse({ id: 'user-42', username: 'postdot', name: 'Postdot' }),
             jsonResponse(squadsPayload),
+            jsonResponse({ id: 'user-42', username: 'postdot', name: 'Postdot' }),
+            jsonResponse(squadsPayload),
         ])
-        const { app, database } = await createFixture(dailydev.fetcher)
+        const { app, database, publisher } = await createFixture(dailydev.fetcher)
 
         try {
             const cookie = await signUp(app, 'dailydev-squad@postdot.local')
@@ -211,6 +213,22 @@ describe('daily.dev publisher connection routes', () => {
                 destination: { type: 'channel', id: 'squad-7', name: 'Postdot Devs' },
             })
             expect(JSON.stringify(body)).not.toContain(apiKey)
+
+            // A new token for the same account keeps publishing to the squad.
+            await publisher.credentialStore.markPublisherCredentialReconnectRequired(
+                projectId,
+                String(body.connection.credentialId)
+            )
+            const reconnected = await jsonRequest(
+                app,
+                `/api/projects/${projectId}/channels/${channelId}/publisher/dailydev/connect`,
+                cookie,
+                { method: 'POST', body: JSON.stringify({ apiKey }) }
+            )
+            expect(reconnected.status).toBe(200)
+            expect(await reconnected.json()).toMatchObject({
+                connection: { state: 'active', destination: { type: 'channel', id: 'squad-7' } },
+            })
         } finally {
             await closeTestDatabase(database)
         }

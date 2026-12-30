@@ -6802,11 +6802,8 @@
     "provider_dailydev_profile_option": "Moje konto",
     "provider_connect_dailydev": "Połącz daily.dev",
     "editor_field_dailydev_post_kind_required": "Wpisz tytuł lub adres URL linku.",
-    "editor_field_dailydev_post_kind_conflict": "Wybierz tytuł albo URL linku, nie oba.",
     "editor_field_dailydev_url_invalid": "Wpisz poprawny URL HTTP lub HTTPS bez danych logowania.",
-    "editor_field_dailydev_link_field_conflict": "Usuń treść i media przy udostępnianiu linku.",
-    "editor_field_dailydev_written_field_conflict": "Usuń komentarz do linku przy pisaniu wpisu.",
+    "editor_field_dailydev_link_field_conflict": "Usuń multimedia, aby udostępnić link.",
     "editor_field_dailydev_text_blank": "Wpisz niepustą wartość lub wyczyść to pole.",
-    "dailydev_field_url": "URL linku",
-    "dailydev_field_commentary": "Komentarz"
+    "dailydev_field_url": "URL linku"
 }

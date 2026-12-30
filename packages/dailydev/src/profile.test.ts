@@ -33,7 +33,7 @@ describe('daily.dev channel profile', () => {
         ])
     })
 
-    it('accepts a written post and rejects link commentary on it', () => {
+    it('accepts a written post', () => {
         expect(
             dailydevChannelProfileValidationAdapter.validate(dailydevChannelProfile, {
                 title: 'Release notes',
@@ -41,51 +41,41 @@ describe('daily.dev channel profile', () => {
                 media: [],
             })
         ).toEqual([])
-
-        const conflict = dailydevChannelProfileValidationAdapter.validate(dailydevChannelProfile, {
-            title: 'Release notes',
-            commentary: 'Look at this',
-            media: [],
-        })
-        expect(conflict.map(issue => issue.code)).toEqual(['dailydev.written_field_conflict'])
     })
 
-    it('accepts a shared link and rejects body content or media on it', () => {
+    it('puts the words of the post above a shared link, within their own limit', () => {
+        const link = (content: string, media: readonly unknown[] = []) =>
+            dailydevChannelProfileValidationAdapter
+                .validate(dailydevChannelProfile, {
+                    title: 'The title of the post',
+                    url: 'https://example.com/post',
+                    content,
+                    media,
+                })
+                .map(issue => issue.code)
+        expect(link('x'.repeat(DAILYDEV_MAX_COMMENTARY_LENGTH))).toEqual([])
+        expect(link('x'.repeat(DAILYDEV_MAX_COMMENTARY_LENGTH + 1))).toEqual([
+            'dailydev.link_text_too_long',
+        ])
         expect(
             dailydevChannelProfileValidationAdapter.validate(dailydevChannelProfile, {
+                title: '',
+                content: '',
                 url: 'https://example.com/post',
-                commentary: 'Worth reading',
                 media: [],
             })
         ).toEqual([])
-
-        const conflict = dailydevChannelProfileValidationAdapter.validate(dailydevChannelProfile, {
-            url: 'https://example.com/post',
-            content: 'Body text',
-            media: [{ assetId: 'asset-1' }],
-        })
-        expect(conflict.map(issue => issue.code)).toEqual([
-            'dailydev.link_field_conflict',
+        expect(link('Worth reading', [{ assetId: 'asset-1' }])).toEqual([
             'dailydev.link_field_conflict',
         ])
     })
 
-    it('requires exactly one of title or url', () => {
+    it('requires a title or a link', () => {
         expect(
             dailydevChannelProfileValidationAdapter
                 .validate(dailydevChannelProfile, { media: [] })
                 .map(issue => issue.code)
         ).toEqual(['dailydev.post_kind_required'])
-
-        expect(
-            dailydevChannelProfileValidationAdapter
-                .validate(dailydevChannelProfile, {
-                    title: 'Both',
-                    url: 'https://example.com/post',
-                    media: [],
-                })
-                .map(issue => issue.code)
-        ).toEqual(['dailydev.post_kind_conflict'])
     })
 
     it('rejects invalid URLs and embedded credentials', () => {
@@ -108,7 +98,8 @@ describe('daily.dev channel profile', () => {
         expect(
             readDailydevPostContent({
                 url: 'https://example.com/link',
-                commentary: 'Short note',
+                title: 'The title of the post',
+                content: 'Short note',
                 media: [],
             })
         ).toEqual({
@@ -119,7 +110,7 @@ describe('daily.dev channel profile', () => {
         expect(
             readDailydevPostContent({
                 url: 'https://example.com/link',
-                commentary: 'x'.repeat(DAILYDEV_MAX_COMMENTARY_LENGTH + 1),
+                content: 'x'.repeat(DAILYDEV_MAX_COMMENTARY_LENGTH + 1),
                 media: [],
             }).ok
         ).toBe(false)

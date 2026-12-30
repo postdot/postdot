@@ -243,7 +243,7 @@ describe('daily.dev provider adapter', () => {
                 destination: { type: 'channel', id: 'squad-7', name: 'Postdot Squad' },
                 content: {
                     url: 'https://example.com/release',
-                    commentary: 'New release is out',
+                    content: 'New release is out',
                     media: [],
                 },
             })

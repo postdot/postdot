@@ -28,15 +28,15 @@ export const dailydevChannelProfile: ChannelProfileDefinition = {
             title: {
                 type: 'string',
                 title: 'Title',
-                description: 'Title of a written post (up to 250 characters).',
-                minLength: 1,
+                description:
+                    'Title of a written post (up to 250 characters). Not sent with a link, which keeps its own title.',
                 maxLength: DAILYDEV_MAX_TITLE_LENGTH,
             },
             content: {
                 type: 'string',
                 title: 'Content',
-                description: 'Optional Markdown body of a written post (up to 20,000 characters).',
-                minLength: 1,
+                description:
+                    'Optional Markdown body of a written post (up to 20,000 characters), or the words above a shared link (up to 250 characters).',
                 maxLength: DAILYDEV_MAX_BODY_LENGTH,
             },
             url: {
@@ -45,13 +45,6 @@ export const dailydevChannelProfile: ChannelProfileDefinition = {
                 description: 'HTTP or HTTPS link to share instead of writing a post.',
                 minLength: 1,
                 maxLength: DAILYDEV_MAX_URL_LENGTH,
-            },
-            commentary: {
-                type: 'string',
-                title: 'Commentary',
-                description: 'Optional words above a shared link (up to 250 characters).',
-                minLength: 1,
-                maxLength: DAILYDEV_MAX_COMMENTARY_LENGTH,
             },
             media: {
                 type: 'array',
@@ -156,8 +149,6 @@ export const dailydevChannelProfileValidationAdapter: ChannelProfileValidationAd
         const issues: ValidationIssue[] = []
         const hasTitle = hasText(content.title)
         const hasUrl = hasText(content.url)
-        const hasContent = hasText(content.content)
-        const hasCommentary = hasText(content.commentary)
         const hasMedia = Array.isArray(content.media) && content.media.length > 0
 
         if (!hasTitle && !hasUrl) {
@@ -168,17 +159,9 @@ export const dailydevChannelProfileValidationAdapter: ChannelProfileValidationAd
                     'Enter either a written post title or a link URL for daily.dev'
                 )
             )
-        } else if (hasTitle && hasUrl) {
-            issues.push(
-                capabilityIssue(
-                    '/url',
-                    'dailydev.post_kind_conflict',
-                    'Choose either a written post title or a shared link URL, not both'
-                )
-            )
         }
 
-        if (typeof content.title === 'string' && content.title.trim().length === 0) {
+        if (!hasUrl && typeof content.title === 'string' && content.title.trim().length === 0) {
             issues.push(
                 capabilityIssue(
                     '/title',
@@ -187,21 +170,12 @@ export const dailydevChannelProfileValidationAdapter: ChannelProfileValidationAd
                 )
             )
         }
-        if (typeof content.content === 'string' && content.content.trim().length === 0) {
+        if (hasText(content.content) && content.content.trim().length === 0) {
             issues.push(
                 capabilityIssue(
                     '/content',
                     'dailydev.text_blank',
                     'Enter non-blank daily.dev Markdown content or leave it unset'
-                )
-            )
-        }
-        if (typeof content.commentary === 'string' && content.commentary.trim().length === 0) {
-            issues.push(
-                capabilityIssue(
-                    '/commentary',
-                    'dailydev.text_blank',
-                    'Enter non-blank commentary or leave it unset'
                 )
             )
         }
@@ -214,12 +188,16 @@ export const dailydevChannelProfileValidationAdapter: ChannelProfileValidationAd
                 )
             )
         }
-        if (hasUrl && hasContent) {
+        if (
+            hasUrl &&
+            hasText(content.content) &&
+            content.content.length > DAILYDEV_MAX_COMMENTARY_LENGTH
+        ) {
             issues.push(
                 capabilityIssue(
                     '/content',
-                    'dailydev.link_field_conflict',
-                    'Remove post body content when sharing a link on daily.dev'
+                    'dailydev.link_text_too_long',
+                    `Use at most ${DAILYDEV_MAX_COMMENTARY_LENGTH} characters above a shared link`
                 )
             )
         }
@@ -229,15 +207,6 @@ export const dailydevChannelProfileValidationAdapter: ChannelProfileValidationAd
                     '/media',
                     'dailydev.link_field_conflict',
                     'Remove cover media when sharing a link on daily.dev'
-                )
-            )
-        }
-        if (hasTitle && hasCommentary) {
-            issues.push(
-                capabilityIssue(
-                    '/commentary',
-                    'dailydev.written_field_conflict',
-                    'Remove link commentary when publishing a written post on daily.dev'
                 )
             )
         }
@@ -268,7 +237,6 @@ export function readDailydevPostContent(
     const rawTitle = content.title
     const rawUrl = content.url
     const rawContent = content.content
-    const rawCommentary = content.commentary
 
     if (rawTitle !== undefined && typeof rawTitle !== 'string') {
         return { ok: false, message: 'The daily.dev post title must be a string' }
@@ -278,9 +246,6 @@ export function readDailydevPostContent(
     }
     if (rawContent !== undefined && typeof rawContent !== 'string') {
         return { ok: false, message: 'The daily.dev post content must be a string' }
-    }
-    if (rawCommentary !== undefined && typeof rawCommentary !== 'string') {
-        return { ok: false, message: 'The daily.dev link commentary must be a string' }
     }
 
     const hasTitle = rawTitle !== undefined && rawTitle.length > 0
@@ -292,38 +257,24 @@ export function readDailydevPostContent(
             message: 'The execution revision must contain either a daily.dev title or link URL',
         }
     }
-    if (hasTitle && hasUrl) {
-        return {
-            ok: false,
-            message: 'A daily.dev post must contain either a title or a link URL, not both',
-        }
-    }
 
     if (hasUrl) {
         const normalizedUrl = normalizeDailydevHttpUrl(rawUrl)
         if (normalizedUrl === null) {
             return { ok: false, message: 'The daily.dev link URL is invalid' }
         }
-        if (rawContent !== undefined && rawContent.length > 0) {
-            return {
-                ok: false,
-                message: 'A daily.dev shared link post cannot include body content',
-            }
-        }
-        if (rawCommentary !== undefined) {
-            if (
-                rawCommentary.trim().length === 0 ||
-                rawCommentary.length > DAILYDEV_MAX_COMMENTARY_LENGTH
-            ) {
-                return { ok: false, message: 'The daily.dev link commentary is invalid' }
-            }
+        // The words of the post go above the link. The link keeps its own title.
+        const commentary =
+            rawContent === undefined || rawContent.trim().length === 0 ? undefined : rawContent
+        if (commentary !== undefined && commentary.length > DAILYDEV_MAX_COMMENTARY_LENGTH) {
+            return { ok: false, message: 'The text above the daily.dev link is too long' }
         }
         return {
             ok: true,
             post: {
                 kind: 'link',
                 url: normalizedUrl,
-                ...(rawCommentary === undefined ? {} : { commentary: rawCommentary }),
+                ...(commentary === undefined ? {} : { commentary }),
             },
         }
     }
@@ -332,13 +283,8 @@ export function readDailydevPostContent(
     if (title.trim().length === 0 || title.length > DAILYDEV_MAX_TITLE_LENGTH) {
         return { ok: false, message: 'The daily.dev post title is invalid' }
     }
-    if (rawCommentary !== undefined && rawCommentary.length > 0) {
-        return {
-            ok: false,
-            message: 'A daily.dev written post cannot include link commentary',
-        }
-    }
-    if (rawContent !== undefined) {
+    const hasContent = rawContent !== undefined && rawContent.length > 0
+    if (hasContent) {
         if (rawContent.trim().length === 0 || rawContent.length > DAILYDEV_MAX_BODY_LENGTH) {
             return { ok: false, message: 'The daily.dev post content is invalid' }
         }
@@ -348,7 +294,7 @@ export function readDailydevPostContent(
         post: {
             kind: 'written',
             title,
-            ...(rawContent === undefined ? {} : { content: rawContent }),
+            ...(hasContent ? { content: rawContent } : {}),
         },
     }
 }

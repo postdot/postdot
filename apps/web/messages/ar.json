@@ -6998,11 +6998,8 @@
     "provider_dailydev_profile_option": "حسابي",
     "provider_connect_dailydev": "ربط daily.dev",
     "editor_field_dailydev_post_kind_required": "أدخل عنوانًا أو رابط URL.",
-    "editor_field_dailydev_post_kind_conflict": "اختر عنوانًا أو رابط URL، وليس كليهما.",
     "editor_field_dailydev_url_invalid": "أدخل رابط HTTP أو HTTPS صالحًا دون بيانات دخول.",
-    "editor_field_dailydev_link_field_conflict": "أزل النص والوسائط عند مشاركة رابط.",
-    "editor_field_dailydev_written_field_conflict": "أزل تعليق الرابط عند كتابة منشور.",
+    "editor_field_dailydev_link_field_conflict": "أزل الوسائط عند مشاركة رابط.",
     "editor_field_dailydev_text_blank": "أدخل قيمة غير فارغة أو امسح الحقل.",
-    "dailydev_field_url": "رابط URL",
-    "dailydev_field_commentary": "تعليق"
+    "dailydev_field_url": "رابط URL"
 }

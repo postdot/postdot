@@ -229,7 +229,10 @@ export function registerDailydevPublisherRoutes<const Routes extends Record<stri
                     })
                 }
 
-                const squadId = body.squadId?.trim()
+                // A reconnection that names no squad keeps the one the channel publishes to.
+                const previous = existingConnection?.destination
+                const squadId =
+                    body.squadId?.trim() || (previous?.type === 'channel' ? previous.id : undefined)
                 if (squadId !== undefined && squadId.length > 0 && !isDailydevId(squadId)) {
                     return status(400, {
                         error: {

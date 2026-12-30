@@ -6606,11 +6606,8 @@
     "provider_dailydev_profile_option": "Hesabım",
     "provider_connect_dailydev": "daily.dev bağla",
     "editor_field_dailydev_post_kind_required": "Bir başlık veya bağlantı URL’si girin.",
-    "editor_field_dailydev_post_kind_conflict": "Başlık veya bağlantı URL’sinden yalnızca birini seçin.",
     "editor_field_dailydev_url_invalid": "Kimlik bilgisi içermeyen geçerli bir HTTP/HTTPS URL’si girin.",
-    "editor_field_dailydev_link_field_conflict": "Bağlantı paylaşırken metin ve medyayı kaldırın.",
-    "editor_field_dailydev_written_field_conflict": "Yazı yayınlarken bağlantı yorumunu kaldırın.",
+    "editor_field_dailydev_link_field_conflict": "Bağlantı paylaşırken medyayı kaldırın.",
     "editor_field_dailydev_text_blank": "Boş olmayan bir değer girin veya alanı temizleyin.",
-    "dailydev_field_url": "Bağlantı URL’si",
-    "dailydev_field_commentary": "Yorum"
+    "dailydev_field_url": "Bağlantı URL’si"
 }

@@ -6606,11 +6606,8 @@
     "provider_dailydev_profile_option": "Mijn account",
     "provider_connect_dailydev": "daily.dev verbinden",
     "editor_field_dailydev_post_kind_required": "Voer een titel of link-URL in.",
-    "editor_field_dailydev_post_kind_conflict": "Kies een titel of een link-URL, niet beide.",
     "editor_field_dailydev_url_invalid": "Voer een geldige HTTP- of HTTPS-URL zonder inloggegevens in.",
-    "editor_field_dailydev_link_field_conflict": "Verwijder tekst en media bij het delen van een link.",
-    "editor_field_dailydev_written_field_conflict": "Verwijder linktoelichting bij een artikel.",
+    "editor_field_dailydev_link_field_conflict": "Verwijder de media als je een link deelt.",
     "editor_field_dailydev_text_blank": "Voer een waarde in of maak dit veld leeg.",
-    "dailydev_field_url": "Link-URL",
-    "dailydev_field_commentary": "Toelichting"
+    "dailydev_field_url": "Link-URL"
 }

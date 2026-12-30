@@ -6704,11 +6704,8 @@
     "provider_dailydev_profile_option": "Mi cuenta",
     "provider_connect_dailydev": "Conectar daily.dev",
     "editor_field_dailydev_post_kind_required": "Introduce un título o una URL.",
-    "editor_field_dailydev_post_kind_conflict": "Elige un título o una URL, no ambos.",
     "editor_field_dailydev_url_invalid": "Introduce una URL HTTP o HTTPS válida sin credenciales.",
-    "editor_field_dailydev_link_field_conflict": "Quita el texto y el archivo al compartir un enlace.",
-    "editor_field_dailydev_written_field_conflict": "Quita el comentario de enlace al escribir una entrada.",
+    "editor_field_dailydev_link_field_conflict": "Quita los archivos multimedia para compartir un enlace.",
     "editor_field_dailydev_text_blank": "Introduce un valor no vacío o limpia este campo.",
-    "dailydev_field_url": "URL del enlace",
-    "dailydev_field_commentary": "Comentario"
+    "dailydev_field_url": "URL del enlace"
 }

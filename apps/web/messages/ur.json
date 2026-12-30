@@ -6606,11 +6606,8 @@
     "provider_dailydev_profile_option": "میرا اکاؤنٹ",
     "provider_connect_dailydev": "daily.dev منسلک کریں",
     "editor_field_dailydev_post_kind_required": "عنوان یا لنک URL درج کریں۔",
-    "editor_field_dailydev_post_kind_conflict": "صرف عنوان یا لنک URL منتخب کریں۔",
     "editor_field_dailydev_url_invalid": "بغیر اسناد کے درست HTTP یا HTTPS URL درج کریں۔",
-    "editor_field_dailydev_link_field_conflict": "لنک شیئر کرتے وقت متن اور میڈیا ہٹائیں۔",
-    "editor_field_dailydev_written_field_conflict": "تحریر لکھتے وقت لنک تبصرہ ہٹائیں۔",
+    "editor_field_dailydev_link_field_conflict": "لنک شیئر کرنے کے لیے میڈیا ہٹا دیں۔",
     "editor_field_dailydev_text_blank": "کوئی قدر درج کریں یا اس خانے کو خالی کریں۔",
-    "dailydev_field_url": "لنک URL",
-    "dailydev_field_commentary": "تبصرہ"
+    "dailydev_field_url": "لنک URL"
 }

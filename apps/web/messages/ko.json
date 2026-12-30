@@ -6600,11 +6600,8 @@
     "provider_dailydev_profile_option": "내 계정",
     "provider_connect_dailydev": "daily.dev 연결",
     "editor_field_dailydev_post_kind_required": "제목 또는 링크 URL을 입력하세요.",
-    "editor_field_dailydev_post_kind_conflict": "제목과 링크 URL 중 하나만 입력하세요.",
     "editor_field_dailydev_url_invalid": "자격 증명이 없는 유효한 HTTP/HTTPS URL을 입력하세요.",
-    "editor_field_dailydev_link_field_conflict": "링크 공유 시 본문과 미디어를 제거하세요.",
-    "editor_field_dailydev_written_field_conflict": "글 작성 시 링크 코멘트를 제거하세요.",
+    "editor_field_dailydev_link_field_conflict": "링크를 공유하려면 미디어를 제거하세요.",
     "editor_field_dailydev_text_blank": "비어 있지 않은 값을 입력하거나 지우세요.",
-    "dailydev_field_url": "링크 URL",
-    "dailydev_field_commentary": "코멘트"
+    "dailydev_field_url": "링크 URL"
 }

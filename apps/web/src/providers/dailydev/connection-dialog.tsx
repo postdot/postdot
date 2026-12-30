@@ -9,15 +9,24 @@ import {
 } from '@postdot/ui/components/dialog'
 import { Field, FieldDescription, FieldLabel } from '@postdot/ui/components/field'
 import { Input } from '@postdot/ui/components/input'
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@postdot/ui/components/select'
 import { LinkIcon } from '@solar-icons/react/linear/link'
 import { useState } from 'react'
 
-import type { Channel } from '@/lib/api'
+import { formatApiError, type Channel } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import { useConnectionAction } from '@/lib/use-connection-action'
 import { useConnectionIssues } from '@/lib/use-connection-issues'
 import * as m from '@/paraglide/messages.js'
 import { ConnectionFieldError, connectionFieldLink } from '@/providers/connection-field'
+
+const ownAccount = '__account__'
 
 interface SquadOption {
     readonly id: string
@@ -47,7 +56,7 @@ export function DailydevConnectionDialog({
     useLanguage()
     const [open, setOpen] = useState(false)
     const [apiKey, setApiKey] = useState('')
-    const [squadId, setSquadId] = useState('')
+    const [squadId, setSquadId] = useState(ownAccount)
     const [squads, setSquads] = useState<readonly SquadOption[]>([])
     const [loadingSquads, setLoadingSquads] = useState(false)
     const { submitting, error, setError, run } = useConnectionAction()
@@ -55,7 +64,7 @@ export function DailydevConnectionDialog({
 
     function reset() {
         setApiKey('')
-        setSquadId('')
+        setSquadId(ownAccount)
         setSquads([])
         setError(null)
         issues.reset()
@@ -80,7 +89,7 @@ export function DailydevConnectionDialog({
             const found = await onLoadSquads(channel.id, normalized)
             setSquads(found)
         } catch (err) {
-            setError(err instanceof Error ? err.message : m.provider_dailydev_api_key_required())
+            setError(formatApiError(err))
         } finally {
             setLoadingSquads(false)
         }
@@ -89,7 +98,6 @@ export function DailydevConnectionDialog({
     async function submit() {
         if (disabled || submitting) return
         const normalized = apiKey.trim()
-        const normalizedSquad = squadId.trim()
         if (
             issues.report({
                 apiKey:
@@ -104,7 +112,7 @@ export function DailydevConnectionDialog({
         const connected = await run(() =>
             onConnect(channel.id, {
                 apiKey: normalized,
-                ...(normalizedSquad.length === 0 ? {} : { squadId: normalizedSquad }),
+                ...(squadId === ownAccount ? {} : { squadId }),
             })
         )
         if (connected) {
@@ -166,6 +174,9 @@ export function DailydevConnectionDialog({
                                     setApiKey(event.target.value)
                                     setError(null)
                                     issues.clear('apiKey')
+                                    // Another token has its own squads.
+                                    setSquadId(ownAccount)
+                                    setSquads([])
                                 }}
                                 {...connectionFieldLink(
                                     issues.at('apiKey'),
@@ -181,55 +192,59 @@ export function DailydevConnectionDialog({
                                 message={issues.at('apiKey')}
                             />
                         </Field>
-                        <Field className="gap-1.5">
-                            <div className="flex items-center justify-between gap-2">
-                                <FieldLabel htmlFor={`dailydev-squad-${channel.id}`}>
-                                    {m.provider_dailydev_squad()}
-                                </FieldLabel>
-                                <Button
-                                    type="button"
-                                    size="xs"
-                                    variant="ghost"
-                                    disabled={disabled || submitting || loadingSquads}
-                                    onClick={() => void loadSquads()}>
-                                    {m.provider_dailydev_load_squads()}
-                                </Button>
-                            </div>
-                            {squads.length > 0 ? (
-                                <select
-                                    id={`dailydev-squad-${channel.id}`}
-                                    disabled={disabled || submitting}
-                                    value={squadId}
-                                    onChange={event => {
-                                        setSquadId(event.target.value)
-                                        setError(null)
+                        {/* A reconnection keeps the squad or the account of the channel. */}
+                        {reconnect ? null : (
+                            <Field className="gap-1.5">
+                                <div className="flex items-center justify-between gap-2">
+                                    <FieldLabel htmlFor={`dailydev-squad-${channel.id}`}>
+                                        {m.provider_dailydev_squad()}
+                                    </FieldLabel>
+                                    <Button
+                                        type="button"
+                                        size="xs"
+                                        variant="ghost"
+                                        disabled={disabled || submitting || loadingSquads}
+                                        onClick={() => void loadSquads()}>
+                                        {m.provider_dailydev_load_squads()}
+                                    </Button>
+                                </div>
+                                <Select
+                                    items={{
+                                        [ownAccount]: m.provider_dailydev_profile_option(),
+                                        ...Object.fromEntries(
+                                            squads.map(squad => [squad.id, squad.name])
+                                        ),
                                     }}
-                                    className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
-                                    <option value="">{m.provider_dailydev_profile_option()}</option>
-                                    {squads.map(squad => (
-                                        <option
-                                            key={squad.id}
-                                            value={squad.id}
-                                            disabled={squad.apiPosting === false}>
-                                            {squad.name}
-                                            {squad.handle ? ` (@${squad.handle})` : ''}
-                                        </option>
-                                    ))}
-                                </select>
-                            ) : (
-                                <Input
-                                    disabled={disabled || submitting}
-                                    id={`dailydev-squad-${channel.id}`}
-                                    autoComplete="off"
                                     value={squadId}
-                                    onChange={event => {
-                                        setSquadId(event.target.value)
+                                    onValueChange={value => {
+                                        setSquadId(value ?? ownAccount)
                                         setError(null)
-                                    }}
-                                />
-                            )}
-                            <FieldDescription>{m.provider_dailydev_squad_help()}</FieldDescription>
-                        </Field>
+                                    }}>
+                                    <SelectTrigger
+                                        className="w-full"
+                                        disabled={disabled || submitting || squads.length === 0}
+                                        id={`dailydev-squad-${channel.id}`}>
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value={ownAccount}>
+                                            {m.provider_dailydev_profile_option()}
+                                        </SelectItem>
+                                        {squads.map(squad => (
+                                            <SelectItem
+                                                key={squad.id}
+                                                value={squad.id}
+                                                disabled={squad.apiPosting === false}>
+                                                {squad.name}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                <FieldDescription>
+                                    {m.provider_dailydev_squad_help()}
+                                </FieldDescription>
+                            </Field>
+                        )}
                         {error === null ? null : (
                             <p className="text-sm text-destructive-foreground" role="alert">
                                 {error}

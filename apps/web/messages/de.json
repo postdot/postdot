@@ -6608,11 +6608,8 @@
     "provider_dailydev_profile_option": "Mein Konto",
     "provider_connect_dailydev": "daily.dev verbinden",
     "editor_field_dailydev_post_kind_required": "Gib einen Titel oder eine Link-URL ein.",
-    "editor_field_dailydev_post_kind_conflict": "Wähle entweder einen Titel oder eine Link-URL.",
     "editor_field_dailydev_url_invalid": "Gib eine gültige HTTP- oder HTTPS-URL ohne Zugangsdaten ein.",
-    "editor_field_dailydev_link_field_conflict": "Entferne Text und Medien beim Teilen eines Links.",
-    "editor_field_dailydev_written_field_conflict": "Entferne den Link-Kommentar bei einem Beitrag.",
+    "editor_field_dailydev_link_field_conflict": "Entferne die Medien, wenn du einen Link teilst.",
     "editor_field_dailydev_text_blank": "Gib einen Wert ein oder leere dieses Feld.",
-    "dailydev_field_url": "Link-URL",
-    "dailydev_field_commentary": "Kommentar"
+    "dailydev_field_url": "Link-URL"
 }

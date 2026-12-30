@@ -6606,11 +6606,8 @@
     "provider_dailydev_profile_option": "Tài khoản của tôi",
     "provider_connect_dailydev": "Kết nối daily.dev",
     "editor_field_dailydev_post_kind_required": "Nhập tiêu đề hoặc URL liên kết.",
-    "editor_field_dailydev_post_kind_conflict": "Chỉ chọn tiêu đề hoặc URL liên kết.",
     "editor_field_dailydev_url_invalid": "Nhập URL HTTP/HTTPS hợp lệ không kèm thông tin đăng nhập.",
-    "editor_field_dailydev_link_field_conflict": "Xóa nội dung và tệp khi chia sẻ liên kết.",
-    "editor_field_dailydev_written_field_conflict": "Xóa nhận xét liên kết khi viết bài.",
+    "editor_field_dailydev_link_field_conflict": "Gỡ nội dung đa phương tiện khi chia sẻ liên kết.",
     "editor_field_dailydev_text_blank": "Nhập giá trị hợp lệ hoặc xóa trường này.",
-    "dailydev_field_url": "URL liên kết",
-    "dailydev_field_commentary": "Nhận xét"
+    "dailydev_field_url": "URL liên kết"
 }

@@ -6802,11 +6802,8 @@
     "provider_dailydev_profile_option": "Мой аккаунт",
     "provider_connect_dailydev": "Подключить daily.dev",
     "editor_field_dailydev_post_kind_required": "Введите заголовок или URL ссылки.",
-    "editor_field_dailydev_post_kind_conflict": "Укажите заголовок или URL ссылки, не оба.",
     "editor_field_dailydev_url_invalid": "Введите корректный URL HTTP/HTTPS без учётных данных.",
-    "editor_field_dailydev_link_field_conflict": "Удалите текст и медиа при публикации ссылки.",
-    "editor_field_dailydev_written_field_conflict": "Удалите комментарий к ссылке для статьи.",
+    "editor_field_dailydev_link_field_conflict": "Уберите медиафайлы, чтобы поделиться ссылкой.",
     "editor_field_dailydev_text_blank": "Введите непустое значение или очистите поле.",
-    "dailydev_field_url": "URL ссылки",
-    "dailydev_field_commentary": "Комментарий"
+    "dailydev_field_url": "URL ссылки"
 }
