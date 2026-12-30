@@ -426,7 +426,10 @@ export function createDotStore({ sql }: DatabaseHandle) {
     const toLearn = sql.statement<{ id: string }, [number, number]>(
         `select id from dots where state = 'active' and learning = 1
             and last_person_message_id > learned_message_id
-            and last_message_at <= ?1 and working_until <= ?2
+            and (last_message_at <= ?1
+                -- A conversation that does not stop is read on the way.
+                or last_person_message_id - learned_message_id >= 20)
+            and working_until <= ?2
          order by last_message_at, id limit 20`
     )
     const toTidy = sql.statement<{ id: string }, [number, number]>(

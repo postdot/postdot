@@ -651,6 +651,18 @@ describe('reading the conversation once it is quiet', () => {
             quote: text,
         }))
 
+    test('a conversation that does not stop is read on the way', async () => {
+        // The same pass may tidy: that call has no messages.
+        answer = input => ('messages' in input ? add(input) : [])
+        for (let index = 1; index <= 19; index++) await say(`Rule number ${index}`)
+        await pass()
+        expect(calls).toEqual([])
+        await say('Rule number 20')
+        await pass()
+        expect(calls.filter(input => 'messages' in input)).toHaveLength(1)
+        expect((await memory.entries('ada', dotId)).length).toBeGreaterThan(0)
+    })
+
     test('waits for the quiet, reads the person only, once, and counts the cost', async () => {
         answer = add
         await say('No hashtags please')

@@ -2,6 +2,7 @@ import {
     MAX_THREAD_MESSAGES,
     channelSetChannelLimit,
     channelSetNameMaxLength,
+    addMediaToTarget,
     profileSupportsThread,
     formatAssistantLocalTime,
     parseAssistantLocalTime,
@@ -1562,8 +1563,13 @@ export async function captureApprovalSnapshot(
                 targets: record.targets,
             }
         }
-        case 'retry_failed':
         case 'delete_draft': {
+            const targets: AssistantApprovalTarget[] = []
+            for (const id of draftIds(input))
+                targets.push(await readPublicationTarget(api, project, id))
+            return { project, ...cross, targets }
+        }
+        case 'retry_failed': {
             const id = publicationId(input)
             const target = await readPublicationTarget(api, project, id)
             return { project, ...cross, targets: [target] }
@@ -3527,7 +3533,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     {
         name: 'attach_media',
         description:
-            'Add library media to the shared content of an existing post, after its current media. Channel versions keep their own content until the person applies the shared change on the post page. Nothing is scheduled or published.',
+            'Add library media to an existing post, after its current media: to its shared content and to every channel version that is still a draft. A version already scheduled keeps what it has. Nothing is scheduled or published.',
         parameters: {
             type: 'object',
             properties: {
@@ -3548,7 +3554,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
             if (snapshot && snapshot.post?.id !== postId)
                 throw new AssistantToolError('Approval details do not match this post. Ask again.')
             const path = `/api/projects/${encode(project.id)}/posts/${encode(postId)}`
-            const current = await ok(api, 'GET', path)
+            const current = await ok(api, 'GET', `${path}?includePublications=true`)
             const post = isRecord(current.post) ? current.post : null
             const source = post && isRecord(post.sourceContent) ? post.sourceContent : null
             if (post === null || source === null || typeof post.sourceRevision !== 'number')
@@ -3563,18 +3569,64 @@ export const assistantTools: readonly AssistantToolSpec[] = [
             const requestedMedia = snapshot?.media
                 ? snapshot.media.map(item => item.id)
                 : input.media
-            const added = (await resolveMedia(api, project, requestedMedia)).filter(
-                item => !known.has(item.id)
-            )
-            if (added.length === 0) return 'These media are already attached to the post.'
-            await okKeepingSavedText(api, 'PATCH', path, {
-                expectedSourceRevision: pinnedRevision,
-                sourceContent: {
-                    ...source,
-                    media: [...existing, ...mediaSelections(added, undefined)],
-                },
-            })
-            return `Attached ${added.map(item => item.name).join(', ')} to the shared content. Its channel versions are unchanged until the person applies the change on the post page. | ${studioProjectPath(project.id)}/posts/${encode(postId)}`
+            const items = await resolveMedia(api, project, requestedMedia)
+            const added = items.filter(item => !known.has(item.id))
+            const names = new Map(items.map(item => [item.id, item.name]))
+            const asked = mediaSelections(items, undefined)
+            const versions = records(current.publications).filter(item => item.replaced !== true)
+            const drafts: {
+                publicationId: string
+                expectedRevision: number
+                targetContent?: Json
+            }[] = []
+            const changed: string[] = []
+            const without: string[] = []
+            const kept: string[] = []
+            for (const version of versions) {
+                const name = String(version.channelName)
+                if (version.state === 'planned' || version.state === 'scheduled') kept.push(name)
+                if (version.state !== 'draft') continue
+                const id = String(version.id)
+                const edited = editableVersion(await readPublicationEditor(api, project, id), name)
+                const content = addMediaToTarget(edited.profile, edited.content, asked)
+                drafts.push({
+                    publicationId: id,
+                    expectedRevision: edited.revision,
+                    ...(content === null ? {} : { targetContent: { ...content } }),
+                })
+                if (content !== null) changed.push(name)
+                else if (
+                    !edited.profile.fieldBindings.some(item => item.semantic === 'ordered_media')
+                )
+                    without.push(name)
+            }
+            if (added.length === 0 && changed.length === 0)
+                return 'These media are already attached to the post.'
+            const sourceContent = {
+                ...source,
+                media: [...existing, ...mediaSelections(added, undefined)],
+            }
+            // Together: a version left on the older shared content could not be scheduled.
+            if (drafts.length > 0)
+                await okKeepingSavedText(api, 'PUT', `${path}/composition`, {
+                    expectedSourceRevision: pinnedRevision,
+                    ...(added.length === 0 ? {} : { sourceContent }),
+                    publications: drafts,
+                })
+            else
+                await okKeepingSavedText(api, 'PATCH', path, {
+                    expectedSourceRevision: pinnedRevision,
+                    sourceContent,
+                })
+            return [
+                `Attached ${asked.map(item => names.get(item.assetId)).join(', ')} to the post${changed.length === 0 ? '' : `, on ${changed.join(', ')}`}. | ${studioProjectPath(project.id)}/posts/${encode(postId)}`,
+                ...(without.length === 0 ? [] : [`No pictures there: ${without.join(', ')}.`]),
+                ...(kept.length === 0
+                    ? []
+                    : [
+                          `Already scheduled, and still without it: ${kept.join(', ')}. Say so; it is added in the editor of the post.`,
+                      ]),
+            ].join('\n')
         },
     },
     {
@@ -4015,14 +4067,15 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     },
     {
         name: 'delete_draft',
-        description: 'Delete a publication that is still a draft.',
+        description:
+            'Delete publications that are still drafts. Each channel version is one publication: name all those that go together in one call.',
         parameters: {
             type: 'object',
             properties: {
                 project: projectParameter,
-                publication: { type: 'string', description: 'A draft publication id.' },
+                publications: { ...publicationsParameter, maxItems: 20 },
             },
-            required: ['project', 'publication'],
+            required: ['project', 'publications'],
             additionalProperties: false,
         },
         approval: true,
@@ -4031,14 +4084,25 @@ export const assistantTools: readonly AssistantToolSpec[] = [
             const project = snapshot
                 ? await resolveProject(api, snapshot.project.id, true)
                 : await resolveProject(api, input.project)
-            const targetId = snapshot ? (snapshot.targets[0]?.id ?? '') : publicationId(input)
+            const ids = snapshot ? snapshot.targets.map(target => target.id) : draftIds(input)
             if (snapshot) await verifyPinnedTargets(api, project, snapshot.targets)
-            await ok(
-                api,
-                'DELETE',
-                `/api/projects/${encode(project.id)}/publications/${encode(targetId)}`
-            )
-            return 'Draft deleted.'
+            let deleted = 0
+            for (const id of ids) {
+                try {
+                    await ok(
+                        api,
+                        'DELETE',
+                        `/api/projects/${encode(project.id)}/publications/${encode(id)}`
+                    )
+                } catch (error) {
+                    if (deleted === 0) throw error
+                    throw new AssistantToolError(
+                        `${deleted} of ${ids.length} drafts deleted, then ${id} could not be: ${error instanceof Error ? error.message : 'unknown reason'}`
+                    )
+                }
+                deleted++
+            }
+            return deleted === 1 ? 'Draft deleted.' : `${deleted} drafts deleted.`
         },
     },
     // The notification inbox. Both tools read and write the person's own notices only, so a
@@ -4645,6 +4709,18 @@ function recordId(value: unknown, kind: 'publication' | 'post' | 'media'): strin
 function publicationId(input: Json): string {
     return recordId(input.publication, 'publication')
 }
+
+/** The drafts to delete. A card kept from before names only one. */
+const draftIds = (input: Json): readonly string[] =>
+    input.publications === undefined
+        ? [publicationId(input)]
+        : [
+              ...new Set(
+                  stringList(input.publications, 'publications').map(id =>
+                      recordId(id, 'publication')
+                  )
+              ),
+          ]
 
 async function displayEditor(api: AssistantApi, project: Project, id: string) {
     const { editor } = await ok(
