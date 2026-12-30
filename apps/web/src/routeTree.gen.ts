@@ -27,6 +27,7 @@ import { Route as DashboardPreferencesRouteImport } from './routes/dashboard/pre
 import { Route as DashboardShareRouteImport } from './routes/dashboard/share'
 import { Route as OauthConsentRouteImport } from './routes/oauth/consent'
 import { Route as OauthDeviceRouteImport } from './routes/oauth/device'
+import { Route as DashboardDotsNewRouteImport } from './routes/dashboard/dots/new'
 import { Route as DashboardPreferencesIndexRouteImport } from './routes/dashboard/preferences/index'
 import { Route as DashboardPreferencesAccountRouteImport } from './routes/dashboard/preferences/account'
 import { Route as DashboardPreferencesApiKeysRouteImport } from './routes/dashboard/preferences/api-keys'
@@ -48,6 +49,8 @@ import { Route as DashboardSettingsSecurityRouteImport } from './routes/dashboar
 import { Route as DashboardSettingsWorkspaceRouteImport } from './routes/dashboard/settings/workspace'
 import { Route as DashboardWorkspaceChannelsRouteImport } from './routes/dashboard/workspace/channels'
 import { Route as DashboardWorkspacePerformanceRouteImport } from './routes/dashboard/workspace/performance'
+import { Route as DashboardDotsDotIdIndexRouteImport } from './routes/dashboard/dots/$dotId.index'
+import { Route as DashboardDotsDotIdAboutRouteImport } from './routes/dashboard/dots/$dotId.about'
 import { Route as DashboardProjectsProjectIdAccessRouteImport } from './routes/dashboard/projects/$projectId/access'
 import { Route as DashboardProjectsProjectIdActivityRouteImport } from './routes/dashboard/projects/$projectId/activity'
 import { Route as DashboardProjectsProjectIdAutomationsRouteImport } from './routes/dashboard/projects/$projectId/automations'
@@ -161,6 +164,11 @@ const OauthDeviceRoute = OauthDeviceRouteImport.update({
   id: '/oauth/device',
   path: '/oauth/device',
   getParentRoute: () => rootRouteImport,
+} as any)
+const DashboardDotsNewRoute = DashboardDotsNewRouteImport.update({
+  id: '/dots/new',
+  path: '/dots/new',
+  getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardPreferencesIndexRoute =
   DashboardPreferencesIndexRouteImport.update({
@@ -284,6 +292,16 @@ const DashboardWorkspacePerformanceRoute =
     path: '/workspace/performance',
     getParentRoute: () => DashboardRoute,
   } as any)
+const DashboardDotsDotIdIndexRoute = DashboardDotsDotIdIndexRouteImport.update({
+  id: '/dots/$dotId/',
+  path: '/dots/$dotId/',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardDotsDotIdAboutRoute = DashboardDotsDotIdAboutRouteImport.update({
+  id: '/dots/$dotId/about',
+  path: '/dots/$dotId/about',
+  getParentRoute: () => DashboardRoute,
+} as any)
 const DashboardProjectsProjectIdAccessRoute =
   DashboardProjectsProjectIdAccessRouteImport.update({
     id: '/access',
@@ -442,6 +460,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/share': typeof DashboardShareRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/oauth/device': typeof OauthDeviceRoute
+  '/dashboard/dots/new': typeof DashboardDotsNewRoute
   '/dashboard/preferences/account': typeof DashboardPreferencesAccountRoute
   '/dashboard/preferences/api-keys': typeof DashboardPreferencesApiKeysRoute
   '/dashboard/preferences/assistant-memory': typeof DashboardPreferencesAssistantMemoryRoute
@@ -463,6 +482,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/workspace/performance': typeof DashboardWorkspacePerformanceRoute
   '/dashboard/preferences/': typeof DashboardPreferencesIndexRoute
   '/dashboard/settings/': typeof DashboardSettingsIndexRoute
+  '/dashboard/dots/$dotId/about': typeof DashboardDotsDotIdAboutRoute
   '/dashboard/projects/$projectId/access': typeof DashboardProjectsProjectIdAccessRoute
   '/dashboard/projects/$projectId/activity': typeof DashboardProjectsProjectIdActivityRoute
   '/dashboard/projects/$projectId/automations': typeof DashboardProjectsProjectIdAutomationsRoute
@@ -482,6 +502,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/projects/$projectId/tags': typeof DashboardProjectsProjectIdTagsRoute
   '/dashboard/settings/workspace/people': typeof DashboardSettingsWorkspacePeopleRoute
   '/dashboard/settings/workspace/settings': typeof DashboardSettingsWorkspaceSettingsRoute
+  '/dashboard/dots/$dotId/': typeof DashboardDotsDotIdIndexRoute
   '/dashboard/settings/workspace/': typeof DashboardSettingsWorkspaceIndexRoute
   '/dashboard/projects/$projectId/posts/$postId': typeof DashboardProjectsProjectIdPostsPostIdRoute
   '/dashboard/projects/$projectId/publications/$publicationId': typeof DashboardProjectsProjectIdPublicationsPublicationIdRoute
@@ -505,6 +526,7 @@ export interface FileRoutesByTo {
   '/dashboard/share': typeof DashboardShareRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/oauth/device': typeof OauthDeviceRoute
+  '/dashboard/dots/new': typeof DashboardDotsNewRoute
   '/dashboard/preferences/account': typeof DashboardPreferencesAccountRoute
   '/dashboard/preferences/api-keys': typeof DashboardPreferencesApiKeysRoute
   '/dashboard/preferences/assistant-memory': typeof DashboardPreferencesAssistantMemoryRoute
@@ -525,6 +547,7 @@ export interface FileRoutesByTo {
   '/dashboard/workspace/performance': typeof DashboardWorkspacePerformanceRoute
   '/dashboard/preferences': typeof DashboardPreferencesIndexRoute
   '/dashboard/settings': typeof DashboardSettingsIndexRoute
+  '/dashboard/dots/$dotId/about': typeof DashboardDotsDotIdAboutRoute
   '/dashboard/projects/$projectId/access': typeof DashboardProjectsProjectIdAccessRoute
   '/dashboard/projects/$projectId/activity': typeof DashboardProjectsProjectIdActivityRoute
   '/dashboard/projects/$projectId/automations': typeof DashboardProjectsProjectIdAutomationsRoute
@@ -544,6 +567,7 @@ export interface FileRoutesByTo {
   '/dashboard/projects/$projectId/tags': typeof DashboardProjectsProjectIdTagsRoute
   '/dashboard/settings/workspace/people': typeof DashboardSettingsWorkspacePeopleRoute
   '/dashboard/settings/workspace/settings': typeof DashboardSettingsWorkspaceSettingsRoute
+  '/dashboard/dots/$dotId': typeof DashboardDotsDotIdIndexRoute
   '/dashboard/settings/workspace': typeof DashboardSettingsWorkspaceIndexRoute
   '/dashboard/projects/$projectId/posts/$postId': typeof DashboardProjectsProjectIdPostsPostIdRoute
   '/dashboard/projects/$projectId/publications/$publicationId': typeof DashboardProjectsProjectIdPublicationsPublicationIdRoute
@@ -569,6 +593,7 @@ export interface FileRoutesById {
   '/dashboard/share': typeof DashboardShareRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/oauth/device': typeof OauthDeviceRoute
+  '/dashboard/dots/new': typeof DashboardDotsNewRoute
   '/dashboard/preferences/account': typeof DashboardPreferencesAccountRoute
   '/dashboard/preferences/api-keys': typeof DashboardPreferencesApiKeysRoute
   '/dashboard/preferences/assistant-memory': typeof DashboardPreferencesAssistantMemoryRoute
@@ -590,6 +615,7 @@ export interface FileRoutesById {
   '/dashboard/workspace/performance': typeof DashboardWorkspacePerformanceRoute
   '/dashboard/preferences/': typeof DashboardPreferencesIndexRoute
   '/dashboard/settings/': typeof DashboardSettingsIndexRoute
+  '/dashboard/dots/$dotId/about': typeof DashboardDotsDotIdAboutRoute
   '/dashboard/projects/$projectId/access': typeof DashboardProjectsProjectIdAccessRoute
   '/dashboard/projects/$projectId/activity': typeof DashboardProjectsProjectIdActivityRoute
   '/dashboard/projects/$projectId/automations': typeof DashboardProjectsProjectIdAutomationsRoute
@@ -609,6 +635,7 @@ export interface FileRoutesById {
   '/dashboard/projects/$projectId/tags': typeof DashboardProjectsProjectIdTagsRoute
   '/dashboard/settings/workspace/people': typeof DashboardSettingsWorkspacePeopleRoute
   '/dashboard/settings/workspace/settings': typeof DashboardSettingsWorkspaceSettingsRoute
+  '/dashboard/dots/$dotId/': typeof DashboardDotsDotIdIndexRoute
   '/dashboard/settings/workspace/': typeof DashboardSettingsWorkspaceIndexRoute
   '/dashboard/projects/$projectId/posts/$postId': typeof DashboardProjectsProjectIdPostsPostIdRoute
   '/dashboard/projects/$projectId/publications/$publicationId': typeof DashboardProjectsProjectIdPublicationsPublicationIdRoute
@@ -635,6 +662,7 @@ export interface FileRouteTypes {
     | '/dashboard/share'
     | '/oauth/consent'
     | '/oauth/device'
+    | '/dashboard/dots/new'
     | '/dashboard/preferences/account'
     | '/dashboard/preferences/api-keys'
     | '/dashboard/preferences/assistant-memory'
@@ -656,6 +684,7 @@ export interface FileRouteTypes {
     | '/dashboard/workspace/performance'
     | '/dashboard/preferences/'
     | '/dashboard/settings/'
+    | '/dashboard/dots/$dotId/about'
     | '/dashboard/projects/$projectId/access'
     | '/dashboard/projects/$projectId/activity'
     | '/dashboard/projects/$projectId/automations'
@@ -675,6 +704,7 @@ export interface FileRouteTypes {
     | '/dashboard/projects/$projectId/tags'
     | '/dashboard/settings/workspace/people'
     | '/dashboard/settings/workspace/settings'
+    | '/dashboard/dots/$dotId/'
     | '/dashboard/settings/workspace/'
     | '/dashboard/projects/$projectId/posts/$postId'
     | '/dashboard/projects/$projectId/publications/$publicationId'
@@ -698,6 +728,7 @@ export interface FileRouteTypes {
     | '/dashboard/share'
     | '/oauth/consent'
     | '/oauth/device'
+    | '/dashboard/dots/new'
     | '/dashboard/preferences/account'
     | '/dashboard/preferences/api-keys'
     | '/dashboard/preferences/assistant-memory'
@@ -718,6 +749,7 @@ export interface FileRouteTypes {
     | '/dashboard/workspace/performance'
     | '/dashboard/preferences'
     | '/dashboard/settings'
+    | '/dashboard/dots/$dotId/about'
     | '/dashboard/projects/$projectId/access'
     | '/dashboard/projects/$projectId/activity'
     | '/dashboard/projects/$projectId/automations'
@@ -737,6 +769,7 @@ export interface FileRouteTypes {
     | '/dashboard/projects/$projectId/tags'
     | '/dashboard/settings/workspace/people'
     | '/dashboard/settings/workspace/settings'
+    | '/dashboard/dots/$dotId'
     | '/dashboard/settings/workspace'
     | '/dashboard/projects/$projectId/posts/$postId'
     | '/dashboard/projects/$projectId/publications/$publicationId'
@@ -761,6 +794,7 @@ export interface FileRouteTypes {
     | '/dashboard/share'
     | '/oauth/consent'
     | '/oauth/device'
+    | '/dashboard/dots/new'
     | '/dashboard/preferences/account'
     | '/dashboard/preferences/api-keys'
     | '/dashboard/preferences/assistant-memory'
@@ -782,6 +816,7 @@ export interface FileRouteTypes {
     | '/dashboard/workspace/performance'
     | '/dashboard/preferences/'
     | '/dashboard/settings/'
+    | '/dashboard/dots/$dotId/about'
     | '/dashboard/projects/$projectId/access'
     | '/dashboard/projects/$projectId/activity'
     | '/dashboard/projects/$projectId/automations'
@@ -801,6 +836,7 @@ export interface FileRouteTypes {
     | '/dashboard/projects/$projectId/tags'
     | '/dashboard/settings/workspace/people'
     | '/dashboard/settings/workspace/settings'
+    | '/dashboard/dots/$dotId/'
     | '/dashboard/settings/workspace/'
     | '/dashboard/projects/$projectId/posts/$postId'
     | '/dashboard/projects/$projectId/publications/$publicationId'
@@ -953,6 +989,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OauthDeviceRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/dashboard/dots/new': {
+      id: '/dashboard/dots/new'
+      path: '/dots/new'
+      fullPath: '/dashboard/dots/new'
+      preLoaderRoute: typeof DashboardDotsNewRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/dashboard/preferences/': {
       id: '/dashboard/preferences/'
       path: '/'
@@ -1098,6 +1141,20 @@ declare module '@tanstack/react-router' {
       path: '/workspace/performance'
       fullPath: '/dashboard/workspace/performance'
       preLoaderRoute: typeof DashboardWorkspacePerformanceRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/dots/$dotId/': {
+      id: '/dashboard/dots/$dotId/'
+      path: '/dots/$dotId'
+      fullPath: '/dashboard/dots/$dotId/'
+      preLoaderRoute: typeof DashboardDotsDotIdIndexRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/dots/$dotId/about': {
+      id: '/dashboard/dots/$dotId/about'
+      path: '/dots/$dotId/about'
+      fullPath: '/dashboard/dots/$dotId/about'
+      preLoaderRoute: typeof DashboardDotsDotIdAboutRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/dashboard/projects/$projectId/access': {
@@ -1379,6 +1436,7 @@ interface DashboardRouteChildren {
   DashboardChannelsRoute: typeof DashboardChannelsRoute
   DashboardPreferencesRoute: typeof DashboardPreferencesRouteWithChildren
   DashboardShareRoute: typeof DashboardShareRoute
+  DashboardDotsNewRoute: typeof DashboardDotsNewRoute
   DashboardProjectsProjectIdRoute: typeof DashboardProjectsProjectIdRouteWithChildren
   DashboardSettingsAccessRoute: typeof DashboardSettingsAccessRoute
   DashboardSettingsArchivesRoute: typeof DashboardSettingsArchivesRoute
@@ -1394,12 +1452,15 @@ interface DashboardRouteChildren {
   DashboardWorkspaceChannelsRoute: typeof DashboardWorkspaceChannelsRoute
   DashboardWorkspacePerformanceRoute: typeof DashboardWorkspacePerformanceRoute
   DashboardSettingsIndexRoute: typeof DashboardSettingsIndexRoute
+  DashboardDotsDotIdAboutRoute: typeof DashboardDotsDotIdAboutRoute
+  DashboardDotsDotIdIndexRoute: typeof DashboardDotsDotIdIndexRoute
 }
 
 const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardChannelsRoute: DashboardChannelsRoute,
   DashboardPreferencesRoute: DashboardPreferencesRouteWithChildren,
   DashboardShareRoute: DashboardShareRoute,
+  DashboardDotsNewRoute: DashboardDotsNewRoute,
   DashboardProjectsProjectIdRoute: DashboardProjectsProjectIdRouteWithChildren,
   DashboardSettingsAccessRoute: DashboardSettingsAccessRoute,
   DashboardSettingsArchivesRoute: DashboardSettingsArchivesRoute,
@@ -1416,6 +1477,8 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardWorkspaceChannelsRoute: DashboardWorkspaceChannelsRoute,
   DashboardWorkspacePerformanceRoute: DashboardWorkspacePerformanceRoute,
   DashboardSettingsIndexRoute: DashboardSettingsIndexRoute,
+  DashboardDotsDotIdAboutRoute: DashboardDotsDotIdAboutRoute,
+  DashboardDotsDotIdIndexRoute: DashboardDotsDotIdIndexRoute,
 }
 
 const DashboardRouteWithChildren = DashboardRoute._addFileChildren(

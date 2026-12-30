@@ -142,7 +142,11 @@ export function DashboardShell({
             workspace.newConversation &&
             workspace.newScope.kind !== 'private')
     const browserVisible =
-        workspace.browserOpen && browserLabsEnabled && selectedProject !== null && !sharedActive
+        workspace.browserOpen &&
+        browserLabsEnabled &&
+        selectedProject !== null &&
+        !sharedActive &&
+        !workspace.onDots
     const browserSplit =
         browserVisible &&
         !workspace.mobile &&
@@ -170,7 +174,12 @@ export function DashboardShell({
         ((workspace.assistant && browserSplit) ||
             browserFullVisible ||
             (workspace.tablet && workspace.assistant))
-    const showPageBase = !workspace.assistant || workspace.split || workspace.phonePage
+    const showPageBase =
+        !workspace.assistant ||
+        workspace.split ||
+        workspace.phonePage ||
+        // Without a model there is nobody to talk to: what is missing is said instead.
+        (workspace.onDots && workspace.enabled)
     const showPage = showPageBase && !hidePageForBrowser
     const showConversationEffective =
         workspace.showConversation &&
@@ -600,7 +609,7 @@ export function DashboardShell({
                     {workspace.assistant &&
                         !workspace.phonePage &&
                         !workspace.enabled &&
-                        !workspace.sharedSelection &&
+                        (!workspace.sharedSelection || workspace.onDots) &&
                         !browserFullVisible && (
                             <AssistantAvailability
                                 isAdmin={global.isInstanceAdmin}

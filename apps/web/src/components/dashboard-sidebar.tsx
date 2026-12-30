@@ -54,6 +54,7 @@ import {
     AssistantModeSwitch,
     CollapsedAssistantModeSwitch,
 } from '@/components/assistant-workspace-controls'
+import { DotNavigation } from '@/components/dot-navigation'
 import {
     DashboardProjectCategory,
     DashboardWorkspaceSelector,
@@ -151,8 +152,16 @@ export function DashboardSidebar({
         previousPathname.current = pathname
         setOpenMobile(false)
     }, [pathname, setOpenMobile])
-    const { assistant, browserOpen, closeBrowser, enabled, openBrowser, phonePage, sharedEnabled } =
-        useAssistantWorkspace()
+    const {
+        assistant,
+        browserOpen,
+        closeBrowser,
+        enabled,
+        onDots,
+        openBrowser,
+        phonePage,
+        sharedEnabled,
+    } = useAssistantWorkspace()
     const browserLabsEnabled = useIsLabsFeatureEnabled('assistant-browser')
     const canEditProject = projectRole === 'owner' || projectRole === 'editor'
     // Project administration (tags, access, invitations) belongs to the product navigation; only
@@ -213,7 +222,10 @@ export function DashboardSidebar({
                 <CollapsedAssistantModeSwitch />
             </div>
             {assistant && (enabled || sharedEnabled) && !phonePage ? (
-                <AssistantHistory projectId={selectedProjectId} />
+                <>
+                    <DotNavigation />
+                    {onDots ? null : <AssistantHistory projectId={selectedProjectId} />}
+                </>
             ) : null}
 
             {!isSettingsShell && (!assistant || phonePage) ? (

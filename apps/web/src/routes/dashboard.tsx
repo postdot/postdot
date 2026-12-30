@@ -40,6 +40,7 @@ import {
     resolveDashboardScopeToRemember,
 } from '@/lib/dashboard-scope'
 import { detectDefaultProjectTimeZone } from '@/lib/date-time'
+import { isDotsPath } from '@/lib/dots'
 import { panelIsFor } from '@/lib/extension-panel'
 import { isChecklistVisible, onboardingChecklistQueryKey } from '@/lib/first-run-checklist'
 import { useLanguage } from '@/lib/i18n'
@@ -497,6 +498,14 @@ function DashboardSession() {
                             <GlobalSettingsShell
                                 global={value}
                                 selectedProject={selectedSettingsProject}
+                            />
+                        ) : isDotsPath(pathname) ? (
+                            // A dot belongs to the person: the project stays the one they left.
+                            <GlobalSettingsShell
+                                global={value}
+                                selectedProject={
+                                    projects.find(({ id }) => id === scope.projectId) ?? null
+                                }
                             />
                         ) : pathname === '/dashboard' || pathname === '/dashboard/' ? (
                             projects.length === 0 ? (
