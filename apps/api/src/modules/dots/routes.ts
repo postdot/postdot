@@ -39,12 +39,11 @@ import {
 import { AssistantToolError, isRecord } from '../assistant/tool-support'
 import { AssistantBudgetError } from '../assistant/usage'
 import { extractUploadedImageBytes } from '../identity-images/shared'
-import { seenMark } from './context'
-import { streamWithoutDashes } from './dashes'
+import { streamed } from './dashes'
 import { pictureFace, readCause, type DotLife } from './life'
 import { DotError, type DotMemory } from './memory'
-import { watchKinds, type WakeupInput } from './waking'
 import { shorten } from './text'
+import { watchKinds, type WakeupInput } from './waking'
 import { dotNotice } from './words'
 import type { DotWork } from './work'
 
@@ -113,26 +112,6 @@ const entryView = ({ dotId: _dotId, ...entry }: DotEntryRecord) => entry
 const cardView = (card: DotCardRecord & { readonly texts?: unknown }) => {
     const { dotId: _dotId, turnId: _turnId, ...rest } = card
     return rest
-}
-
-type Writing = { readonly reset: boolean; readonly append: string }
-
-/** Holds back the start of an answer while it may be the sign that it only read the message. */
-function withoutSign() {
-    let held = ''
-    let through = false
-    return (partial: Writing | undefined): Writing | undefined => {
-        if (partial === undefined) return undefined
-        if (partial.reset) {
-            held = ''
-            through = false
-        }
-        if (through) return partial
-        held += partial.append
-        if (seenMark.startsWith(held.trim())) return undefined
-        through = true
-        return { reset: true, append: held }
-    }
 }
 
 export function createDotRoutes(options: DotRoutesOptions) {
@@ -412,11 +391,7 @@ export function createDotRoutes(options: DotRoutesOptions) {
                 if (!sent.ok) return problem(sent.status, sent.code, sent.message)
                 try {
                     const { bytes } = await processIdentityImage(sent.bytes)
-                    await life.setPicture(
-                        userId,
-                        params.id,
-                        Buffer.from(bytes).toString('base64')
-                    )
+                    await life.setPicture(userId, params.id, Buffer.from(bytes).toString('base64'))
                 } catch (error) {
                     if (error instanceof IdentityImageValidationError)
                         return problem(400, error.code, error.message)
@@ -725,14 +700,13 @@ export function createDotRoutes(options: DotRoutesOptions) {
                     following = { id: turn.id, end }
                     const attended = turn.kind === 'first' || turn.kind === 'person'
                     write('frame', { running: true })
-                    const unsigned = withoutSign()
-                    const spoken = streamWithoutDashes(await life.voiceOf(dot))
+                    const spoken = streamed(await life.speaking(dot, turn))
                     await options.runtime()?.watch(
                         userId,
                         turn.conversationId,
                         ({ activity, partial, serverNow }) => {
-                            const said = attended ? unsigned(partial) : undefined
-                            const written = said && spoken(said)
+                            const written =
+                                attended && partial !== undefined ? spoken(partial) : undefined
                             if (activity !== undefined || written !== undefined)
                                 write('frame', {
                                     ...(activity === undefined ? {} : { activity, serverNow }),

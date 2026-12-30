@@ -54,11 +54,11 @@ import {
     AssistantModeSwitch,
     CollapsedAssistantModeSwitch,
 } from '@/components/assistant-workspace-controls'
-import { DotNavigation } from '@/components/dot-navigation'
 import {
     DashboardProjectCategory,
     DashboardWorkspaceSelector,
 } from '@/components/dashboard-project-context'
+import { DotNavigation } from '@/components/dot-navigation'
 import { readPlanningView } from '@/components/planning-views'
 import type {
     Channel,

@@ -2778,12 +2778,9 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                         capture: async (project, args) => {
                             if (isApprovalSnapshot(existing)) return existing
                             const capture = () =>
-                                captureApprovalSnapshot(
-                                    call.name,
-                                    args,
-                                    dot.within(client.api),
-                                    { project }
-                                )
+                                captureApprovalSnapshot(call.name, args, dot.within(client.api), {
+                                    project,
+                                })
                             return postActionTools.has(call.name) && options.postActionTransaction
                                 ? options.postActionTransaction(capture)
                                 : capture()

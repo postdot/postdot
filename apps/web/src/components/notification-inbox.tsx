@@ -510,8 +510,12 @@ export function NotificationInbox({ projectId, projects }: NotificationInboxProp
                                                     <span className="block font-medium">
                                                         {dot.unread !== null &&
                                                         dot.unread.text !== ''
-                                                            ? m.dot_bell_wrote_label({ name: dot.name })
-                                                            : m.dot_bell_waits_label({ name: dot.name })}
+                                                            ? m.dot_bell_wrote_label({
+                                                                  name: dot.name,
+                                                              })
+                                                            : m.dot_bell_waits_label({
+                                                                  name: dot.name,
+                                                              })}
                                                     </span>
                                                     {dot.unread === null ? null : (
                                                         <span

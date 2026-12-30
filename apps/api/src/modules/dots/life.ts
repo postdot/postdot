@@ -1051,9 +1051,7 @@ export function createDotLife(options: DotLifeOptions) {
         if (dot === null) return
         const stopped = result?.reason?.startsWith('aborted') === true
         const clean = await voiceOf(dot)
-        const text = clean(
-            readAnswer(result?.text ?? '', turn.kind === 'first' ? null : asked)
-        )
+        const text = clean(readAnswer(result?.text ?? '', turn.kind === 'first' ? null : asked))
         if (!isOwn(turn)) {
             if (text !== '')
                 await addLine(dot, {
@@ -1634,7 +1632,18 @@ export function createDotLife(options: DotLifeOptions) {
                 }))
             )
         },
-        voiceOf,
+        /** How the answer of a turn reads while it is written: as it will be kept. */
+        async speaking(dot: DotRecord, turn: DotTurnRecord): Promise<(text: string) => string> {
+            const clean = await voiceOf(dot)
+            const asked =
+                turn.kind === 'first'
+                    ? null
+                    : (await life.linesAfter(dot.id, dot.heardLineId))
+                          .filter(line => line.author === 'person' && line.id <= turn.heardLineId)
+                          .map(line => line.text)
+                          .join('\n')
+            return text => (seenMark.startsWith(text.trim()) ? '' : clean(readAnswer(text, asked)))
+        },
         waitingForThem: (dotId: string) => life.waitingForThem(dotId),
         /** Whether the administrator stopped what nobody started (ADR-105). */
         stopped: async () => (await usage.readBudgetSettings()).automationsPaused,
@@ -1769,7 +1778,11 @@ const asksSomething = (text: string) => /[?？؟]/u.test(text)
  */
 export function readAnswer(answer: string, asked: string | null): string {
     const text = answer.replaceAll(seenMark, '').trim()
-    return asked !== null && !asksSomething(asked) && onlyAcknowledges(text) ? '' : text
+    if (asked === null || asksSomething(asked)) return text
+    if (onlyAcknowledges(text)) return ''
+    // "Noted. Who is it for?" says something from its second sentence on.
+    const [opening = ''] = /^[^.!。！\n]{1,40}[.!。！]\s+/u.exec(text) ?? []
+    return opening !== '' && onlyAcknowledges(opening) ? text.slice(opening.length) : text
 }
 
 /**

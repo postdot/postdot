@@ -1,3 +1,4 @@
+// cspell:ignore braya btirets btrattin gedachtestreep gedankenstrich nicht travess łżźśćńęą
 /**
  * A net without a model against long dashes in what a companion writes. A comma does the same work
  * and reads like somebody talking. What is not its own prose stays: ranges, code, links and quotes.
@@ -67,8 +68,7 @@ function commas(text: string, noun: boolean): string {
 export function withoutDashes(text: string, locale: string | null = null): string {
     if (!dash.test(text) || grammatical.test(text)) return text
     if (locale !== null && grammaticalLocales.has(locale.slice(0, 2))) return text
-    const noun =
-        (text.match(german)?.length ?? 0) >= 2 || (locale?.startsWith('de') ?? false)
+    const noun = (text.match(german)?.length ?? 0) >= 2 || (locale?.startsWith('de') ?? false)
     // Each thing to keep is one mark while the rest is read, so a pause next to it is still seen.
     const things: string[] = []
     const marked = text.replace(kept, thing => `\uE000${things.push(thing) - 1}\uE001`)
@@ -82,10 +82,10 @@ export function withoutDashes(text: string, locale: string | null = null): strin
 export const usesDashes = (text: string) => commas(text, true) !== text
 
 /**
- * The same net on an answer that arrives in pieces: what is shown is always what will be kept. The
- * end waits while it may still turn into a pause, or belong to code or a quote.
+ * An answer that arrives in pieces, cleaned as a whole each time: what is shown is what will be
+ * kept. A dash at the end waits until what follows says whether it is a pause.
  */
-export function streamWithoutDashes(clean: (text: string) => string) {
+export function streamed(clean: (text: string) => string) {
     let whole = ''
     let shown = ''
     return (piece: { readonly reset: boolean; readonly append: string }) => {

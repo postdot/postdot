@@ -1,6 +1,7 @@
+// cspell:ignore Elle Ouvert Regen Utilise Warszawa bref hält j’aime kommt ligne l’annonce nicht plaît prêt puis regarde reste stolica tirets vélo więc zaczynamy écrit
 import { describe, expect, test } from 'bun:test'
 
-import { asksForDashes, streamWithoutDashes, usesDashes, withoutDashes } from './dashes'
+import { asksForDashes, streamed, usesDashes, withoutDashes } from './dashes'
 
 describe('long dashes in what a companion writes', () => {
     test.each([
@@ -8,7 +9,10 @@ describe('long dashes in what a companion writes', () => {
         ['The photo works—not the news.', 'The photo works, not the news.'],
         ['C’est prêt — Le reste attend.', 'C’est prêt. Le reste attend.'],
         ['Your friend — Nadia — is back.', 'Your friend, Nadia, is back.'],
-        ['Das Wetter hält — Regen kommt nicht, und das ist gut.', 'Das Wetter hält, Regen kommt nicht, und das ist gut.'],
+        [
+            'Das Wetter hält — Regen kommt nicht, und das ist gut.',
+            'Das Wetter hält, Regen kommt nicht, und das ist gut.',
+        ],
         ['Attends, — je regarde', 'Attends, je regarde'],
         ['— un\n— deux', '- un\n- deux'],
         ['Tout est là —', 'Tout est là'],
@@ -33,7 +37,7 @@ describe('long dashes in what a companion writes', () => {
         const answer =
             'La photo plaît — pas l’annonce. Ouvert 10 h – 17 h. Elle dit « oui — non » — et rit.'
         for (const size of [1, 2, 3, 7, 200]) {
-            const next = streamWithoutDashes(text => withoutDashes(text))
+            const next = streamed(text => withoutDashes(text))
             let shown = ''
             for (let at = 0; at < answer.length; at += size) {
                 const { reset, append } = next({

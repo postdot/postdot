@@ -73,9 +73,7 @@ function Pictures({
                     loading="lazy"
                     className={
                         'rounded-md bg-surface-inset object-cover ' +
-                        (media.length === 1
-                            ? 'max-h-80 w-auto max-w-full'
-                            : 'aspect-square w-full')
+                        (media.length === 1 ? 'max-h-80 w-auto max-w-full' : 'aspect-square w-full')
                     }
                 />
             ))}
@@ -311,10 +309,10 @@ export function DotCardView({
                             onClick={() =>
                                 void answer({
                                     allow: false,
-                                    reason: m.dot_card_newtime_text_label(),
+                                    reason: m.dot_card_new_time_text_label(),
                                 })
                             }>
-                            {m.dot_card_newtime_button()}
+                            {m.dot_card_new_time_button()}
                         </Button>
                     ) : (
                         <Button

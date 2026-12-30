@@ -1,4 +1,4 @@
-// cspell:ignore Météo Nord
+// cspell:ignore Compris Météo Nord Verstanden alles klar samedi surveille vient
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 
 import { openDotWorld, type DotWorld } from './life-fixture'
@@ -204,17 +204,29 @@ describe('one conversation', () => {
 })
 
 describe('a message that needs no answer', () => {
-    test.each(['[seen]', 'Compris.', 'C’est noté, je surveille.', 'Verstanden, alles klar.', '了解しました。'])(
-        'is read, and %p is not a message',
-        async answer => {
-            world.mind = () => answer
-            await say('I am away until Sunday')
-            expect((await said()).at(-1)).toBe('person: I am away until Sunday')
-            const line = (await lines()).at(-1)!
-            expect(line.kind).toBe('said')
-            expect((await world.store.read(dotId))!.heardLineId).toBe(line.id)
-        }
-    )
+    test.each([
+        '[seen]',
+        'Compris.',
+        'C’est noté, je surveille.',
+        'Verstanden, alles klar.',
+        '了解しました。',
+    ])('is read, and %p is not a message', async answer => {
+        world.mind = () => answer
+        await say('I am away until Sunday')
+        expect((await said()).at(-1)).toBe('person: I am away until Sunday')
+        const line = (await lines()).at(-1)!
+        expect(line.kind).toBe('said')
+        expect((await world.store.read(dotId))!.heardLineId).toBe(line.id)
+    })
+
+    test('an answer starts with what it has to say', async () => {
+        world.mind = () => 'C’est noté. Qui vient le samedi ?'
+        await say('For people of the neighborhood')
+        expect((await said()).at(-1)).toBe('dot: Qui vient le samedi ?')
+        world.mind = () => 'Noted, it stays between us.'
+        await say('The room is lent to us, keep it quiet')
+        expect((await said()).at(-1)).toBe('dot: Noted, it stays between us.')
+    })
 
     test('one that asks something is answered, even in a word', async () => {
         world.mind = () => 'Yes.'
@@ -240,9 +252,7 @@ describe('how it speaks', () => {
                   }
                 : 'I wrote it — short, as you like. Open 10–12 h.'
         await say('Write about the frost')
-        expect((await said()).at(-1)).toBe(
-            'dot: I wrote it, short, as you like. Open 10–12 h.'
-        )
+        expect((await said()).at(-1)).toBe('dot: I wrote it, short, as you like. Open 10–12 h.')
         const text = async () =>
             (await world.rows.publication((await world.rows.made(dotId)).split(' ').at(-1)!))!.text
         expect(await text()).toBe('Frost tonight, cover the lettuce')
@@ -274,9 +284,7 @@ describe('how it speaks', () => {
             why: 'Look',
         })
         world.mind = ({ results }) =>
-            results.length === 0
-                ? { call: 'set_manner', args: { manner: 'Loud' } }
-                : 'Done.'
+            results.length === 0 ? { call: 'set_manner', args: { manner: 'Loud' } } : 'Done.'
         await world.later(day)
         expect(world.seen.at(-1)!.results[0]).toContain('only they decide')
         expect((await world.store.read(dotId))!.manner).toBeNull()

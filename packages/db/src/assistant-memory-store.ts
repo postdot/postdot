@@ -197,10 +197,7 @@ export function createAssistantMemoryStore(database: DatabaseHandle) {
                 memory_max_characters_project as "maxCharactersProject"
          from installation_assistant_config where id = 'default'`
     )
-    const writeInstallation = sql.statement<
-        void,
-        [number, number, number, number, number, number]
-    >(
+    const writeInstallation = sql.statement<void, [number, number, number, number, number, number]>(
         `update installation_assistant_config
          set memory_enabled = ?1, memory_max_entries_all = ?2, memory_max_entries_project = ?3,
              memory_max_characters_all = ?4, memory_max_characters_project = ?5,

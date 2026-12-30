@@ -209,9 +209,7 @@ export const assistantMemorySettingsViewSchema = Type.Object({
     entryCount: Type.Integer({ minimum: 0 }),
 })
 
-export function memorySettingsOf(
-    config: AssistantMemoryInstallationConfig
-) {
+export function memorySettingsOf(config: AssistantMemoryInstallationConfig) {
     return { enabled: config.enabled, chosen: config.chosen, ...config.limits }
 }
 

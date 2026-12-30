@@ -139,7 +139,7 @@ const writes: ReadonlySet<string> = new Set(['create_draft', 'edit_draft', 'repl
 const leaves: ReadonlySet<string> = new Set(['schedule_publications', 'submit_for_approval'])
 
 /** The first media of a draft nobody described, neither for this post nor in the library. */
-async function undescribed(
+async function withoutDescription(
     api: AssistantApi,
     projectId: string,
     args: Readonly<Record<string, unknown>>
@@ -180,7 +180,10 @@ export function createDotHands(options: {
         args: Readonly<Record<string, unknown>>
     ) => Promise<Readonly<Record<string, unknown>>>
     /** Why a post could not leave as it is; null when it could. */
-    readonly notReady: (dot: DotRecord, snapshot: AssistantApprovalSnapshot) => Promise<string | null>
+    readonly notReady: (
+        dot: DotRecord,
+        snapshot: AssistantApprovalSnapshot
+    ) => Promise<string | null>
     /** The switch that stops everything nobody started (ADR-105). */
     readonly stopped: () => Promise<boolean>
 }) {
@@ -269,7 +272,7 @@ export function createDotHands(options: {
                     arguments: await options.inItsWords(dot, project.id, call.arguments),
                 }
             if (call.name === 'create_draft') {
-                const silent = await undescribed(api, project.id, call.arguments)
+                const silent = await withoutDescription(api, project.id, call.arguments)
                 if (silent !== null)
                     return {
                         kind: 'refuse',

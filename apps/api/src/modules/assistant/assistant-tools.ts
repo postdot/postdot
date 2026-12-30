@@ -3569,10 +3569,10 @@ export const assistantTools: readonly AssistantToolSpec[] = [
             if (added.length === 0) return 'These media are already attached to the post.'
             await okKeepingSavedText(api, 'PATCH', path, {
                 expectedSourceRevision: pinnedRevision,
-                sourceContent: { ...source, media: [
-                        ...existing,
-                        ...mediaSelections(added, undefined),
-                    ] },
+                sourceContent: {
+                    ...source,
+                    media: [...existing, ...mediaSelections(added, undefined)],
+                },
             })
             return `Attached ${added.map(item => item.name).join(', ')} to the shared content. Its channel versions are unchanged until the person applies the change on the post page. | ${studioProjectPath(project.id)}/posts/${encode(postId)}`
         },

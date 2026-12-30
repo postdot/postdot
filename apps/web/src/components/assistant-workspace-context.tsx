@@ -39,6 +39,7 @@ import {
     type BrowserPanelPreferences,
 } from '@/lib/browser-panel'
 import { useIsLabsFeatureEnabled } from '@/lib/dashboard-context'
+import { dotsKey, isDotsPath } from '@/lib/dots'
 import {
     isInExtensionPanel,
     readPanelSubject,
@@ -47,7 +48,6 @@ import {
     usePanelTab,
     type PanelSubject,
 } from '@/lib/extension-panel'
-import { dotsKey, isDotsPath } from '@/lib/dots'
 import type { ProjectRealtimeEventSourceLike } from '@/lib/project-realtime'
 import {
     listSharedConversations,

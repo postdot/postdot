@@ -17,7 +17,6 @@ import {
     createSecretCipher,
 } from '@postdot/db'
 import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
-
 import { createLocalMediaStore } from '@postdot/media'
 
 import { createApp } from '../../app'

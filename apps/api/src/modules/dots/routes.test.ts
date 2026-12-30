@@ -91,7 +91,9 @@ test('it starts with the leave it was given, and may wear a picture of the perso
         })
     )
     expect(shown.headers.get('content-type')).toBe('image/webp')
-    expect((await call('PUT', `/${id}/picture`, { base64: btoa('not a picture') })).status).toBe(400)
+    expect((await call('PUT', `/${id}/picture`, { base64: btoa('not a picture') })).status).toBe(
+        400
+    )
     const eve = await world.signUp('Eve')
     expect((await call('GET', `/${id}/picture`, undefined, eve.cookie)).status).toBe(404)
 })

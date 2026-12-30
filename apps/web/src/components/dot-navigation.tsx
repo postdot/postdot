@@ -33,9 +33,7 @@ export function DotNavigation() {
         if (isMobile) setOpenMobile(false)
     }
     return (
-        <nav
-            aria-label={yourBotsLabel()}
-            className="px-3 pb-2 group-data-[collapsible=icon]:px-2">
+        <nav aria-label={yourBotsLabel()} className="px-3 pb-2 group-data-[collapsible=icon]:px-2">
             <SidebarMenu>
                 <SidebarMenuItem>
                     <SidebarMenuButton

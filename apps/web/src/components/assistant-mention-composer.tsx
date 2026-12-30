@@ -813,16 +813,7 @@ export function AssistantMentionComposer({
             dom.removeAttribute('aria-controls')
             dom.removeAttribute('aria-activedescendant')
         }
-    }, [
-        editor,
-        opened,
-        listId,
-        selection,
-        slashOpened,
-        slashListId,
-        slashSelection,
-        placeholder,
-    ])
+    }, [editor, opened, listId, selection, slashOpened, slashListId, slashSelection, placeholder])
 
     /**
      * Replaces the slash token with the command's prompt and puts the caret at its end, so the part

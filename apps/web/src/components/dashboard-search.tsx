@@ -33,9 +33,9 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 
 import { useAgentConnect } from '@/components/agent-connect'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
+import { FaceOf } from '@/components/dot-face'
 import { EmptyIllustration } from '@/components/empty-state'
 import { reopenFirstRunChecklist } from '@/components/first-run-checklist'
-import { FaceOf } from '@/components/dot-face'
 import { IdeaCaptureDialog } from '@/components/idea-capture-dialog'
 import { ResourceAvatar } from '@/components/identity-visuals'
 import { api, type ProjectMemberRole } from '@/lib/api'
@@ -278,9 +278,7 @@ export function DashboardSearch({
     const matchingDots =
         searching && scope === 'all'
             ? (dots.data?.dots ?? []).filter(dot =>
-                  foldSearchText(`${dot.name} ${yourBotsLabel()}`).includes(
-                      foldSearchText(needle)
-                  )
+                  foldSearchText(`${dot.name} ${yourBotsLabel()}`).includes(foldSearchText(needle))
               )
             : []
 

@@ -1,3 +1,4 @@
+// cspell:ignore Aujourd’hui Hier Mercredi décembre
 import { describe, expect, test } from 'bun:test'
 
 import { dayLabel, linesPerPage, mergeNewest, mergeOlder, type DotCard, type DotLine } from './dots'
