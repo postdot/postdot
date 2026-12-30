@@ -2,7 +2,7 @@ import type { ProjectSourceKind, ProjectSourceProblem, ProjectSourceState } from
 
 import { MobileApiError, sharedJson, type SharedConnection } from './api'
 import { dayKeyInTimeZone } from './date-time'
-import { formatDay, formatTimeOnly, localeTag } from './dates'
+import { formatDay, formatTimeOnly } from './dates'
 import type { MobileLocale } from './i18n'
 import { queryCache, queryKeys } from './query-cache'
 import { refusalWord } from './refusals'

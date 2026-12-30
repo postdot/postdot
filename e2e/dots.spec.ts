@@ -63,7 +63,7 @@ async function companion() {
                     return steps === 0
                         ? { name: 'remember', arguments: { what: 'No exclamation marks' } }
                         : '[seen]'
-                const project = /Project ([^\\\n]+)/u.exec(
+                const project = /Project (E2E project \w+)/u.exec(
                     messages.map(({ content }) => text(content)).join('\n')
                 )?.[1]
                 if (turn.includes('Show me the post'))
@@ -85,12 +85,19 @@ async function companion() {
                               arguments: { name: 'Lou', purpose: 'The comments' },
                           }
                         : 'Lou would read them first.'
-                if (turn.includes('Bring a post')) {
+                if (turn.includes('Where does the wind sensor go'))
+                    return steps === 0
+                        ? { name: 'search_sources', arguments: { query: 'wind sensor' } }
+                        : last.includes('marked W')
+                          ? 'In the port marked W.'
+                          : 'I do not know.'
+                // The second one asks for nothing: only the leave of the bot lets it act.
+                if (turn.includes('Bring a post') || turn.includes('What about the oven')) {
                     if (steps === 0)
                         return {
                             name: 'create_draft',
                             arguments: {
-                                project: /Project ([^\\\n]+)/u.exec(
+                                project: /Project (E2E project \w+)/u.exec(
                                     messages.map(({ content }) => text(content)).join('\n')
                                 )?.[1],
                                 channels: ['Bakery blog'],
@@ -101,7 +108,7 @@ async function companion() {
                         return {
                             name: 'schedule_publications',
                             arguments: {
-                                project: /"?Project ([^\\\n]+)/u.exec(
+                                project: /Project (E2E project \w+)/u.exec(
                                     messages.map(({ content }) => text(content)).join('\n')
                                 )?.[1],
                                 publications: [draft],
@@ -205,6 +212,82 @@ async function removeBots(page: Page, headers: Record<string, string>) {
 }
 
 const named = (message: string, name = 'Mo') => message.replace('{name}', name)
+
+test('a source is added, read, declared ours, removed and taken back', async ({ page }) => {
+    test.setTimeout(90_000)
+    const model = await companion()
+    const { projectId, headers } = await prepare(page, model.url)
+    try {
+        await page.goto(`/dashboard/projects/${projectId}/sources`)
+        const address = page.getByRole('textbox', { name: en.source_address_label })
+        await address.fill('github.com/bakery/oven')
+        await expect(
+            page.getByText(en.source_repository_label.replace('{service}', 'GitHub'))
+        ).toBeVisible()
+        await address.fill('')
+        await page.getByLabel(en.source_file_label).setInputFiles({
+            name: 'manual.md',
+            mimeType: 'text/markdown',
+            buffer: Buffer.from('# Manual\nThe wind sensor goes in the port marked W.'),
+        })
+        const row = page.locator('[data-source]').filter({ hasText: 'manual.md' })
+        await expect(row).toHaveAttribute('data-state', 'ready')
+        await audit(page, 'main')
+
+        // A bot that may act alone reads it, says where the answer comes from, and still asks.
+        const made = await page.request.post('/api/assistant/dots', {
+            headers,
+            data: { name: 'Mo', face: 'moss', projects: [projectId], level: 'alone' },
+        })
+        const { id } = (await made.json()) as { id: string }
+        await page.goto(`/dashboard/bots/${id}`)
+        const log = page.getByRole('log', { name: 'Mo' })
+        const composer = page.getByRole('textbox', { name: named(en.dot_write_label) })
+        const write = async (text: string) => {
+            await composer.fill(text)
+            await composer.press('Enter')
+        }
+        await expect(log).toContainText('Who is the bakery for?')
+        await write('Where does the wind sensor go?')
+        await expect(log).toContainText('In the port marked W.')
+        await log.getByRole('button', { name: 'manual.md' }).click()
+        await expect(log.locator('q')).toHaveText('The wind sensor goes in the port marked W.')
+        await write('What about the oven')
+        const card = page.locator('[data-dot-card]')
+        await expect(card).toContainText('manual.md')
+        await card.getByRole('button', { name: en.source_ours_label }).click()
+        await expect(card.getByRole('button', { name: en.source_ours_label })).toHaveCount(0)
+        await audit(page)
+        await write('What about the oven tomorrow')
+        const states = async () => {
+            const listed = await page.request.get(`/api/projects/${projectId}/publications`)
+            const { publications } = (await listed.json()) as { publications: { state: string }[] }
+            return publications.map(({ state }) => state).toSorted()
+        }
+        await expect.poll(states).toEqual(['draft', 'scheduled'])
+
+        // One gesture removes it, and one brings it back as it was.
+        await page.goto(`/dashboard/projects/${projectId}/sources`)
+        await row.getByRole('button').click()
+        await page.getByRole('menuitem', { name: en.common_remove }).click()
+        await expect(row).toHaveCount(0)
+        const listed = async () =>
+            (
+                (await (await page.request.get(`/api/projects/${projectId}/sources`)).json()) as {
+                    sources: { ours: boolean }[]
+                }
+            ).sources
+        expect(await listed()).toEqual([])
+        await page.getByRole('button', { name: en.common_undo }).click()
+        await expect(row).toHaveAttribute('data-state', 'ready')
+        expect(await listed()).toMatchObject([{ ours: true }])
+        await page.reload()
+        await expect(row).toBeVisible()
+    } finally {
+        await removeBots(page, headers)
+        model.close()
+    }
+})
 
 test('a dot is created, speaks first, brings a post, remembers, pauses and goes', async ({
     page,
