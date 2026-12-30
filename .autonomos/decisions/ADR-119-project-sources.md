@@ -48,7 +48,9 @@ A bot that may act alone still asks once it has read something outside ([ADR-118
 - **It is off until somebody says it**, source by source: an editor of the project, signed in, or an API key with `automation:write`. The key of the Assistant and of the bots does not have that right, and the route refuses it by name too. A bot can say why it asks; the person answers on the card.
 - **The issues of a repository are never covered**: anybody may write one. They are apart from the rest of the repository, and a search leaves them out unless the question is about them.
 - **The state counts when the bot acts, not when it read.** A turn keeps references to what it read (source, page, place, and whether it was an issue), never the words. Taken back, the caution is there at once, for what was read before too.
-- **Anything else from outside keeps the caution**: a page, a lent tab, a comment, an article, another source, and what the optional shell read. So does a conversation from before these references, or a source that is gone.
+- **What was read stays what it was.** Each reference keeps the place it came from: the address, and where it really led. It counts as theirs only while the source is still that place. What was read before a change of address, or before a site moved, keeps the caution, even once somebody says that the new place is theirs. A reference without a place does too.
+- **An article of a followed site is a read of a source** when the feed and the link of the article are both on the host of a site source of that project, over HTTPS. A feed kept elsewhere, or a link that leads elsewhere, is not. When several things wake a bot at once, each counts for itself.
+- **Anything else from outside keeps the caution**: a page, a lent tab, a comment, any other article, another source, and what the optional shell read. So does a conversation from before these references, or a source that is gone.
 - **It goes away when the place changes**: another address, a site that answers from another host, or a repository that moved to another owner or name.
 
 ### 6. What the screens rely on
@@ -56,5 +58,5 @@ A bot that may act alone still asks once it has read something outside ([ADR-118
 - **One rule reads an address** (`readSourceAddress`): a repository, a site, or one page of it. Studio, the phone, the API, MCP and the CLI use it.
 - **A problem has a code** (`problem`), and a screen says it in the language of the person. `failureReason` stays for the API.
 - **Removing takes one gesture.** The source is unreadable at once, can be taken back for fifteen seconds, then is erased by the server that leads, whichever it is by then.
-- **The pages under an answer** are looked up when they are shown, with the access of the person at that moment. A source that was removed, or a page that changed, leaves no copy behind. What was opened counts, and what the answer names.
+- **The pages under an answer** are looked up when they are shown, with the access of the person at that moment. A source that was removed, or a page that changed, leaves no copy behind. What was opened counts, and what the answer names. The sentence shown is the one that shares the rarest words of the page with the answer; none is shown when nothing does.
 - **A site or a page takes its own name** until somebody chooses one. That name is somebody else's text: the prompt does not repeat it.

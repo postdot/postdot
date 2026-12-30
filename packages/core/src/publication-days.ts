@@ -48,3 +48,12 @@ export function viewPublicationDays(all: readonly PublicationDay[]): Publication
         since: all[first]!.date,
     }
 }
+
+/**
+ * How to name some days side by side under narrow bars: shortened, or with one letter in the
+ * languages whose shortened names are nearly whole words. All alike, and none cut.
+ */
+export const weekdayStyle = (
+    days: readonly Pick<PublicationDay, 'date'>[],
+    short: (date: string) => string
+): 'short' | 'narrow' => (days.some(({ date }) => short(date).length > 6) ? 'narrow' : 'short')

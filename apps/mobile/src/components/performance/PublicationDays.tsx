@@ -1,4 +1,4 @@
-import { totalOfDay, viewPublicationDays, type PublicationDay } from '@postdot/core'
+import { totalOfDay, viewPublicationDays, weekdayStyle, type PublicationDay } from '@postdot/core'
 import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 
@@ -22,6 +22,7 @@ export function PublicationDays({ days: all }: { readonly days: readonly Publica
             numberingSystem: numberingSystemForLocale(locale),
         }).format(Date.parse(date))
     const whole = (date: string) => said(date, { weekday: 'long', day: 'numeric', month: 'long' })
+    const weekday = weekdayStyle(days, date => said(date, { weekday: 'short' }))
     const count = (value: number) => formatLocaleNumber(locale, value)
     const parts = [
         { key: 'published', color: theme.published, label: t('delivery_published') },
@@ -135,9 +136,7 @@ export function PublicationDays({ days: all }: { readonly days: readonly Publica
                                             style={{ ...small, textAlign: 'center' }}>
                                             {said(
                                                 day.date,
-                                                part === 'day'
-                                                    ? { day: 'numeric' }
-                                                    : { weekday: 'short' }
+                                                part === 'day' ? { day: 'numeric' } : { weekday }
                                             )}
                                         </Text>
                                     ))}

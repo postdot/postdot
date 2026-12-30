@@ -1,4 +1,4 @@
-import { totalOfDay, viewPublicationDays, type PublicationDay } from '@postdot/core'
+import { totalOfDay, viewPublicationDays, weekdayStyle, type PublicationDay } from '@postdot/core'
 import { cn } from '@postdot/ui/lib/utils'
 import { useId, useState } from 'react'
 
@@ -30,7 +30,9 @@ export function PublicationDaysChart({
         return (date: string) => format.format(Date.parse(date))
     }
     const whole = dayFormat({ weekday: 'long', day: 'numeric', month: 'long' })
-    const weekday = dayFormat({ weekday: 'short' })
+    const weekday = dayFormat({
+        weekday: weekdayStyle(days, dayFormat({ weekday: 'short' })),
+    })
     const dayOfMonth = dayFormat({ day: 'numeric' })
     const firstMark = dayFormat({ day: 'numeric', month: 'short' })
     const used = parts.filter(([part]) => days.some(day => day[part] > 0))
@@ -141,7 +143,7 @@ export function PublicationDaysChart({
                                 <span
                                     aria-hidden="true"
                                     className="mt-1.5 text-center text-xs leading-4 text-muted-foreground">
-                                    <span className="block truncate">{weekday(day.date)}</span>
+                                    <span className="block">{weekday(day.date)}</span>
                                     {dayOfMonth(day.date)}
                                 </span>
                             ) : null}

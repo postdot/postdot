@@ -48,6 +48,10 @@ export function pagesOfAnswer(text: string, read: readonly SourcePage[]): readon
 
 const quoteMax = 220
 const shortest = 30
+/** Thai, Chinese and Japanese put no space between words: there, two signs side by side count. */
+const packed = /[\u0e00-\u0e7f\u3040-\u30ff\u3400-\u9fff]/u
+const pairsOf = (word: string) =>
+    [...word].slice(1).map((sign, index) => `${[...word][index]}${sign}`)
 const wordsOf = (text: string) =>
     new Set(
         text
@@ -55,25 +59,42 @@ const wordsOf = (text: string) =>
             .replace(/\p{M}/gu, '')
             .toLowerCase()
             .split(/[^\p{L}\p{N}]+/u)
-            .filter(word => word.length > 2 || /\p{N}/u.test(word))
+            .flatMap(word =>
+                packed.test(word)
+                    ? pairsOf(word)
+                    : word.length > 3 || /\p{N}/u.test(word)
+                      ? [word]
+                      : []
+            )
     )
 
-/** The sentence of a passage that shares the most words with the answer. */
+/**
+ * The sentence of a passage that the answer stands on: the one that shares its rarest words. A word
+ * that comes back all along the page says nothing, and a sentence that shares less than two telling
+ * words is not shown.
+ */
 export function quoteFor(answer: string, passage: string): string {
-    const said = wordsOf(answer)
-    let best = ''
-    let most = -1
+    // The address of a page is not what is said of it.
+    const said = wordsOf(answer.replace(/https?:\/\/\S+/gu, ''))
     const sentences = passage
-        .split(/(?<=[.!?。！？؟])\s+|\n+/u)
+        .split(/(?<=[.!?؟])\s+|(?<=[。！？])\s*|\n+/u)
         .map(part => part.replace(/^…|…$/gu, '').trim())
         .filter(part => part !== '')
+        .map(text => ({ text, words: wordsOf(text) }))
+    const held = new Map<string, number>()
+    for (const { words } of sentences)
+        for (const word of words) held.set(word, (held.get(word) ?? 0) + 1)
+    const common = Math.ceil(sentences.length / 4)
+    let best = ''
+    let most = 0
     // A setting or a heading says little by itself.
-    const whole = sentences.filter(part => part.length >= shortest)
-    for (const sentence of whole.length > 0 ? whole : sentences) {
-        const shared = [...wordsOf(sentence)].filter(word => said.has(word)).length
-        if (shared > most) {
-            most = shared
-            best = sentence
+    const whole = sentences.filter(({ text }) => text.length >= shortest)
+    for (const { text, words } of whole.length > 0 ? whole : sentences) {
+        const telling = [...words].filter(word => said.has(word) && held.get(word)! <= common)
+        const weight = telling.reduce((sum, word) => sum + 1 / held.get(word)!, 0)
+        if (telling.length > 1 && weight > most) {
+            most = weight
+            best = text
         }
     }
     return best.length <= quoteMax ? best : `${best.slice(0, quoteMax).replace(/\s+\S*$/u, '')}…`

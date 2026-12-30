@@ -90,4 +90,38 @@ describe('pagesOfAnswer', () => {
         expect(pagesOfAnswer('See https://docs.example/c', read).map(({ id }) => id)).toEqual(['c'])
         expect(pagesOfAnswer('Yes.', read).map(({ id }) => id)).toEqual(['a', 'b'])
     })
+
+    const quoted = (answer: string, passage: string) =>
+        pagesOfAnswer(answer, [page('guide', passage, true)])[0]!.passage
+
+    test('quotes the sentence that shares the rare words of the page, not its common ones', () => {
+        const passage = [
+            'Files in this directory are written by the plugin, and the plugin reads these files.',
+            'The plugin looks for files in the directory of each project.',
+            'Each directory may hold files that the plugin does not know.',
+            'An alias replaces the exports field of a package.',
+        ].join('\n')
+        expect(
+            quoted('The plugin files of a directory go through an alias before exports.', passage)
+        ).toBe('An alias replaces the exports field of a package.')
+    })
+
+    test('quotes nothing when no sentence says what the answer says', () => {
+        expect(
+            quoted(
+                'Your sensor needs a new battery.',
+                'The museum opens at nine on weekdays.\nTickets are sold at the entrance of the museum.'
+            )
+        ).toBe('')
+        expect(quoted('Le capteur est en panne.', 'The sensor goes in the port marked W.')).toBe('')
+    })
+
+    test('finds the sentence in languages that put no space between words', () => {
+        expect(
+            quoted(
+                '风速传感器要接在端口上。',
+                '电池可以使用十四个月，然后需要更换。每天早上请检查一次屏幕上的数字。风速传感器接在标有字母的端口上，不要接错。'
+            )
+        ).toBe('风速传感器接在标有字母的端口上，不要接错。')
+    })
 })

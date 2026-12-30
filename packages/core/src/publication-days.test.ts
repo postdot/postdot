@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import { viewPublicationDays, type PublicationDay } from './publication-days'
+import { viewPublicationDays, weekdayStyle, type PublicationDay } from './publication-days'
 
 const month = (published: Readonly<Record<number, number>>): PublicationDay[] =>
     Array.from({ length: 30 }, (_, index) => ({
@@ -34,4 +34,15 @@ test('it starts at the first post, with five dates when there are many days', ()
 
 test('nothing in the period draws nothing', () => {
     expect(viewPublicationDays(month({}))).toBeNull()
+})
+
+test.each([
+    ['fr', 'short'],
+    ['ur', 'short'],
+    ['ar', 'narrow'],
+    ['pt-PT', 'narrow'],
+] as const)('the days of a week are named all alike in %s', (locale, style) => {
+    const week = month({}).slice(0, 7)
+    const short = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' })
+    expect(weekdayStyle(week, date => short.format(Date.parse(date)))).toBe(style)
 })
