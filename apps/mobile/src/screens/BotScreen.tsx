@@ -410,7 +410,13 @@ function Conversation({
 
     const footer = (
         <View
-            style={{ ...COLUMN, gap: 14, paddingHorizontal: 16, paddingTop: 7, paddingBottom: 20 }}>
+            style={{
+                ...COLUMN,
+                gap: 14,
+                paddingHorizontal: 16,
+                paddingTop: 7, // The way back to a card floats over the end: it covers no line.
+                paddingBottom: buried ? 68 : 20,
+            }}>
             {asked !== null && !heard ? (
                 <View style={{ alignSelf: 'flex-end', maxWidth: '86%' }}>
                     <OwnWords message={asked.text} />
