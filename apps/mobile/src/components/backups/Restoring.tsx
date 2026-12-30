@@ -52,9 +52,10 @@ export function Restoring({
               ? [say('restoring_failed_title'), say('restoring_failed_description')]
               : [say('restoring_title'), say('restoring_description')]
     return (
-        <View accessibilityLiveRegion="polite" style={{ padding: 20, gap: 14 }}>
+        <View style={{ padding: 20, gap: 14 }}>
             <Text
                 accessibilityRole="header"
+                accessibilityLiveRegion="polite"
                 style={{ color: theme.ink, fontFamily: fontFor(600, locale), fontSize: 20 }}>
                 {title}
             </Text>

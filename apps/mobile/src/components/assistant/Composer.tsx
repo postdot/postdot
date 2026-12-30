@@ -138,8 +138,6 @@ export function Composer({
             {attached}
             {listening ? (
                 <View
-                    accessibilityLiveRegion="polite"
-                    accessibilityLabel={say('assistant_dictation_recording')}
                     style={{
                         height: 48,
                         paddingHorizontal: 10,
@@ -153,6 +151,7 @@ export function Composer({
                     />
                     {dictation.step === 'reading' ? (
                         <Text
+                            accessibilityLiveRegion="polite"
                             style={{
                                 flex: 1,
                                 color: theme.muted,
@@ -164,6 +163,7 @@ export function Composer({
                     ) : (
                         <>
                             <Text
+                                accessibilityLiveRegion="polite"
                                 numberOfLines={1}
                                 style={{
                                     flexShrink: 1,
@@ -174,6 +174,8 @@ export function Composer({
                                 {say('assistant_dictation_recording')}
                             </Text>
                             <View
+                                accessibilityElementsHidden
+                                importantForAccessibility="no-hide-descendants"
                                 style={{
                                     flex: 1,
                                     minWidth: 64,
@@ -197,11 +199,14 @@ export function Composer({
                                 ))}
                             </View>
                             <Text
+                                accessibilityElementsHidden
+                                importantForAccessibility="no"
                                 style={{
                                     color: theme.muted,
                                     fontFamily: fontFor(500, locale),
                                     fontSize: 14,
                                     fontVariant: ['tabular-nums'],
+                                    writingDirection: 'ltr',
                                 }}>
                                 {`${Math.floor(dictation.seconds / 60)}:${String(dictation.seconds % 60).padStart(2, '0')}`}
                             </Text>
