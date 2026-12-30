@@ -804,10 +804,27 @@ export function registerWorkspaceRoutes<const Routes extends Record<string, unkn
                             },
                         })
                     }
+                    const memberUserIds = [
+                        ...new Set(
+                            (await access.listWorkspaceTeamMembers(workspace.id, existing.id)).map(
+                                member => member.userId
+                            )
+                        ),
+                    ]
                     await serverActions.deleteOrganizationTeam({
                         teamId: existing.id,
                         organizationId: workspace.organizationId,
                     })
+                    if (memberUserIds.length > 0) {
+                        await access.revokeReviewLinksAfterAccessLoss({
+                            userIds: memberUserIds,
+                            reason: 'team_grant_removed',
+                            actorUserId: user.id,
+                        })
+                        for (const memberUserId of memberUserIds) {
+                            await pruneAssistantMemory?.(memberUserId)
+                        }
+                    }
                     return { deleted: true }
                 } catch {
                     return status(409, workspaceOperationFailedResponse())
