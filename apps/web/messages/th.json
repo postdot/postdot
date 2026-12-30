@@ -6588,5 +6588,20 @@
     "post_late_label": "ช้าเกินไป",
     "post_late_message": "เลยเวลามานานกว่าที่โปรเจกต์นี้อนุญาต เผยแพร่ตอนนี้ เลือกเวลาใหม่ หรือยกเลิก",
     "post_late_title": "ไม่ได้เผยแพร่โพสต์ ช้าเกินไป",
-    "notifications_late_label": "ช้าเกินไป: {channels}"
+    "notifications_late_label": "ช้าเกินไป: {channels}",
+    "channel_dailydev_profile": "daily.dev",
+    "provider_dailydev_api_key": "โทเค็น API ของ daily.dev",
+    "provider_dailydev_api_key_required": "กรอกโทเค็น API ของ daily.dev",
+    "provider_dailydev_description": "ใช้โทเค็น API ส่วนตัวจากการตั้งค่า daily.dev",
+    "provider_dailydev_api_key_help": "daily.dev/settings/api",
+    "provider_dailydev_squad_label": "Squad (ไม่บังคับ)",
+    "provider_dailydev_squad_help": "เว้นว่างสำหรับบัญชีของคุณ หรือเลือก squad",
+    "provider_dailydev_load_squads_action": "โหลด squad",
+    "provider_dailydev_profile_option": "บัญชีของฉัน",
+    "provider_dailydev_connect_action": "เชื่อมต่อ daily.dev",
+    "editor_field_dailydev_post_kind_required": "กรอกหัวข้อหรือ URL ลิงก์",
+    "editor_field_dailydev_url_invalid": "กรอก URL HTTP หรือ HTTPS ที่ถูกต้องโดยไม่มีข้อมูลรับรอง",
+    "editor_field_dailydev_link_field_conflict": "นำสื่อออกเมื่อแชร์ลิงก์",
+    "editor_field_dailydev_text_blank": "กรอกค่าที่ไม่ว่างหรือล้างช่องนี้",
+    "dailydev_field_url": "URL ลิงก์"
 }

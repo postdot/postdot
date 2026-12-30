@@ -2,6 +2,7 @@ import type { TSchema } from 'typebox'
 
 import type { PublisherRuntime } from '../modules/publishers/runtime'
 import { connectionLinkFields, connectsThroughLink } from './connection-links'
+import { dailydevConnectionBody } from './dailydev/models'
 import { devtoConnectionBody } from './devto/models'
 import { discordConnectionBody } from './discord/models'
 import { discourseConnectionBody } from './discourse/models'
@@ -24,6 +25,7 @@ import { wordpressConnectionBody } from './wordpress/models'
 
 /** The body each token connection route takes, by the provider in its address. */
 const tokenBodies = {
+    dailydev: dailydevConnectionBody,
     devto: devtoConnectionBody,
     discord: discordConnectionBody,
     discourse: discourseConnectionBody,

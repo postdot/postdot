@@ -6594,5 +6594,20 @@
     "post_late_label": "Too late",
     "post_late_message": "Its time had passed by more than this project allows. Publish it now, choose a new time or cancel it.",
     "post_late_title": "Post not published, too late",
-    "notifications_late_label": "Too late: {channels}"
+    "notifications_late_label": "Too late: {channels}",
+    "channel_dailydev_profile": "daily.dev",
+    "provider_dailydev_api_key": "daily.dev API token",
+    "provider_dailydev_api_key_required": "Enter a daily.dev API token.",
+    "provider_dailydev_description": "Use a personal API token from your daily.dev settings.",
+    "provider_dailydev_api_key_help": "daily.dev/settings/api",
+    "provider_dailydev_squad_label": "Squad (optional)",
+    "provider_dailydev_squad_help": "Leave blank for your account, or choose a squad.",
+    "provider_dailydev_load_squads_action": "Load squads",
+    "provider_dailydev_profile_option": "My account",
+    "provider_dailydev_connect_action": "Connect daily.dev",
+    "editor_field_dailydev_post_kind_required": "Enter a title or a link URL.",
+    "editor_field_dailydev_url_invalid": "Enter a valid HTTP or HTTPS URL without embedded credentials.",
+    "editor_field_dailydev_link_field_conflict": "Remove the media when sharing a link.",
+    "editor_field_dailydev_text_blank": "Enter a non-blank value or clear this field.",
+    "dailydev_field_url": "Link URL"
 }

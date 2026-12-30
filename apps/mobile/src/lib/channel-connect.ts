@@ -268,6 +268,10 @@ const fieldWords: Readonly<Record<string, Readonly<Record<string, StudioMessageK
     mastodon: {
         instanceUrl: studioKey('provider_instance'),
     },
+    dailydev: {
+        apiKey: studioKey('provider_dailydev_api_key'),
+        squadId: studioKey('provider_dailydev_squad_label'),
+    },
     devto: {
         apiKey: studioKey('provider_devto_api_key'),
     },

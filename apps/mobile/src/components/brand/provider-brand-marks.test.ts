@@ -9,7 +9,7 @@ import {
     providerLabels,
 } from './provider-brand-marks'
 
-// The 26 built-in publishing providers from apps/web/src/providers/registry.ts,
+// The 27 built-in publishing providers from apps/web/src/providers/registry.ts,
 // plus the manual and custom HTTP gates.
 const expectedIds = [
     'bluesky',
@@ -32,6 +32,7 @@ const expectedIds = [
     'discourse',
     'lemmy',
     'nostr',
+    'dailydev',
     'devto',
     'ghost',
     'hashnode',
@@ -43,7 +44,7 @@ const expectedIds = [
 ] as const
 
 describe('provider brand marks', () => {
-    it('resolves all 26 built-in providers plus manual and custom_http', () => {
+    it('resolves all 27 built-in providers plus manual and custom_http', () => {
         expect(Object.keys(providerBrandMarks).sort()).toEqual([...expectedIds].sort())
         for (const id of expectedIds) {
             expect(isProviderBrandId(id)).toBe(true)

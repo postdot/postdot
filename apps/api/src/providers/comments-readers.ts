@@ -1,4 +1,5 @@
 import type { BlueskyThreadReader } from '@postdot/bluesky'
+import type { DailydevCommentsReader } from '@postdot/dailydev'
 import type { DatabaseHandle } from '@postdot/db'
 import type { DevtoCommentsReader } from '@postdot/devto'
 import type { FacebookCommentsReader } from '@postdot/facebook'
@@ -7,6 +8,7 @@ import type { MastodonThreadReader } from '@postdot/mastodon'
 
 import type { PublisherRuntime } from '../modules/publishers/runtime'
 import { createBlueskyCommentsReader } from './bluesky/comments-reader'
+import { createDailydevCommentsReader } from './dailydev/comments-reader'
 import { createDevtoCommentsReader } from './devto/comments-reader'
 import { createFacebookCommentsReader } from './facebook/comments-reader'
 import { createInstagramCommentsReader } from './instagram/comments-reader'
@@ -32,6 +34,7 @@ export const providerCommentReaderIds = [
     'mastodon',
     'facebook',
     'instagram',
+    'dailydev',
     'devto',
     'x',
     'linkedin',
@@ -42,6 +45,7 @@ export function createProviderCommentsReaders(options: {
     mastodonReader?: MastodonThreadReader
     facebookReader?: FacebookCommentsReader
     instagramReader?: InstagramCommentsReader
+    dailydevReader?: DailydevCommentsReader
     devtoReader?: DevtoCommentsReader
 }) {
     return [
@@ -49,6 +53,7 @@ export function createProviderCommentsReaders(options: {
         createMastodonCommentsReader(options.mastodonReader),
         createFacebookCommentsReader(options.facebookReader),
         createInstagramCommentsReader(options.instagramReader),
+        createDailydevCommentsReader(options.dailydevReader),
         createDevtoCommentsReader(options.devtoReader),
         xCommentsReader,
         linkedInCommentsReader,

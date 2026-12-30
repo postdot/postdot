@@ -2,6 +2,7 @@ import type { McpToolEntry } from '../modules/mcp/tool-catalog'
 
 export const nonInteractiveConnectProviders = new Set([
     'custom-http',
+    'dailydev',
     'devto',
     'ghost',
     'hashnode',
@@ -24,6 +25,7 @@ export const nonInteractiveConnectProviders = new Set([
 ])
 export const providerAnalyticsIds = new Set([
     'bluesky',
+    'dailydev',
     'devto',
     'facebook',
     'instagram',
@@ -36,6 +38,7 @@ export const providerAnalyticsIds = new Set([
 // and to assistantHistoryProvider in packages/core/src/assistant-block.ts (registry test).
 export const assistantAnalyticsProviders = [
     'bluesky',
+    'dailydev',
     'devto',
     'facebook',
     'instagram',
@@ -152,6 +155,18 @@ export const providerConnectionTools: readonly McpToolEntry[] = [
             'Connects a Ghost site using a Custom Integration Admin API key stored encrypted at rest.',
     },
     {
+        operationId: 'listDailydevSquads',
+        openWorld: true,
+        guidance: 'Lists daily.dev squads available to a personal API token.',
+    },
+    {
+        operationId: 'createDailydevPublisherConnection',
+        openWorld: true,
+        confirm: true,
+        guidance:
+            'Connects a daily.dev publisher using a personal API token stored encrypted at rest, optionally targeting one squad.',
+    },
+    {
         operationId: 'createDevtoPublisherConnection',
         openWorld: true,
         confirm: true,
@@ -202,6 +217,7 @@ export const providerConnectionTools: readonly McpToolEntry[] = [
 
 export const providerAnalyticsReadTools: readonly McpToolEntry[] = [
     { operationId: 'getBlueskyProviderAnalytics' },
+    { operationId: 'getDailydevProviderAnalytics' },
     { operationId: 'getDevtoProviderAnalytics' },
     { operationId: 'getFacebookProviderAnalytics' },
     { operationId: 'getInstagramProviderAnalytics' },
@@ -225,10 +241,12 @@ export const providerAnalyticsDetailTools: readonly McpToolEntry[] = [
             'Manually collects metered X metrics. The connected application must allow metered reads.',
     },
     { operationId: 'collectLinkedInProviderAnalytics', openWorld: true, confirm: true },
+    { operationId: 'getLatestDailydevProviderAnalytics' },
     { operationId: 'getLatestDevtoProviderAnalytics' },
     { operationId: 'collectBlueskyProviderAnalytics', openWorld: true, confirm: true },
     { operationId: 'collectFacebookProviderAnalytics', openWorld: true, confirm: true },
     { operationId: 'collectInstagramProviderAnalytics', openWorld: true, confirm: true },
     { operationId: 'collectMastodonProviderAnalytics', openWorld: true, confirm: true },
+    { operationId: 'collectDailydevProviderAnalytics', openWorld: true, confirm: true },
     { operationId: 'collectDevtoProviderAnalytics', openWorld: true, confirm: true },
 ]

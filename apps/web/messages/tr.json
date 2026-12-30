@@ -6594,5 +6594,20 @@
     "post_late_label": "Çok geç",
     "post_late_message": "Saati, bu projenin izin verdiğinden daha uzun süre önce geçmişti. Şimdi yayınlayın, yeni bir saat seçin veya iptal edin.",
     "post_late_title": "Gönderi yayınlanmadı, çok geç",
-    "notifications_late_label": "Çok geç: {channels}"
+    "notifications_late_label": "Çok geç: {channels}",
+    "channel_dailydev_profile": "daily.dev",
+    "provider_dailydev_api_key": "daily.dev API anahtarı",
+    "provider_dailydev_api_key_required": "Bir daily.dev API anahtarı girin.",
+    "provider_dailydev_description": "daily.dev ayarlarınızdaki kişisel API anahtarını kullanın.",
+    "provider_dailydev_api_key_help": "daily.dev/settings/api",
+    "provider_dailydev_squad_label": "Squad (isteğe bağlı)",
+    "provider_dailydev_squad_help": "Hesabınız için boş bırakın veya bir squad seçin.",
+    "provider_dailydev_load_squads_action": "Squadları yükle",
+    "provider_dailydev_profile_option": "Hesabım",
+    "provider_dailydev_connect_action": "daily.dev bağla",
+    "editor_field_dailydev_post_kind_required": "Bir başlık veya bağlantı URL’si girin.",
+    "editor_field_dailydev_url_invalid": "Kimlik bilgisi içermeyen geçerli bir HTTP/HTTPS URL’si girin.",
+    "editor_field_dailydev_link_field_conflict": "Bağlantı paylaşırken medyayı kaldırın.",
+    "editor_field_dailydev_text_blank": "Boş olmayan bir değer girin veya alanı temizleyin.",
+    "dailydev_field_url": "Bağlantı URL’si"
 }

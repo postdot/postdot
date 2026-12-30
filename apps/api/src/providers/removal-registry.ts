@@ -1,4 +1,5 @@
 import { blueskyRemoval } from './bluesky/removal'
+import { dailydevRemoval } from './dailydev/removal'
 import { devtoRemoval } from './devto/removal'
 import { discordRemoval } from './discord/removal'
 import { facebookRemoval } from './facebook/removal'
@@ -18,6 +19,7 @@ const installedRemovals: readonly ProviderRemoval[] = [
     linkedinRemoval,
     telegramRemoval,
     instagramRemoval,
+    dailydevRemoval,
     devtoRemoval,
 ]
 

@@ -975,7 +975,7 @@ export function requiredApiKeyCapability(
             if (
                 detail.length === 4 &&
                 nonInteractiveConnectProviders.has(detail[2] ?? '') &&
-                detail[3] === 'connect' &&
+                (detail[3] === 'connect' || detail[3] === 'squads') &&
                 normalizedMethod === 'POST'
             ) {
                 return 'channel:manage'

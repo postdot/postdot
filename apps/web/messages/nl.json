@@ -6594,5 +6594,20 @@
     "post_late_label": "Te laat",
     "post_late_message": "De tijd was langer voorbij dan dit project toestaat. Publiceer het nu, kies een nieuwe tijd of annuleer het.",
     "post_late_title": "Bericht niet gepubliceerd, te laat",
-    "notifications_late_label": "Te laat: {channels}"
+    "notifications_late_label": "Te laat: {channels}",
+    "channel_dailydev_profile": "daily.dev",
+    "provider_dailydev_api_key": "daily.dev API-token",
+    "provider_dailydev_api_key_required": "Voer een daily.dev API-token in.",
+    "provider_dailydev_description": "Gebruik een persoonlijk API-token uit je daily.dev-instellingen.",
+    "provider_dailydev_api_key_help": "daily.dev/settings/api",
+    "provider_dailydev_squad_label": "Squad (optioneel)",
+    "provider_dailydev_squad_help": "Laat leeg voor je account of kies een squad.",
+    "provider_dailydev_load_squads_action": "Squads laden",
+    "provider_dailydev_profile_option": "Mijn account",
+    "provider_dailydev_connect_action": "daily.dev verbinden",
+    "editor_field_dailydev_post_kind_required": "Voer een titel of link-URL in.",
+    "editor_field_dailydev_url_invalid": "Voer een geldige HTTP- of HTTPS-URL zonder inloggegevens in.",
+    "editor_field_dailydev_link_field_conflict": "Verwijder de media als je een link deelt.",
+    "editor_field_dailydev_text_blank": "Voer een waarde in of maak dit veld leeg.",
+    "dailydev_field_url": "Link-URL"
 }

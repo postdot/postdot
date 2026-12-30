@@ -6692,5 +6692,20 @@
     "post_late_label": "Tarde demais",
     "post_late_message": "O horário passou há mais tempo do que este projeto permite. Publique agora, escolha outro horário ou cancele.",
     "post_late_title": "Post não publicado, tarde demais",
-    "notifications_late_label": "Tarde demais: {channels}"
+    "notifications_late_label": "Tarde demais: {channels}",
+    "channel_dailydev_profile": "daily.dev",
+    "provider_dailydev_api_key": "Token de API do daily.dev",
+    "provider_dailydev_api_key_required": "Digite um token de API do daily.dev.",
+    "provider_dailydev_description": "Use um token pessoal nas configurações do daily.dev.",
+    "provider_dailydev_api_key_help": "daily.dev/settings/api",
+    "provider_dailydev_squad_label": "Squad (opcional)",
+    "provider_dailydev_squad_help": "Deixe em branco para sua conta ou escolha um squad.",
+    "provider_dailydev_load_squads_action": "Carregar squads",
+    "provider_dailydev_profile_option": "Minha conta",
+    "provider_dailydev_connect_action": "Conectar daily.dev",
+    "editor_field_dailydev_post_kind_required": "Informe um título ou URL do link.",
+    "editor_field_dailydev_url_invalid": "Informe uma URL HTTP ou HTTPS válida sem credenciais.",
+    "editor_field_dailydev_link_field_conflict": "Remova a mídia para compartilhar um link.",
+    "editor_field_dailydev_text_blank": "Informe um valor ou limpe este campo.",
+    "dailydev_field_url": "URL do link"
 }

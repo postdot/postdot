@@ -113,6 +113,7 @@ export const postLooks = {
         gallery: { maxVisible: 4, strip: { from: 5, minRatio: 2 / 3, maxRatio: 3 / 2 } },
         linkCard: 'card',
     },
+    dailydev: article,
     devto: article,
     discord: { layout: 'message', accountDriven: true },
     discourse: article,

@@ -1,4 +1,4 @@
-// Brand marks for the 26 built-in publishing providers, plus manual and
+// Brand marks for the 27 built-in publishing providers, plus manual and
 // custom HTTP gates. Path data comes from the same icon sets the web app
 // renders through identity-logos.ts (Iconify logos and Simple Icons,
 // ISC and CC0 respectively), vendored here as plain element data so the
@@ -336,6 +336,18 @@ export const providerBrandMarks = {
             },
         ],
     },
+    dailydev: {
+        width: 24,
+        height: 24,
+        elements: [
+            {
+                kind: 'path',
+                d: 'M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm5 4v8h2.5a4 4 0 0 0 0-8H9zm2 2h.5a2 2 0 0 1 0 4H11v-4zm5 4a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z',
+                fill: '#e5e7eb',
+                fillRule: 'evenodd',
+            },
+        ],
+    },
     devto: {
         width: 256,
         height: 218,
@@ -476,6 +488,7 @@ export const providerLabels: Readonly<Record<ProviderBrandId, string>> = {
     discourse: 'Discourse',
     lemmy: 'Lemmy',
     nostr: 'Nostr',
+    dailydev: 'daily.dev',
     devto: 'DEV.to',
     ghost: 'Ghost',
     hashnode: 'Hashnode',

@@ -68,8 +68,16 @@ const nostrIcon = {
     height: 213,
 }
 
+/** Minimal geometric monogram for daily.dev; avoids copying platform brand assets. */
+const dailydevIcon = {
+    body: '<rect x="2" y="2" width="20" height="20" rx="5" fill="none" stroke="currentColor" stroke-width="2.2"/><text x="12" y="16" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" font-weight="700" fill="currentColor">d.</text>',
+    width: 24,
+    height: 24,
+}
+
 const marks: Readonly<Record<string, ProviderMark>> = {
     bluesky: inked(blueskyIcon),
+    dailydev: inked(dailydevIcon),
     devto: inked(devIcon),
     ghost: inked(ghostIcon),
     hashnode: inked(hashnodeIcon),

@@ -6596,5 +6596,20 @@
     "post_late_label": "Zu spät",
     "post_late_message": "Seine Zeit war länger vorbei, als dieses Projekt erlaubt. Veröffentlichen Sie ihn jetzt, wählen Sie eine neue Zeit oder brechen Sie ihn ab.",
     "post_late_title": "Beitrag nicht veröffentlicht, zu spät",
-    "notifications_late_label": "Zu spät: {channels}"
+    "notifications_late_label": "Zu spät: {channels}",
+    "channel_dailydev_profile": "daily.dev",
+    "provider_dailydev_api_key": "daily.dev-API-Token",
+    "provider_dailydev_api_key_required": "Gib ein daily.dev-API-Token ein.",
+    "provider_dailydev_description": "Verwenden Sie ein persönliches API-Token aus Ihren daily.dev-Einstellungen.",
+    "provider_dailydev_api_key_help": "daily.dev/settings/api",
+    "provider_dailydev_squad_label": "Squad (optional)",
+    "provider_dailydev_squad_help": "Leer lassen für Ihr Konto oder ein Squad wählen.",
+    "provider_dailydev_load_squads_action": "Squads laden",
+    "provider_dailydev_profile_option": "Mein Konto",
+    "provider_dailydev_connect_action": "daily.dev verbinden",
+    "editor_field_dailydev_post_kind_required": "Gib einen Titel oder eine Link-URL ein.",
+    "editor_field_dailydev_url_invalid": "Gib eine gültige HTTP- oder HTTPS-URL ohne Zugangsdaten ein.",
+    "editor_field_dailydev_link_field_conflict": "Entfernen Sie die Medien, um einen Link zu teilen.",
+    "editor_field_dailydev_text_blank": "Gib einen Wert ein oder leere dieses Feld.",
+    "dailydev_field_url": "Link-URL"
 }

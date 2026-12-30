@@ -6594,5 +6594,20 @@
     "post_late_label": "خیلی دیر",
     "post_late_message": "از زمانش بیش از حد مجاز این پروژه گذشته بود. اکنون منتشرش کنید، زمان تازه‌ای انتخاب کنید یا لغوش کنید.",
     "post_late_title": "پست منتشر نشد، خیلی دیر",
-    "notifications_late_label": "خیلی دیر: {channels}"
+    "notifications_late_label": "خیلی دیر: {channels}",
+    "channel_dailydev_profile": "daily.dev",
+    "provider_dailydev_api_key": "توکن API سرویس daily.dev",
+    "provider_dailydev_api_key_required": "توکن API سرویس daily.dev را وارد کنید.",
+    "provider_dailydev_description": "از توکن API شخصی در تنظیمات daily.dev استفاده کنید.",
+    "provider_dailydev_api_key_help": "daily.dev/settings/api",
+    "provider_dailydev_squad_label": "Squad (اختیاری)",
+    "provider_dailydev_squad_help": "برای حساب خود خالی بگذارید یا یک squad انتخاب کنید.",
+    "provider_dailydev_load_squads_action": "بارگیری squadها",
+    "provider_dailydev_profile_option": "حساب من",
+    "provider_dailydev_connect_action": "اتصال daily.dev",
+    "editor_field_dailydev_post_kind_required": "عنوان یا نشانی پیوند را وارد کنید.",
+    "editor_field_dailydev_url_invalid": "نشانی HTTP یا HTTPS معتبر بدون اطلاعات ورود وارد کنید.",
+    "editor_field_dailydev_link_field_conflict": "برای اشتراک‌گذاری پیوند، رسانه را بردارید.",
+    "editor_field_dailydev_text_blank": "مقدار غیرخالی وارد کنید یا این فیلد را پاک کنید.",
+    "dailydev_field_url": "نشانی پیوند"
 }

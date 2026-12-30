@@ -13,6 +13,8 @@ import {
     type CustomHttpFetcher,
     type PrivateDestinationRule,
 } from '@postdot/custom-http'
+import type { DailydevCommentsReader } from '@postdot/dailydev'
+import { dailydevChannelProfileValidationAdapter, type DailydevFetcher } from '@postdot/dailydev'
 import {
     createAgenticAutomationStore,
     createAssistantConversationStore,
@@ -405,6 +407,7 @@ export interface PostdotAppOptions {
     readonly allowAdditionalSignups?: boolean
     readonly discordFetcher?: DiscordFetcher
     readonly telegramFetcher?: TelegramFetcher
+    readonly dailydevFetcher?: DailydevFetcher
     readonly devtoFetcher?: DevtoFetcher
     readonly tiktokFetcher?: TikTokFetcher
     readonly ghostFetcher?: GhostFetcher
@@ -504,6 +507,7 @@ export interface PostdotAppOptions {
     readonly mastodonCommentsReader?: MastodonThreadReader
     readonly facebookCommentsReader?: FacebookCommentsReader
     readonly instagramCommentsReader?: InstagramCommentsReader
+    readonly dailydevCommentsReader?: DailydevCommentsReader
     readonly devtoCommentsReader?: DevtoCommentsReader
     readonly mastodonAnalyticsReader?: MastodonAnalyticsReader
     readonly facebookAnalyticsReader?: FacebookAnalyticsReader
@@ -653,6 +657,7 @@ function createDomainApp({
     mastodonCommentsReader,
     facebookCommentsReader,
     instagramCommentsReader,
+    dailydevCommentsReader,
     devtoCommentsReader,
     mastodonAnalyticsReader,
     facebookAnalyticsReader,
@@ -675,6 +680,7 @@ function createDomainApp({
     onMentionsDelivered,
     discordFetcher,
     telegramFetcher,
+    dailydevFetcher,
     devtoFetcher,
     tiktokFetcher,
     ghostFetcher,
@@ -829,6 +835,7 @@ function createDomainApp({
             new ChannelProfileCompiler({
                 validationAdapters: [
                     blueskyChannelProfileValidationAdapter,
+                    dailydevChannelProfileValidationAdapter,
                     devtoChannelProfileValidationAdapter,
                     ghostChannelProfileValidationAdapter,
                     hashnodeChannelProfileValidationAdapter,
@@ -1174,6 +1181,7 @@ function createDomainApp({
                 now: manualStoreOptions?.now,
                 discordFetcher,
                 telegramFetcher,
+                dailydevFetcher,
                 devtoFetcher,
                 tiktokFetcher,
                 ghostFetcher,
@@ -1323,6 +1331,7 @@ function createDomainApp({
                 mastodonCommentsReader,
                 facebookCommentsReader,
                 instagramCommentsReader,
+                dailydevCommentsReader,
                 devtoCommentsReader,
                 mastodonAnalyticsReader,
                 facebookAnalyticsReader,
@@ -1441,6 +1450,7 @@ export function createApp({
     mastodonCommentsReader,
     facebookCommentsReader,
     instagramCommentsReader,
+    dailydevCommentsReader,
     devtoCommentsReader,
     mastodonAnalyticsReader,
     facebookAnalyticsReader,
@@ -1464,6 +1474,7 @@ export function createApp({
     onMentionsDelivered,
     discordFetcher,
     telegramFetcher,
+    dailydevFetcher,
     devtoFetcher,
     tiktokFetcher,
     ghostFetcher,
@@ -1914,6 +1925,7 @@ export function createApp({
         mastodonCommentsReader,
         facebookCommentsReader,
         instagramCommentsReader,
+        dailydevCommentsReader,
         devtoCommentsReader,
         mastodonAnalyticsReader,
         facebookAnalyticsReader,
@@ -1937,6 +1949,7 @@ export function createApp({
         onMentionsDelivered,
         discordFetcher,
         telegramFetcher,
+        dailydevFetcher,
         devtoFetcher,
         tiktokFetcher,
         ghostFetcher,

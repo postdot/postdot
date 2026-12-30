@@ -42,6 +42,7 @@
         "@postdot/browser-errors": "workspace:*",
         "@postdot/core": "workspace:*",
         "@postdot/custom-http": "workspace:*",
+        "@postdot/dailydev": "workspace:*",
         "@postdot/db": "workspace:*",
         "@postdot/design-renderer": "workspace:*",
         "@postdot/devto": "workspace:*",

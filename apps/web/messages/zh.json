@@ -6588,5 +6588,20 @@
     "post_late_label": "太迟了",
     "post_late_message": "预定时间已过去太久，超出此项目允许的范围。请立即发布、选择新时间或取消。",
     "post_late_title": "帖子未发布，时间太迟",
-    "notifications_late_label": "太迟了: {channels}"
+    "notifications_late_label": "太迟了: {channels}",
+    "channel_dailydev_profile": "daily.dev",
+    "provider_dailydev_api_key": "daily.dev API 令牌",
+    "provider_dailydev_api_key_required": "请输入 daily.dev API 令牌。",
+    "provider_dailydev_description": "使用 daily.dev 设置中的个人 API 令牌。",
+    "provider_dailydev_api_key_help": "daily.dev/settings/api",
+    "provider_dailydev_squad_label": "Squad（可选）",
+    "provider_dailydev_squad_help": "留空发布到个人账号，或选择一个 Squad。",
+    "provider_dailydev_load_squads_action": "加载 Squad",
+    "provider_dailydev_profile_option": "我的账号",
+    "provider_dailydev_connect_action": "连接 daily.dev",
+    "editor_field_dailydev_post_kind_required": "请输入标题或链接 URL。",
+    "editor_field_dailydev_url_invalid": "请输入不含凭据的有效 HTTP 或 HTTPS URL。",
+    "editor_field_dailydev_link_field_conflict": "分享链接时请移除媒体。",
+    "editor_field_dailydev_text_blank": "请输入非空内容或清空此字段。",
+    "dailydev_field_url": "链接 URL"
 }

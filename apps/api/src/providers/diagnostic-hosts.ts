@@ -17,6 +17,10 @@ export const fixedPlatformHosts: Readonly<Record<string, PlatformDefinition>> = 
             { host: 'public.api.bsky.app', port: 443 },
         ],
     },
+    dailydev: {
+        label: 'daily.dev',
+        hosts: [{ host: 'api.daily.dev', port: 443 }],
+    },
     devto: {
         label: 'DEV.to',
         hosts: [{ host: 'dev.to', port: 443 }],

@@ -3,6 +3,7 @@ import * as m from '@/paraglide/messages.js'
 
 import { blueskyProvider } from './bluesky/definition'
 import type { ProviderDefinition } from './contract'
+import { dailydevProvider } from './dailydev/definition'
 import { devtoProvider } from './devto/definition'
 import { discordProvider } from './discord/definition'
 import { discourseProvider } from './discourse/definition'
@@ -50,6 +51,7 @@ export type BuiltInProviderId =
     | typeof telegramProvider.id
     | typeof facebookProvider.id
     | typeof instagramProvider.id
+    | typeof dailydevProvider.id
     | typeof devtoProvider.id
     | typeof ghostProvider.id
     | typeof hashnodeProvider.id
@@ -80,6 +82,7 @@ export const installedProviders: readonly (ProviderDefinition & {
     telegramProvider,
     facebookProvider,
     instagramProvider,
+    dailydevProvider,
     devtoProvider,
     ghostProvider,
     hashnodeProvider,

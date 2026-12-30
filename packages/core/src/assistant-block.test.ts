@@ -143,6 +143,7 @@ describe('assistant block schema', () => {
         for (const provider of [
             'bluesky',
             'mastodon',
+            'dailydev',
             'devto',
             'facebook',
             'instagram',

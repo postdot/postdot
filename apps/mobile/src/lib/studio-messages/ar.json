@@ -2727,6 +2727,8 @@
     "provider_connect_title": "ربط {provider}",
     "provider_connection_secret": "سر الاتصال",
     "provider_custom_header": "ترويسة مخصصة",
+    "provider_dailydev_api_key": "رمز API لـ daily.dev",
+    "provider_dailydev_squad_label": "Squad (اختياري)",
     "provider_devto_api_key": "مفتاح API الخاص بـ DEV.to",
     "provider_discord_channel_id": "معرّف قناة Discord",
     "provider_discourse_api_key": "مفتاح API الخاص بـ Discourse",

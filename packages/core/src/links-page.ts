@@ -329,6 +329,7 @@ const profileOnNetwork: Readonly<
     >
 > = {
     bluesky: ({ handle, id }) => `https://bsky.app/profile/${handle ?? id}`,
+    dailydev: ({ handle }) => handle && `https://daily.dev/${handle}`,
     devto: ({ handle }) => handle && `https://dev.to/${handle}`,
     facebook: ({ destination }) =>
         /^\d+$/.test(destination) ? `https://www.facebook.com/${destination}` : null,

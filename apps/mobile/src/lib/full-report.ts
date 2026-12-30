@@ -8,8 +8,8 @@ import { studioKey, type StudioMessageKey } from './studio-messages'
  * `/report` lists them.
  */
 
-/** These two are known by the profile of the channel, however it publishes. */
-const KNOWN_BY_PROFILE = new Set(['bluesky', 'devto'])
+/** These are known by the profile of the channel, however it publishes. */
+const KNOWN_BY_PROFILE = new Set(['bluesky', 'dailydev', 'devto'])
 
 /** The network whose numbers a channel can show, or null. */
 export function analyticsProvider(channel: { readonly profileId?: string } | undefined) {
