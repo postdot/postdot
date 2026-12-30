@@ -190,7 +190,7 @@ money, another project, going past the limit of a channel, and any tool nobody h
 members and settings are out of reach of the Assistant. The API applies the role of the person, the
 approvals the project requires and its dates, as for anybody.
 
-"The person asked for it" is decided without the model (`person-request.ts`, `panel-level.ts`):
+"The person asked for it" is decided without the model (`person-request.ts`, `action-decision.ts`):
 
 - Only the newest words of the person count, without quotations, addresses, titles, or choices the model
   offered. What the menu of a page brings in is a quotation.

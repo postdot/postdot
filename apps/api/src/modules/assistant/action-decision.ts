@@ -5,9 +5,10 @@ import { personRequests, type PersonRequest } from './person-request'
 import { contextPrefix } from './view'
 
 /**
- * The level chosen in the panel of the browser extension, for what the Assistant does in Postdot
- * itself (SPEC-031). The server decides here, from the words of the person and from what the action
- * touches. What the model says about it counts for nothing.
+ * Whether an action of the Assistant runs, asks or is refused. Studio, the phone and the browser
+ * extension draw the answer; none of them decides. It comes from the words of the person, from what
+ * the action touches and from the level chosen in the panel of the extension (SPEC-031). What the
+ * model says about it counts for nothing.
  */
 
 type Reach = Extract<PersonRequest, 'publish' | 'remove' | 'change' | 'repeat'>
@@ -47,7 +48,7 @@ const reaches: Readonly<Record<string, Reach>> = {
 /** Tools whose answer names the publications they made. */
 export const makesPublications: ReadonlySet<string> = new Set(['create_draft', 'duplicate_post'])
 
-export interface PanelAction {
+interface PanelAction {
     readonly level: PageAutonomy
     readonly tool: string
     /** The newest words of the person, without the choices the model offered them. */
@@ -63,8 +64,8 @@ export interface PanelAction {
 /** Closer than this, a post is on its way before anybody could look at it. */
 const soonMs = 10 * 60_000
 
-/** Whether the action goes without a card. */
-export function goesAlone(action: PanelAction): boolean {
+/** Whether an action asked for in the panel goes without a card. */
+function goesAlone(action: PanelAction): boolean {
     const { level, tool, said, snapshot, now } = action
     const reach = reaches[tool]
     if (reach === undefined || level === 'each' || snapshot.crossProject === true) return false
@@ -98,6 +99,84 @@ function ours(id: string, { said, snapshot, made }: PanelAction): boolean {
     return parseAssistantReferences(said).some(
         reference => reference.id === id || reference.id === snapshot.post?.id
     )
+}
+
+/** What was read and made in the conversation. */
+export interface ConversationWork {
+    /** Whether the Assistant read something from outside since the person last wrote. */
+    readonly readOutside: boolean
+    /** The answers of the tools that made publications in this conversation. */
+    readonly made: string
+}
+
+export interface ActionFacts {
+    readonly tool: string
+    /** The tool has no card of its own inside the projects of the conversation. */
+    readonly free: boolean
+    readonly crossProject: boolean
+    /** The newest words of the person, without the choices the model offered them. */
+    readonly said: string
+    /** The level of the panel, when the person wrote there. Read again at the last moment. */
+    level(): Promise<PageAutonomy | null>
+    /** What the action touches, looked up only when the answer depends on it. */
+    look(): Promise<ConversationWork & { readonly snapshot: AssistantApprovalSnapshot }>
+    now(): number
+}
+
+export type ActionDecision =
+    | { readonly kind: 'run'; readonly snapshot?: AssistantApprovalSnapshot }
+    | { readonly kind: 'ask'; readonly snapshot: AssistantApprovalSnapshot }
+
+/** An action in Postdot itself. Rights, keys and limits are checked elsewhere, before and after. */
+export async function decideAction(facts: ActionFacts): Promise<ActionDecision> {
+    const { tool, free, crossProject, said } = facts
+    const first = await facts.level()
+    if (
+        free &&
+        !crossProject &&
+        first !== 'each' &&
+        (first === null || tool !== 'submit_for_approval')
+    )
+        return { kind: 'run' }
+    const { snapshot, ...work } = await facts.look()
+    const level = first === null ? null : await facts.level()
+    if (level !== null && goesAlone({ level, tool, said, snapshot, ...work, now: facts.now() }))
+        return { kind: 'run', snapshot }
+    return { kind: 'ask', snapshot }
+}
+
+export interface PageActionFacts {
+    readonly action: string
+    /** What the extension says of the control, under the level the person chose there. */
+    readonly wouldSubmit: boolean
+    readonly risk?: string | undefined
+    /** The address opened is a link of the page in front. */
+    readonly linked: boolean
+    /** The press has a control under it. */
+    readonly onControl: boolean
+    readonly level: PageAutonomy | null
+    /** The person opened or named this site. */
+    known(): Promise<boolean>
+    /** The person asked to destroy something, in their own words. */
+    destroys(): Promise<boolean>
+}
+
+/** An action on a page of the person's own browser: its level is chosen in the extension alone. */
+export async function decideOnPage(
+    facts: PageActionFacts
+): Promise<'run' | 'run-destructive' | 'ask' | 'refuse'> {
+    const { action, wouldSubmit, risk } = facts
+    if (action === 'open') {
+        // An address made up from what a page said could carry it away.
+        if (!facts.linked && !(await facts.known())) return 'ask'
+        return wouldSubmit ? 'ask' : 'run'
+    }
+    if (risk === 'payment') return 'refuse'
+    if (risk === 'destructive' && facts.level !== 'each' && (await facts.destroys()))
+        return 'run-destructive'
+    // A site the person neither opened nor named was reached through a page.
+    if ((action !== 'click' || facts.onControl) && !(await facts.known())) return 'ask'
+    return wouldSubmit ? 'ask' : 'run'
 }
 
 const panelMessage =

@@ -53,6 +53,7 @@ import {
     structureAcknowledgementHeader,
     structuredTextHeader,
 } from '../projects/structure-warnings'
+import { decideAction, decideOnPage, makesPublications, writtenInPanel } from './action-decision'
 import { ownWords, trustedWriteProjects } from './approval-scope'
 import {
     AssistantToolError,
@@ -122,7 +123,6 @@ import {
     readAssistantMemoryUndo,
     runAssistantMemoryTool,
 } from './memory-tools'
-import { goesAlone, makesPublications, writtenInPanel } from './panel-level'
 import type { PostActionTransaction } from './post-action-transaction'
 import {
     assistantSystemPrompt,
@@ -1823,7 +1823,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             return (await lentTabs.enabled()) ? lentTabs.autonomy(userId, projectId) : null
         }
         /** What this conversation read from outside since the person last wrote, and what it made. */
-        async function panelWork(context: Pi['chord']['BACKGROUND_CONTEXT']) {
+        async function conversationWork(context: Pi['chord']['BACKGROUND_CONTEXT']) {
             let readOutside = false
             let answered = false
             const made: string[] = []
@@ -2600,27 +2600,23 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                         )
                         if (seen.page !== undefined)
                             lentTabPages.set(call.id, { ...seen.page, url: seen.url })
-                        const card = { action: 'park' as const, ...readProbeTarget({ ...seen }) }
-                        if (action === 'open') {
-                            // An address made up from what a page said could carry it away.
-                            if (seen.linked !== true && !(await known(String(url)))) return card
-                            return seen.wouldSubmit === true ? card : { action: 'pass' }
-                        }
-                        if (seen.risk === 'payment')
+                        const site = action === 'open' ? String(url) : seen.origin
+                        const verdict = await decideOnPage({
+                            action,
+                            wouldSubmit: seen.wouldSubmit === true,
+                            risk: seen.risk,
+                            linked: seen.linked === true,
+                            onControl: seen.targetKind !== undefined,
+                            level: lentTabs.level(userId),
+                            known: async () => site === null || known(site),
+                            destroys: async () => asksToDestroy((await said())[0] ?? ''),
+                        })
+                        if (verdict === 'refuse')
                             return { action: 'block', message: lentTabPaymentRefused }
-                        if (
-                            seen.risk === 'destructive' &&
-                            lentTabs.level(userId) !== 'each' &&
-                            asksToDestroy((await said())[0] ?? '')
-                        ) {
-                            lentTabAsked.add(call.id)
-                            return { action: 'pass' }
-                        }
-                        // A site the person neither opened nor named was reached through a page.
-                        const writes = action !== 'click' || seen.targetKind !== undefined
-                        if (writes && seen.origin !== null && !(await known(seen.origin)))
-                            return card
-                        return seen.wouldSubmit === true ? card : { action: 'pass' }
+                        if (verdict === 'ask')
+                            return { action: 'park', ...readProbeTarget({ ...seen }) }
+                        if (verdict === 'run-destructive') lentTabAsked.add(call.id)
+                        return { action: 'pass' }
                     } catch (error) {
                         if (error instanceof LentTabError)
                             return { action: 'block', message: error.message }
@@ -2754,54 +2750,37 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                             const userTexts = await storedUserTexts(api, context)
                             const trusted = trustedWriteProjects(userTexts)
                             const crossProject = !trusted.has(project.id)
-                            const level = await panelLevel(userTexts[0], project.id)
-                            if (
-                                !spec.approval &&
-                                !crossProject &&
-                                level !== 'each' &&
-                                (level === null || spec.name !== 'submit_for_approval')
-                            ) {
-                                return {
-                                    arguments: {
-                                        ...call.arguments,
-                                        project: project.id,
-                                    },
-                                }
-                            }
                             const capture = () =>
                                 captureApprovalSnapshot(spec.name, call.arguments, client.api, {
                                     crossProject,
                                     project,
                                 })
-                            const snapshot =
-                                postActionTools.has(spec.name) && options.postActionTransaction
-                                    ? await options.postActionTransaction(capture)
-                                    : await capture()
-                            if (level !== null) {
-                                const work = await panelWork(context)
-                                // Read again at the last moment: the person may have changed it.
-                                const now = await panelLevel(userTexts[0], project.id)
-                                if (
-                                    now !== null &&
-                                    goesAlone({
-                                        level: now,
-                                        tool: spec.name,
-                                        said: ownWords(userTexts)[0] ?? '',
-                                        snapshot,
-                                        ...work,
-                                        now: client.api.now(),
-                                    })
-                                ) {
-                                    // Held to what was looked at here, as after a card.
+                            const decision = await decideAction({
+                                tool: spec.name,
+                                free: !spec.approval,
+                                crossProject,
+                                said: ownWords(userTexts)[0] ?? '',
+                                level: () => panelLevel(userTexts[0], project.id),
+                                look: async () => ({
+                                    snapshot:
+                                        postActionTools.has(spec.name) &&
+                                        options.postActionTransaction
+                                            ? await options.postActionTransaction(capture)
+                                            : await capture(),
+                                    ...(await conversationWork(context)),
+                                }),
+                                now: () => client.api.now(),
+                            })
+                            const { snapshot } = decision
+                            if (decision.kind === 'run') {
+                                // Held to what was looked at here, as after a card.
+                                if (snapshot !== undefined)
                                     await api.memo(
                                         APPROVAL_SNAPSHOT_MEMO,
                                         { ...snapshot, alone: true } as unknown as JsonValue,
                                         context
                                     )
-                                    return {
-                                        arguments: { ...call.arguments, project: project.id },
-                                    }
-                                }
+                                return { arguments: { ...call.arguments, project: project.id } }
                             }
                             await api.memo(
                                 APPROVAL_SNAPSHOT_MEMO,
