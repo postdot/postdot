@@ -230,7 +230,8 @@ export function BotIdentityFields({
             </label>
             <Textarea
                 id={id}
-                dir="auto"
+                // Empty, it shows its hint in the direction of Studio.
+                dir={purpose === '' ? undefined : 'auto'}
                 rows={1}
                 className="min-h-11 resize-none bg-surface-raised py-2.5 field-sizing-content"
                 maxLength={botPurposeMax}
