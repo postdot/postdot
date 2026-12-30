@@ -43,6 +43,7 @@ export type ExperienceContext = {
     readonly workspaceId: string
     readonly postId?: string
     readonly publicationId?: string
+    readonly dotId?: string
 }
 
 export const experienceRoutes: readonly ExperienceRoute[] = [
@@ -255,6 +256,30 @@ export const experienceRoutes: readonly ExperienceRoute[] = [
         shell: 'settings',
         widthClass: 'reading-column',
         job: 'Archive or permanently delete the workspace',
+    },
+    {
+        id: 'new-bot',
+        path: () => '/dashboard/bots/new',
+        scope: 'personal',
+        shell: 'product',
+        widthClass: 'reading-column',
+        job: 'Create a bot',
+    },
+    {
+        id: 'bot-conversation',
+        path: ({ dotId }) => (dotId === undefined ? null : `/dashboard/bots/${dotId}`),
+        scope: 'personal',
+        shell: 'product',
+        widthClass: 'reading-column',
+        job: 'Talk with a bot and answer its cards',
+    },
+    {
+        id: 'bot-about',
+        path: ({ dotId }) => (dotId === undefined ? null : `/dashboard/bots/${dotId}/about`),
+        scope: 'personal',
+        shell: 'product',
+        widthClass: 'reading-column',
+        job: 'Read and change what a bot is after, remembers and may do',
     },
     {
         id: 'personal-general',

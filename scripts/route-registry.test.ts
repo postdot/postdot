@@ -45,6 +45,7 @@ const context = {
     workspaceId: '$workspaceId',
     postId: '$postId',
     publicationId: '$publicationId',
+    dotId: '$dotId',
 } as const
 const registryPaths = experienceRoutes.map(route => {
     const path = route.path(context)
