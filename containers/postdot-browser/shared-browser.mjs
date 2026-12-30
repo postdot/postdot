@@ -1052,6 +1052,7 @@ export function createSharedBrowserHost(options = {}) {
                     await ensurePagePresentation(fresh)
                     return fresh
                 },
+                drainOpenedTabs: () => tracker.drainOpenedTabs(),
                 isAlive: () => alive && !host.dead,
                 async save() {
                     await saveState()

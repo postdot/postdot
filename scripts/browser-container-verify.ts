@@ -9,7 +9,23 @@ const runId = randomUUID().replaceAll('-', '').slice(0, 12)
 const suppliedImage = process.env.POSTDOT_BROWSER_TEST_IMAGE
 const imageTag = suppliedImage ?? `postdot-browser-verify:${runId}`
 const containerName = `postdot-browser-verify-${runId}`
+const isolatedContainerName = `postdot-browser-verify-isolated-${runId}`
+const isolatedVolumeName = `postdot-browser-verify-isolated-vol-${runId}`
 const failLoudContainerName = `postdot-browser-fail-loud-${runId}`
+
+// Shared mode runs one `chromium-headless-shell` under `/run/chromium/shared-*`
+// with one isolated BrowserContext per profile (after the default context[0]);
+// isolated mode runs one Chromium per profile under `/run/chromium/profile-*`.
+const cdpConnectContextSnippet = `
+    const dir = fs.readdirSync("/run/chromium").find(name => name.startsWith("shared-") || name.startsWith("profile-"));
+    if (!dir) throw new Error("No shared-* or profile-* directory in /run/chromium");
+    const port = fs.readFileSync(path.join("/run/chromium", dir, "data", "DevToolsActivePort"), "utf8").split("\\n")[0];
+    const browser = await chromium.connectOverCDP("http://127.0.0.1:" + port);
+    const contexts = browser.contexts();
+    const context = (dir.startsWith("shared-") ? contexts.slice(1).find(c => c.pages().length > 0) : null)
+        ?? contexts.find(c => c.pages().length > 0)
+        ?? contexts[0];
+`
 const controlNetwork = `postdot-browser-ctrl-${runId}`
 const egressNetwork = `postdot-browser-egress-${runId}`
 const token = randomBytes(32).toString('hex')
@@ -273,6 +289,8 @@ fi
 
 let imageBuilt = false
 let containerCreated = false
+let isolatedCreated = false
+let isolatedVolumeCreated = false
 let failLoudCreated = false
 let controlNetCreated = false
 let egressNetCreated = false
@@ -743,10 +761,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright-core");
 (async () => {
-    const dir = fs.readdirSync("/run/chromium").find(name => name.startsWith("profile-"));
-    const port = fs.readFileSync(path.join("/run/chromium", dir, "data", "DevToolsActivePort"), "utf8").split("\\n")[0];
-    const browser = await chromium.connectOverCDP("http://127.0.0.1:" + port);
-    const page = browser.contexts()[0].pages()[0];
+${cdpConnectContextSnippet}
+    const page = context.pages()[0];
     await page.setContent(\`<!doctype html><h1>Opener Content</h1><button id="open-popup">Open Popup</button><script>
         document.getElementById("open-popup").addEventListener("click", () => {
             const w = window.open("about:blank", "_blank");
@@ -876,10 +892,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright-core");
 (async () => {
-    const dir = fs.readdirSync("/run/chromium").find(name => name.startsWith("profile-"));
-    const port = fs.readFileSync(path.join("/run/chromium", dir, "data", "DevToolsActivePort"), "utf8").split("\\n")[0];
-    const browser = await chromium.connectOverCDP("http://127.0.0.1:" + port);
-    const page = browser.contexts()[0].pages()[0];
+${cdpConnectContextSnippet}
+    const page = context.pages()[0];
     await page.setContent(\`<!doctype html><h1>Local Opener</h1><button id=open-window>Open window</button><a id=open-blank target=_blank>Open blank target</a><script>
         function popupUrl(title, heading) {
             const html = "<!doctype html><title>" + title + "</title><h1>" + heading + "</h1><button id=self-close onclick=window.close()>Close</button>";
@@ -994,10 +1008,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright-core");
 (async () => {
-    const dir = fs.readdirSync("/run/chromium").find(name => name.startsWith("profile-"));
-    const port = fs.readFileSync(path.join("/run/chromium", dir, "data", "DevToolsActivePort"), "utf8").split("\\n")[0];
-    const browser = await chromium.connectOverCDP("http://127.0.0.1:" + port);
-    const pages = browser.contexts()[0].pages();
+${cdpConnectContextSnippet}
+    const pages = context.pages();
     const opener = pages.find(candidate => candidate.url() === "about:blank") ?? pages[0];
     await opener.locator("#open-blank").click();
     await browser.close();
@@ -1066,10 +1078,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright-core");
 (async () => {
-    const dir = fs.readdirSync("/run/chromium").find(name => name.startsWith("profile-"));
-    const port = fs.readFileSync(path.join("/run/chromium", dir, "data", "DevToolsActivePort"), "utf8").split("\\n")[0];
-    const browser = await chromium.connectOverCDP("http://127.0.0.1:" + port);
-    const pages = browser.contexts()[0].pages();
+${cdpConnectContextSnippet}
+    const pages = context.pages();
     const page = pages.find(candidate => candidate.url() === "about:blank") ?? pages[0];
     await page.setContent(\`<!doctype html><pre id=out></pre><script>var gl = document.createElement("canvas").getContext("webgl2") || document.createElement("canvas").getContext("webgl"); var renderer = "none"; if (gl) { var ext = gl.getExtension("WEBGL_debug_renderer_info"); renderer = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : String(gl.getParameter(gl.RENDERER)); } document.getElementById("out").textContent = "webdriver=" + navigator.webdriver + " ua=" + navigator.userAgent + " languages=" + navigator.languages.join(",") + " language=" + navigator.language + " webgl=" + (gl ? "ok" : "failed") + " renderer=" + renderer</script>\`);
     await browser.close();
@@ -1108,10 +1118,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright-core");
 (async () => {
-    const dir = fs.readdirSync("/run/chromium").find(name => name.startsWith("profile-"));
-    const port = fs.readFileSync(path.join("/run/chromium", dir, "data", "DevToolsActivePort"), "utf8").split("\\n")[0];
-    const browser = await chromium.connectOverCDP("http://127.0.0.1:" + port);
-    for (const candidate of browser.contexts()[0].pages()) {
+${cdpConnectContextSnippet}
+    for (const candidate of context.pages()) {
         if (candidate.url().startsWith("blob:")) await candidate.close();
     }
     await browser.close();
@@ -1127,10 +1135,7 @@ const { chromium } = require("playwright-core");
 (async () => {
     const fs = require("fs");
     const path = require("path");
-    const dir = fs.readdirSync("/run/chromium").find(name => name.startsWith("profile-"));
-    const port = fs.readFileSync(path.join("/run/chromium", dir, "data", "DevToolsActivePort"), "utf8").split("\\n")[0];
-    const browser = await chromium.connectOverCDP("http://127.0.0.1:" + port);
-    const context = browser.contexts()[0];
+${cdpConnectContextSnippet}
     const page = context.pages().find(p => !p.isClosed());
     await page.setContent(\`
         <form id="f">
@@ -1195,10 +1200,7 @@ const { chromium } = require("playwright-core");
 (async () => {
     const fs = require("fs");
     const path = require("path");
-    const dir = fs.readdirSync("/run/chromium").find(name => name.startsWith("profile-"));
-    const port = fs.readFileSync(path.join("/run/chromium", dir, "data", "DevToolsActivePort"), "utf8").split("\\n")[0];
-    const browser = await chromium.connectOverCDP("http://127.0.0.1:" + port);
-    const context = browser.contexts()[0];
+${cdpConnectContextSnippet}
     const page = context.pages().find(p => !p.isClosed());
     await page.locator(${JSON.stringify(selector)}).focus();
     await browser.close().catch(() => {});
@@ -1322,10 +1324,12 @@ const { chromium } = require("playwright-core");
         )
     }
     const checkpointArchive = execInContainer(
-        `node -e 'const fs = require("node:fs"); const s = fs.statSync("/profiles/${profileId}.aes"); console.log(s.size);'`
+        `node -e 'const fs = require("node:fs"); const s = fs.statSync("/profiles/${profileId}.state.aes"); console.log(s.size);'`
     )
     if (!(Number(checkpointArchive) > 28)) {
-        throw new Error(`Expected non-empty checkpoint archive, got size: ${checkpointArchive}`)
+        throw new Error(
+            `Expected non-empty shared checkpoint state file, got size: ${checkpointArchive}`
+        )
     }
     const expiredCommand = await sendCommand(
         controlIp,
@@ -1405,6 +1409,179 @@ console.log(JSON.stringify(pids));
         `[browser-verify] Crash recovery verified (${newPids.length} fresh Chromium processes)`
     )
 
+    // 6. Verify POSTDOT_BROWSER_MODE=isolated fallback (start, sandbox, open, save .aes, stop, reopen).
+    runDocker(['volume', 'create', isolatedVolumeName])
+    isolatedVolumeCreated = true
+
+    const startIsolatedContainer = () => {
+        const isoArgs = [
+            'create',
+            '--name',
+            isolatedContainerName,
+            '--init',
+            '--memory=2g',
+            '--cpus=2',
+            '--pids-limit=512',
+            '--shm-size=256m',
+            '--cap-drop=ALL',
+            '--cap-add=NET_ADMIN',
+            '--cap-add=SETUID',
+            '--cap-add=SETGID',
+            '--cap-add=SETPCAP',
+            '--cap-add=CHOWN',
+            '--cap-add=DAC_OVERRIDE',
+            '--cap-add=FOWNER',
+            '--security-opt',
+            `seccomp=${seccompPath}`,
+            ...(appArmorOpt ? ['--security-opt', appArmorOpt] : []),
+            '--tmpfs',
+            '/run/chromium:size=512m,mode=0700,uid=65000,gid=65000',
+            '--tmpfs',
+            '/tmp:size=64m',
+            '-v',
+            `${isolatedVolumeName}:/profiles`,
+            '-e',
+            'POSTDOT_BROWSER_MODE=isolated',
+            '-e',
+            `POSTDOT_BROWSER_TOKEN=${token}`,
+            '-e',
+            'POSTDOT_BROWSER_CONTROL_INTERFACE=control0',
+            '-e',
+            'POSTDOT_BROWSER_BLOCKED_ORIGINS=https://postdot.example.com',
+            '--network',
+            egressNetwork,
+            imageTag,
+        ]
+        runDocker(isoArgs)
+        isolatedCreated = true
+        runDocker([
+            'network',
+            'connect',
+            '--driver-opt',
+            'com.docker.network.endpoint.ifname=control0',
+            controlNetwork,
+            isolatedContainerName,
+        ])
+        runDocker(['start', isolatedContainerName])
+        const isoCtrlIp = runDocker([
+            'inspect',
+            '-f',
+            `{{(index .NetworkSettings.Networks "${controlNetwork}").IPAddress}}`,
+            isolatedContainerName,
+        ])
+        if (!isIP(isoCtrlIp)) {
+            throw new Error(`Invalid isolated control IP: ${isoCtrlIp}`)
+        }
+        return isoCtrlIp
+    }
+
+    const waitControlReady = async (ip: string) => {
+        const deadline = Date.now() + 20_000
+        while (Date.now() < deadline) {
+            try {
+                const res = await fetch(`http://${ip}:8080/health`, {
+                    headers: { authorization: `Bearer ${token}` },
+                })
+                if (res.ok || res.status === 404) return
+            } catch {}
+            await Bun.sleep(150)
+        }
+        throw new Error(`Isolated browser server at ${ip}:8080 did not become ready`)
+    }
+
+    const isoCtrlIp = startIsolatedContainer()
+    await waitControlReady(isoCtrlIp)
+
+    const isoTake = await sendCommand(isoCtrlIp, 'take', { clientId: primaryClientId }, 'studio')
+    if (isoTake.status !== 200 || typeof isoTake.body.leaseToken !== 'string') {
+        throw new Error(`Isolated mode take failed: ${JSON.stringify(isoTake)}`)
+    }
+    const isoShot = await sendCommand(isoCtrlIp, 'screenshot', { clientId: primaryClientId })
+    if (isoShot.status !== 200 || typeof isoShot.body.image !== 'string') {
+        throw new Error(`Isolated mode screenshot failed: ${JSON.stringify(isoShot)}`)
+    }
+
+    const isoAudit = runDocker([
+        'exec',
+        isolatedContainerName,
+        'node',
+        '-e',
+        `
+const fs = require("node:fs");
+const dir = fs.readdirSync("/run/chromium").find(name => name.startsWith("profile-"));
+const procs = [];
+for (const entry of fs.readdirSync("/proc")) {
+    if (!/^\\d+$/.test(entry)) continue;
+    try {
+        const cmdline = fs.readFileSync("/proc/" + entry + "/cmdline", "utf8").replace(/\\0/g, " ").trim();
+        if (entry === String(process.pid) || entry === String(process.ppid)) continue;
+        if (!cmdline.includes("/chromium/chromium") && !cmdline.startsWith("/usr/bin/chromium")) continue;
+        const status = fs.readFileSync("/proc/" + entry + "/status", "utf8");
+        procs.push({
+            uid: /^Uid:\\s+(\\d+)/m.exec(status)?.[1],
+            noNewPrivs: /^NoNewPrivs:\\s+(\\d+)/m.exec(status)?.[1],
+            seccomp: /^Seccomp:\\s+(\\d+)/m.exec(status)?.[1],
+            noSandbox: cmdline.includes("--no-sandbox"),
+        });
+    } catch {}
+}
+console.log(JSON.stringify({ hasProfileDir: Boolean(dir), procs }));
+`,
+    ])
+    const isoParsed = JSON.parse(isoAudit) as {
+        hasProfileDir: boolean
+        procs: { uid?: string; noNewPrivs?: string; seccomp?: string; noSandbox: boolean }[]
+    }
+    if (
+        !isoParsed.hasProfileDir ||
+        isoParsed.procs.length === 0 ||
+        isoParsed.procs.some(p => p.uid !== '65000' || p.noNewPrivs !== '1' || p.noSandbox) ||
+        isoParsed.procs.filter(p => p.seccomp === '2').length === 0
+    ) {
+        throw new Error(`Isolated mode sandbox audit failed: ${isoAudit}`)
+    }
+
+    const isoRelease = await sendCommand(
+        isoCtrlIp,
+        'release',
+        { clientId: primaryClientId, leaseToken: isoTake.body.leaseToken },
+        'studio'
+    )
+    if (isoRelease.status !== 200) {
+        throw new Error(`Isolated mode release failed: ${JSON.stringify(isoRelease)}`)
+    }
+    const isoArchiveSize = Number(
+        runDocker([
+            'exec',
+            isolatedContainerName,
+            'node',
+            '-e',
+            `const fs = require("node:fs"); console.log(fs.statSync("/profiles/${profileId}.aes").size);`,
+        ])
+    )
+    if (!(isoArchiveSize > 28)) {
+        throw new Error(`Expected isolated .aes archive > 28 bytes, got: ${isoArchiveSize}`)
+    }
+
+    // Stop and recreate the isolated container against the same /profiles volume, then reopen.
+    runDocker(['stop', '-t', '10', isolatedContainerName])
+    runDocker(['rm', '-f', isolatedContainerName])
+    isolatedCreated = false
+
+    const isoCtrlIp2 = startIsolatedContainer()
+    await waitControlReady(isoCtrlIp2)
+    const isoReopen = await sendCommand(isoCtrlIp2, 'screenshot', { clientId: primaryClientId })
+    if (isoReopen.status !== 200 || typeof isoReopen.body.image !== 'string') {
+        throw new Error(`Isolated mode reopen after stop failed: ${JSON.stringify(isoReopen)}`)
+    }
+    runDocker(['rm', '-f', isolatedContainerName])
+    isolatedCreated = false
+    runDocker(['volume', 'rm', isolatedVolumeName])
+    isolatedVolumeCreated = false
+    console.log(
+        `[browser-verify] Isolated fallback verified (sandboxed UID 65000, Seccomp=2, archive ${isoArchiveSize} bytes, stop & reopen)`
+    )
+
     console.log(
         `[browser-verify] PASS | image=${(imageSizeBytes / (1024 * 1024)).toFixed(1)} MiB | idle_rss=${(idleRssBytes / (1024 * 1024)).toFixed(1)} MiB | active_rss=${(activeRssBytes / (1024 * 1024)).toFixed(1)} MiB`
     )
@@ -1415,6 +1592,12 @@ console.log(JSON.stringify(pids));
     }
     throw error
 } finally {
+    if (isolatedCreated) {
+        runDocker(['rm', '-f', isolatedContainerName], true)
+    }
+    if (isolatedVolumeCreated) {
+        runDocker(['volume', 'rm', isolatedVolumeName], true)
+    }
     if (failLoudCreated) {
         runDocker(['rm', '-f', failLoudContainerName], true)
     }
