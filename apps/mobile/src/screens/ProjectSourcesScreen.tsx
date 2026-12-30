@@ -143,10 +143,12 @@ export function ProjectSourcesScreen({
 }
 
 function Muted({ children }: { readonly children: string }) {
-    const { theme, locale } = useApp()
+    const { theme, locale, rtl } = useApp()
     return (
         <Text
             style={{
+                // A sentence may begin with a name written the other way.
+                writingDirection: rtl ? 'rtl' : 'ltr',
                 color: theme.muted,
                 fontFamily: fontFor(400, locale),
                 fontSize: 14,
@@ -178,6 +180,7 @@ function Name({ children, lines }: { readonly children: string; readonly lines?:
         <Text
             numberOfLines={lines}
             style={{
+                alignSelf: 'flex-start',
                 color: theme.ink,
                 fontFamily: fontFor(500, locale),
                 fontSize: 16,

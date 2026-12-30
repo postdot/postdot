@@ -407,7 +407,7 @@ function Reason({
     readonly pending: boolean
     readonly onOurs: (sourceId: string) => void
 }) {
-    const { say, theme, locale } = useApp()
+    const { say, theme, locale, rtl } = useApp()
     const { sourceId } = reason
     const words = { name, source: reason.name }
     return (
@@ -415,6 +415,8 @@ function Reason({
             <Text
                 accessibilityLiveRegion="polite"
                 style={{
+                    // It begins with a name, which may be written the other way.
+                    writingDirection: rtl ? 'rtl' : 'ltr',
                     color: theme.muted,
                     fontFamily: fontFor(400, locale),
                     fontSize: 14,

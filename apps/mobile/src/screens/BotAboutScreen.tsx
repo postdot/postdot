@@ -323,11 +323,12 @@ function SourcesRow({
             <View style={{ flex: 1, gap: 2 }}>
                 <Text
                     style={{
+                        alignSelf: 'flex-start',
                         color: theme.ink,
                         fontFamily: fontFor(500, locale),
                         fontSize: 16,
                         lineHeight: 22,
-                        ...contentTextStyle(title),
+                        writingDirection: rtl ? 'rtl' : 'ltr',
                     }}>
                     {title}
                 </Text>
@@ -335,6 +336,7 @@ function SourcesRow({
                     <Text
                         numberOfLines={3}
                         style={{
+                            alignSelf: 'flex-start',
                             color: theme.muted,
                             fontFamily: fontFor(400, locale),
                             fontSize: 14,

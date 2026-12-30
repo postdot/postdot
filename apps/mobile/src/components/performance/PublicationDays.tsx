@@ -124,17 +124,24 @@ export function PublicationDays({ days: all }: { readonly days: readonly Publica
                                 )}
                             </View>
                             {named ? (
-                                <Text
-                                    numberOfLines={2}
-                                    maxFontSizeMultiplier={1.2}
-                                    style={{
-                                        ...small,
-                                        marginTop: 6,
-                                        marginHorizontal: -4,
-                                        textAlign: 'center',
-                                    }}>
-                                    {`${said(day.date, { weekday: 'short' })}\n${said(day.date, { day: 'numeric' })}`}
-                                </Text>
+                                <View style={{ marginTop: 6, marginHorizontal: -3 }}>
+                                    {(['weekday', 'day'] as const).map(part => (
+                                        <Text
+                                            key={part}
+                                            numberOfLines={1}
+                                            adjustsFontSizeToFit
+                                            minimumFontScale={0.6}
+                                            maxFontSizeMultiplier={1.2}
+                                            style={{ ...small, textAlign: 'center' }}>
+                                            {said(
+                                                day.date,
+                                                part === 'day'
+                                                    ? { day: 'numeric' }
+                                                    : { weekday: 'short' }
+                                            )}
+                                        </Text>
+                                    ))}
+                                </View>
                             ) : null}
                         </Pressable>
                     )

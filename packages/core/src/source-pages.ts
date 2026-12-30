@@ -47,6 +47,7 @@ export function pagesOfAnswer(text: string, read: readonly SourcePage[]): readon
 }
 
 const quoteMax = 220
+const shortest = 30
 const wordsOf = (text: string) =>
     new Set(
         text
@@ -62,9 +63,13 @@ export function quoteFor(answer: string, passage: string): string {
     const said = wordsOf(answer)
     let best = ''
     let most = -1
-    for (const part of passage.split(/(?<=[.!?。！？؟])\s+|\n+/u)) {
-        const sentence = part.replace(/^…|…$/gu, '').trim()
-        if (sentence === '') continue
+    const sentences = passage
+        .split(/(?<=[.!?。！？؟])\s+|\n+/u)
+        .map(part => part.replace(/^…|…$/gu, '').trim())
+        .filter(part => part !== '')
+    // A setting or a heading says little by itself.
+    const whole = sentences.filter(part => part.length >= shortest)
+    for (const sentence of whole.length > 0 ? whole : sentences) {
         const shared = [...wordsOf(sentence)].filter(word => said.has(word)).length
         if (shared > most) {
             most = shared

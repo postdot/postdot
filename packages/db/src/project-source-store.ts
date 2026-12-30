@@ -158,12 +158,12 @@ const plainPassage = (text: string) =>
         .replace(/!\[[^\]]*\]\([^)]*\)/gu, '')
         .replace(/\[([^\]]*)\]\([^)]*\)?/gu, '$1')
         .replace(/^\s*(?:#{1,6}|>|[-*+]|\d+\.)\s+/gmu, '')
-        .replace(/[*_`]{1,3}(?=\S)|(?<=\S)[*_`]{1,3}/gu, '')
+        .replace(/[*`]{1,3}|(?<![\p{L}\p{N}])_{1,3}|_{1,3}(?![\p{L}\p{N}])/gu, '')
         .replace(/[ \t]*\|[ \t]*/gu, ' ')
         .trim()
 
 /** The longest passage given for one page. */
-const passageMax = 1_500
+const passageMax = 6_000
 
 function buildSearchTerms(title: string, path: string, body: string): string {
     // Deduplicating or capping is unnecessary for reasonable document sizes, but

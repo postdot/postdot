@@ -104,6 +104,7 @@ export function SourcePages({ pages }: { readonly pages: readonly SourcePage[] }
                                 <Text
                                     style={{
                                         ...quiet,
+                                        alignSelf: 'flex-start',
                                         color: theme.ink,
                                         fontFamily: fontFor(500, locale),
                                         fontSize: 15,
@@ -115,7 +116,11 @@ export function SourcePages({ pages }: { readonly pages: readonly SourcePage[] }
                                 {page.sourceName === page.title ? null : (
                                     <Text
                                         numberOfLines={1}
-                                        style={{ ...quiet, ...contentTextStyle(page.sourceName) }}>
+                                        style={{
+                                            ...quiet,
+                                            alignSelf: 'flex-start',
+                                            ...contentTextStyle(page.sourceName),
+                                        }}>
                                         {page.sourceName}
                                     </Text>
                                 )}

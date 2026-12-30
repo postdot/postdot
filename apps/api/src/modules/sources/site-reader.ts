@@ -216,7 +216,7 @@ export function readableName(
     const clean = (text: string) => text.replace(/\s+/gu, ' ').trim().slice(0, nameMax).trim()
     if (whole && siteName !== null) return clean(siteName) || null
     const parts = title
-        .split(/\s+[|·•–—-]\s+|\s*::\s*/u)
+        .split(/\s+[|\u00b7\u2022\u2013\u2014-]\s+|\s*::\s*/u)
         .map(clean)
         .filter(Boolean)
     return parts[0] ?? null

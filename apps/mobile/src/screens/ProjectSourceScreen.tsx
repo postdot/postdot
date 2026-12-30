@@ -358,17 +358,19 @@ function DocumentRow({
                 borderBottomStartRadius: last ? RADIUS : 0,
                 borderBottomEndRadius: last ? RADIUS : 0,
             })}>
-            <Text
-                style={{
-                    flex: 1,
-                    color: theme.ink,
-                    fontFamily: fontFor(400, locale),
-                    fontSize: 16,
-                    lineHeight: 22,
-                    ...contentTextStyle(name),
-                }}>
-                {name}
-            </Text>
+            <View style={{ flex: 1 }}>
+                <Text
+                    style={{
+                        alignSelf: 'flex-start',
+                        color: theme.ink,
+                        fontFamily: fontFor(400, locale),
+                        fontSize: 16,
+                        lineHeight: 22,
+                        ...contentTextStyle(name),
+                    }}>
+                    {name}
+                </Text>
+            </View>
             <SolarIcon name="arrowOut" color={theme.muted} size={18} mirrored={rtl} />
         </Pressable>
     )
