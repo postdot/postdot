@@ -774,6 +774,22 @@ export function requiredApiKeyCapability(
         return null
     }
 
+    if (resource === 'sources') {
+        if (detail.length === 0) {
+            if (normalizedMethod === 'GET') return 'project:read'
+            if (normalizedMethod === 'POST') return 'project:manage'
+            return null
+        }
+        if (detail.length === 1) {
+            if (normalizedMethod === 'GET') return 'project:read'
+            if (['PATCH', 'DELETE'].includes(normalizedMethod)) return 'project:manage'
+            return null
+        }
+        if (detail.length === 2 && detail[1] === 'refresh' && normalizedMethod === 'POST')
+            return 'project:manage'
+        return null
+    }
+
     if (resource === 'exports') {
         if (detail.length === 0) {
             if (normalizedMethod === 'GET') return 'project:read'
