@@ -90,6 +90,8 @@ export interface CreateProjectSourceInput {
     readonly mediaAssetId?: string | null
     readonly credentialId?: string | null
     readonly noteText?: string | null
+    /** The words of a file that was sent: the file itself is not kept. */
+    readonly fileText?: string | null
     readonly createdByActorId: string
     readonly now: number
 }
@@ -652,8 +654,10 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
         },
 
         async create(input: CreateProjectSourceInput): Promise<ProjectSource> {
-            const isNote = input.kind === 'note'
-            const noteBody = isNote ? cleanBody(input.noteText ?? '') : ''
+            // Written or sent once: there is nowhere to read it again.
+            const given = input.kind === 'note' ? (input.noteText ?? '') : (input.fileText ?? null)
+            const isNote = given !== null
+            const noteBody = cleanBody(given ?? '')
             const noteBytes = isNote ? Buffer.byteLength(noteBody, 'utf8') : 0
             await sql.transaction(async () => {
                 await insertSourceStmt.run(
@@ -674,8 +678,8 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
                     input.autoNamed === true ? 1 : 0
                 )
                 if (isNote) {
-                    const address = `note://${input.id}`
-                    const path = 'note.md'
+                    const address = `${input.kind}://${input.id}`
+                    const path = input.kind === 'note' ? 'note.md' : 'file.md'
                     const title = input.name.trim()
                     const terms = buildSearchTerms(title, path, noteBody)
                     await upsertDocStmt.run(
@@ -773,7 +777,8 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
         ): Promise<ProjectSource | null> {
             const existing = await getStmt.get(projectId, sourceId)
             if (existing === null) return null
-            if (existing.kind === 'note') return presentSource(existing)
+            if (existing.address === null && existing.media_asset_id === null)
+                return presentSource(existing)
             await requestRefreshStmt.run(projectId, sourceId, now)
             const row = await getStmt.get(projectId, sourceId)
             return row === null ? null : presentSource(row)
@@ -879,6 +884,11 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
                 contentHash: row.content_hash,
                 updatedAt: Number(row.updated_at),
             }))
+        },
+
+        /** The words of a note, to write over them. */
+        async noteText(projectId: string, sourceId: string): Promise<string | null> {
+            return (await readBySourcePathStmt.get(projectId, sourceId, 'note.md'))?.body ?? null
         },
 
         async listAllProjectDocuments(projectId: string) {

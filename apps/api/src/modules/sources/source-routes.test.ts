@@ -276,6 +276,18 @@ describe('project source routes', () => {
                 body: { error: { code: 'source_exists' } },
             })
 
+            const file = (name: string, text: string) =>
+                ctx.call('POST', at, ctx.editor.cookie, {
+                    file: { name, base64: Buffer.from(text).toString('base64') },
+                })
+            const sent = await file('rules.md', '# Rules\nTandems are welcome.')
+            expect(sent.status).toBe(201)
+            expect(await sent.json()).toMatchObject({
+                source: { kind: 'file', name: 'rules.md', state: 'ready', documentCount: 1 },
+            })
+            expect(await ctx.store.search(ctx.p1.id, 'tandems')).toHaveLength(1)
+            expect((await file('photo.md', 'a\0b')).status).toBe(400)
+
             const one = `${at}/${(site.body as { source: { id: string } }).source.id}`
             const removed = await ctx.call('DELETE', one, ctx.editor.cookie)
             expect(removed.status).toBe(200)

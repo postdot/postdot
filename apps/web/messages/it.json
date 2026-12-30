@@ -6889,5 +6889,137 @@
     "dot_comment_open_site_button": "Apri su {site}",
     "dot_new_tab_label": "in una nuova scheda",
     "assistant_budgets_bots_label": "{bots} per persona",
-    "assistant_budgets_bots_note": "Il massimo per persona, da 1 a 50. Quelli già esistenti restano."
+    "assistant_budgets_bots_note": "Il massimo per persona, da 1 a 50. Quelli già esistenti restano.",
+    "source_tab": "Fonti",
+    "source_heading_title": "Ciò che Postdot può leggere",
+    "source_description": "L’Assistente e i {bots} di {project} cercano qui le loro risposte.",
+    "source_daily_note": "Riletto ogni giorno.",
+    "source_address_label": "Indirizzo di un sito o di un repository",
+    "source_project_site_label": "Il sito web di questo progetto",
+    "source_site_label": "Un sito web",
+    "source_repository_label": "Un repository {service}",
+    "source_repository_note": "La documentazione, il codice, le versioni e le segnalazioni",
+    "source_whole_site_label": "Tutto il sito",
+    "source_one_page_label": "Solo questa pagina",
+    "source_note_label": "Una nota",
+    "source_note_hint": "Su cosa possono basarsi le risposte",
+    "source_file_label": "Un file",
+    "source_first_reading_message": "Prima lettura, circa un minuto",
+    "source_reading_message": "Rilettura in corso. Intanto si usa la copia precedente.",
+    "source_read_label": "Ultima lettura: {when}",
+    "source_next_try_label": "Prossimo tentativo: {when}",
+    "source_old_copy_message": "Si usa ancora la copia precedente.",
+    "source_partial_message": "Letto in parte: è troppo grande per essere letto per intero.",
+    "source_partial_repository_message": "Letto in parte, prima la documentazione: è troppo grande per essere letto per intero.",
+    "source_partial_project_message": "Letto in parte: le fonti di questo progetto hanno raggiunto il limite.",
+    "source_error_unreachable_message": "Il sito non risponde.",
+    "source_error_missing_message": "Non c’è nessuna pagina a questo indirizzo.",
+    "source_error_repository_message": "Non trovato o privato. Postdot legge solo repository pubblici.",
+    "source_error_refused_message": "Il sito non permette a Postdot di leggerlo.",
+    "source_error_unsupported_message": "Qui non c’è testo da leggere.",
+    "source_error_large_message": "È troppo grande per essere letto.",
+    "source_error_private_message": "Postdot legge solo indirizzi pubblici.",
+    "source_error_file_message": "Questo file non è più nella libreria.",
+    "source_error_unknown_message": "Postdot non è riuscito a leggerlo.",
+    "source_error_address_message": "Questo non è l’indirizzo di un sito o di un repository.",
+    "source_error_exists_message": "Questo indirizzo è già nell’elenco.",
+    "source_error_limit_message": "Questo progetto ha già tutte le fonti possibili.",
+    "source_read_again_button": "Rileggi",
+    "source_open_site_button": "Apri il sito",
+    "source_open_repository_button": "Apri il repository",
+    "source_removed_message": "{name} è stato rimosso.",
+    "source_erased_message": "Non si può più recuperare.",
+    "source_empty_message": "Ancora nessuna fonte.",
+    "source_ours_label": "È nostro",
+    "source_ours_description": "Scrivete voi tutto ciò che contiene. Un {bot} su “{level}” può leggerlo e poi pubblicare senza chiederti.",
+    "source_ours_repository_description": "Scrivete voi tutto, tranne le segnalazioni. Un {bot} su “{level}” può leggerlo e poi pubblicare senza chiederti.",
+    "source_ours_off_hint": "Disattivato: dopo averlo letto, il {bot} ti chiede prima di pubblicare.",
+    "source_ours_issues_hint": "Se ha letto una segnalazione, il {bot} chiede sempre: chiunque può scriverne una.",
+    "source_releases_label": "Versioni",
+    "source_issues_label": "Segnalazioni aperte",
+    "source_bot_title": "Che cosa legge",
+    "source_bot_empty_message": "Ancora niente per {project}. Aggiungi il suo sito o il suo repository.",
+    "source_card_message": "{name} chiede per ciò che ha letto in {source}.",
+    "source_card_issues_message": "{name} chiede perché ha letto segnalazioni di {source}. Chiunque può scriverne una.",
+    "source_card_ours_message": "{source} è vostro: {name} non chiede più per questo motivo.",
+    "source_searching_label": "Cerca nelle fonti di {project}",
+    "source_known_title": "Ciò che Postdot sa di {project}",
+    "chart_one_day_message": "Tutte lo stesso giorno: {day}.",
+    "chart_most_message": "Il massimo: {count}, {day}.",
+    "source_page_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} pagina",
+                "countPlural=many": "{c} pagine",
+                "countPlural=other": "{c} pagine"
+            }
+        }
+    ],
+    "source_file_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} file",
+                "countPlural=many": "{c} file",
+                "countPlural=other": "{c} file"
+            }
+        }
+    ],
+    "source_read_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} pagina letta",
+                "countPlural=many": "{c} pagine lette",
+                "countPlural=other": "{c} pagine lette"
+            }
+        }
+    ],
+    "source_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} fonte",
+                "countPlural=many": "{c} fonti",
+                "countPlural=other": "{c} fonti"
+            }
+        }
+    ],
+    "chart_days_message": [
+        {
+            "declarations": [
+                "input count",
+                "input day",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "In {c} giorno, dal {day}.",
+                "countPlural=many": "In {c} giorni, dal {day}.",
+                "countPlural=other": "In {c} giorni, dal {day}."
+            }
+        }
+    ]
 }

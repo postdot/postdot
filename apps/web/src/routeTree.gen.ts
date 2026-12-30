@@ -67,6 +67,7 @@ import { Route as DashboardProjectsProjectIdPerformanceRouteImport } from './rou
 import { Route as DashboardProjectsProjectIdQueueRouteImport } from './routes/dashboard/projects/$projectId/queue'
 import { Route as DashboardProjectsProjectIdReportRouteImport } from './routes/dashboard/projects/$projectId/report'
 import { Route as DashboardProjectsProjectIdSettingsRouteImport } from './routes/dashboard/projects/$projectId/settings'
+import { Route as DashboardProjectsProjectIdSourcesRouteImport } from './routes/dashboard/projects/$projectId/sources'
 import { Route as DashboardProjectsProjectIdTagsRouteImport } from './routes/dashboard/projects/$projectId/tags'
 import { Route as DashboardSettingsWorkspaceIndexRouteImport } from './routes/dashboard/settings/workspace/index'
 import { Route as DashboardSettingsWorkspacePeopleRouteImport } from './routes/dashboard/settings/workspace/people'
@@ -398,6 +399,12 @@ const DashboardProjectsProjectIdSettingsRoute =
     path: '/settings',
     getParentRoute: () => DashboardProjectsProjectIdRoute,
   } as any)
+const DashboardProjectsProjectIdSourcesRoute =
+  DashboardProjectsProjectIdSourcesRouteImport.update({
+    id: '/sources',
+    path: '/sources',
+    getParentRoute: () => DashboardProjectsProjectIdRoute,
+  } as any)
 const DashboardProjectsProjectIdTagsRoute =
   DashboardProjectsProjectIdTagsRouteImport.update({
     id: '/tags',
@@ -499,6 +506,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/projects/$projectId/queue': typeof DashboardProjectsProjectIdQueueRoute
   '/dashboard/projects/$projectId/report': typeof DashboardProjectsProjectIdReportRoute
   '/dashboard/projects/$projectId/settings': typeof DashboardProjectsProjectIdSettingsRoute
+  '/dashboard/projects/$projectId/sources': typeof DashboardProjectsProjectIdSourcesRoute
   '/dashboard/projects/$projectId/tags': typeof DashboardProjectsProjectIdTagsRoute
   '/dashboard/settings/workspace/people': typeof DashboardSettingsWorkspacePeopleRoute
   '/dashboard/settings/workspace/settings': typeof DashboardSettingsWorkspaceSettingsRoute
@@ -564,6 +572,7 @@ export interface FileRoutesByTo {
   '/dashboard/projects/$projectId/queue': typeof DashboardProjectsProjectIdQueueRoute
   '/dashboard/projects/$projectId/report': typeof DashboardProjectsProjectIdReportRoute
   '/dashboard/projects/$projectId/settings': typeof DashboardProjectsProjectIdSettingsRoute
+  '/dashboard/projects/$projectId/sources': typeof DashboardProjectsProjectIdSourcesRoute
   '/dashboard/projects/$projectId/tags': typeof DashboardProjectsProjectIdTagsRoute
   '/dashboard/settings/workspace/people': typeof DashboardSettingsWorkspacePeopleRoute
   '/dashboard/settings/workspace/settings': typeof DashboardSettingsWorkspaceSettingsRoute
@@ -632,6 +641,7 @@ export interface FileRoutesById {
   '/dashboard/projects/$projectId/queue': typeof DashboardProjectsProjectIdQueueRoute
   '/dashboard/projects/$projectId/report': typeof DashboardProjectsProjectIdReportRoute
   '/dashboard/projects/$projectId/settings': typeof DashboardProjectsProjectIdSettingsRoute
+  '/dashboard/projects/$projectId/sources': typeof DashboardProjectsProjectIdSourcesRoute
   '/dashboard/projects/$projectId/tags': typeof DashboardProjectsProjectIdTagsRoute
   '/dashboard/settings/workspace/people': typeof DashboardSettingsWorkspacePeopleRoute
   '/dashboard/settings/workspace/settings': typeof DashboardSettingsWorkspaceSettingsRoute
@@ -701,6 +711,7 @@ export interface FileRouteTypes {
     | '/dashboard/projects/$projectId/queue'
     | '/dashboard/projects/$projectId/report'
     | '/dashboard/projects/$projectId/settings'
+    | '/dashboard/projects/$projectId/sources'
     | '/dashboard/projects/$projectId/tags'
     | '/dashboard/settings/workspace/people'
     | '/dashboard/settings/workspace/settings'
@@ -766,6 +777,7 @@ export interface FileRouteTypes {
     | '/dashboard/projects/$projectId/queue'
     | '/dashboard/projects/$projectId/report'
     | '/dashboard/projects/$projectId/settings'
+    | '/dashboard/projects/$projectId/sources'
     | '/dashboard/projects/$projectId/tags'
     | '/dashboard/settings/workspace/people'
     | '/dashboard/settings/workspace/settings'
@@ -833,6 +845,7 @@ export interface FileRouteTypes {
     | '/dashboard/projects/$projectId/queue'
     | '/dashboard/projects/$projectId/report'
     | '/dashboard/projects/$projectId/settings'
+    | '/dashboard/projects/$projectId/sources'
     | '/dashboard/projects/$projectId/tags'
     | '/dashboard/settings/workspace/people'
     | '/dashboard/settings/workspace/settings'
@@ -1269,6 +1282,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardProjectsProjectIdSettingsRouteImport
       parentRoute: typeof DashboardProjectsProjectIdRoute
     }
+    '/dashboard/projects/$projectId/sources': {
+      id: '/dashboard/projects/$projectId/sources'
+      path: '/sources'
+      fullPath: '/dashboard/projects/$projectId/sources'
+      preLoaderRoute: typeof DashboardProjectsProjectIdSourcesRouteImport
+      parentRoute: typeof DashboardProjectsProjectIdRoute
+    }
     '/dashboard/projects/$projectId/tags': {
       id: '/dashboard/projects/$projectId/tags'
       path: '/tags'
@@ -1362,6 +1382,7 @@ interface DashboardProjectsProjectIdRouteChildren {
   DashboardProjectsProjectIdQueueRoute: typeof DashboardProjectsProjectIdQueueRoute
   DashboardProjectsProjectIdReportRoute: typeof DashboardProjectsProjectIdReportRoute
   DashboardProjectsProjectIdSettingsRoute: typeof DashboardProjectsProjectIdSettingsRoute
+  DashboardProjectsProjectIdSourcesRoute: typeof DashboardProjectsProjectIdSourcesRoute
   DashboardProjectsProjectIdTagsRoute: typeof DashboardProjectsProjectIdTagsRoute
   DashboardProjectsProjectIdPostsPostIdRoute: typeof DashboardProjectsProjectIdPostsPostIdRoute
   DashboardProjectsProjectIdPublicationsPublicationIdRoute: typeof DashboardProjectsProjectIdPublicationsPublicationIdRoute
@@ -1398,6 +1419,8 @@ const DashboardProjectsProjectIdRouteChildren: DashboardProjectsProjectIdRouteCh
       DashboardProjectsProjectIdReportRoute,
     DashboardProjectsProjectIdSettingsRoute:
       DashboardProjectsProjectIdSettingsRoute,
+    DashboardProjectsProjectIdSourcesRoute:
+      DashboardProjectsProjectIdSourcesRoute,
     DashboardProjectsProjectIdTagsRoute: DashboardProjectsProjectIdTagsRoute,
     DashboardProjectsProjectIdPostsPostIdRoute:
       DashboardProjectsProjectIdPostsPostIdRoute,

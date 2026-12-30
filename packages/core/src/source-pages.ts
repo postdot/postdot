@@ -73,20 +73,3 @@ export function quoteFor(answer: string, passage: string): string {
     }
     return best.length <= quoteMax ? best : `${best.slice(0, quoteMax).replace(/\s+\S*$/u, '')}…`
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-    typeof value === 'object' && value !== null
-
-/** Pages in an answer of the server; anything that is not one is left out. */
-export function readSourcePages(value: unknown): readonly SourcePage[] {
-    return Array.isArray(value)
-        ? value.filter(
-              (page): page is SourcePage =>
-                  isRecord(page) &&
-                  ['id', 'projectId', 'sourceId', 'sourceName', 'kind', 'title', 'passage'].every(
-                      key => typeof page[key] === 'string'
-                  ) &&
-                  (page.address === null || typeof page.address === 'string')
-          )
-        : []
-}

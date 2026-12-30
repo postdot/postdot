@@ -6791,5 +6791,132 @@
     "dot_comment_open_site_button": "{site} پر کھولیں",
     "dot_new_tab_label": "نئے ٹیب میں",
     "assistant_budgets_bots_label": "فی شخص {bots}",
-    "assistant_budgets_bots_note": "فی شخص زیادہ سے زیادہ، 1 سے 50 تک۔ جو پہلے سے موجود ہیں وہ رہیں گے۔"
+    "assistant_budgets_bots_note": "فی شخص زیادہ سے زیادہ، 1 سے 50 تک۔ جو پہلے سے موجود ہیں وہ رہیں گے۔",
+    "source_tab": "ذرائع",
+    "source_heading_title": "Postdot کیا پڑھ سکتا ہے",
+    "source_description": "اسسٹنٹ اور {project} کے {bots} یہاں اپنے جواب تلاش کرتے ہیں۔",
+    "source_daily_note": "ہر روز دوبارہ پڑھا جاتا ہے۔",
+    "source_address_label": "سائٹ یا ریپوزٹری کا پتہ",
+    "source_project_site_label": "اس پروجیکٹ کی ویب سائٹ",
+    "source_site_label": "ویب سائٹ",
+    "source_repository_label": "{service} ریپوزٹری",
+    "source_repository_note": "دستاویزات، کوڈ، ریلیز اور ایشوز",
+    "source_whole_site_label": "پوری سائٹ",
+    "source_one_page_label": "صرف یہ صفحہ",
+    "source_note_label": "نوٹ",
+    "source_note_hint": "جواب کن باتوں پر مبنی ہو سکتے ہیں",
+    "source_file_label": "فائل",
+    "source_first_reading_message": "پہلی بار پڑھا جا رہا ہے، تقریباً ایک منٹ",
+    "source_reading_message": "دوبارہ پڑھا جا رہا ہے۔ تب تک پچھلی نقل کام آتی ہے۔",
+    "source_read_label": "آخری بار پڑھا گیا: {when}",
+    "source_next_try_label": "اگلی کوشش: {when}",
+    "source_old_copy_message": "پچھلی نقل اب بھی کام آتی ہے۔",
+    "source_partial_message": "کچھ حصہ پڑھا گیا: پورا پڑھنے کے لیے بہت بڑا ہے۔",
+    "source_partial_repository_message": "پہلے دستاویزات، کچھ حصہ پڑھا گیا: پورا پڑھنے کے لیے بہت بڑا ہے۔",
+    "source_partial_project_message": "کچھ حصہ پڑھا گیا: اس پروجیکٹ کے ذرائع حد تک پہنچ گئے۔",
+    "source_error_unreachable_message": "سائٹ جواب نہیں دے رہی۔",
+    "source_error_missing_message": "اس پتے پر کوئی صفحہ نہیں۔",
+    "source_error_repository_message": "نہیں ملی یا نجی ہے۔ Postdot صرف عوامی ریپوزٹریز پڑھتا ہے۔",
+    "source_error_refused_message": "سائٹ Postdot کو پڑھنے نہیں دیتی۔",
+    "source_error_unsupported_message": "یہاں پڑھنے کے لیے کوئی متن نہیں۔",
+    "source_error_large_message": "پڑھنے کے لیے بہت بڑا ہے۔",
+    "source_error_private_message": "Postdot صرف عوامی پتے پڑھتا ہے۔",
+    "source_error_file_message": "یہ فائل اب لائبریری میں نہیں ہے۔",
+    "source_error_unknown_message": "Postdot اسے نہیں پڑھ سکا۔",
+    "source_error_address_message": "یہ کسی سائٹ یا ریپوزٹری کا پتہ نہیں ہے۔",
+    "source_error_exists_message": "یہ پتہ پہلے سے فہرست میں ہے۔",
+    "source_error_limit_message": "اس پروجیکٹ کے ذرائع حد تک پہنچ گئے ہیں۔",
+    "source_read_again_button": "دوبارہ پڑھیں",
+    "source_open_site_button": "سائٹ کھولیں",
+    "source_open_repository_button": "ریپوزٹری کھولیں",
+    "source_removed_message": "{name} ہٹا دیا گیا۔",
+    "source_erased_message": "اسے اب واپس نہیں لایا جا سکتا۔",
+    "source_empty_message": "ابھی کوئی ذریعہ نہیں۔",
+    "source_ours_label": "یہ ہمارا ہے",
+    "source_ours_description": "اس میں سب کچھ آپ لکھتے ہیں۔ “{level}” پر سیٹ {bot} اسے پڑھ کر آپ سے پوچھے بغیر شائع کر سکتا ہے۔",
+    "source_ours_repository_description": "ایشوز کے سوا سب کچھ آپ لکھتے ہیں۔ “{level}” پر سیٹ {bot} اسے پڑھ کر آپ سے پوچھے بغیر شائع کر سکتا ہے۔",
+    "source_ours_off_hint": "بند: اسے پڑھنے کے بعد {bot} شائع کرنے سے پہلے آپ سے پوچھتا ہے۔",
+    "source_ours_issues_hint": "ایشو پڑھنے کے بعد {bot} ہمیشہ پوچھتا ہے: اسے کوئی بھی لکھ سکتا ہے۔",
+    "source_releases_label": "ریلیز",
+    "source_issues_label": "کھلے ایشوز",
+    "source_bot_title": "یہ کیا پڑھتا ہے",
+    "source_bot_empty_message": "{project} کے لیے ابھی کچھ نہیں۔ اس کی ویب سائٹ یا ریپوزٹری شامل کریں۔",
+    "source_card_message": "{source} میں پڑھی باتوں کی وجہ سے {name} پوچھ رہا ہے۔",
+    "source_card_issues_message": "{source} کے ایشوز پڑھنے کی وجہ سے {name} پوچھ رہا ہے۔ انہیں کوئی بھی لکھ سکتا ہے۔",
+    "source_card_ours_message": "{source} آپ کا ہے: {name} اب اس وجہ سے نہیں پوچھتا۔",
+    "source_searching_label": "{project} کے ذرائع میں تلاش جاری ہے",
+    "source_known_title": "Postdot {project} کے بارے میں کیا جانتا ہے",
+    "chart_one_day_message": "سب ایک ہی دن: {day}۔",
+    "chart_most_message": "سب سے زیادہ: {count}، {day}۔",
+    "source_page_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} صفحہ",
+                "countPlural=other": "{c} صفحات"
+            }
+        }
+    ],
+    "source_file_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} فائل",
+                "countPlural=other": "{c} فائلیں"
+            }
+        }
+    ],
+    "source_read_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} صفحہ پڑھا گیا",
+                "countPlural=other": "{c} صفحات پڑھے گئے"
+            }
+        }
+    ],
+    "source_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} ذریعہ",
+                "countPlural=other": "{c} ذرائع"
+            }
+        }
+    ],
+    "chart_days_message": [
+        {
+            "declarations": [
+                "input count",
+                "input day",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} دن میں، {day} سے۔",
+                "countPlural=other": "{c} دنوں میں، {day} سے۔"
+            }
+        }
+    ]
 }

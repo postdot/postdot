@@ -6987,5 +6987,142 @@
     "dot_comment_open_site_button": "Открыть на {site}",
     "dot_new_tab_label": "в новой вкладке",
     "assistant_budgets_bots_label": "{bots} на человека",
-    "assistant_budgets_bots_note": "Максимум на человека, от 1 до 50. Уже созданные остаются."
+    "assistant_budgets_bots_note": "Максимум на человека, от 1 до 50. Уже созданные остаются.",
+    "source_tab": "Источники",
+    "source_heading_title": "Что может читать Postdot",
+    "source_description": "Ассистент и {bots} проекта {project} ищут здесь ответы.",
+    "source_daily_note": "Перечитывается каждый день.",
+    "source_address_label": "Адрес сайта или репозитория",
+    "source_project_site_label": "Сайт этого проекта",
+    "source_site_label": "Сайт",
+    "source_repository_label": "Репозиторий {service}",
+    "source_repository_note": "Документация, код, релизы и задачи",
+    "source_whole_site_label": "Весь сайт",
+    "source_one_page_label": "Только эта страница",
+    "source_note_label": "Заметка",
+    "source_note_hint": "На что могут опираться ответы",
+    "source_file_label": "Файл",
+    "source_first_reading_message": "Первое чтение, около минуты",
+    "source_reading_message": "Перечитывается. Пока используется прежняя копия.",
+    "source_read_label": "Последнее чтение: {when}",
+    "source_next_try_label": "Следующая попытка: {when}",
+    "source_old_copy_message": "Прежняя копия ещё используется.",
+    "source_partial_message": "Прочитано частично: слишком большой объём, чтобы прочитать целиком.",
+    "source_partial_repository_message": "Прочитано частично, сначала документация: слишком большой объём.",
+    "source_partial_project_message": "Прочитано частично: источники проекта достигли предела.",
+    "source_error_unreachable_message": "Сайт не отвечает.",
+    "source_error_missing_message": "По этому адресу нет страницы.",
+    "source_error_repository_message": "Не найден или закрыт. Postdot читает только публичные репозитории.",
+    "source_error_refused_message": "Сайт не разрешает Postdot читать его.",
+    "source_error_unsupported_message": "Здесь нет текста для чтения.",
+    "source_error_large_message": "Слишком большой объём для чтения.",
+    "source_error_private_message": "Postdot читает только публичные адреса.",
+    "source_error_file_message": "Этого файла больше нет в библиотеке.",
+    "source_error_unknown_message": "Postdot не смог это прочитать.",
+    "source_error_address_message": "Это не адрес сайта или репозитория.",
+    "source_error_exists_message": "Этот адрес уже есть в списке.",
+    "source_error_limit_message": "У проекта уже предельное число источников.",
+    "source_read_again_button": "Перечитать",
+    "source_open_site_button": "Открыть сайт",
+    "source_open_repository_button": "Открыть репозиторий",
+    "source_removed_message": "Источник «{name}» убран.",
+    "source_erased_message": "Вернуть уже нельзя.",
+    "source_empty_message": "Источников пока нет.",
+    "source_ours_label": "Это наше",
+    "source_ours_description": "Всё в нём пишете вы. {bot} с настройкой «{level}» может прочитать его и опубликовать без вопросов.",
+    "source_ours_repository_description": "Всё в нём пишете вы, кроме задач. {bot} с настройкой «{level}» может прочитать его и опубликовать без вопросов.",
+    "source_ours_off_hint": "Выключено: прочитав его, {bot} спрашивает вас перед публикацией.",
+    "source_ours_issues_hint": "Прочитав задачу, {bot} всегда спрашивает: написать её может кто угодно.",
+    "source_releases_label": "Релизы",
+    "source_issues_label": "Открытые задачи",
+    "source_bot_title": "Что читает",
+    "source_bot_empty_message": "Для {project} пока ничего нет. Добавьте сайт или репозиторий.",
+    "source_card_message": "{name} спрашивает из-за прочитанного в источнике {source}.",
+    "source_card_issues_message": "{name} спрашивает из-за задач в {source}. Написать их может кто угодно.",
+    "source_card_ours_message": "{source}: это ваше. {name} больше не спрашивает по этой причине.",
+    "source_searching_label": "Поиск в источниках {project}",
+    "source_known_title": "Что Postdot знает о {project}",
+    "chart_one_day_message": "Все в один день: {day}.",
+    "chart_most_message": "Больше всего: {count}, {day}.",
+    "source_page_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} страница",
+                "countPlural=few": "{c} страницы",
+                "countPlural=many": "{c} страниц",
+                "countPlural=other": "{c} страницы"
+            }
+        }
+    ],
+    "source_file_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} файл",
+                "countPlural=few": "{c} файла",
+                "countPlural=many": "{c} файлов",
+                "countPlural=other": "{c} файла"
+            }
+        }
+    ],
+    "source_read_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Прочитана {c} страница",
+                "countPlural=few": "Прочитано {c} страницы",
+                "countPlural=many": "Прочитано {c} страниц",
+                "countPlural=other": "Прочитано {c} страницы"
+            }
+        }
+    ],
+    "source_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} источник",
+                "countPlural=few": "{c} источника",
+                "countPlural=many": "{c} источников",
+                "countPlural=other": "{c} источника"
+            }
+        }
+    ],
+    "chart_days_message": [
+        {
+            "declarations": [
+                "input count",
+                "input day",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "За {c} день, начиная с: {day}.",
+                "countPlural=few": "За {c} дня, начиная с: {day}.",
+                "countPlural=many": "За {c} дней, начиная с: {day}.",
+                "countPlural=other": "За {c} дня, начиная с: {day}."
+            }
+        }
+    ]
 }

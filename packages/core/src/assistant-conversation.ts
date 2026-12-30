@@ -3,6 +3,7 @@ import { assistantDisplayToolNames, type AssistantBlock } from './assistant-bloc
 import type { AssistantMemorySnapshot } from './assistant-memory'
 import type { PermissionNote } from './assistant-permissions'
 import type { ProjectGuidelineSnapshot } from './project-guidelines'
+import { pagesOfAnswer, type SourcePage } from './source-pages'
 
 /**
  * A private conversation as a client follows it: the frames of its stream, applied one after the
@@ -47,6 +48,8 @@ export interface EntryView {
     readonly isError?: boolean
     readonly block?: AssistantBlock
     readonly permission?: PermissionNote
+    /** Pages of project sources a tool showed. */
+    readonly pages?: readonly SourcePage[]
     readonly choiceEntryId?: string
     readonly projectId?: string
 }
@@ -54,7 +57,11 @@ export interface EntryView {
 export type ToolRowStatus = 'running' | 'done' | 'failed' | 'waiting'
 
 export type TranscriptRow =
-    | { readonly entry: EntryView }
+    | {
+          readonly entry: EntryView
+          /** The pages this answer stands on. */
+          readonly pages?: readonly SourcePage[]
+      }
     | {
           readonly kind: 'reasoning'
           readonly id: string
@@ -83,6 +90,10 @@ function statusOfLiveTool(slot: LiveToolView, resultIsError?: boolean): ToolRowS
 export function isDisplayToolName(name: string): boolean {
     return assistantDisplayToolNames.some(candidate => candidate === name)
 }
+
+/** Tools that look in the sources of a project. Once done, the pages under the answer say it. */
+export const looksInSources = (name: string): boolean =>
+    name === 'search_sources' || name === 'read_source'
 
 export interface LiveReasoningRow {
     readonly text: string
@@ -135,8 +146,10 @@ export function assistantTranscriptRows(
     const recovered = recoveredCalls(entries, results)
     const seenCallIds = new Set<string>()
     const said = new Set<string>()
+    let read: readonly SourcePage[] = []
     const pushTool = (call: ToolCallView, status: ToolRowStatus) => {
         if (isDisplayToolName(call.name)) return
+        if (status === 'done' && looksInSources(call.name)) return
         const last = rows.at(-1)
         if (last && 'call' in last && last.call.name === call.name) {
             last.count++
@@ -147,6 +160,8 @@ export function assistantTranscriptRows(
     }
 
     for (const entry of entries) {
+        if (entry.role === 'user') read = []
+        if (entry.pages !== undefined) read = [...read, ...entry.pages]
         if (entry.role === 'assistant' && !entry.block) {
             if (entry.reasoning || entry.reasoningRedacted) {
                 rows.push({
@@ -189,7 +204,13 @@ export function assistantTranscriptRows(
         // The step shows as failed already.
         if (entry.role === 'tool' && !entry.block && (!entry.isError || isForModel(entry.text)))
             continue
-        rows.push({ entry })
+        // What was read counts for the answer, not for the words on the way to it.
+        const pages =
+            entry.role === 'assistant' && (entry.toolCalls ?? []).length === 0
+                ? pagesOfAnswer(entry.text, read)
+                : []
+        if (pages.length > 0) read = []
+        rows.push(pages.length === 0 ? { entry } : { entry, pages })
     }
 
     const uncommittedTools = liveTools.filter(

@@ -9,7 +9,7 @@ import type { MediaStore } from '@postdot/media'
 
 export class FileSourceError extends Error {
     constructor(
-        readonly code: 'not_found' | 'unsupported' | 'too_large' | 'unreadable',
+        readonly code: 'not_found' | 'unsupported' | 'too_large' | 'unreadable' | 'empty',
         message: string
     ) {
         super(message)
@@ -65,6 +65,40 @@ async function extractPdfText(bytes: Uint8Array): Promise<string> {
     return typeof result.text === 'string' ? result.text : ''
 }
 
+function fileFormat(filename: string, contentType: string): 'pdf' | 'text' {
+    const mime = contentType.split(';')[0]!.trim().toLowerCase()
+    const ext = extOf(filename)
+    if (mime === 'application/pdf' || ext === '.pdf') return 'pdf'
+    if (textMimeTypes.has(mime) || textExtensions.has(ext)) return 'text'
+    throw new FileSourceError(
+        'unsupported',
+        'Only text, Markdown, CSV, and PDF files can be read as sources.'
+    )
+}
+
+/** The words of a file; one without any is refused. */
+export async function readFileText(
+    filename: string,
+    contentType: string,
+    bytes: Uint8Array
+): Promise<string> {
+    let text: string
+    if (fileFormat(filename, contentType) === 'pdf') {
+        try {
+            text = await extractPdfText(bytes)
+        } catch {
+            throw new FileSourceError('unreadable', 'The PDF file could not be read as text.')
+        }
+    } else {
+        if (bytes.includes(0))
+            throw new FileSourceError('unsupported', 'This file does not hold text.')
+        text = new TextDecoder('utf-8', { fatal: false }).decode(bytes)
+    }
+    if (text.trim() === '')
+        throw new FileSourceError('empty', 'There is no text to read in this file.')
+    return text.trim()
+}
+
 export async function readFileSource(options: {
     readonly projectId: string
     readonly sourceId: string
@@ -95,19 +129,8 @@ export async function readFileSource(options: {
         )
     }
 
-    const mime = (original.detectedContentType ?? original.declaredContentType ?? '')
-        .split(';')[0]
-        ?.trim()
-        .toLowerCase()
-    const ext = extOf(asset.originalFilename)
-    const isPdf = mime === 'application/pdf' || ext === '.pdf'
-    const isText = textMimeTypes.has(mime ?? '') || textExtensions.has(ext)
-    if (!isPdf && !isText) {
-        throw new FileSourceError(
-            'unsupported',
-            'Only text, Markdown, CSV, and PDF files can be read as sources.'
-        )
-    }
+    const mime = original.detectedContentType ?? original.declaredContentType ?? ''
+    fileFormat(asset.originalFilename, mime)
 
     const opened = await options.mediaStore.open(original.objectKey)
     if (opened === null) {
@@ -115,18 +138,7 @@ export async function readFileSource(options: {
     }
     const bytes = await readStreamBounded(opened.stream, options.limits.maxFileBytes)
 
-    let text: string
-    if (isPdf) {
-        try {
-            text = await extractPdfText(bytes)
-        } catch {
-            throw new FileSourceError('unreadable', 'The PDF file could not be read as text.')
-        }
-    } else {
-        text = new TextDecoder('utf-8', { fatal: false }).decode(bytes)
-    }
-
-    const whole = text.trim()
+    const whole = await readFileText(asset.originalFilename, mime, bytes)
     const body = whole.slice(0, options.limits.maxCharsPerDocument)
     return {
         partial: whole.length > body.length,

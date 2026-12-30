@@ -1,3 +1,6 @@
+import { readFile } from 'node:fs/promises'
+import { basename } from 'node:path'
+
 import type { Command } from 'commander'
 
 import { CliError, output, projectConnection, result, type Options } from './context'
@@ -16,6 +19,7 @@ type SourceOptions = Options & {
     mediaAsset?: string
     text?: string
     off?: boolean
+    file?: string
 }
 
 export function registerSourceCommands(program: Command) {
@@ -62,15 +66,20 @@ export function registerSourceCommands(program: Command) {
         )
         .option('--name <text>', 'Display name for the source')
         .option('--address <url>', 'Public HTTPS address (for site, page, or repository)')
+        .option('--file <path>', 'A text, Markdown, CSV or PDF file: only its text is kept')
         .option('--media-asset <id>', 'Media library asset id (for file)')
         .option('--text <text>', 'Written text (for note)')
         .action(async (typed: string | undefined, _local, command: Command) => {
             const options = command.optsWithGlobals<SourceOptions>()
             const { client, projectId } = projectConnection(options)
-            const kind = options.kind
+            const kind = options.kind ?? (options.file === undefined ? undefined : 'file')
             const address = options.address ?? typed
             if (kind === undefined && address === undefined)
-                throw new CliError('Give an address, or --kind file or note.', 'invalid_input', 2)
+                throw new CliError(
+                    'Give an address, a --file or a --kind note.',
+                    'invalid_input',
+                    2
+                )
             if (
                 kind !== undefined &&
                 kind !== 'site' &&
@@ -90,6 +99,14 @@ export function registerSourceCommands(program: Command) {
                     ...(kind === undefined ? {} : { kind }),
                     ...(options.name === undefined ? {} : { name: options.name }),
                     ...(address === undefined ? {} : { address }),
+                    ...(options.file === undefined
+                        ? {}
+                        : {
+                              file: {
+                                  name: basename(options.file),
+                                  base64: (await readFile(options.file)).toString('base64'),
+                              },
+                          }),
                     ...(options.mediaAsset === undefined
                         ? {}
                         : { mediaAssetId: options.mediaAsset }),

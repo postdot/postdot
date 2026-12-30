@@ -47,6 +47,8 @@ import { DotComposer } from '@/components/dots/dot-composer'
 import { RemoveDot } from '@/components/dots/dot-remove'
 import { useDotConversation, useOnline } from '@/components/dots/use-dot-conversation'
 import { EmptyState } from '@/components/empty-state'
+import { SourcePagesLine } from '@/components/sources/source-pages'
+import { api } from '@/lib/api'
 import { assistantActionLabel } from '@/lib/assistant-action-labels'
 import { assistantProjectPath } from '@/lib/assistant-block-navigation'
 import { copyToClipboard } from '@/lib/clipboard'
@@ -404,6 +406,20 @@ function Conversation({
         }
     }
 
+    /** Says, from a card, that everything in a source is theirs. */
+    async function sayOurs(cardId: string, sourceId: string): Promise<boolean> {
+        const card = known?.cards.get(cardId)
+        if (card === undefined) return false
+        try {
+            await api.setProjectSourceOurs(card.projectId, sourceId, true)
+            return true
+        } catch {
+            return false
+        } finally {
+            await client.invalidateQueries({ queryKey: dotLinesKey(dot.id) })
+        }
+    }
+
     async function erase(line: DotLine) {
         await change.mutateAsync({ path: `/lines/${line.id}`, method: 'DELETE' })
         client.setQueryData<DotConversation>(
@@ -427,13 +443,15 @@ function Conversation({
         projects.length > 1 ? (projects.find(({ id }) => id === projectId)?.name ?? null) : null
     const names = projects.map(({ name }) => name)
     const working =
-        dot.working?.kind === 'first'
-            ? dot.projects === 'all' || names.length !== 1
-                ? m.dot_reading_all_label({ name: dot.name })
-                : m.dot_reading_label({ name: dot.name, project: names[0]! })
-            : dot.working?.kind === 'wake' || dot.working?.kind === 'event'
-              ? m.dot_working_alone_label({ name: dot.name })
-              : m.dot_working_label({ name: dot.name })
+        live.searching && names.length > 0
+            ? m.source_searching_label({ project: formatList(names, locale) })
+            : dot.working?.kind === 'first'
+              ? dot.projects === 'all' || names.length !== 1
+                  ? m.dot_reading_all_label({ name: dot.name })
+                  : m.dot_reading_label({ name: dot.name, project: names[0]! })
+              : dot.working?.kind === 'wake' || dot.working?.kind === 'event'
+                ? m.dot_working_alone_label({ name: dot.name })
+                : m.dot_working_label({ name: dot.name })
 
     return (
         <section
@@ -616,6 +634,9 @@ function Conversation({
                                                     projectName={nameOf(line.projectId)}
                                                     onAnswer={value => answer(line.cardId!, value)}
                                                     onTakeBack={() => takeBack(line.cardId!)}
+                                                    onOurs={sourceId =>
+                                                        sayOurs(line.cardId!, sourceId)
+                                                    }
                                                     onSeePage={
                                                         watches
                                                             ? () => workspace.openBrowser('person')
@@ -922,6 +943,7 @@ function LineRow({
                     </DropdownMenuContent>
                 </DropdownMenu>
             </div>
+            {line.pages === undefined ? null : <SourcePagesLine pages={line.pages} />}
             {silent && line.kept ? (
                 <Link
                     to="/dashboard/bots/$dotId/about"

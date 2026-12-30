@@ -6785,5 +6785,132 @@
     "dot_comment_open_site_button": "{site}で開く",
     "dot_new_tab_label": "新しいタブ",
     "assistant_budgets_bots_label": "1人あたりの{bots}数",
-    "assistant_budgets_bots_note": "1人あたりの上限、1から50まで。すでにあるものは残ります。"
+    "assistant_budgets_bots_note": "1人あたりの上限、1から50まで。すでにあるものは残ります。",
+    "source_tab": "ソース",
+    "source_heading_title": "Postdotが読めるもの",
+    "source_description": "アシスタントと{project}の{bots}は、ここで答えを探します。",
+    "source_daily_note": "毎日読み直します。",
+    "source_address_label": "サイトまたはリポジトリのアドレス",
+    "source_project_site_label": "このプロジェクトのサイト",
+    "source_site_label": "サイト",
+    "source_repository_label": "{service}のリポジトリ",
+    "source_repository_note": "ドキュメント、コード、リリース、イシュー",
+    "source_whole_site_label": "サイト全体",
+    "source_one_page_label": "このページのみ",
+    "source_note_label": "メモ",
+    "source_note_hint": "回答のよりどころになる内容",
+    "source_file_label": "ファイル",
+    "source_first_reading_message": "初回の読み取り、約1分",
+    "source_reading_message": "読み直しています。その間は前のコピーを使います。",
+    "source_read_label": "前回の読み取り: {when}",
+    "source_next_try_label": "次の試行: {when}",
+    "source_old_copy_message": "前のコピーを引き続き使います。",
+    "source_partial_message": "一部のみ読み取り済み。大きすぎて全部は読めません。",
+    "source_partial_repository_message": "ドキュメントを優先して一部のみ読み取り済み。大きすぎて全部は読めません。",
+    "source_partial_project_message": "一部のみ読み取り済み。このプロジェクトのソースは上限に達しました。",
+    "source_error_unreachable_message": "サイトが応答しません。",
+    "source_error_missing_message": "このアドレスにページはありません。",
+    "source_error_repository_message": "見つからないか非公開です。Postdotは公開リポジトリのみ読みます。",
+    "source_error_refused_message": "サイトがPostdotの読み取りを許可していません。",
+    "source_error_unsupported_message": "ここに読める文章はありません。",
+    "source_error_large_message": "大きすぎて読めません。",
+    "source_error_private_message": "Postdotは公開アドレスのみ読みます。",
+    "source_error_file_message": "このファイルはライブラリにもうありません。",
+    "source_error_unknown_message": "Postdotは読み取れませんでした。",
+    "source_error_address_message": "サイトまたはリポジトリのアドレスではありません。",
+    "source_error_exists_message": "このアドレスはすでに一覧にあります。",
+    "source_error_limit_message": "このプロジェクトのソースは上限に達しています。",
+    "source_read_again_button": "読み直す",
+    "source_open_site_button": "サイトを開く",
+    "source_open_repository_button": "リポジトリを開く",
+    "source_removed_message": "{name}を外しました。",
+    "source_erased_message": "もう元に戻せません。",
+    "source_empty_message": "ソースはまだありません。",
+    "source_ours_label": "自分たちのもの",
+    "source_ours_description": "中身はすべて自分たちが書いています。「{level}」の{bot}は、読んだ後に確認なしで公開できます。",
+    "source_ours_repository_description": "イシュー以外はすべて自分たちが書いています。「{level}」の{bot}は、読んだ後に確認なしで公開できます。",
+    "source_ours_off_hint": "オフ: 読んだ後、{bot}は公開前に確認します。",
+    "source_ours_issues_hint": "イシューを読んだ{bot}は必ず確認します。誰でも書けるためです。",
+    "source_releases_label": "リリース",
+    "source_issues_label": "未解決のイシュー",
+    "source_bot_title": "読むもの",
+    "source_bot_empty_message": "{project}にはまだありません。サイトかリポジトリを追加してください。",
+    "source_card_message": "{source}で読んだ内容があるため、{name}が確認しています。",
+    "source_card_issues_message": "{source}のイシューを読んだため、{name}が確認しています。イシューは誰でも書けます。",
+    "source_card_ours_message": "{source}は自分たちのものです。{name}はこの理由ではもう確認しません。",
+    "source_searching_label": "{project}のソースを検索中",
+    "source_known_title": "Postdotが{project}について知っていること",
+    "chart_one_day_message": "すべて同じ日: {day}。",
+    "chart_most_message": "最多: {count}、{day}。",
+    "source_page_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c}ページ",
+                "countPlural=other": "{c}ページ"
+            }
+        }
+    ],
+    "source_file_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c}ファイル",
+                "countPlural=other": "{c}ファイル"
+            }
+        }
+    ],
+    "source_read_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c}ページを読みました",
+                "countPlural=other": "{c}ページを読みました"
+            }
+        }
+    ],
+    "source_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c}件のソース",
+                "countPlural=other": "{c}件のソース"
+            }
+        }
+    ],
+    "chart_days_message": [
+        {
+            "declarations": [
+                "input count",
+                "input day",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{day}から{c}日間に公開。",
+                "countPlural=other": "{day}から{c}日間に公開。"
+            }
+        }
+    ]
 }

@@ -6785,5 +6785,132 @@
     "dot_comment_open_site_button": "เปิดบน {site}",
     "dot_new_tab_label": "ในแท็บใหม่",
     "assistant_budgets_bots_label": "จำนวน{bots}ต่อคน",
-    "assistant_budgets_bots_note": "จำนวนสูงสุดต่อคน 1 ถึง 50 รายการที่มีอยู่แล้วจะยังคงอยู่"
+    "assistant_budgets_bots_note": "จำนวนสูงสุดต่อคน 1 ถึง 50 รายการที่มีอยู่แล้วจะยังคงอยู่",
+    "source_tab": "แหล่งข้อมูล",
+    "source_heading_title": "สิ่งที่ Postdot อ่านได้",
+    "source_description": "ผู้ช่วยและ{bots}ของ {project} ค้นหาคำตอบจากที่นี่",
+    "source_daily_note": "อ่านซ้ำทุกวัน",
+    "source_address_label": "ที่อยู่ของเว็บไซต์หรือที่เก็บโค้ด",
+    "source_project_site_label": "เว็บไซต์ของโปรเจกต์นี้",
+    "source_site_label": "เว็บไซต์",
+    "source_repository_label": "ที่เก็บโค้ด {service}",
+    "source_repository_note": "เอกสาร โค้ด รุ่นที่เผยแพร่ และอิชชู",
+    "source_whole_site_label": "ทั้งเว็บไซต์",
+    "source_one_page_label": "เฉพาะหน้านี้",
+    "source_note_label": "บันทึก",
+    "source_note_hint": "สิ่งที่ใช้อ้างอิงในการตอบ",
+    "source_file_label": "ไฟล์",
+    "source_first_reading_message": "อ่านครั้งแรก ประมาณหนึ่งนาที",
+    "source_reading_message": "กำลังอ่านซ้ำ ระหว่างนี้ใช้สำเนาก่อนหน้า",
+    "source_read_label": "อ่านล่าสุด: {when}",
+    "source_next_try_label": "ลองครั้งถัดไป: {when}",
+    "source_old_copy_message": "ยังใช้สำเนาก่อนหน้าอยู่",
+    "source_partial_message": "อ่านแล้วบางส่วน: ใหญ่เกินกว่าจะอ่านได้ทั้งหมด",
+    "source_partial_repository_message": "อ่านแล้วบางส่วนโดยเริ่มจากเอกสาร: ใหญ่เกินกว่าจะอ่านได้ทั้งหมด",
+    "source_partial_project_message": "อ่านแล้วบางส่วน: แหล่งข้อมูลของโปรเจกต์นี้ถึงขีดจำกัดแล้ว",
+    "source_error_unreachable_message": "เว็บไซต์ไม่ตอบสนอง",
+    "source_error_missing_message": "ไม่มีหน้าเว็บที่ที่อยู่นี้",
+    "source_error_repository_message": "ไม่พบหรือเป็นส่วนตัว Postdot อ่านเฉพาะที่เก็บโค้ดสาธารณะ",
+    "source_error_refused_message": "เว็บไซต์ไม่อนุญาตให้ Postdot อ่าน",
+    "source_error_unsupported_message": "ไม่มีข้อความให้อ่านที่นี่",
+    "source_error_large_message": "ใหญ่เกินกว่าจะอ่านได้",
+    "source_error_private_message": "Postdot อ่านเฉพาะที่อยู่สาธารณะ",
+    "source_error_file_message": "ไฟล์นี้ไม่อยู่ในคลังแล้ว",
+    "source_error_unknown_message": "Postdot อ่านไม่ได้",
+    "source_error_address_message": "นี่ไม่ใช่ที่อยู่ของเว็บไซต์หรือที่เก็บโค้ด",
+    "source_error_exists_message": "ที่อยู่นี้อยู่ในรายการแล้ว",
+    "source_error_limit_message": "แหล่งข้อมูลของโปรเจกต์นี้ถึงขีดจำกัดแล้ว",
+    "source_read_again_button": "อ่านซ้ำ",
+    "source_open_site_button": "เปิดเว็บไซต์",
+    "source_open_repository_button": "เปิดที่เก็บโค้ด",
+    "source_removed_message": "นำ {name} ออกแล้ว",
+    "source_erased_message": "เรียกคืนไม่ได้แล้ว",
+    "source_empty_message": "ยังไม่มีแหล่งข้อมูล",
+    "source_ours_label": "เป็นของเรา",
+    "source_ours_description": "คุณเขียนทุกอย่างในนี้ {bot}ที่ตั้งเป็น “{level}” อ่านแล้วเผยแพร่ได้โดยไม่ต้องถามคุณ",
+    "source_ours_repository_description": "คุณเขียนทุกอย่างในนี้ ยกเว้นอิชชู {bot}ที่ตั้งเป็น “{level}” อ่านแล้วเผยแพร่ได้โดยไม่ต้องถามคุณ",
+    "source_ours_off_hint": "ปิดอยู่: หลังอ่านแล้ว {bot}จะถามคุณก่อนเผยแพร่",
+    "source_ours_issues_hint": "หากอ่านอิชชูแล้ว {bot}จะถามเสมอ เพราะใครก็เขียนอิชชูได้",
+    "source_releases_label": "รุ่นที่เผยแพร่",
+    "source_issues_label": "อิชชูที่เปิดอยู่",
+    "source_bot_title": "สิ่งที่อ่าน",
+    "source_bot_empty_message": "ยังไม่มีอะไรสำหรับ {project} เพิ่มเว็บไซต์หรือที่เก็บโค้ดได้เลย",
+    "source_card_message": "{name} ถามเพราะสิ่งที่อ่านใน {source}",
+    "source_card_issues_message": "{name} ถามเพราะอ่านอิชชูของ {source} ซึ่งใครก็เขียนได้",
+    "source_card_ours_message": "{source} เป็นของคุณ: {name} จะไม่ถามด้วยเหตุนี้อีก",
+    "source_searching_label": "กำลังค้นหาในแหล่งข้อมูลของ {project}",
+    "source_known_title": "สิ่งที่ Postdot รู้เกี่ยวกับ {project}",
+    "chart_one_day_message": "ทั้งหมดในวันเดียว: {day}",
+    "chart_most_message": "มากที่สุด: {count}, {day}",
+    "source_page_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} หน้า",
+                "countPlural=other": "{c} หน้า"
+            }
+        }
+    ],
+    "source_file_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} ไฟล์",
+                "countPlural=other": "{c} ไฟล์"
+            }
+        }
+    ],
+    "source_read_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "อ่านแล้ว {c} หน้า",
+                "countPlural=other": "อ่านแล้ว {c} หน้า"
+            }
+        }
+    ],
+    "source_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} แหล่งข้อมูล",
+                "countPlural=other": "{c} แหล่งข้อมูล"
+            }
+        }
+    ],
+    "chart_days_message": [
+        {
+            "declarations": [
+                "input count",
+                "input day",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "ใน {c} วัน ตั้งแต่ {day}",
+                "countPlural=other": "ใน {c} วัน ตั้งแต่ {day}"
+            }
+        }
+    ]
 }

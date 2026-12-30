@@ -6791,5 +6791,132 @@
     "dot_comment_open_site_button": "باز کردن در {site}",
     "dot_new_tab_label": "در زبانهٔ جدید",
     "assistant_budgets_bots_label": "{bots} برای هر نفر",
-    "assistant_budgets_bots_note": "بیشترین تعداد برای هر نفر، از ۱ تا ۵۰. موارد موجود می‌مانند."
+    "assistant_budgets_bots_note": "بیشترین تعداد برای هر نفر، از ۱ تا ۵۰. موارد موجود می‌مانند.",
+    "source_tab": "منبع‌ها",
+    "source_heading_title": "آنچه Postdot می‌تواند بخواند",
+    "source_description": "دستیار و {bots}ی {project} پاسخ‌هایشان را اینجا جست‌وجو می‌کنند.",
+    "source_daily_note": "هر روز دوباره خوانده می‌شود.",
+    "source_address_label": "نشانی سایت یا مخزن",
+    "source_project_site_label": "وب‌سایت این پروژه",
+    "source_site_label": "وب‌سایت",
+    "source_repository_label": "مخزن {service}",
+    "source_repository_note": "مستندات، کد، نسخه‌ها و ایشوها",
+    "source_whole_site_label": "همهٔ سایت",
+    "source_one_page_label": "فقط این صفحه",
+    "source_note_label": "یادداشت",
+    "source_note_hint": "آنچه پاسخ‌ها می‌توانند بر آن تکیه کنند",
+    "source_file_label": "فایل",
+    "source_first_reading_message": "خواندن نخست، حدود یک دقیقه",
+    "source_reading_message": "در حال بازخوانی. تا آن زمان از نسخهٔ پیشین استفاده می‌شود.",
+    "source_read_label": "آخرین خواندن: {when}",
+    "source_next_try_label": "تلاش بعدی: {when}",
+    "source_old_copy_message": "هنوز از نسخهٔ پیشین استفاده می‌شود.",
+    "source_partial_message": "بخشی خوانده شد: برای خواندن کامل بیش از حد بزرگ است.",
+    "source_partial_repository_message": "بخشی خوانده شد، نخست مستندات: برای خواندن کامل بیش از حد بزرگ است.",
+    "source_partial_project_message": "بخشی خوانده شد: منبع‌های این پروژه به حد خود رسیده‌اند.",
+    "source_error_unreachable_message": "سایت پاسخ نمی‌دهد.",
+    "source_error_missing_message": "در این نشانی صفحه‌ای نیست.",
+    "source_error_repository_message": "پیدا نشد یا خصوصی است. Postdot فقط مخزن‌های عمومی را می‌خواند.",
+    "source_error_refused_message": "سایت اجازهٔ خواندن به Postdot نمی‌دهد.",
+    "source_error_unsupported_message": "اینجا متنی برای خواندن نیست.",
+    "source_error_large_message": "برای خواندن بیش از حد بزرگ است.",
+    "source_error_private_message": "Postdot فقط نشانی‌های عمومی را می‌خواند.",
+    "source_error_file_message": "این فایل دیگر در کتابخانه نیست.",
+    "source_error_unknown_message": "Postdot نتوانست آن را بخواند.",
+    "source_error_address_message": "این نشانی یک سایت یا مخزن نیست.",
+    "source_error_exists_message": "این نشانی از پیش در فهرست است.",
+    "source_error_limit_message": "منبع‌های این پروژه به حد خود رسیده‌اند.",
+    "source_read_again_button": "بازخوانی",
+    "source_open_site_button": "باز کردن سایت",
+    "source_open_repository_button": "باز کردن مخزن",
+    "source_removed_message": "{name} برداشته شد.",
+    "source_erased_message": "دیگر نمی‌توان آن را بازگرداند.",
+    "source_empty_message": "هنوز منبعی نیست.",
+    "source_ours_label": "مال ماست",
+    "source_ours_description": "همهٔ آن را خودتان می‌نویسید. {bot} با تنظیم «{level}» می‌تواند آن را بخواند و بدون پرسیدن از شما منتشر کند.",
+    "source_ours_repository_description": "همه را جز ایشوها خودتان می‌نویسید. {bot} با تنظیم «{level}» می‌تواند آن را بخواند و بدون پرسیدن از شما منتشر کند.",
+    "source_ours_off_hint": "خاموش: پس از خواندن آن، {bot} پیش از انتشار از شما می‌پرسد.",
+    "source_ours_issues_hint": "پس از خواندن یک ایشو، {bot} همیشه می‌پرسد: هر کسی می‌تواند آن را بنویسد.",
+    "source_releases_label": "نسخه‌ها",
+    "source_issues_label": "ایشوهای باز",
+    "source_bot_title": "آنچه می‌خواند",
+    "source_bot_empty_message": "هنوز چیزی برای {project} نیست. وب‌سایت یا مخزن آن را اضافه کنید.",
+    "source_card_message": "{name} به‌خاطر آنچه در {source} خوانده می‌پرسد.",
+    "source_card_issues_message": "{name} چون ایشوهای {source} را خوانده می‌پرسد. هر کسی می‌تواند آن‌ها را بنویسد.",
+    "source_card_ours_message": "{source} مال شماست: {name} دیگر به این دلیل نمی‌پرسد.",
+    "source_searching_label": "جست‌وجو در منبع‌های {project}",
+    "source_known_title": "آنچه Postdot دربارهٔ {project} می‌داند",
+    "chart_one_day_message": "همه در یک روز: {day}.",
+    "chart_most_message": "بیشترین: {count}، {day}.",
+    "source_page_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{cE} صفحه",
+                "countPlural=other": "{cE} صفحه"
+            }
+        }
+    ],
+    "source_file_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{cE} فایل",
+                "countPlural=other": "{cE} فایل"
+            }
+        }
+    ],
+    "source_read_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{cE} صفحه خوانده شد",
+                "countPlural=other": "{cE} صفحه خوانده شد"
+            }
+        }
+    ],
+    "source_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{cE} منبع",
+                "countPlural=other": "{cE} منبع"
+            }
+        }
+    ],
+    "chart_days_message": [
+        {
+            "declarations": [
+                "input count",
+                "input day",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "در {cE} روز، از {day}.",
+                "countPlural=other": "در {cE} روز، از {day}."
+            }
+        }
+    ]
 }

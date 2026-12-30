@@ -18,6 +18,7 @@ import { Type } from 'typebox'
 import { preserveAuthenticatedRoutes } from '../../plugins/auth'
 import { errorResponse } from '../projects/models'
 import type { AuthenticatedElysia } from '../projects/types'
+import { FileSourceError, readFileText } from './file-reader'
 import { parseRepositoryUrl } from './repo-reader'
 import { normalizePublicSourceUrl, SourceHttpError } from './source-http'
 
@@ -303,6 +304,17 @@ export function registerSourceRoutes<const Routes extends Record<string, unknown
                     name: Type.Optional(Type.String({ minLength: 1, maxLength: 160 })),
                     address: Type.Optional(Type.String({ minLength: 1, maxLength: 2_000 })),
                     mediaAssetId: Type.Optional(id),
+                    file: Type.Optional(
+                        Type.Object({
+                            name: Type.String({ minLength: 1, maxLength: 255 }),
+                            base64: Type.String({
+                                minLength: 1,
+                                maxLength: Math.ceil(projectSourceLimits.maxFileBytes / 3) * 4,
+                                description:
+                                    'A text, Markdown, CSV or PDF file of up to 10 MB. Only its text is kept.',
+                            }),
+                        })
+                    ),
                     text: Type.Optional(
                         Type.String({ minLength: 1, maxLength: projectSourceLimits.maxNoteChars })
                     ),
@@ -342,10 +354,11 @@ export function registerSourceRoutes<const Routes extends Record<string, unknown
                     })
                 }
 
-                let { kind } = body
+                let kind = body.kind ?? (body.file === undefined ? undefined : 'file')
                 let normalizedAddress: string | null = null
                 let mediaAssetId: string | null = null
                 let noteText: string | null = null
+                let fileText: string | null = null
                 let fallbackName = 'Source'
 
                 if (kind === undefined && body.address === undefined)
@@ -378,15 +391,27 @@ export function registerSourceRoutes<const Routes extends Record<string, unknown
                             refuse('source_exists', 'This address is already a source here')
                         )
                 } else if (kind === 'file') {
-                    if (body.mediaAssetId === undefined) {
+                    if (body.file !== undefined) {
+                        try {
+                            const text = await readFileText(
+                                body.file.name,
+                                '',
+                                new Uint8Array(Buffer.from(body.file.base64, 'base64'))
+                            )
+                            fileText = text.slice(0, limits.maxCharsPerSource)
+                        } catch (error) {
+                            if (!(error instanceof FileSourceError)) throw error
+                            return status(400, refuse(error.code, error.message))
+                        }
+                        fallbackName = body.file.name
+                    } else if (body.mediaAssetId === undefined) {
                         return status(400, {
                             error: {
                                 code: 'invalid_source',
-                                message: 'A media library file id is required for a file source',
+                                message: 'A file is required for a file source',
                             },
                         })
-                    }
-                    if (options.mediaAssets !== undefined) {
+                    } else if (options.mediaAssets !== undefined) {
                         const ref = await options.mediaAssets.getAsset(
                             params.projectId,
                             body.mediaAssetId,
@@ -402,7 +427,7 @@ export function registerSourceRoutes<const Routes extends Record<string, unknown
                         }
                         fallbackName = ref.asset.originalFilename || 'File'
                     }
-                    mediaAssetId = body.mediaAssetId
+                    mediaAssetId = body.file === undefined ? (body.mediaAssetId ?? null) : null
                 } else {
                     if (body.text === undefined || body.text.trim() === '') {
                         return status(400, {
@@ -436,6 +461,7 @@ export function registerSourceRoutes<const Routes extends Record<string, unknown
                     address: normalizedAddress,
                     mediaAssetId,
                     noteText,
+                    fileText,
                     createdByActorId: user.id,
                     now: now(),
                 })
@@ -452,6 +478,8 @@ export function registerSourceRoutes<const Routes extends Record<string, unknown
                     200: Type.Object({
                         source: sourceSchema,
                         documents: Type.Array(documentMetaSchema),
+                        /** The words of a note; null for anything else. */
+                        text: nullableText,
                     }),
                     ...errors,
                 },
@@ -476,6 +504,10 @@ export function registerSourceRoutes<const Routes extends Record<string, unknown
                 const docs = await options.store.listDocuments(params.projectId, params.sourceId)
                 return {
                     source: presentSource(source),
+                    text:
+                        source.kind === 'note'
+                            ? await options.store.noteText(params.projectId, params.sourceId)
+                            : null,
                     documents: docs.map(doc => ({
                         id: doc.id,
                         path: doc.path,
