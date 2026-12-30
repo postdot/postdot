@@ -179,11 +179,11 @@ The level chosen in the panel also holds for what the Assistant does in Postdot 
 written in the panel (owner's decision of 27 December 2026). The extension tells the server the level of its
 connection, at once when it changes, and the server applies it to the next action.
 
-- **Everything it is asked**: planning, moving, publishing, editing, organizing, and a deletion go without a
+- **Acts alone, everything it is asked**: planning, moving, publishing, editing, organizing, and a deletion go without a
   card when the person asked for them.
-- **Asks before publishing or sending**: a card for whatever plans, publishes, asks for an approval or
+- **The essential, asks before publishing or sending**: a card for whatever plans, publishes, asks for an approval or
   changes a post that has a date.
-- **Asks before each action**: a card for every change, a new draft included.
+- **Each time, asks before each action**: a card for every change, a new draft included.
 
 A card at every level: approving or refusing the post of somebody else, review links, clients, what costs
 money, another project, going past the limit of a channel, and any tool nobody has classified. Access, keys,
@@ -202,7 +202,9 @@ approvals the project requires and its dates, as for anybody.
 Words it does not know cost a card, never an action. It checks what is done, not every word of the text: a
 post written from a page can still carry what that page says.
 
-A conversation outside the panel is unchanged.
+The names of the levels are those of the page of permissions (SPEC-019, "Permissions"); what a saved level
+does has not changed. A line the person chose on that page for the project comes before the level of the
+panel, for what is done in Postdot, except that "each time" always asks. On web pages only the level counts.
 
 ### A page never gives orders
 

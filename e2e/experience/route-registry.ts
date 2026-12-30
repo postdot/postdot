@@ -289,6 +289,14 @@ export const experienceRoutes: readonly ExperienceRoute[] = [
         job: 'Review what the assistant remembers',
     },
     {
+        id: 'personal-assistant-permissions',
+        path: () => '/dashboard/preferences/assistant-permissions',
+        scope: 'personal',
+        shell: 'settings',
+        widthClass: 'reading-column',
+        job: 'Review what the assistant remembers',
+    },
+    {
         id: 'personal-notifications',
         path: () => '/dashboard/preferences/notifications',
         scope: 'personal',
