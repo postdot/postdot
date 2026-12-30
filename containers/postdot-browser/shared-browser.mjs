@@ -320,6 +320,7 @@ export function createSharedBrowserHost(options = {}) {
         })
         const context = await host.browser.newContext({
             ...browserContextOptions,
+            acceptDownloads: false,
             ...(restoredState ? { storageState: restoredState } : {}),
         })
         context.setDefaultTimeout(7500)

@@ -554,4 +554,181 @@ describe('shared chromium-headless-shell mode', () => {
         expect(stateA.cookies).toHaveLength(1)
         expect(stateB.cookies).toHaveLength(0)
     })
+
+    test('isolates cookies, localStorage, downloads, and per-person close or context crash without affecting other people', async () => {
+        const dir = await mkdtemp(join(tmpdir(), 'postdot-shared-isolation-'))
+        closers.push(() => rm(dir, { recursive: true, force: true }))
+
+        let launchCount = 0
+        const contextOptionsSeen: Record<string, unknown>[] = []
+        const contextEmitters: EventEmitter[] = []
+
+        const sharedHost = createSharedBrowserHost({
+            profilesDir: dir,
+            signInCheckpointDebounceMs: 10,
+            launch: async () => {
+                launchCount += 1
+                const procEmitter = new EventEmitter()
+                const browser = {
+                    on: () => {},
+                    newContext: async (opts: Record<string, unknown> = {}) => {
+                        contextOptionsSeen.push(opts)
+                        const ctxEmitter = new EventEmitter()
+                        contextEmitters.push(ctxEmitter)
+                        const restored = opts.storageState as
+                            | {
+                                  cookies?: { name: string; value: string }[]
+                                  origins?: {
+                                      origin: string
+                                      localStorage: { name: string; value: string }[]
+                                  }[]
+                              }
+                            | undefined
+                        const cookies = [...(restored?.cookies ?? [])]
+                        const origins = [...(restored?.origins ?? [])]
+                        const pages: unknown[] = []
+                        let closed = false
+
+                        const makePage = () => {
+                            let url = 'about:blank'
+                            const pEmitter = new EventEmitter()
+                            const p = {
+                                isClosed: () => closed,
+                                url: () => url,
+                                mainFrame: () => 'main',
+                                on: (e: string, fn: (...a: unknown[]) => void) =>
+                                    pEmitter.on(e, fn),
+                                once: (e: string, fn: (...a: unknown[]) => void) =>
+                                    pEmitter.once(e, fn),
+                                off: (e: string, fn: (...a: unknown[]) => void) =>
+                                    pEmitter.off(e, fn),
+                                setSeed: (label: string) => {
+                                    url = `https://${label}.example/home`
+                                    cookies.push({ name: 'sid', value: `cookie-${label}` })
+                                    origins.push({
+                                        origin: `https://${label}.example`,
+                                        localStorage: [{ name: 'user', value: label }],
+                                    })
+                                    pEmitter.emit('load')
+                                },
+                            }
+                            pages.push(p)
+                            return p
+                        }
+
+                        return {
+                            setDefaultTimeout: () => {},
+                            pages: () => pages,
+                            newPage: async () => makePage(),
+                            newCDPSession: async () => ({
+                                send: async () => ({}),
+                                detach: async () => {},
+                            }),
+                            storageState: async () => ({ cookies, origins }),
+                            on: (e: string, fn: () => void) => ctxEmitter.on(e, fn),
+                            close: async () => {
+                                closed = true
+                                ctxEmitter.emit('close')
+                            },
+                        }
+                    },
+                    close: async () => {},
+                }
+                return {
+                    child: { once: (ev: string, fn: () => void) => procEmitter.once(ev, fn) },
+                    browser,
+                    browserCdp: null,
+                    browserProduct: 'HeadlessChrome/149.0.0.0',
+                    directory: join(dir, `run-${launchCount}`),
+                    kill: async () => {},
+                }
+            },
+        })
+
+        const profiles = createProfiles({
+            profilesDir: dir,
+            openProfile: sharedHost.openProfile,
+            sharedHost,
+        })
+        closers.push(() => profiles.stop().then(() => {}))
+
+        const idA = 'a'.repeat(64)
+        const idB = 'b'.repeat(64)
+        const keyA = randomBytes(32)
+        const keyB = randomBytes(32)
+
+        await profiles.run(
+            idA,
+            keyA,
+            async (p: { getPage: () => Promise<{ setSeed: (s: string) => void }> }) => {
+                const page = await p.getPage()
+                page.setSeed('alice')
+            },
+            { mutates: true, checkpoint: true }
+        )
+        await profiles.run(
+            idB,
+            keyB,
+            async (p: { getPage: () => Promise<{ setSeed: (s: string) => void }> }) => {
+                const page = await p.getPage()
+                page.setSeed('bob')
+            },
+            { mutates: true, checkpoint: true }
+        )
+
+        // Downloads are denied at the context layer for every person.
+        expect(contextOptionsSeen).toHaveLength(2)
+        expect(contextOptionsSeen[0]?.acceptDownloads).toBe(false)
+        expect(contextOptionsSeen[1]?.acceptDownloads).toBe(false)
+        expect(launchCount).toBe(1)
+        expect(sharedHost.activeCount).toBe(2)
+
+        // Cookies and localStorage are isolated per profile and encrypted separately on disk.
+        const stateA = await restoreEncryptedStorageState({
+            id: idA,
+            key: keyA,
+            statePath: storageStatePath(dir, idA),
+        })
+        const stateB = await restoreEncryptedStorageState({
+            id: idB,
+            key: keyB,
+            statePath: storageStatePath(dir, idB),
+        })
+        expect(stateA.cookies[0].value).toBe('cookie-alice')
+        expect(stateA.origins[0].localStorage[0].value).toBe('alice')
+        expect(stateB.cookies[0].value).toBe('cookie-bob')
+        expect(stateB.origins[0].localStorage[0].value).toBe('bob')
+
+        // An unexpected single-context crash on Person A does NOT take down Person B or the shared process.
+        contextEmitters[0]!.emit('close')
+        expect(launchCount).toBe(1)
+        expect(sharedHost.processAlive).toBe(true)
+        expect(sharedHost.activeCount).toBe(1)
+
+        const bobUrlAfterAliceCrash = await profiles.run(
+            idB,
+            keyB,
+            async (p: { page: { url: () => string } }) => p.page.url()
+        )
+        expect(bobUrlAfterAliceCrash).toBe('https://bob.example/home')
+
+        // Reopening Person A works cleanly, and explicitly deleting Person A still leaves Person B untouched.
+        await profiles.run(idA, keyA, async (p: { getPage: () => Promise<unknown> }) => {
+            await p.getPage()
+        })
+        expect(sharedHost.activeCount).toBe(2)
+
+        await profiles.delete(idA)
+        expect(await profiles.exists(idA)).toBe(false)
+        expect(await profiles.exists(idB)).toBe(true)
+        expect(sharedHost.activeCount).toBe(1)
+        expect(launchCount).toBe(1)
+
+        const bobUrlAfterAliceDelete = await profiles.run(
+            idB,
+            keyB,
+            async (p: { page: { url: () => string } }) => p.page.url()
+        )
+        expect(bobUrlAfterAliceDelete).toBe('https://bob.example/home')
+    })
 })
