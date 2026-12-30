@@ -7051,7 +7051,7 @@
     "dot_state_unread_label": "رسالة جديدة",
     "dot_state_working_label": "يعمل الآن",
     "dot_state_paused_label": "متوقف مؤقتًا",
-    "dot_names_label": "نور, سنا, ضياء, مينا, ريم, جود",
+    "dot_names_label": "نور، سنا، ضياء، مينا، ريم، جود",
     "dot_face_label": "الوجه",
     "dot_face_choice_label": "الوجه {number}",
     "dot_face_own_label": "صورة من عندك",
@@ -7161,5 +7161,5 @@
     "dot_bell_waits_label": "{name} بانتظار ردك",
     "dot_memory_installation_message": "ما يقوله الناس لـ {bots} يُحفظ مع ذلك.",
     "dot_memory_installation_button": "إيقاف هذا أيضًا",
-    "dot_word_label": "بوت, بوتات"
+    "dot_word_label": "بوت، بوتات"
 }

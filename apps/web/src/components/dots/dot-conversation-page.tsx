@@ -62,6 +62,7 @@ import {
     type DotConversation,
     type DotLine,
 } from '@/lib/dots'
+import { formatList } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -358,7 +359,7 @@ function Conversation({
                             <bdi>
                                 {dot.projects === 'all'
                                     ? m.dot_projects_all_label()
-                                    : names.join(', ')}
+                                    : formatList(names, locale)}
                             </bdi>
                         )}
                     </span>
@@ -716,7 +717,7 @@ function LineRow({
                     'flex max-w-full items-start gap-1 ' + (mine ? 'flex-row-reverse ps-8' : 'pe-2')
                 }>
                 <span className="sr-only">{mine ? time : `${dot.name}, ${time}`}</span>
-                <div className="min-w-0 max-w-[34rem]" title={time}>
+                <div className="min-w-0 max-w-[34rem]">
                     {mine ? (
                         <AssistantUserMessage text={line.text} />
                     ) : (
@@ -736,6 +737,7 @@ function LineRow({
                         }
                     />
                     <DropdownMenuContent align={mine ? 'end' : 'start'}>
+                        <p className="px-2 py-1 text-xs text-muted-foreground">{time}</p>
                         <DropdownMenuItem onClick={() => void copyToClipboard(text)}>
                             {m.common_copy()}
                         </DropdownMenuItem>

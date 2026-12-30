@@ -63,7 +63,7 @@ import {
     type DotPermissions,
     type DotWaking,
 } from '@/lib/dots'
-import { formatNumber } from '@/lib/format'
+import { createDateTimeFormatter, formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
@@ -606,7 +606,7 @@ function Waking({
                           : m.dot_wakeup_weekly_label({
                                 time,
                                 // 4 January 2026 is a Sunday.
-                                weekday: new Intl.DateTimeFormat(locale, {
+                                weekday: createDateTimeFormatter(locale, {
                                     weekday: 'long',
                                     timeZone: 'UTC',
                                 }).format(Date.UTC(2026, 0, 4 + item.weekday!)),

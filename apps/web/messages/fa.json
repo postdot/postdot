@@ -6659,7 +6659,7 @@
     "dot_state_unread_label": "پیام تازه",
     "dot_state_working_label": "در حال کار",
     "dot_state_paused_label": "متوقف",
-    "dot_names_label": "نور, مینا, آوا, سام, ماه, نیکا",
+    "dot_names_label": "نور، مینا، آوا، سام، ماه، نیکا",
     "dot_face_label": "چهره",
     "dot_face_choice_label": "چهرهٔ {number}",
     "dot_face_own_label": "تصویر خودتان",
@@ -6769,5 +6769,5 @@
     "dot_bell_waits_label": "{name} منتظر پاسخ شماست",
     "dot_memory_installation_message": "آنچه افراد به {bots} می‌گویند همچنان به یاد می‌ماند.",
     "dot_memory_installation_button": "این هم خاموش شود",
-    "dot_word_label": "بات, بات‌ها"
+    "dot_word_label": "بات، بات‌ها"
 }

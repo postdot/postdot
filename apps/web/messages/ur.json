@@ -6659,7 +6659,7 @@
     "dot_state_unread_label": "نیا پیغام",
     "dot_state_working_label": "کام جاری",
     "dot_state_paused_label": "رکا ہوا",
-    "dot_names_label": "نور, مینا, سنا, جو, ماہ, تارا",
+    "dot_names_label": "نور، مینا، سنا، جو، ماہ، تارا",
     "dot_face_label": "چہرہ",
     "dot_face_choice_label": "چہرہ {number}",
     "dot_face_own_label": "آپ کی اپنی تصویر",
@@ -6769,5 +6769,5 @@
     "dot_bell_waits_label": "{name} آپ کے جواب کا منتظر ہے",
     "dot_memory_installation_message": "لوگ اپنے {bots} سے جو کہتے ہیں وہ پھر بھی یاد رہتا ہے۔",
     "dot_memory_installation_button": "اسے بھی بند کریں",
-    "dot_word_label": "بوٹ, بوٹس"
+    "dot_word_label": "بوٹ، بوٹس"
 }

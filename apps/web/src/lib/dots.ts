@@ -6,12 +6,13 @@ import type {
 } from '@postdot/core/assistant-permissions'
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { getBrowserTimeZone } from '@/lib/date-time'
+import { getBrowserTimeZone, getZonedDateTimeParts } from '@/lib/date-time'
+import { createDateTimeFormatter } from '@/lib/format'
 import * as m from '@/paraglide/messages.js'
 
 /** What a dot is called on screen. One message holds the word, alone and for several. */
 export function botWords(): { readonly bot: string; readonly bots: string } {
-    const [bot = '', bots = bot] = m.dot_word_label().split(/,\s*/u)
+    const [bot = '', bots = bot] = m.dot_word_label().split(/[,،]\s*/u)
     return { bot, bots }
 }
 export const newBotLabel = () => m.dot_new_label({ bot: botWords().bot })
@@ -312,7 +313,8 @@ export const dotLinesKey = (id: string) => ['dot-lines', id] as const
 
 /** The day a line was said on, for whoever reads. */
 export function dayOf(at: number): string {
-    return new Date(at).toLocaleDateString('en-CA', { timeZone: getBrowserTimeZone() })
+    const { year, month, day } = getZonedDateTimeParts(at, getBrowserTimeZone())
+    return [year, month, day].map(part => String(part).padStart(2, '0')).join('-')
 }
 
 /** "Today", "Yesterday", then the full date, in the language of Studio. */
@@ -323,7 +325,7 @@ export function dayLabel(at: number, locale: string, now = Date.now()): string {
         return near.charAt(0).toLocaleUpperCase(locale) + near.slice(1)
     }
     const sameYear = dayOf(at).slice(0, 4) === dayOf(now).slice(0, 4)
-    const label = new Intl.DateTimeFormat(locale, {
+    const label = createDateTimeFormatter(locale, {
         weekday: 'long',
         day: 'numeric',
         month: 'long',
@@ -334,7 +336,7 @@ export function dayLabel(at: number, locale: string, now = Date.now()): string {
 }
 
 export const shortDay = (at: number, locale: string) =>
-    new Intl.DateTimeFormat(locale, {
+    createDateTimeFormatter(locale, {
         day: 'numeric',
         month: 'long',
         timeZone: getBrowserTimeZone(),

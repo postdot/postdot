@@ -18,8 +18,8 @@ const words: Readonly<Record<string, Readonly<Record<DotNotice, string>>>> = {
     },
     es: {
         ceiling:
-            '{name} ha usado lo que puede gastar por su cuenta este mes. Le sigue respondiendo y retomará la iniciativa el mes que viene. Puede cambiar este límite.',
-        failed: '{name} no ha podido responder esta vez. Escríbale de nuevo en un momento.',
+            '{name} ha usado lo que puede gastar por su cuenta este mes. Te sigue respondiendo y retomará la iniciativa el mes que viene. Puedes cambiar este límite.',
+        failed: '{name} no ha podido responder esta vez. Escríbele de nuevo en un momento.',
     },
     de: {
         ceiling:
@@ -28,8 +28,8 @@ const words: Readonly<Record<string, Readonly<Record<DotNotice, string>>>> = {
     },
     it: {
         ceiling:
-            '{name} ha usato quanto può spendere di sua iniziativa questo mese. Continua a risponderle e riprenderà le sue iniziative il mese prossimo. Può cambiare questo limite.',
-        failed: '{name} non è riuscito a rispondere questa volta. Gli riscriva tra un momento.',
+            '{name} ha usato quanto può spendere di sua iniziativa questo mese. Continua a risponderti e riprenderà le sue iniziative il mese prossimo. Puoi cambiare questo limite.',
+        failed: '{name} non è riuscito a rispondere questa volta. Riscrivigli tra un momento.',
     },
     pt: {
         ceiling:
@@ -43,7 +43,7 @@ const words: Readonly<Record<string, Readonly<Record<DotNotice, string>>>> = {
     },
     nl: {
         ceiling:
-            '{name} heeft gebruikt wat deze maand voor eigen initiatief beschikbaar is. {name} blijft u antwoorden en neemt volgende maand weer zelf initiatief. U kunt deze limiet wijzigen.',
+            '{name} heeft gebruikt wat deze maand voor eigen initiatief beschikbaar is. {name} blijft je antwoorden en neemt volgende maand weer zelf initiatief. Je kunt deze limiet wijzigen.',
         failed: '{name} kon deze keer niet antwoorden. Schrijf over een moment opnieuw.',
     },
     pl: {
@@ -68,7 +68,7 @@ const words: Readonly<Record<string, Readonly<Record<DotNotice, string>>>> = {
     },
     zh: {
         ceiling:
-            '{name}本月可自主使用的额度已用完。它仍会回复您，并将在下个月重新主动工作。您可以更改此上限。',
+            '{name}本月可自主使用的额度已用完。它仍会回复你，并将在下个月重新主动工作。你可以更改此上限。',
         failed: '{name}这次未能回复。请稍后再发一次。',
     },
     ko: {
