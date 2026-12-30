@@ -98,6 +98,7 @@ test('wake-ups, watches, permissions and memory are the person’s to change', a
     const { body: waking } = await call('GET', `/${id}/waking`)
     expect(waking.wakeups).toMatchObject([{ rhythm: 'daily', minute: 540, why: 'Look' }])
     expect(waking.watches.map((item: { kind: string }) => item.kind).sort()).toEqual([
+        'article',
         'comment',
         'failed',
         'results',

@@ -21,7 +21,7 @@ it and what is its own. Nothing changes for the Assistant.
 The conversation is a table in the main database: every message, card, action and notice, a page at
 a time. The person reads all of it and can erase any line. What the model works with is a separate
 transcript in the Assistant's engine, disposable: it is renewed after 36 lines, when a request grows
-past 30,000 tokens, and whenever something it holds was erased. A new one starts with the last 12
+past 20,000 tokens, and whenever something it holds was erased. A new one starts with the last 12
 lines. Memory and recall carry the rest. No model writes a summary.
 
 ### 2. Turns
@@ -36,7 +36,9 @@ where it was; after three attempts it ends and says so.
 
 The dot sets its own wake-ups (once, daily, weekly) and watches (a comment, a post that went out or
 could not, the results of a post after some hours, an article of a followed site), each with a
-reason the person can read. It starts with two watches: comments, and posts that could not go out.
+reason the person can read. It starts with three watches: comments, posts that could
+not go out, and articles of the sites its projects follow. In the trial, a dot left to choose did not
+watch them and missed the one event that mattered.
 Limits: 10 wake-ups, 15 watches, 24 turns of its own a day, ten minutes apart. A moment that came
 while the server was off comes once, late, and says so.
 

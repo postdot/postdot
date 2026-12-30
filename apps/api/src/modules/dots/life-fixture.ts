@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { createAuth } from '@postdot/auth'
-import { blueskyChannelProfile } from '@postdot/bluesky'
+import { createManualChannelProfile } from '@postdot/core'
 import {
     createAccessStore,
     createAssistantConnectionsStore,
@@ -249,8 +249,8 @@ export async function openDotWorld() {
         const channel = (await manual.createChannel({
             projectId: id,
             subjectId: person.id,
-            name: `${name} on Bluesky`,
-            profile: blueskyChannelProfile,
+            name: `${name} News`,
+            profile: createManualChannelProfile(),
         }))!
         return { id, channel: channel.id }
     }

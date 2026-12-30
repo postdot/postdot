@@ -82,7 +82,7 @@ const attemptsMax = 3
 const linesKept = 12
 /** The transcript is renewed after so many lines, or when a request grows past so many tokens. */
 const linesMax = 36
-const tokensMax = 30_000
+const tokensMax = 20_000
 /** How far back what is public may have to stay true. */
 const publicReach = 120 * day
 const happeningReach = 14 * day
@@ -1193,15 +1193,19 @@ export function createDotLife(options: DotLifeOptions) {
         const gone = () => new DotError('dot_card', 'This card no longer waits for an answer.')
         if (card === null) throw gone()
         const at = now()
-        const summary = await cardSummary(card)
         const snapshot = card.snapshot as unknown as AssistantApprovalSnapshot
+        const [target] = snapshot.targets
         const recorded = {
             id: `card:${card.id}`,
             at,
             projectId: card.projectId,
             subject: `card:${card.id}`,
-            what: card.tool.replaceAll('_', ' '),
-            text: summary.replace(/^\S+\s*/, ''),
+            what: `${card.tool.replaceAll('_', ' ')}${target?.channelName ? ` on ${target.channelName}` : ''}`,
+            text:
+                snapshot.draftExcerpt ??
+                (target === undefined ? undefined : (await life.publication(target.id))?.text) ??
+                target?.title ??
+                '',
         }
         if (!answer.allow) {
             const reason = answer.reason?.trim() ?? ''
@@ -1380,7 +1384,7 @@ export function createDotLife(options: DotLifeOptions) {
         ): Promise<DotRecord> {
             const { id } = await memory.create(userId, input)
             const dot = await memory.update(userId, id, settings)
-            for (const kind of ['comment', 'failed'] as const)
+            for (const kind of ['comment', 'failed', 'article'] as const)
                 await life.addWatch(dot.id, {
                     id: createId(),
                     kind,

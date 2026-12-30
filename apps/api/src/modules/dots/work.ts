@@ -186,7 +186,7 @@ export function createDotWork(options: {
                 'monthly_user_cap',
                 'The token limit of one run is too low for this work.'
             )
-        const answer = await run({ dot, config, system, user, maxTokens: Math.min(6_000, room) })
+        const answer = await run({ dot, config, system, user, maxTokens: Math.min(10_000, room) })
         const counts = usageFromModelResponse(answer.usage)
         if (counts.totalTokens > 0)
             await usage.recordAssistantUsage({
