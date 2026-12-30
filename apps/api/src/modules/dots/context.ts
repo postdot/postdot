@@ -135,6 +135,8 @@ export async function renderDotContext(input: {
     readonly projects: ReadonlyMap<string, string>
     readonly directions: readonly DotDirectionRecord[]
     readonly live: readonly DotEntryRecord[]
+    /** The other bots of this person, as they are now. */
+    readonly others?: readonly { readonly name: string; readonly purpose: string | null }[]
     readonly timeZone: string
     readonly find: (shown: ReadonlySet<string>) => Promise<readonly Recalled[]>
 }): Promise<DotContext> {
@@ -149,6 +151,13 @@ export async function renderDotContext(input: {
                     : `${direction.statement}${direction.author === 'dot' ? ' (your own guess, not their words)' : ''}`
             }`
         )
+    }
+    if (input.others !== undefined && input.others.length > 0) {
+        head.push('', 'Their other bots today, each with its own conversation')
+        for (const { name, purpose } of input.others.slice(0, 12))
+            head.push(
+                `- ${plain(name)}${purpose === null ? '' : `: ${shorten(plain(purpose), 160)}`}`
+            )
     }
     let room = dotKnownBudget - head.join('\n').length - 200
     const chosen: { readonly entry: DotEntryRecord; readonly line: string }[] = []

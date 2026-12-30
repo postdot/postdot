@@ -967,6 +967,29 @@ describe('what the model reads', () => {
     })
 })
 
+describe('the other bots of the person', () => {
+    test('are known by their name of today, and by their part when a project is shared', async () => {
+        const near = await memory.create('ada', {
+            name: 'Mina',
+            face: 'moss',
+            projects: ['garden'],
+        })
+        const far = await memory.create('ada', { name: 'Pim', face: 'moss', projects: ['choir'] })
+        await memory.update('ada', near.id, { name: 'Zoé', purpose: 'Answers the comments' })
+        await memory.update('ada', far.id, { purpose: 'Prepares the secret concert' })
+        expect(await known()).toContain('- Zoé: Answers the comments')
+        expect(await known()).not.toContain('Mina')
+        // Zoé shares no project with Pim: its name, and nothing of what it takes care of.
+        const { known: seen } = await memory.context(near.id, { subject: '' })
+        expect(seen).toContain('- Pim')
+        expect(seen).not.toContain('concert')
+        expect(seen).not.toContain('- Zoé')
+
+        await memory.remove('ada', far.id)
+        expect(await known()).not.toContain('Pim')
+    })
+})
+
 describe('the control of the person', () => {
     test('a correction takes the place of the entry and says it is theirs', async () => {
         const id = await keep('Posts go out on Tuesday')
