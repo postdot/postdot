@@ -43,6 +43,7 @@ function Calendar({
     className,
     classNames,
     components,
+    dir,
     formatters,
     labels,
     locale,
@@ -52,6 +53,11 @@ function Calendar({
     buttonVariant?: React.ComponentProps<typeof Button>['variant']
 }) {
     const defaultClassNames = getDefaultClassNames()
+    const resolvedDir =
+        dir ??
+        (typeof document !== 'undefined' && document.documentElement.dir === 'rtl'
+            ? 'rtl'
+            : undefined)
     const dayLabel = new Intl.DateTimeFormat(locale?.code ?? 'en-US', {
         dateStyle: 'full',
         timeZone: props.timeZone,
@@ -59,6 +65,7 @@ function Calendar({
 
     return (
         <DayPicker
+            dir={resolvedDir}
             showOutsideDays={showOutsideDays}
             className={cn(
                 'group/calendar bg-transparent p-0 [--cell-radius:var(--radius-md)] [--cell-size:2.25rem]',
