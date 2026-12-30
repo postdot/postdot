@@ -306,7 +306,10 @@ export function DotCardView({
                             className="flex-1"
                             disabled={pending}
                             onClick={() =>
-                                void answer({ allow: false, reason: m.dot_card_newtime_text_label() })
+                                void answer({
+                                    allow: false,
+                                    reason: m.dot_card_newtime_text_label(),
+                                })
                             }>
                             {m.dot_card_newtime_button()}
                         </Button>

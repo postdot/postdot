@@ -1,5 +1,5 @@
-import type { PermissionChoice } from '@postdot/core/assistant-permissions'
 import type { AssistantReasoningLevel } from '@postdot/core/assistant-models'
+import type { PermissionChoice } from '@postdot/core/assistant-permissions'
 import { Button } from '@postdot/ui/components/button'
 import {
     Dialog,
@@ -40,11 +40,7 @@ import { AssistantModelPicker } from '@/components/assistant-model-picker'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { FaceOf } from '@/components/dot-face'
 import { DotMissing, useDotProjects } from '@/components/dots/dot-conversation-page'
-import {
-    DotFacePicker,
-    DotLevelPicker,
-    DotProjectPicker,
-} from '@/components/dots/dot-create-page'
+import { DotFacePicker, DotLevelPicker, DotProjectPicker } from '@/components/dots/dot-create-page'
 import {
     SettingsCard,
     SettingsErrorState,
@@ -129,7 +125,7 @@ function About({ dot }: { readonly dot: Dot }) {
     const permissions = useQuery(dotPermissionsQuery(dot.id))
     const paused = dot.state === 'paused'
     return (
-        <div className="mx-auto flex w-full max-w-[42rem] flex-col gap-7 px-4 pt-3 pb-12 sm:px-6">
+        <main className="mx-auto flex w-full max-w-[42rem] flex-col gap-7 px-4 pt-3 pb-12 sm:px-6">
             <header className="flex items-center gap-2.5">
                 <Link
                     to="/dashboard/dots/$dotId"
@@ -209,7 +205,7 @@ function About({ dot }: { readonly dot: Dot }) {
                 summaryClassName="cursor-pointer rounded-md px-1 py-2 text-sm font-medium">
                 <Settings key={dot.id} dot={dot} change={change} />
             </Disclosure>
-        </div>
+        </main>
     )
 }
 
@@ -351,7 +347,9 @@ function DirectionRow({
                             m.dot_direction_guess_note({ name: dot.name })
                         ) : (
                             <Source dot={dot} messageId={direction.messageId}>
-                                {m.dot_source_said_label({ date: shortDay(direction.updatedAt, locale) })}
+                                {m.dot_source_said_label({
+                                    date: shortDay(direction.updatedAt, locale),
+                                })}
                             </Source>
                         )}
                     </p>
@@ -946,7 +944,7 @@ function Settings({ dot, change }: { readonly dot: Dot; readonly change: Change 
                                                   ? m.dot_quiet_from_label()
                                                   : m.dot_quiet_to_label()
                                           }
-                                          className="w-28"
+                                          className="w-32"
                                           defaultValue={clock(dot.quiet![end])}
                                           onBlur={event => {
                                               const minute = minutesOf(event.target.value)

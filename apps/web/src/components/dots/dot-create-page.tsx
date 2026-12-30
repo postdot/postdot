@@ -46,7 +46,9 @@ export function DotFacePicker({
                     <ToggleGroupItem
                         key={name}
                         value={name}
-                        aria-label={m.dot_face_choice_label({ number: formatMessageNumber(index + 1) })}
+                        aria-label={m.dot_face_choice_label({
+                            number: formatMessageNumber(index + 1),
+                        })}
                         className="size-11 rounded-md p-0 hover:bg-surface-control data-pressed:bg-surface-selected">
                         <DotFace face={name} className="size-8" />
                     </ToggleGroupItem>
@@ -239,57 +241,59 @@ export function DotCreatePage() {
 
     const headingClass = 'mt-6 mb-2 text-[13px] font-medium text-muted-foreground'
     return (
-        <form
-            className="mx-auto flex min-h-full w-full max-w-[24rem] flex-col justify-center px-4 py-8"
-            onSubmit={event => {
-                event.preventDefault()
-                void create()
-            }}>
-            <h1 className="sr-only">{m.dot_new_label()}</h1>
-            <DotFace face={face} picture={picture} className="mx-auto mb-5 size-28" />
-            <div className="mx-auto mb-4">
-                <DotFacePicker
-                    face={face}
-                    picture={picture}
-                    onFace={next => {
-                        setFile(undefined)
-                        setFace(next)
-                    }}
-                    onPicture={setFile}
+        <main className="flex min-h-full">
+            <form
+                className="m-auto flex w-full max-w-[24rem] flex-col justify-center px-4 py-8"
+                onSubmit={event => {
+                    event.preventDefault()
+                    void create()
+                }}>
+                <h1 className="sr-only">{m.dot_new_label()}</h1>
+                <DotFace face={face} picture={picture} className="mx-auto mb-5 size-28" />
+                <div className="mx-auto mb-4">
+                    <DotFacePicker
+                        face={face}
+                        picture={picture}
+                        onFace={next => {
+                            setFile(undefined)
+                            setFace(next)
+                        }}
+                        onPicture={setFile}
+                    />
+                </div>
+                <Input
+                    aria-label={m.dot_name_label()}
+                    className="h-11 bg-surface-raised text-center text-base font-medium"
+                    maxLength={60}
+                    required
+                    value={name}
+                    onChange={event => setName(event.target.value)}
                 />
-            </div>
-            <Input
-                aria-label={m.dot_name_label()}
-                className="h-11 bg-surface-raised text-center text-base font-medium"
-                maxLength={60}
-                required
-                value={name}
-                onChange={event => setName(event.target.value)}
-            />
-            <h2 id={`${id}-projects`} className={headingClass}>
-                {m.dot_projects_label()}
-            </h2>
-            <DotProjectPicker
-                value={taking}
-                first={current?.id}
-                labelledBy={`${id}-projects`}
-                onChange={setProjects}
-            />
-            <h2 id={`${id}-level`} className={headingClass}>
-                {m.dot_alone_label()}
-            </h2>
-            <DotLevelPicker level={level} labelledBy={`${id}-level`} onChange={setLevel} />
-            {failed ? (
-                <p role="alert" className="mt-4 text-sm text-destructive-foreground">
-                    {m.dot_create_failed_label()}
-                </p>
-            ) : null}
-            <Button
-                type="submit"
-                className="mt-5 h-11 w-full text-[15px]"
-                disabled={pending || name.trim() === ''}>
-                <bdi>{m.dot_create_button({ name: name.trim() })}</bdi>
-            </Button>
-        </form>
+                <h2 id={`${id}-projects`} className={headingClass}>
+                    {m.dot_projects_label()}
+                </h2>
+                <DotProjectPicker
+                    value={taking}
+                    first={current?.id}
+                    labelledBy={`${id}-projects`}
+                    onChange={setProjects}
+                />
+                <h2 id={`${id}-level`} className={headingClass}>
+                    {m.dot_alone_label()}
+                </h2>
+                <DotLevelPicker level={level} labelledBy={`${id}-level`} onChange={setLevel} />
+                {failed ? (
+                    <p role="alert" className="mt-4 text-sm text-destructive-foreground">
+                        {m.dot_create_failed_label()}
+                    </p>
+                ) : null}
+                <Button
+                    type="submit"
+                    className="mt-5 h-11 w-full text-[15px]"
+                    disabled={pending || name.trim() === ''}>
+                    <bdi>{m.dot_create_button({ name: name.trim() })}</bdi>
+                </Button>
+            </form>
+        </main>
     )
 }

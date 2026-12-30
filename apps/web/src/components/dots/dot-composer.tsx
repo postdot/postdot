@@ -128,16 +128,14 @@ export function DotComposer({
                             onChange={chosen => {
                                 if (chosen.length === 0) return
                                 composer.current?.insertMedia(
-                                    chosen.map(
-                                        ({ assetId }): AssistantReference => ({
-                                            kind: 'media',
-                                            projectId,
-                                            id: assetId,
-                                            title:
-                                                names.current.get(assetId) ??
-                                                m.assistant_reference_media(),
-                                        })
-                                    )
+                                    chosen.map(({ assetId }): AssistantReference => ({
+                                        kind: 'media',
+                                        projectId,
+                                        id: assetId,
+                                        title:
+                                            names.current.get(assetId) ??
+                                            m.assistant_reference_media(),
+                                    }))
                                 )
                             }}
                             showAccessibilityText={false}

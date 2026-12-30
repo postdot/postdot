@@ -21,8 +21,8 @@ import { ClockCircleIcon } from '@solar-icons/react/linear/clock-circle'
 import { DangerTriangleIcon } from '@solar-icons/react/linear/danger-triangle'
 import { DocumentTextIcon } from '@solar-icons/react/linear/document-text'
 import { GraphUpIcon } from '@solar-icons/react/linear/graph-up'
-import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
 import { LetterIcon } from '@solar-icons/react/linear/letter'
+import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import {
@@ -103,7 +103,7 @@ export function DotMissing({
     readonly onRetry: () => void
 }) {
     return (
-        <div className="flex h-full items-center justify-center">
+        <main className="flex h-full items-center justify-center">
             <EmptyState
                 titleLevel={1}
                 title={failed ? m.common_error_title() : m.dot_missing_title()}
@@ -117,7 +117,7 @@ export function DotMissing({
                     )
                 }
             />
-        </div>
+        </main>
     )
 }
 
@@ -206,11 +206,25 @@ function Conversation({
     const running = live.running || dot.working !== null
     const last = known?.lines.at(-1)
 
+    // Older lines came in above: what the person looks at stays where it is.
+    const oldest = known?.lines[0]?.id
     useLayoutEffect(() => {
         const element = scroller.current
         if (element === null) return
         element.scrollTop = element.scrollHeight - element.clientHeight - fromEnd.current
-    }, [known, live.partial, running])
+    }, [oldest])
+    // At the end, it stays there: a new line, an answer being written, a picture that loads.
+    const content = useRef<HTMLDivElement>(null)
+    useEffect(() => {
+        const element = scroller.current
+        if (element === null || content.current === null) return
+        const observer = new ResizeObserver(() => {
+            if (fromEnd.current === 0) element.scrollTop = element.scrollHeight
+        })
+        observer.observe(content.current)
+        observer.observe(element)
+        return () => observer.disconnect()
+    }, [])
 
     // The past is read as the person goes up; what they look at does not move.
     const past = useRef<HTMLDivElement>(null)
@@ -310,10 +324,7 @@ function Conversation({
         dot.waitingCards > 0 &&
         (waiting.length === 0 || shown.indexOf(waiting.at(-1)!) < shown.length - 6)
     const seen =
-        !running &&
-        last?.author === 'person' &&
-        last.kind === 'said' &&
-        dot.seenLineId >= last.id
+        !running && last?.author === 'person' && last.kind === 'said' && dot.seenLineId >= last.id
     const failed = last?.kind === 'notice' && !running
     const names = projects.map(({ name }) => name)
     const working =
@@ -326,7 +337,7 @@ function Conversation({
               : m.dot_working_label({ name: dot.name })
 
     return (
-        <section
+        <main
             aria-label={dot.name}
             data-assistant-docked="true"
             className="group/panel flex h-full min-h-0 min-w-0 flex-col bg-surface-background">
@@ -334,7 +345,6 @@ function Conversation({
                 <Link
                     to="/dashboard/dots/$dotId/about"
                     params={{ dotId: dot.id }}
-                    aria-label={m.dot_page_label({ name: dot.name })}
                     className="flex min-w-0 items-center gap-2.5 rounded-md p-1 outline-none hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring">
                     <FaceOf dot={{ ...dot, working: running ? {} : null }} className="size-7" />
                     <h1 className="truncate text-base font-semibold">
@@ -345,10 +355,13 @@ function Conversation({
                             m.dot_state_paused_label()
                         ) : (
                             <bdi>
-                                {dot.projects === 'all' ? m.dot_projects_all_label() : names.join(', ')}
+                                {dot.projects === 'all'
+                                    ? m.dot_projects_all_label()
+                                    : names.join(', ')}
                             </bdi>
                         )}
                     </span>
+                    <span className="sr-only">{m.dot_page_label({ name: dot.name })}</span>
                 </Link>
                 <DropdownMenu>
                     <DropdownMenuTrigger
@@ -389,12 +402,13 @@ function Conversation({
                 tabIndex={-1}
                 className="min-h-0 flex-1 overflow-y-auto overscroll-contain outline-none"
                 onScroll={({ currentTarget: element }) => {
-                    const distance =
-                        element.scrollHeight - element.scrollTop - element.clientHeight
+                    const distance = element.scrollHeight - element.scrollTop - element.clientHeight
                     fromEnd.current = distance < 24 ? 0 : distance
                     setAway(distance > 600)
                 }}>
-                <div className="mx-auto flex min-h-full max-w-[46rem] flex-col px-4 pt-2 pb-5 sm:px-6">
+                <div
+                    ref={content}
+                    className="mx-auto flex min-h-full max-w-[46rem] flex-col px-4 pt-2 pb-5 sm:px-6">
                     {more ? (
                         <div ref={past} role="status" className="py-3 text-center">
                             <span className="text-[13px] text-muted-foreground">
@@ -423,56 +437,62 @@ function Conversation({
                             </p>
                         </div>
                     ) : null}
-                    <ol role="log" aria-label={dot.name} className="flex flex-col gap-3">
-                        {shown.map((line, index) => {
-                            const before = shown[index - 1]
-                            const newDay =
-                                before === undefined || dayOf(before.saidAt) !== dayOf(line.saidAt)
-                            return (
-                                <Fragment key={line.id}>
-                                    {newDay ? (
-                                        <li className="pt-3 text-[13px] font-medium text-muted-foreground first:pt-0">
-                                            <time dateTime={dayOf(line.saidAt)}>
-                                                {dayLabel(line.saidAt, locale)}
-                                            </time>
-                                        </li>
-                                    ) : null}
-                                    <LineRow
-                                        line={line}
-                                        dot={dot}
-                                        cause={
-                                            line.cause !== null &&
-                                            (newDay || !sameCause(line.cause, before?.cause ?? null))
-                                                ? line.cause
-                                                : null
-                                        }
-                                        onErase={() => setErasing(line)}>
-                                        {line.cardId === null ||
-                                        line.kind !== 'card' ||
-                                        !known?.cards.has(line.cardId) ? null : (
-                                            <DotCardView
-                                                card={known.cards.get(line.cardId)!}
-                                                dot={dot}
-                                                projectName={
-                                                    projects.length > 1
-                                                        ? (projects.find(
-                                                              ({ id }) => id === line.projectId
-                                                          )?.name ?? null)
-                                                        : null
-                                                }
-                                                onAnswer={value => answer(line.cardId!, value)}
-                                            />
-                                        )}
-                                    </LineRow>
-                                </Fragment>
-                            )
-                        })}
-                        {live.partial === '' ? null : (
-                            <li className="max-w-[34rem]">
-                                <AssistantMarkdown text={displayAssistantReferences(live.partial)} />
-                            </li>
-                        )}
-                    </ol>
+                    <div role="log" aria-label={dot.name}>
+                        <ol className="flex flex-col gap-3">
+                            {shown.map((line, index) => {
+                                const before = shown[index - 1]
+                                const newDay =
+                                    before === undefined ||
+                                    dayOf(before.saidAt) !== dayOf(line.saidAt)
+                                return (
+                                    <Fragment key={line.id}>
+                                        {newDay ? (
+                                            <li className="pt-3 text-[13px] font-medium text-muted-foreground first:pt-0">
+                                                <time dateTime={dayOf(line.saidAt)}>
+                                                    {dayLabel(line.saidAt, locale)}
+                                                </time>
+                                            </li>
+                                        ) : null}
+                                        <LineRow
+                                            line={line}
+                                            dot={dot}
+                                            cause={
+                                                line.cause !== null &&
+                                                (newDay ||
+                                                    !sameCause(line.cause, before?.cause ?? null))
+                                                    ? line.cause
+                                                    : null
+                                            }
+                                            onErase={() => setErasing(line)}>
+                                            {line.cardId === null ||
+                                            line.kind !== 'card' ||
+                                            !known?.cards.has(line.cardId) ? null : (
+                                                <DotCardView
+                                                    card={known.cards.get(line.cardId)!}
+                                                    dot={dot}
+                                                    projectName={
+                                                        projects.length > 1
+                                                            ? (projects.find(
+                                                                  ({ id }) => id === line.projectId
+                                                              )?.name ?? null)
+                                                            : null
+                                                    }
+                                                    onAnswer={value => answer(line.cardId!, value)}
+                                                />
+                                            )}
+                                        </LineRow>
+                                    </Fragment>
+                                )
+                            })}
+                            {live.partial === '' ? null : (
+                                <li className="max-w-[34rem]">
+                                    <AssistantMarkdown
+                                        text={displayAssistantReferences(live.partial)}
+                                    />
+                                </li>
+                            )}
+                        </ol>
+                    </div>
                     {running && live.partial === '' && shown.length > 0 ? (
                         <p
                             role="status"
@@ -549,7 +569,9 @@ function Conversation({
                     }}
                 />
             </div>
-            <Dialog open={erasing !== undefined} onOpenChange={open => !open && setErasing(undefined)}>
+            <Dialog
+                open={erasing !== undefined}
+                onOpenChange={open => !open && setErasing(undefined)}>
                 <DialogContent>
                     <DialogHeader>
                         <DialogTitle>{m.dot_erase_title()}</DialogTitle>
@@ -577,7 +599,7 @@ function Conversation({
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-        </section>
+        </main>
     )
 }
 
@@ -692,9 +714,7 @@ function LineRow({
                 className={
                     'flex max-w-full items-start gap-1 ' + (mine ? 'flex-row-reverse ps-8' : 'pe-2')
                 }>
-                <span className="sr-only">
-                    {mine ? time : `${dot.name}, ${time}`}
-                </span>
+                <span className="sr-only">{mine ? time : `${dot.name}, ${time}`}</span>
                 <div className="min-w-0 max-w-[34rem]" title={time}>
                     {mine ? (
                         <AssistantUserMessage text={line.text} />

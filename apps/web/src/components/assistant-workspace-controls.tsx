@@ -30,8 +30,10 @@ export function AssistantModeSwitch() {
         <div className="relative grid grid-cols-2 rounded-lg bg-muted p-0.75 group-data-[collapsible=icon]:hidden md:mx-3 md:mb-2">
             <span
                 aria-hidden="true"
-                className={`pointer-events-none absolute inset-y-0.75 left-0.75 w-[calc(50%-0.1875rem)] rounded-md bg-background shadow-surface transition-transform duration-200 ease-(--ease-out-quart) ${
-                    assistantSelected ? 'translate-x-full' : 'translate-x-0'
+                className={`pointer-events-none absolute inset-y-0.75 start-0.75 w-[calc(50%-0.1875rem)] rounded-md bg-background shadow-surface transition-transform duration-200 ease-(--ease-out-quart) ${
+                    assistantSelected
+                        ? 'translate-x-full rtl:-translate-x-full'
+                        : 'translate-x-0'
                 }`}
             />
             <Button
