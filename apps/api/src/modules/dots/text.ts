@@ -280,6 +280,23 @@ export function saysOnly(text: string, sources: readonly string[]): boolean {
     )
 }
 
+/** Whether a name is the one of somebody here, whole or as a part of their name or handle. */
+export function namesSomebody(name: string, people: readonly string[]): boolean {
+    const wanted = words(name).join('')
+    return (
+        wanted !== '' &&
+        people.some(person => {
+            const held = words(person)
+            return (
+                held.join('') === wanted ||
+                held.some(
+                    word => word === wanted || (wanted.length >= 4 && word.startsWith(wanted))
+                )
+            )
+        })
+    )
+}
+
 export const sameStatement = (left: string, right: string) =>
     words(left).join(' ') === words(right).join(' ')
 

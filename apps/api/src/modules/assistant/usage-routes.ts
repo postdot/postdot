@@ -1,3 +1,4 @@
+import { botsPerPersonMost } from '@postdot/core'
 import type { AccessStore, AssistantUsageStore, MediaGenerationStore } from '@postdot/db'
 import { Type, type Static } from 'typebox'
 
@@ -19,6 +20,8 @@ const unavailable = {
 }
 
 const capSchema = Type.Union([Type.Integer({ minimum: 1 }), Type.Null()])
+
+const botsSchema = Type.Integer({ minimum: 1, maximum: botsPerPersonMost })
 
 const totalsSchema = Type.Object({
     inputTokens: Type.Integer({ minimum: 0 }),
@@ -43,6 +46,7 @@ const usageSchema = Type.Object({
         perRunTokenCap: capSchema,
         monthlyImageGenerationCap: capSchema,
         automationsPaused: Type.Boolean(),
+        botsPerPerson: botsSchema,
     }),
     // Billable image generations started this month; present only when the
     // generation store is wired (the full app), absent in minimal apps.
@@ -56,6 +60,7 @@ const budgetsInputSchema = Type.Object(
         perRunTokenCap: Type.Optional(capSchema),
         monthlyImageGenerationCap: Type.Optional(capSchema),
         automationsPaused: Type.Optional(Type.Boolean()),
+        botsPerPerson: Type.Optional(botsSchema),
     },
     { additionalProperties: false }
 )
@@ -100,7 +105,7 @@ export function registerAssistantUsageRoutes<const Routes extends Record<string,
                     operationId: 'getAssistantUsage',
                     summary: 'Read this month’s assistant token usage and budget caps',
                     description:
-                        'Calendar-month token totals for the installation and per person (including each person’s display name, or null when unavailable), with the monthly installation and per-person caps, the per-run cap, the monthly image generation cap and how many billable images started this month, and whether automations are paused. A null cap means unlimited. Installation administrators only.',
+                        'Calendar-month token totals for the installation and per person (including each person’s display name, or null when unavailable), with the monthly installation and per-person caps, the per-run cap, the monthly image generation cap and how many billable images started this month, whether automations are paused, and how many bots one person may have. A null cap means unlimited. Installation administrators only.',
                     tags: ['Configuration'],
                 },
             },
@@ -125,7 +130,7 @@ export function registerAssistantUsageRoutes<const Routes extends Record<string,
                     operationId: 'saveAssistantBudgets',
                     summary: 'Set assistant budget caps and pause or resume automations',
                     description:
-                        'Omitted fields keep their current values; a null cap means unlimited for that scope. New turns are refused with a budget-exceeded response once a monthly cap is reached. `monthlyImageGenerationCap` limits billable image generations per month; reaching it refuses new generations before any provider spend. Setting `automationsPaused` stops new automation runs. Installation administrators only.',
+                        'Omitted fields keep their current values; a null cap means unlimited for that scope. New turns are refused with a budget-exceeded response once a monthly cap is reached. `monthlyImageGenerationCap` limits billable image generations per month; reaching it refuses new generations before any provider spend. Setting `automationsPaused` stops new automation runs. `botsPerPerson` is the most bots one person may have, from 1 to 50; bots that already exist stay when it is lowered. Installation administrators only.',
                     tags: ['Configuration'],
                 },
             },

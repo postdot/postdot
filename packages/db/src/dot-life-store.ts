@@ -85,6 +85,10 @@ export interface DotWakeupRecord {
     readonly why: string
     readonly nextAt: number
     readonly createdAt: number
+    /** The person asked for it: a reminder, which Postdot delivers itself in the words of `why`. */
+    readonly asked: boolean
+    /** They named the hour: it rings during the quiet hours too. */
+    readonly exact: boolean
 }
 
 export type DotWatchKind = 'comment' | 'published' | 'failed' | 'results' | 'article'
@@ -116,6 +120,10 @@ export interface DotCardRecord {
     readonly answer: string | null
     readonly createdAt: number
     readonly decidedAt: number | null
+    /** What it showed when it was made; null for what has no text of its own. */
+    readonly seen: string | null
+    /** The draft that left with the refusal, as JSON; null when none did, or once it was taken back. */
+    readonly kept: string | null
 }
 
 export interface DotDeliveryRecord {
@@ -144,18 +152,29 @@ const turnColumns = `id, dot_id as "dotId", kind, state, heard_line_id as "heard
 const happeningColumns = `id, kind, project_id as "projectId", subject, body, outside,
     happened_at as "happenedAt"`
 const wakeupColumns = `id, rhythm, minute, weekday, why, next_at as "nextAt",
-    created_at as "createdAt"`
+    created_at as "createdAt", asked, exact`
 const watchColumns = `id, kind, project_id as "projectId", feed_id as "feedId",
     after_hours as "afterHours", why, seen_from as "seenFrom", created_at as "createdAt"`
 const cardColumns = `id, dot_id as "dotId", project_id as "projectId", turn_id as "turnId", tool,
     arguments, snapshot, remember, state, answer, created_at as "createdAt",
-    decided_at as "decidedAt"`
+    decided_at as "decidedAt", seen, kept`
 
 type TurnRow = Omit<DotTurnRecord, 'outside'> & { readonly outside: number }
 type CardRow = Omit<DotCardRecord, 'arguments' | 'snapshot'> & {
     readonly arguments: string
     readonly snapshot: string
 }
+type WakeupRow = Omit<DotWakeupRecord, 'asked' | 'exact'> & {
+    readonly asked: number
+    readonly exact: number
+}
+const decodeWakeup = <Row extends WakeupRow>(
+    row: Row
+): Omit<Row, 'asked' | 'exact'> & Pick<DotWakeupRecord, 'asked' | 'exact'> => ({
+    ...row,
+    asked: Number(row.asked) === 1,
+    exact: Number(row.exact) === 1,
+})
 const decodeTurn = (row: TurnRow): DotTurnRecord => ({
     ...row,
     outside: Number(row.outside) === 1,
@@ -323,6 +342,7 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
             all<DotLineRecord>(
                 `select ${lineColumns} from dot_lines where dot_id = ?1 and author = 'dot'
                     and kind = 'said' and cause is not null
+                    and cause not like '{"kind":"reminder"%'
                     and said_at > (select answered_at from dots where id = ?1)
                  order by id desc limit 20`,
                 dotId
@@ -615,17 +635,20 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
         ceilingTold: (dotId: string, at: number) =>
             run('update dots set ceiling_told_at = ?2 where id = ?1', dotId, at),
 
-        wakeups: (dotId: string) =>
-            all<DotWakeupRecord>(
-                `select ${wakeupColumns} from dot_wakeups where dot_id = ?1 order by next_at, id`,
-                dotId
-            ),
+        wakeups: async (dotId: string): Promise<DotWakeupRecord[]> =>
+            (
+                await all<WakeupRow>(
+                    `select ${wakeupColumns} from dot_wakeups where dot_id = ?1 order by next_at, id`,
+                    dotId
+                )
+            ).map(decodeWakeup),
         async saveWakeup(dotId: string, value: DotWakeupRecord): Promise<void> {
             await run(
-                `insert into dot_wakeups (id, dot_id, rhythm, minute, weekday, why, next_at, created_at)
-                 values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+                `insert into dot_wakeups (id, dot_id, rhythm, minute, weekday, why, next_at, created_at,
+                    asked, exact) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
                  on conflict (id) do update set rhythm = excluded.rhythm, minute = excluded.minute,
-                    weekday = excluded.weekday, why = excluded.why, next_at = excluded.next_at`,
+                    weekday = excluded.weekday, why = excluded.why, next_at = excluded.next_at,
+                    exact = excluded.exact`,
                 value.id,
                 dotId,
                 value.rhythm,
@@ -633,18 +656,24 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                 value.weekday,
                 value.why,
                 value.nextAt,
-                value.createdAt
+                value.createdAt,
+                Number(value.asked),
+                Number(value.exact)
             )
         },
-        dueWakeups: (now: number) =>
-            all<DotWakeupRecord & { readonly dotId: string }>(
-                `select ${wakeupColumns
-                    .replace('id,', 'dot_wakeups.id,')
-                    .replace('created_at as', 'dot_wakeups.created_at as')}, dot_id as "dotId"
-                 from dot_wakeups join dots on dots.id = dot_wakeups.dot_id
-                 where next_at <= ?1 and dots.state = 'active' order by next_at limit 100`,
-                now
-            ),
+        /** What is due. A pause holds what the dot chose, never what the person asked for. */
+        dueWakeups: async (now: number) =>
+            (
+                await all<WakeupRow & { readonly dotId: string }>(
+                    `select ${wakeupColumns
+                        .replace('id,', 'dot_wakeups.id,')
+                        .replace('created_at as', 'dot_wakeups.created_at as')}, dot_id as "dotId"
+                     from dot_wakeups join dots on dots.id = dot_wakeups.dot_id
+                     where next_at <= ?1 and (dots.state = 'active' or asked = 1)
+                     order by asked desc, next_at limit 100`,
+                    now
+                )
+            ).map(decodeWakeup),
         /** Moves a wake-up to its next time, or ends it; false when another server just did. */
         passWakeup: async (id: string, due: number, next: number | null): Promise<boolean> =>
             (await (next === null
@@ -720,7 +749,9 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                 )
             ).map(row => row.id),
 
-        async addCard(card: Omit<DotCardRecord, 'state' | 'answer' | 'decidedAt'>): Promise<void> {
+        async addCard(
+            card: Omit<DotCardRecord, 'state' | 'answer' | 'decidedAt' | 'seen' | 'kept'>
+        ): Promise<void> {
             await run(
                 `insert into dot_cards (id, dot_id, project_id, turn_id, tool, arguments, snapshot,
                     remember, created_at) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
@@ -790,6 +821,12 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                 answer,
                 now
             )) > 0,
+        /** What a card showed when it was made. */
+        cardSeen: (id: string, seen: string) =>
+            run('update dot_cards set seen = ?2 where id = ?1', id, seen),
+        /** Keeps the draft that left with a refusal. */
+        keepDraft: (id: string, kept: string) =>
+            run('update dot_cards set kept = ?2 where id = ?1', id, kept),
         /** Gives a card back to the person: what they agreed to did not happen. */
         waitAgain: (id: string) =>
             run(
@@ -957,6 +994,21 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                  group by o.metric_name order by o.metric_name`,
                 publicationId
             ),
+        /** Who appears in these projects: the team, and who wrote comments lately. */
+        async peopleIn(projectIds: readonly string[]): Promise<string[]> {
+            const found = new Set<string>()
+            for (const id of projectIds) {
+                const rows = await all<{ name: string | null }>(
+                    `select display_name as name from actors where project_id = ?1 and kind = 'human'
+                     union
+                     select name from (select author_handle as name from project_inbox_comments
+                        where project_id = ?1 order by published_at desc limit 1000) recent`,
+                    id
+                )
+                for (const { name } of rows) if (name !== null) found.add(name)
+            }
+            return [...found]
+        },
         /** What the public reads or is about to: published since a moment, or planned. */
         async publicPosts(projectId: string, since: number): Promise<DotPublicPost[]> {
             const rows = await all<

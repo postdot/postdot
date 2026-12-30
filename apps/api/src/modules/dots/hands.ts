@@ -267,11 +267,13 @@ export function createDotHands(options: {
                 snapshot.browserSubmit === undefined
                     ? ''
                     : 'Leave the page as it is until they answer: anything you do on it takes this card back. '
-            }Not done yet: a card with the exact content now waits for them in the conversation. It stays as long as needed, and you will know what they answer. ${
+            }NOT DONE. ${
+                snapshot.targets.length > 0 ? 'Nothing is planned, moved or public. ' : ''
+            }A card with the exact content now waits for them in the conversation, as long as needed, and you will know what they answer. ${
                 alone
                     ? 'If they should hear about it now, tell them why in a few words. '
                     : 'Say why in a few words. '
-            }Nothing is planned or public until they accept: do not write as if it were. Do not repeat what the card shows, and do not call this again for the same thing.`,
+            }Write it as something you propose: “Saturday morning then, if that suits you.” Never “Moved to Saturday” or “It is planned”: that would be a lie until they accept. Do not repeat what the card shows, and do not call this again for the same thing.`,
         }
     }
 

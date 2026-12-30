@@ -1616,11 +1616,13 @@ export async function assembleProductionApp(
             },
             dots: {
                 reach: async (dot, lineId, at) => dotReach?.reach(dot, lineId, at),
+                rings: async dot => (await dotReach?.rings(dot)) ?? [],
                 language: userId => personalNotificationStore.resolveUserLanguage(userId),
                 onReady: ({ life, work, memory }) => {
                     dotScheduler = createDotScheduler({
                         memory,
                         work,
+                        promises: () => life.reminders(),
                         look: async () => {
                             await life.pass()
                             await dotReach?.pass()

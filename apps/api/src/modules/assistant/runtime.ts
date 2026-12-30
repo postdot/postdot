@@ -4608,7 +4608,13 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                           '')
                 )
                 .find(item => item !== '')
+            const [newest] = answers
             return {
+                cut:
+                    newest?.stopReason === 'aborted'
+                        ? (renderEntry({ id: '0', kind: 'pi.assistant', model: [newest] })?.text ??
+                          '')
+                        : '',
                 status: isRecord(failure) ? 'unanswered' : 'done',
                 reason: isRecord(failure)
                     ? [failure.reason, failure.detail]

@@ -2,7 +2,6 @@ import {
     botFaces,
     botNameMax,
     botPurposeMax,
-    botsMax,
     isBotFace,
     type AssistantApprovalSnapshot,
     type BotChoice,
@@ -13,7 +12,7 @@ import type { DotRecord } from '@postdot/db'
 
 import { AssistantToolError, isRecord, type AssistantToolSpec } from '../assistant/tool-support'
 import { DotError } from './memory'
-import { plain } from './text'
+import { namesSomebody, plain } from './text'
 
 /**
  * A bot proposed in a conversation, by the Assistant or by another bot. It gives an access, so it is
@@ -33,7 +32,8 @@ export const createBotTool: AssistantToolSpec = {
             name: {
                 type: 'string',
                 maxLength: botNameMax,
-                description: 'A short first name, theirs when they gave one, else one you find.',
+                description:
+                    'A short first name, theirs when they gave one, else one you find. Never the name of somebody who comments or of the team, nor of another bot.',
             },
             purpose: {
                 type: 'string',
@@ -69,17 +69,24 @@ export interface BotAuthor {
     readonly allProjects: boolean
     /** Whether it may write drafts alone in this project. */
     readonly writesAlone: (projectId: string) => Promise<boolean>
+    /** Names and handles of the people who appear in its projects. */
+    readonly people: () => Promise<readonly string[]>
 }
+
+/** First names to offer when one cannot be taken. */
+const freeNames = ['Lou', 'Mina', 'Sol', 'Leo', 'Alma', 'Jo', 'Pim', 'Zoé', 'Tao', 'Iris']
 
 export async function proposeBot(
     args: Readonly<Record<string, unknown>>,
     author: BotAuthor,
     existing: readonly Pick<DotRecord, 'name' | 'face'>[],
-    timeZone: string
+    timeZone: string,
+    /** The most bots one person may have here. */
+    most: number
 ): Promise<AssistantApprovalSnapshot> {
-    if (existing.length >= botsMax)
+    if (existing.length >= most)
         throw new AssistantToolError(
-            `They already have ${botsMax} bots, the most one person may have: ${existing.map(({ name }) => plain(name)).join(', ')}. Tell them plainly: one must be removed first, on its page.`
+            `They already have ${existing.length} bots, and one person may have ${most}: ${existing.map(({ name }) => plain(name)).join(', ')}. Tell them plainly: one must be removed first, on its page.`
         )
     const open = [...author.projects]
     if (open.length === 0) throw new AssistantToolError('There is no project to give it yet.')
@@ -87,6 +94,17 @@ export async function proposeBot(
     if (name === '') throw new AssistantToolError('Give it a name.')
     if (existing.some(item => item.name.toLowerCase() === name.toLowerCase()))
         throw new AssistantToolError(`They already have a bot named ${name}. Find another name.`)
+    const people = await author.people()
+    if (namesSomebody(name, people)) {
+        const free = freeNames.filter(
+            item =>
+                !namesSomebody(item, people) &&
+                existing.every(bot => bot.name.toLowerCase() !== item.toLowerCase())
+        )
+        throw new AssistantToolError(
+            `${name} is somebody's name here, and the two would be taken for each other. Choose another one${free.length === 0 ? '' : `, such as ${free.slice(0, 3).join(', ')}`}. If they chose it themselves, say that they can still write it on the card.`
+        )
+    }
     const wanted = Array.isArray(args.projects) ? args.projects.map(String) : []
     const chosen = wanted.map(item => {
         const text = item.trim().toLowerCase()

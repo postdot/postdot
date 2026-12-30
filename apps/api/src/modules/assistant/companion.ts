@@ -133,6 +133,8 @@ export interface CompanionTurnResult {
     readonly reason: string | null
     /** The last thing the model wrote. */
     readonly text: string
+    /** What it had written of the answer that was stopped; empty when nothing was. */
+    readonly cut: string
     readonly usage: AssistantTokenCounts & { readonly cachedTokens: number }
     /** How much the last request held: the transcript is renewed before it grows too large. */
     readonly contextTokens: number

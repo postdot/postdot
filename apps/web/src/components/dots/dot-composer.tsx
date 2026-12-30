@@ -14,6 +14,7 @@ import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { MediaAttachmentPicker, type MediaSelection } from '@/components/media-attachment-picker'
 import { dotRequest, DotRequestError, type Dot } from '@/lib/dots'
 import * as m from '@/paraglide/messages.js'
+import { getLocale } from '@/paraglide/runtime.js'
 
 const nothingChosen: readonly MediaSelection[] = []
 /** What was being written to each dot, while Studio stays open. */
@@ -64,7 +65,7 @@ export function DotComposer({
         try {
             await dotRequest(`/${encodeURIComponent(dot.id)}/messages`, {
                 method: 'POST',
-                body: { text },
+                body: { text, language: getLocale() },
             })
             setDraft('')
             await onSent()

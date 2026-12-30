@@ -2,7 +2,7 @@ import type { DotLifeStore, DotRecord, DotStore, PersonalNotificationStore } fro
 
 import type { PersonalNotificationSender } from '../notifications/personal-sender'
 import { plain, shorten } from './text'
-import { dotNotice } from './words'
+import { dotNotice, reminderText } from './words'
 
 /**
  * Takes what a dot said by itself to the person: the phone, email, ntfy or Telegram, as they set up
@@ -51,9 +51,13 @@ export function createDotReach(options: {
                 await life.settleDelivery(item, 'read')
                 continue
             }
-            const locale = await notifications.resolveUserLanguage(dot.userId)
+            const locale = (await notifications.resolveUserLanguage(dot.userId)) ?? dot.language
             const text =
-                line.kind === 'notice' ? dotNotice(line.text, dot.name, locale) : plain(line.text)
+                line.kind === 'notice'
+                    ? dotNotice(line.text, dot.name, locale)
+                    : line.cause?.startsWith('{"kind":"reminder"')
+                      ? reminderText(plain(line.text), locale)
+                      : plain(line.text)
             const outcome = await options.sender
                 .sendMessage(dot.userId, item.channel, {
                     title: dot.name,
@@ -85,6 +89,7 @@ export function createDotReach(options: {
             await life.deliver(dot.id, lineId, await channelsOf(dot), at)
             if (at <= now()) void run().catch(error => options.onError?.(error))
         },
+        rings: channelsOf,
         pass: run,
     }
 }

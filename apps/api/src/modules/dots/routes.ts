@@ -47,7 +47,7 @@ import { pictureFace, readCause, type DotLife } from './life'
 import { DotError, type DotMemory } from './memory'
 import { plain, shorten } from './text'
 import { watchKinds, type WakeupInput } from './waking'
-import { dotNotice } from './words'
+import { dotNotice, dotNoticeLocales } from './words'
 import type { DotWork } from './work'
 
 /**
@@ -117,6 +117,10 @@ function readProjects(value: unknown): 'all' | readonly string[] {
     return value as string[]
 }
 
+/** The language of the screen it was sent from, when Postdot knows it. */
+const readLanguage = ({ language }: Body): { readonly language?: string } =>
+    typeof language === 'string' && dotNoticeLocales.includes(language) ? { language } : {}
+
 function botChoice(value: unknown): BotChoice {
     const choice = readBotChoice(value)
     if (choice === undefined)
@@ -125,9 +129,14 @@ function botChoice(value: unknown): BotChoice {
 }
 
 const entryView = ({ dotId: _dotId, ...entry }: DotEntryRecord) => entry
-const cardView = (card: DotCardRecord & { readonly texts?: unknown }) => {
-    const { dotId: _dotId, turnId: _turnId, ...rest } = card
-    return rest
+const cardView = (
+    card: Omit<DotCardRecord, 'kept'> & { readonly texts?: unknown; readonly kept: unknown }
+) => {
+    const { dotId: _dotId, turnId: _turnId, kept, ...rest } = card
+    // The draft itself stays here: the card says whether it can be taken back.
+    const waits =
+        typeof kept === 'string' ? (JSON.parse(kept) as { taken?: true }).taken !== true : kept
+    return { ...rest, kept: waits === true }
 }
 
 export function createDotRoutes(options: DotRoutesOptions) {
@@ -168,10 +177,16 @@ export function createDotRoutes(options: DotRoutesOptions) {
         }
     }
 
+    async function freeNames(userId: string, names: string | null) {
+        if (names === null) return {}
+        const asked = names.slice(0, 500).split(',').filter(Boolean).slice(0, 20)
+        return { free: await life.freeNames(userId, asked) }
+    }
+
     async function view(dot: DotRecord) {
         const turn = await life.turnOf(dot)
         const waiting = await life.waitingForThem(dot.id)
-        const locale = (await options.language?.(dot.userId)) ?? null
+        const locale = (await options.language?.(dot.userId)) ?? dot.language
         return {
             id: dot.id,
             name: dot.name,
@@ -218,7 +233,13 @@ export function createDotRoutes(options: DotRoutesOptions) {
         }
     }
 
-    function lineView(line: DotLineRecord, name: string, locale: string | null) {
+    function lineView(
+        line: DotLineRecord,
+        name: string,
+        locale: string | null,
+        taught?: ReadonlyMap<number, readonly string[]>
+    ) {
+        const kept = line.author === 'person' ? taught?.get(line.id) : undefined
         return {
             id: line.id,
             kind: line.kind,
@@ -229,6 +250,10 @@ export function createDotRoutes(options: DotRoutesOptions) {
             ...(line.block === null
                 ? {}
                 : { block: readAssistantBlock(JSON.parse(line.block)) ?? null }),
+            /** Which notice of Postdot it is: only some of them can be tried again. */
+            ...(line.kind === 'notice' ? { notice: line.text } : {}),
+            /** What the bot keeps from this message. */
+            ...(kept === undefined ? {} : { kept: kept.slice(0, 5) }),
             projectId: line.projectId,
             cardId: line.cardId,
             saidAt: line.saidAt,
@@ -357,8 +382,12 @@ export function createDotRoutes(options: DotRoutesOptions) {
     return new Elysia({ name: 'postdot-dots' })
         .get(root, hidden, ({ request }) =>
             guarded(request, async userId => ({
+                // Which of these names nobody here has: what a new bot may be called.
+                ...(await freeNames(userId, new URL(request.url).searchParams.get('names'))),
                 dots: await Promise.all((await memory.list(userId)).map(view)),
                 stopped: await life.stopped(),
+                /** The most bots one person may have on this installation. */
+                most: await life.most(),
             }))
         )
         .post(root, hidden, ({ request }) =>
@@ -377,7 +406,7 @@ export function createDotRoutes(options: DotRoutesOptions) {
                         face: face ?? '',
                         projects: projects ?? 'all',
                     },
-                    rest,
+                    { ...rest, ...readLanguage(body) },
                     level
                 )
                 return Response.json(await view(dot), { status: 201 })
@@ -484,22 +513,24 @@ export function createDotRoutes(options: DotRoutesOptions) {
                         : whole(Number(before), 1, Number.MAX_SAFE_INTEGER, 'a line'),
                     whole(Number(query.get('limit') ?? 50), 1, 100, 'a limit')
                 )
-                const { name } = await memory.read(userId, params.id)
-                const locale = (await options.language?.(userId)) ?? null
+                const { name, language } = await memory.read(userId, params.id)
+                const locale = (await options.language?.(userId)) ?? language
+                const taught = await life.taught(params.id)
                 return {
-                    lines: lines.map(line => lineView(line, name, locale)),
+                    lines: lines.map(line => lineView(line, name, locale, taught)),
                     cards: cards.map(cardView),
                 }
             })
         )
         .post(`${one}/messages`, hidden, ({ request, params }) =>
-            guarded(request, async userId => ({
-                lineId: await life.write(
-                    userId,
-                    params.id,
-                    text((await readBody(request)).text, 'a message')
-                ),
-            }))
+            guarded(request, async userId => {
+                const body = await readBody(request)
+                return {
+                    lineId: await life.write(userId, params.id, text(body.text, 'a message'), {
+                        ...readLanguage(body),
+                    }),
+                }
+            })
         )
         .delete(`${one}/lines/:line`, hidden, ({ request, params }) =>
             guarded(request, async userId => {
@@ -523,6 +554,9 @@ export function createDotRoutes(options: DotRoutesOptions) {
                 })
                 return cardView(card)
             })
+        )
+        .post(`${one}/cards/:card/restore`, hidden, ({ request, params }) =>
+            guarded(request, userId => life.takeBack(userId, params.id, params.card))
         )
         .get(`${one}/waking`, hidden, ({ request, params }) =>
             guarded(request, userId => life.waking(userId, params.id))
@@ -622,9 +656,14 @@ export function createDotRoutes(options: DotRoutesOptions) {
             })
         )
         .delete(`${one}/memory/:entry`, hidden, ({ request, params }) =>
-            guarded(request, async userId => ({
-                forgotten: await memory.forget(userId, params.id, params.entry),
-            }))
+            guarded(request, userId =>
+                life.forget(
+                    userId,
+                    params.id,
+                    params.entry,
+                    new URL(request.url).searchParams.get('messages') === 'true'
+                )
+            )
         )
         .post(`${one}/memory/:entry/untidy`, hidden, ({ request, params }) =>
             guarded(request, async userId =>

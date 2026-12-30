@@ -7,6 +7,7 @@ import {
     sortAssistantUsagePeople,
     type AssistantBudgetCapKey,
 } from '@postdot/core/assistant-settings-forms'
+import { botsPerPersonMost } from '@postdot/core/bots'
 import { Button } from '@postdot/ui/components/button'
 import { Input } from '@postdot/ui/components/input'
 import { Switch } from '@postdot/ui/components/switch'
@@ -24,6 +25,7 @@ import {
 } from '@/components/settings-layout'
 import { api, type AssistantBudgetsInput, type AssistantUsage } from '@/lib/api'
 import { assistantUsageQueryKey } from '@/lib/assistant-settings-location'
+import { botWords } from '@/lib/dots'
 import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { parseLocalizedNumber } from '@/lib/localized-number'
@@ -58,6 +60,11 @@ const capFields: readonly {
         label: m.assistant_budgets_image_cap_label,
     },
 ]
+
+const botsPerPersonLabel = () => {
+    const label = m.assistant_budgets_bots_label({ bots: botWords().bots })
+    return label.charAt(0).toLocaleUpperCase() + label.slice(1)
+}
 
 /** A blank field means no limit. Anything else must be a whole number of 1 or more. */
 export function parseCap(text: string, locale: string): number | null | undefined {
@@ -140,6 +147,7 @@ export function AssistantUsageBudgetsForm({
     const { locale } = useLanguage()
     const [saved, setSaved] = useState(initial)
     const [caps, setCaps] = useState(() => budgetCapFieldsFromSaved(initial.budgets))
+    const [bots, setBots] = useState(() => String(initial.budgets.botsPerPerson))
     const [paused, setPaused] = useState(initial.budgets.automationsPaused)
     const [capsPending, setCapsPending] = useState(false)
     const [togglePending, setTogglePending] = useState(false)
@@ -153,8 +161,12 @@ export function AssistantUsageBudgetsForm({
         perRunTokenCap: parseCap(caps.perRunTokenCap, locale),
         monthlyImageGenerationCap: parseCap(caps.monthlyImageGenerationCap, locale),
     }
-    const invalid = Object.values(parsedCaps).some(value => value === undefined)
+    const parsedBots = parseCap(bots, locale)
+    const botsInvalid = parsedBots == null || parsedBots > botsPerPersonMost
+    const capsInvalid = Object.values(parsedCaps).some(value => value === undefined)
+    const invalid = capsInvalid || botsInvalid
     const dirty =
+        bots !== String(saved.budgets.botsPerPerson) ||
         caps.monthlyInstallationTokenCap !==
             budgetCapText(saved.budgets.monthlyInstallationTokenCap) ||
         caps.monthlyUserTokenCap !== budgetCapText(saved.budgets.monthlyUserTokenCap) ||
@@ -170,14 +182,15 @@ export function AssistantUsageBudgetsForm({
     async function save(event: FormEvent) {
         event.preventDefault()
         const input = budgetsInputFromCaps(caps, locale)
-        if (input === undefined) return
+        if (input === undefined || botsInvalid) return
         setCapsPending(true)
         setCapsError(null)
         setNotice(null)
         try {
-            const value = await onSaveBudgets(input)
+            const value = await onSaveBudgets({ ...input, botsPerPerson: parsedBots })
             applySaved(value)
             setCaps(budgetCapFieldsFromSaved(value.budgets))
+            setBots(String(value.budgets.botsPerPerson))
             setNotice(m.assistant_budgets_saved_message())
         } catch {
             setCapsError(m.assistant_budgets_save_failed_message())
@@ -235,8 +248,30 @@ export function AssistantUsageBudgetsForm({
                                 }
                             />
                         ))}
+                        <SettingsRow
+                            className="flex-nowrap [&>span]:min-w-0"
+                            htmlFor="assistant-budgets-bots"
+                            title={botsPerPersonLabel()}
+                            description={m.assistant_budgets_bots_note()}
+                            control={
+                                <Input
+                                    id="assistant-budgets-bots"
+                                    type="text"
+                                    inputMode="numeric"
+                                    autoComplete="off"
+                                    className="w-32 text-right tabular-nums"
+                                    aria-invalid={botsInvalid}
+                                    value={bots}
+                                    onChange={event => {
+                                        setBots(event.target.value)
+                                        setCapsError(null)
+                                        setNotice(null)
+                                    }}
+                                />
+                            }
+                        />
                     </fieldset>
-                    {invalid ? (
+                    {capsInvalid ? (
                         <p
                             role="alert"
                             className="border-t border-border px-4 py-2.5 text-sm text-state-failed">

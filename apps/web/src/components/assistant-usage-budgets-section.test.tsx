@@ -45,6 +45,7 @@ const usage: AssistantUsage = {
         perRunTokenCap: null,
         monthlyImageGenerationCap: 20,
         automationsPaused: false,
+        botsPerPerson: 5,
     },
 }
 
@@ -177,6 +178,7 @@ async function mountForm(handlers: {
                                     input?.monthlyImageGenerationCap ??
                                     usage.budgets.monthlyImageGenerationCap,
                                 automationsPaused: usage.budgets.automationsPaused,
+                                botsPerPerson: usage.budgets.botsPerPerson,
                             },
                         }))
                     }
@@ -279,6 +281,7 @@ describe('AssistantUsageBudgetsForm', () => {
                         perRunTokenCap: input?.perRunTokenCap ?? null,
                         monthlyImageGenerationCap: input?.monthlyImageGenerationCap ?? null,
                         automationsPaused: false,
+                        botsPerPerson: input?.botsPerPerson ?? 5,
                     },
                 }
             },
@@ -293,6 +296,7 @@ describe('AssistantUsageBudgetsForm', () => {
             monthlyUserTokenCap: 5000,
             perRunTokenCap: null,
             monthlyImageGenerationCap: 20,
+            botsPerPerson: 5,
         })
         expect(saveButton(container).textContent?.trim()).toBe(m.common_save())
         expect(container.textContent).toContain(m.assistant_budgets_image_cap_label())

@@ -194,6 +194,7 @@ export function DotCardView({
     dot,
     projectName,
     onAnswer,
+    onTakeBack,
     onSeePage,
 }: {
     readonly card: DotCard
@@ -202,10 +203,14 @@ export function DotCardView({
     readonly projectName: string | null
     /** Answers with the code of what went wrong; null when nothing did. */
     readonly onAnswer: (answer: DotCardAnswer) => Promise<string | null>
+    /** Puts back the draft that left with the refusal; false when it could not. */
+    readonly onTakeBack: () => Promise<boolean>
     /** Shows the page a card is about, in the browser of the dot. */
     readonly onSeePage: (() => void) | undefined
 }) {
     const { locale } = useLanguage()
+    const { enabled } = useAssistantWorkspace()
+    const most = useDots(enabled).data?.most
     const [refusing, setRefusing] = useState(false)
     const [reason, setReason] = useState('')
     const [pending, setPending] = useState(false)
@@ -237,7 +242,7 @@ export function DotCardView({
     const failure =
         failed === null ? null : (
             <p role="alert" className="text-sm text-destructive-foreground">
-                {failed === 'dot_limit' ? botLimitMessage() : m.dot_save_failed_label()}
+                {failed === 'dot_limit' ? botLimitMessage(most) : m.dot_save_failed_label()}
             </p>
         )
 
@@ -326,6 +331,31 @@ export function DotCardView({
             )}
             {past ? (
                 <p className="text-[13px] text-muted-foreground">{m.dot_card_past_message()}</p>
+            ) : waits ? (
+                <p className="text-[13px] text-muted-foreground">
+                    {card.tool === 'schedule_publications'
+                        ? m.dot_card_unplanned_label()
+                        : m.dot_card_undone_label()}
+                </p>
+            ) : null}
+            {card.kept ? (
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-muted-foreground">
+                    <span>{m.dot_card_gone_note()}</span>
+                    <Button
+                        size="sm"
+                        variant="secondary"
+                        disabled={pending}
+                        onClick={() => {
+                            setPending(true)
+                            setFailed(null)
+                            void onTakeBack().then(done => {
+                                setPending(false)
+                                if (!done) setFailed('')
+                            })
+                        }}>
+                        {m.dot_card_back_button()}
+                    </Button>
+                </div>
             ) : null}
             {!waits ? null : refusing ? (
                 <form

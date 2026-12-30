@@ -115,6 +115,7 @@ describe('assistant usage store', () => {
                 perRunTokenCap: null,
                 monthlyImageGenerationCap: null,
                 automationsPaused: false,
+                botsPerPerson: 5,
             })
 
             const updated = await store.updateBudgetSettings({
@@ -128,6 +129,7 @@ describe('assistant usage store', () => {
                 perRunTokenCap: null,
                 monthlyImageGenerationCap: 25,
                 automationsPaused: true,
+                botsPerPerson: 5,
             })
             expect(await store.readBudgetSettings()).toEqual(updated)
 
@@ -139,6 +141,7 @@ describe('assistant usage store', () => {
                 perRunTokenCap: 800,
                 monthlyImageGenerationCap: 25,
                 automationsPaused: true,
+                botsPerPerson: 5,
             })
         } finally {
             await closeTestDatabase(database)
@@ -160,6 +163,7 @@ describe('assistant usage store', () => {
                 perRunTokenCap: null,
                 monthlyImageGenerationCap: 40,
                 automationsPaused: true,
+                botsPerPerson: 5,
             })
         } finally {
             await closeTestDatabase(database)

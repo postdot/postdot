@@ -62,7 +62,16 @@ export function BotCard({
             className="flex w-full max-w-[30rem] flex-col gap-3 rounded-md bg-surface-raised p-4"
             onSubmit={event => {
                 event.preventDefault()
-                if (name !== '' && !pending) onCreate({ ...bot, name })
+                if (name === '' || pending) return
+                // Enter in a field ends the change; creating it is a press on its own button.
+                if ((event.nativeEvent as SubmitEvent).submitter === null) setEditing(false)
+                else onCreate({ ...bot, name })
+            }}
+            onKeyDown={event => {
+                if (event.key !== 'Enter' || !(event.target instanceof HTMLInputElement)) return
+                if (event.nativeEvent.isComposing) return
+                event.preventDefault()
+                if (name !== '') setEditing(false)
             }}>
             <p className="text-[13px] text-muted-foreground">{newBotLabel()}</p>
             {editing ? (

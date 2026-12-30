@@ -1,7 +1,7 @@
 # ADR-119: Project knowledge sources and optional read-only source shell
 
 - Status: accepted
-- Scope: `packages/core/src/project-sources.ts`, `packages/db/migrations/0117_project_sources.sql`, `packages/db/src/project-source-store.ts`, `apps/api/src/modules/sources/`, Assistant and bot tools
+- Scope: `packages/core/src/project-sources.ts`, `packages/db/migrations/0118_project_sources.sql`, `packages/db/src/project-source-store.ts`, `apps/api/src/modules/sources/`, Assistant and bot tools
 - Related decisions: [ADR-104](ADR-104-assistant-in-studio.md), [ADR-105](ADR-105-assistant-scope-and-prompt-injection-defence.md), [ADR-110](ADR-110-assistant-web-search.md), [ADR-118](ADR-118-dot-life.md)
 
 ## Context

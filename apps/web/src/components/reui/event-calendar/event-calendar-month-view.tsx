@@ -375,6 +375,9 @@ function EventCalendarMonthView({
     )
 }
 
+/** Stands for the first day of a row without days. */
+const noDay = new Date(0)
+
 /**
  * One month week row. Multi-day / all-day events render as CONTINUOUS bars in
  * an overlay grid that spans day columns (colStart -> colSpan) and stacks by
@@ -404,8 +407,8 @@ function EventCalendarMonthWeek({
 }) {
     const settings = useEventCalendarSettings()
     const viewConfig = useEventCalendarViewConfig()
-    const firstDay = week[0]
-    if (firstDay === undefined) return null
+    // A row always has days; an empty one still calls the same hooks and draws nothing.
+    const firstDay = week[0] ?? noDay
     const { bars, rowStart } = useEventCalendarWeek(firstDay)
     const colOffset = showWeekNumber ? 1 : 0
     const dayMs = 86400000
@@ -523,6 +526,7 @@ function EventCalendarMonthWeek({
                     a.proposedEnd.getTime() === b.proposedEnd.getTime()),
         }
     )
+    if (week.length === 0) return null
     const ghostPos = dragGhost ? gridPos(dragGhost.colStart, dragGhost.colSpan) : null
     const ghostLane = dragGhost
         ? (bars.find(b => b.occurrence.key === dragGhost.occurrence.key)?.lane ?? 0)

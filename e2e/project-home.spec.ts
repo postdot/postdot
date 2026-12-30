@@ -82,3 +82,16 @@ test('the plan reopens in the view it was left in, and old overview dates still 
     await page.getByRole('link', { name: en.planning_title, exact: true }).click()
     await expect(page).toHaveURL(/\/queue$/)
 })
+
+test('the overview goes on when the first post arrives while it is open', async ({ page }) => {
+    const { projectId } = await createAuthenticatedProject(page)
+    const channelId = await createChannel(page, projectId)
+    await page.goto(`/dashboard/projects/${projectId}/overview`)
+    await expect(page.getByRole('heading', { level: 1, name: en.overview_title })).toBeVisible()
+    const next = page.getByRole('region', { name: en.home_next_title, exact: true })
+    await expect(next).toHaveCount(0)
+
+    // Somebody else, or the Assistant, writes it: this page only hears about it.
+    await createPost(page, projectId, channelId, 'The very first', Date.now() + 5 * HOUR)
+    await expect(next.getByRole('link', { name: /The very first/ })).toBeVisible()
+})

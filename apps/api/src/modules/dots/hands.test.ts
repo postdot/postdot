@@ -344,7 +344,7 @@ describe('the bots it proposes', () => {
         await expect(answers(true)).rejects.toThrow('most one person may have')
         expect((await cards()).at(-1)!.state).toBe('waiting')
         await propose({ name: 'Noa' })
-        expect(world.seen.at(-1)!.results[0]).toContain('the most one person may have')
+        expect(world.seen.at(-1)!.results[0]).toContain('one person may have 5')
         expect(await dots()).toHaveLength(5)
     })
 

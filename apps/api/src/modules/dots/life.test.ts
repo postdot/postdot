@@ -204,6 +204,12 @@ describe('one conversation', () => {
 })
 
 describe('a message that needs no answer', () => {
+    // It has just asked something: an answer to that is another matter.
+    beforeEach(async () => {
+        world.mind = () => 'Rain suits them.'
+        await say('For gardeners')
+    })
+
     test.each([
         '[seen]',
         'Compris.',
@@ -618,7 +624,7 @@ describe('what it may do', () => {
         const publicationId = await world.post(garden, 'The frost alert is here')
         schedule(publicationId)
         await say('Plan the frost post')
-        expect(world.seen.at(-1)!.results[0]).toContain('a card with the exact content now waits')
+        expect(world.seen.at(-1)!.results[0]).toContain('NOT DONE')
         expect(await cards()).toMatchObject([
             {
                 state: 'waiting',
