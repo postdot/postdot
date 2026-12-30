@@ -145,6 +145,7 @@ function ProjectPermissionLines({
                     {families.map(({ family, choice, chosenAt }) => (
                         <SettingsRow
                             key={family}
+                            className="flex-nowrap [&>span]:min-w-0"
                             title={familyLabels[family]()}
                             description={
                                 chosenAt !== null && choice !== defaultPermissions[family]
@@ -166,7 +167,9 @@ function ProjectPermissionLines({
                                                 choice: next as PermissionChoice,
                                             })
                                     }}>
-                                    <SelectTrigger aria-label={familyLabels[family]()}>
+                                    <SelectTrigger
+                                        aria-label={familyLabels[family]()}
+                                        className="min-w-36 justify-between">
                                         <SelectValue>
                                             {(value: PermissionChoice) => choiceLabels[value]()}
                                         </SelectValue>

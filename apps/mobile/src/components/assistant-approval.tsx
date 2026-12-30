@@ -127,7 +127,7 @@ export function AssistantApproval({
                         ? ''
                         : formatDateTime(locale, target.scheduledAt, detail.timeZone),
                 ])
-                const title = target.title
+                const title = target.title ?? target.excerpt
                 return (
                     <View key={target.id} style={{ gap: 1 }}>
                         {title !== null && title.length > 0 ? (
@@ -140,6 +140,18 @@ export function AssistantApproval({
                                     ...contentTextStyle(title),
                                 }}>
                                 {title}
+                            </Text>
+                        ) : null}
+                        {target.title !== null && target.excerpt !== null ? (
+                            <Text
+                                numberOfLines={3}
+                                style={{
+                                    color: theme.muted,
+                                    fontFamily: fontFor(400, locale),
+                                    fontSize: 12,
+                                    ...contentTextStyle(target.excerpt),
+                                }}>
+                                {target.excerpt}
                             </Text>
                         ) : null}
                         <Text

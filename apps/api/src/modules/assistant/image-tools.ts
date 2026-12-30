@@ -42,7 +42,7 @@ export const generateImageToolName = 'generate_image'
 export const generateImageToolDeclaration = {
     name: generateImageToolName,
     description:
-        'Generate one image and add it to the project media library, recorded as AI-generated. The person approves it first: generation spends credits on the configured provider connection. Use it when the person asks for a new image; it does not attach the image to a post.',
+        'Generate one image and add it to the project media library, recorded as AI-generated. Generation spends credits on the configured provider connection. Use it when the person asks for a new image; it does not attach the image to a post.',
     parameters: {
         type: 'object',
         properties: {

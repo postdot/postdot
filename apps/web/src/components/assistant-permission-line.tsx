@@ -26,8 +26,8 @@ export function AssistantPermissionLine({ note }: { readonly note: PermissionNot
     return (
         <div
             data-permission-line={note.kind}
-            className="flex flex-wrap items-center justify-between gap-x-3 text-sm text-muted-foreground">
-            <p role="status">
+            className="flex items-center justify-between gap-x-3 text-sm text-muted-foreground">
+            <p role="status" className="min-w-0">
                 <bdi>{withdrawn ? m.permission_withdrawn() : permissionNoteText(note)}</bdi>
             </p>
             {change.isError ? (

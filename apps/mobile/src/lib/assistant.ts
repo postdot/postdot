@@ -178,6 +178,8 @@ export interface SharedApprovalView {
     readonly targets: readonly {
         readonly id: string
         readonly title: string | null
+        /** The first words of the post, under its title or in its place. */
+        readonly excerpt: string | null
         readonly channelName: string
         readonly state: string
         readonly scheduledAt: number | null
@@ -235,6 +237,7 @@ export function readSharedApproval(snapshot: string | null): SharedApprovalView 
     const rows: {
         id: string
         title: string | null
+        excerpt: string | null
         channelName: string
         state: string
         scheduledAt: number | null
@@ -245,7 +248,8 @@ export function readSharedApproval(snapshot: string | null): SharedApprovalView 
         if (typeof row.id !== 'string' || typeof row.channelName !== 'string') continue
         rows.push({
             id: row.id,
-            title: typeof row.title === 'string' ? row.title : null,
+            title: typeof row.title === 'string' && row.title !== '' ? row.title : null,
+            excerpt: typeof row.excerpt === 'string' && row.excerpt !== '' ? row.excerpt : null,
             channelName: row.channelName,
             state: typeof row.state === 'string' ? row.state : '',
             scheduledAt: typeof row.scheduledAt === 'number' ? row.scheduledAt : null,

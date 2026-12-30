@@ -913,15 +913,14 @@ const AgendaRow = memo(
                                 // The chip carries the fact, the tooltip says why and what to do
                                 // about it: the post page opens on that channel version (QA N5).
                                 <Tooltip>
-                                    <TooltipTrigger
-                                        render={
-                                            <StatusText tone="attention" variant="chip">
-                                                <span data-publication-review-required="true">
-                                                    {m.editor_target_review_required()}
-                                                </span>
-                                            </StatusText>
-                                        }
-                                    />
+                                    {/* The chip takes no events itself: what is around it does. */}
+                                    <TooltipTrigger render={<span className="inline-flex" />}>
+                                        <StatusText tone="attention" variant="chip">
+                                            <span data-publication-review-required="true">
+                                                {m.editor_target_review_required()}
+                                            </span>
+                                        </StatusText>
+                                    </TooltipTrigger>
                                     <TooltipContent>
                                         <ReviewReason
                                             projectId={lead.projectId}

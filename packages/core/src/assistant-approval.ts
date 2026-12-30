@@ -17,6 +17,8 @@ export interface AssistantApprovalTarget {
     readonly id: string
     readonly postId?: string
     readonly title: string | null
+    /** The first words of the post, so that the person knows which one it is. */
+    readonly excerpt?: string
     readonly channelId?: string
     readonly channelName: string
     readonly channelProfileId?: string

@@ -84,9 +84,16 @@ function ApprovalTargetRow({
             {channel ? <ChannelAvatar channel={channel} size="xs" /> : null}
             <div className="min-w-0">
                 {showTitle ? (
-                    <p>
-                        <bdi>{target.title || m.search_untitled_post()}</bdi>
-                    </p>
+                    <>
+                        <p>
+                            <bdi>{target.title || target.excerpt || m.search_untitled_post()}</bdi>
+                        </p>
+                        {target.title && target.excerpt ? (
+                            <p className="line-clamp-3 text-muted-foreground">
+                                <bdi>{target.excerpt}</bdi>
+                            </p>
+                        ) : null}
+                    </>
                 ) : null}
                 <p className="text-muted-foreground">
                     <bdi>{target.channelName}</bdi>

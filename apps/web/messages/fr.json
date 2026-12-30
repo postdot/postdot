@@ -6708,7 +6708,7 @@
     "editor_field_dailydev_link_field_conflict": "Retirez le média pour partager un lien.",
     "editor_field_dailydev_text_blank": "Saisissez une valeur non vide ou effacez ce champ.",
     "dailydev_field_url": "URL du lien",
-    "nav_preferences_assistant_permissions": "Autorisations de l’Assistant",
+    "nav_preferences_assistant_permissions": "Autorisations",
     "search_aliases_assistant_permissions": "autorisations assistant valider demander confirmer autonomie seul",
     "permission_level_each_label": "À chaque fois",
     "permission_level_essential_label": "L’essentiel",
