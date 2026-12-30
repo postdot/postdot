@@ -32,6 +32,8 @@ import {
     createManualStore,
     createAccessStore,
     createProjectSourceStore,
+    placeOfSource,
+    sourcePlace,
     createMediaGenerationStore,
     dotBrowserSession,
     type AssistantUsageStore,
@@ -315,8 +317,12 @@ export function createDotLife(options: DotLifeOptions) {
             return reads
         },
         readElsewhere: turn => noteReads(turn.id, { elsewhere: true, sources: [] }),
-        isOurs: async (projectId, sourceId) =>
-            (await sourceStore.get(projectId, sourceId))?.oursAt != null,
+        async placeNow(projectId, sourceId) {
+            const source = await sourceStore.get(projectId, sourceId)
+            return source === null
+                ? null
+                : { place: placeOfSource(source), ours: source.oursAt !== null }
+        },
         drafted: dotId => life.made(dotId),
         async inItsWords(dot, projectId, args) {
             const rules = (await options.guidelines?.effective(dot.userId, projectId)) ?? []
@@ -1192,6 +1198,40 @@ export function createDotLife(options: DotLifeOptions) {
         return true
     }
 
+    /**
+     * What a happening brings from outside. An article is a read of a site of the project when both
+     * its feed and its link are there; anything else may be anybody's words.
+     */
+    async function broughtBy(item: DotHappeningRecord): Promise<OutsideReads> {
+        if (item.outside === null) return nothingRead
+        const elsewhere = { elsewhere: true, sources: [] }
+        if (item.kind !== 'article' || item.projectId === null) return elsewhere
+        const article = await life.article(item.projectId, item.id.slice('article:'.length))
+        const host = article === null ? null : secureHost(article.feed)
+        if (host === null || secureHost(article!.link) !== host) return elsewhere
+        const there = (await sourceStore.list(item.projectId)).filter(
+            source => source.kind === 'site' && source.readFrom === host
+        )
+        const source = there.find(({ oursAt }) => oursAt !== null) ?? there[0]
+        if (source === undefined) return elsewhere
+        return {
+            elsewhere: false,
+            sources: [
+                {
+                    projectId: item.projectId,
+                    sourceId: source.id,
+                    place: placeOfSource(source),
+                    documentId: '',
+                    issues: false,
+                    offset: 0,
+                    length: 0,
+                    hash: '',
+                    opened: false,
+                },
+            ],
+        }
+    }
+
     /** Starts a turn on everything that waits; false when there is nothing to do now. */
     async function begin(dotId: string): Promise<boolean> {
         if (running.has(dotId) || options.runtime()?.enabled() !== true) return false
@@ -1212,6 +1252,8 @@ export function createDotLife(options: DotLifeOptions) {
                 ? 'wake'
                 : 'event'
         if (isOwn({ kind }) && !(await mayWork(dot))) return false
+        let brought = nothingRead
+        for (const item of happenings) brought = addReads(brought, await broughtBy(item))
         const turn: DotTurnRecord = {
             id: createId(),
             dotId,
@@ -1219,8 +1261,8 @@ export function createDotLife(options: DotLifeOptions) {
             state: 'running',
             heardLineId: lines.at(-1)?.id ?? dot.heardLineId,
             conversationId: null,
-            outside: happenings.some(item => item.outside !== null),
-            reads: null,
+            outside: brought.elsewhere,
+            reads: brought.sources.length === 0 ? null : encodeOutsideReads(brought),
             attempts: 1,
             tokens: 0,
             startedAt: now(),
@@ -2540,12 +2582,12 @@ export function createDotLife(options: DotLifeOptions) {
         const reasons = JSON.parse(card.because) as readonly CardReason[]
         const mayManage = await access.canAccessProject(card.projectId, userId, 'editor')
         const shown: DotCardReason[] = []
-        for (const { sourceId, issues } of reasons) {
-            if (sourceId === null) {
-                shown.push({ sourceId, name: '', issues, ours: false, canSay: false })
-                continue
-            }
+        const elsewhere = { sourceId: null, name: '', issues: false, ours: false, canSay: false }
+        for (const { sourceId, place, issues } of reasons) {
+            if (sourceId === null) return [elsewhere]
             const source = await sourceStore.get(card.projectId, sourceId)
+            // It is another place since: saying that it is theirs would not cover what was read.
+            if (source !== null && placeOfSource(source) !== place) return [elsewhere]
             if (source !== null)
                 shown.push({
                     sourceId,
@@ -2601,6 +2643,12 @@ export function createDotLife(options: DotLifeOptions) {
 
 /** The face of a dot whose person gave it a picture; what follows changes with the picture. */
 export const pictureFace = 'picture:'
+
+/** The host of an address that nobody on the way can answer for; null for any other. */
+function secureHost(address: string): string | null {
+    const url = URL.parse(address)
+    return url?.protocol === 'https:' ? sourcePlace('page', url.href) : null
+}
 
 const fingerprint = (value: unknown) =>
     createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0, 24)

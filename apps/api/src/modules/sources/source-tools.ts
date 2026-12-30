@@ -278,6 +278,7 @@ async function runTool(
             reads.push({
                 projectId,
                 sourceId: hit.sourceId,
+                place: hit.place,
                 documentId: hit.documentId,
                 issues: hit.path === sourceIssuesPath,
                 offset: hit.offset,
@@ -316,6 +317,7 @@ async function runTool(
         reads.push({
             projectId,
             sourceId: doc.sourceId,
+            place: doc.place,
             documentId: doc.documentId,
             issues: doc.path === sourceIssuesPath,
             offset: doc.offset,

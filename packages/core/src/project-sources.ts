@@ -142,6 +142,8 @@ export interface ProjectSource {
     readonly problem: ProjectSourceProblem | null
     /** When somebody said that everything in it is theirs; null when nobody did (ADR-119). */
     readonly oursAt: number | null
+    /** Where it was really read, as `sourcePlace` names it; its address says so until then. */
+    readonly readFrom: string | null
     readonly etag: string | null
     readonly lastModified: string | null
     readonly lastReadAt: number | null
@@ -186,6 +188,7 @@ export interface ProjectSourceSearchHit {
     /** The passage and the page it was cut from, to find it again. */
     readonly length: number
     readonly contentHash: string
+    readonly place: string
 }
 
 export interface ProjectSourceReadResult {
@@ -201,12 +204,16 @@ export interface ProjectSourceReadResult {
     readonly totalChars: number
     readonly truncated: boolean
     readonly contentHash: string
+    readonly place: string
 }
 
 /** Something a conversation read in a source, kept as a reference: the words stay in the source. */
 export interface SourceRead {
     readonly projectId: string
     readonly sourceId: string
+    /** The place of the source when it was read; without it, nobody can say whose words they are. */
+    readonly place?: string
+    /** Empty for words that came from the place, and not from its reading copy. */
     readonly documentId: string
     /** Issues of a repository: written by anybody, whoever owns the rest. */
     readonly issues: boolean

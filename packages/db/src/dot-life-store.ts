@@ -462,7 +462,7 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
         startTurn: (
             turn: Pick<
                 DotTurnRecord,
-                'id' | 'dotId' | 'kind' | 'heardLineId' | 'outside' | 'startedAt'
+                'id' | 'dotId' | 'kind' | 'heardLineId' | 'outside' | 'reads' | 'startedAt'
             > & { readonly happeningIds: readonly string[]; readonly until: number }
         ): Promise<boolean> =>
             change(async () => {
@@ -476,13 +476,14 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                 )
                 if (taken === 0) return false
                 await run(
-                    `insert into dot_turns (id, dot_id, kind, heard_line_id, outside, started_at,
-                        attempts) values (?1, ?2, ?3, ?4, ?5, ?6, 1)`,
+                    `insert into dot_turns (id, dot_id, kind, heard_line_id, outside, reads,
+                        started_at, attempts) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, 1)`,
                     turn.id,
                     turn.dotId,
                     turn.kind,
                     turn.heardLineId,
                     Number(turn.outside),
+                    turn.reads,
                     turn.startedAt
                 )
                 for (const id of turn.happeningIds)
@@ -985,6 +986,15 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                 since,
                 feedId,
                 dotId
+            ),
+        /** Where an article leads, and the address of the feed that told it. */
+        article: (projectId: string, id: string) =>
+            one<{ link: string; feed: string }>(
+                `select item.link, feed.url as feed from project_feed_items item
+                 join project_feeds feed on feed.id = item.feed_id
+                 where item.project_id = ?1 and item.id = ?2`,
+                projectId,
+                id
             ),
         feeds: (projectId: string) =>
             all<{ id: string; title: string | null; url: string }>(

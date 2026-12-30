@@ -21,6 +21,7 @@ const pagesKept = 16
 const isRead = (value: unknown): value is SourceRead =>
     isRecord(value) &&
     ['projectId', 'sourceId', 'documentId', 'hash'].every(key => typeof value[key] === 'string') &&
+    (value.place === undefined || typeof value.place === 'string') &&
     typeof value.offset === 'number' &&
     typeof value.length === 'number' &&
     typeof value.issues === 'boolean' &&
@@ -44,8 +45,9 @@ export function decodeOutsideReads(stored: string | null): OutsideReads {
     return { elsewhere: true, sources: [] }
 }
 
-const keyOf = (read: SourceRead) => `${read.sourceId} ${read.documentId} ${read.offset}`
-const partOf = (read: SourceRead) => `${read.projectId} ${read.sourceId} ${read.issues}`
+const partOf = (read: SourceRead) =>
+    `${read.projectId} ${read.sourceId} ${read.issues} ${read.place ?? ''}`
+const keyOf = (read: SourceRead) => `${partOf(read)} ${read.documentId} ${read.offset}`
 
 /** Both together, without saying twice the same thing. */
 export function addReads(before: OutsideReads, more: OutsideReads): OutsideReads {
@@ -72,7 +74,7 @@ export function encodeOutsideReads(reads: OutsideReads): string {
     })
 }
 
-/** The sources among these reads, each once, with its issues apart. */
+/** The sources among these reads, each once for a place, with its issues apart. */
 export function readParts(reads: readonly SourceRead[]): readonly SourceRead[] {
     return [...new Map(reads.map(read => [partOf(read), read])).values()]
 }

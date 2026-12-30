@@ -65,6 +65,8 @@ interface SearchHitRow {
     readonly title: string
     readonly body: string
     readonly content_hash: string
+    readonly source_address: string | null
+    readonly read_from: string | null
 }
 
 interface ReadDocRow {
@@ -77,6 +79,8 @@ interface ReadDocRow {
     readonly title: string
     readonly body: string
     readonly content_hash: string
+    readonly source_address: string | null
+    readonly read_from: string | null
 }
 
 export interface CreateProjectSourceInput {
@@ -130,6 +134,7 @@ function presentSource(row: SourceRow): ProjectSource {
         // While it is read again, what went wrong before is over.
         problem: row.state === 'reading' ? null : (row.failure_code as ProjectSourceProblem | null),
         oursAt: toNumber(row.ours_at),
+        readFrom: readFromOf(row.kind, row.address, row.read_from),
         etag: row.etag,
         lastModified: row.last_modified,
         lastReadAt: toNumber(row.last_read_at),
@@ -151,6 +156,22 @@ export function sourcePlace(kind: ProjectSourceKind, address: string): string {
         ? `${host}${url.pathname.replace(/\/+$/u, '').toLowerCase()}`
         : host
 }
+
+const readFromOf = (kind: string, address: string | null, readFrom: string | null) =>
+    readFrom ?? (address === null ? null : sourcePlace(kind as ProjectSourceKind, address))
+
+/**
+ * What a read keeps to say later whether the source is still the same place: its address, and where
+ * that address really led. A file or a note has none, and stays what it is.
+ */
+export const placeOfSource = (source: Pick<ProjectSource, 'address' | 'readFrom'>): string =>
+    `${source.address ?? ''} ${source.readFrom ?? ''}`.trim()
+
+const placeOfDocument = (row: ReadDocRow | SearchHitRow) =>
+    placeOfSource({
+        address: row.source_address,
+        readFrom: readFromOf(row.source_kind, row.source_address, row.read_from),
+    })
 
 /** A passage as people read it, without the marks of Markdown. */
 const plainPassage = (text: string) =>
@@ -556,7 +577,7 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
         ? sql.statement<SearchHitRow, [string, string, string | null, number, string | null]>(
               `select d."id" as "document_id", d."source_id", s."name" as "source_name",
                       s."kind" as "source_kind", d."path", d."address", d."title", d."body",
-                      d."content_hash"
+                      d."content_hash", s."address" as "source_address", s."read_from"
                from "project_source_documents" d
                join "project_sources" s on s."id" = d."source_id" and s."removed_at" is null
                where d."project_id" = ?1
@@ -570,7 +591,7 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
         : sql.statement<SearchHitRow, [string, string, string | null, number, string | null]>(
               `select d."id" as "document_id", d."source_id", s."name" as "source_name",
                       s."kind" as "source_kind", d."path", d."address", d."title", d."body",
-                      d."content_hash"
+                      d."content_hash", s."address" as "source_address", s."read_from"
                from project_source_documents_fts fts
                join "project_source_documents" d on d.rowid = fts.rowid
                join "project_sources" s on s."id" = d."source_id" and s."removed_at" is null
@@ -585,7 +606,7 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
     const readByIdStmt = sql.statement<ReadDocRow, [string, string]>(
         `select d."id" as "document_id", d."source_id", s."name" as "source_name",
                 s."kind" as "source_kind", d."path", d."address", d."title", d."body",
-                d."content_hash"
+                d."content_hash", s."address" as "source_address", s."read_from"
          from "project_source_documents" d
          join "project_sources" s on s."id" = d."source_id" and s."removed_at" is null
          where d."project_id" = ?1 and d."id" = ?2`
@@ -593,7 +614,7 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
     const readBySourcePathStmt = sql.statement<ReadDocRow, [string, string, string]>(
         `select d."id" as "document_id", d."source_id", s."name" as "source_name",
                 s."kind" as "source_kind", d."path", d."address", d."title", d."body",
-                d."content_hash"
+                d."content_hash", s."address" as "source_address", s."read_from"
          from "project_source_documents" d
          join "project_sources" s on s."id" = d."source_id" and s."removed_at" is null
          where d."project_id" = ?1 and d."source_id" = ?2 and d."path" = ?3`
@@ -601,7 +622,7 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
     const readByAddressStmt = sql.statement<ReadDocRow, [string, string]>(
         `select d."id" as "document_id", d."source_id", s."name" as "source_name",
                 s."kind" as "source_kind", d."path", d."address", d."title", d."body",
-                d."content_hash"
+                d."content_hash", s."address" as "source_address", s."read_from"
          from "project_source_documents" d
          join "project_sources" s on s."id" = d."source_id" and s."removed_at" is null
          where d."project_id" = ?1 and d."address" = ?2
@@ -614,11 +635,7 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
         readFrom: string | null,
         suggestedName: string | null
     ): Promise<void> {
-        const known =
-            source.read_from ??
-            (source.address === null
-                ? null
-                : sourcePlace(source.kind as ProjectSourceKind, source.address))
+        const known = readFromOf(source.kind, source.address, source.read_from)
         const moved = readFrom !== null && known !== null && readFrom !== known
         await settleStmt.run(source.id, readFrom, moved ? 1 : 0, suggestedName)
     }
@@ -1072,6 +1089,7 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
                     line: passage.line,
                     length: passage.excerpt.length,
                     contentHash: row.content_hash,
+                    place: placeOfDocument(row),
                 }
             })
         },
@@ -1110,6 +1128,7 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
                 address: row.address,
                 title: row.title,
                 contentHash: row.content_hash,
+                place: placeOfDocument(row),
                 ...slice,
             }
         },

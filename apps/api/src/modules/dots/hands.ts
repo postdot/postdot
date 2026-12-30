@@ -65,6 +65,8 @@ const looks: ReadonlySet<string> = new Set(['browser_read', 'browser_screenshot'
 /** What made it ask: a source, or its issues, which are never covered; null for anything else. */
 export interface CardReason {
     readonly sourceId: string | null
+    /** Where the source was when it was read. */
+    readonly place?: string
     readonly issues: boolean
 }
 
@@ -194,10 +196,13 @@ export function createDotHands(options: {
     /** Notes that a turn read something else than a source of its projects. */
     readonly readElsewhere: (turn: DotTurnRecord) => Promise<void>
     /**
-     * Whether the people of a project say, now, that everything in a source is theirs. It counts for
-     * what the dot does in that project, and nowhere else.
+     * Which place a source is now, and whether the people of the project say that everything there is
+     * theirs. It counts for what the dot does in that project, and nowhere else.
      */
-    readonly isOurs: (projectId: string, sourceId: string) => Promise<boolean>
+    readonly placeNow: (
+        projectId: string,
+        sourceId: string
+    ) => Promise<{ readonly place: string; readonly ours: boolean } | null>
     /** The publications of the drafts it made, in the whole conversation. */
     readonly drafted: (dotId: string) => Promise<string>
     readonly onCard: (dot: DotRecord, cardId: string) => Promise<void>
@@ -392,29 +397,37 @@ export function createDotHands(options: {
                     )
                     const elsewhere = reads.elsewhere || turn.outside
                     const wary: SourceRead[] = []
-                    for (const part of readParts(reads.sources))
-                        if (
-                            part.issues ||
-                            part.projectId !== project.id ||
-                            !(await options.isOurs(part.projectId, part.sourceId))
-                        )
-                            wary.push(part)
+                    // Read in another project, or before the source became another place.
+                    let away = false
+                    for (const part of readParts(reads.sources)) {
+                        const now = await options.placeNow(part.projectId, part.sourceId)
+                        const here =
+                            part.projectId === project.id &&
+                            part.place !== undefined &&
+                            part.place === now?.place
+                        if (here && now?.ours === true && !part.issues) continue
+                        wary.push(part)
+                        if (!here) away = true
+                    }
                     const everReadOutside = elsewhere || wary.length > 0
                     // A source is named only when it is the whole reason: saying that it is theirs
                     // would change nothing otherwise.
                     // An issue is a reason of its own too, whatever is said of the rest.
                     const issues = wary.filter(part => part.issues)
                     reasons =
-                        elsewhere || wary.some(part => part.projectId !== project.id)
+                        elsewhere || away
                             ? [{ sourceId: null, issues: false }]
                             : (issues.length > 0 ? issues : wary).map(part => ({
                                   sourceId: part.sourceId,
+                                  place: part.place!,
                                   issues: part.issues,
                               }))
                     return {
                         snapshot: await look.capture(project, call.arguments),
                         made: `${work.made}\n${await options.drafted(dotId)}`,
-                        readOutside: everReadOutside && (work.readOutside || turn.outside),
+                        readOutside:
+                            everReadOutside &&
+                            (work.readOutside || turn.outside || turn.reads !== null),
                         everReadOutside,
                     }
                 },

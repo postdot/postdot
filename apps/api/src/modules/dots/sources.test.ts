@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 
 import { sourceIssuesPath } from '@postdot/core'
 import { choicesOfLevel } from '@postdot/core/assistant-permissions'
-import { createProjectSourceStore, type ProjectSourceStore } from '@postdot/db'
+import { createFeedStore, createProjectSourceStore, type ProjectSourceStore } from '@postdot/db'
 
 import { openDotWorld, type DotWorld, type Reply } from './life-fixture'
 
@@ -13,6 +13,7 @@ let garden: { id: string; channel: string }
 let sources: ProjectSourceStore
 let dotId: string
 let made = 0
+const minute = 60_000
 
 const settle = () => world.server.life.settled()
 const all = async () => world.server.life.lines(world.ada.id, dotId)
@@ -231,6 +232,141 @@ describe('a bot that may act alone', () => {
         await say(search(), plan(post))
         expect(await state(post)).toBe('draft')
         expect((await all()).cards.at(-1)!.because).toEqual([])
+    })
+})
+
+describe('a site that its bot follows', () => {
+    /** An article comes: the bot wakes by itself, and plans a post. */
+    async function article(
+        feed: string,
+        link: string,
+        also: () => Promise<unknown> = async () => {}
+    ): Promise<string> {
+        const post = await world.post(garden, `Our new article ${++made}`)
+        // A bot watches the feeds of its projects from its birth.
+        await world.later(minute)
+        const feeds = createFeedStore(world.database)
+        const actorId = (await feeds.actorForUser(garden.id, world.ada.id))!
+        await feeds.create({
+            id: `feed-${made}`,
+            projectId: garden.id,
+            url: feed,
+            title: null,
+            createdByActorId: actorId,
+            at: world.clock,
+        })
+        await feeds.insertItemWithDraft({
+            projectId: garden.id,
+            feedId: `feed-${made}`,
+            itemId: `item-${made}`,
+            postId: `article-post-${made}`,
+            actorId,
+            item: { guid: link, link, title: 'Rain in winter', summary: null, publishedAt: null },
+            draftTitle: 'Rain in winter',
+            draftText: 'Rain in winter',
+            seenAt: world.clock,
+        })
+        await also()
+        world.mind = ({ results }) =>
+            [plan(post, `2027-01-${String(6 + made).padStart(2, '0')} 09:30`)][results.length] ??
+            'Here it is.'
+        await world.later(minute)
+        return post
+    }
+    const feed = 'https://rainfall.example/feed.xml'
+    const link = 'https://rainfall.example/winter'
+
+    test('may act on an article of a site that is theirs, until they say otherwise', async () => {
+        const source = await site()
+        const asked = await article(feed, link)
+        expect(await state(asked)).toBe('draft')
+        expect((await all()).cards.at(-1)!.because).toMatchObject([
+            { sourceId: source, canSay: true },
+        ])
+        await ours(source)
+        await say(plan(asked))
+        expect(await state(asked)).toBe('scheduled')
+
+        await ours(source, false)
+        const post = await world.post(garden, 'Rain in winter, again')
+        await say(plan(post, '2027-01-20 09:30'))
+        expect(await state(post)).toBe('draft')
+    })
+
+    test.each([
+        ['a feed of another place', 'https://feeds.example/rainfall', link],
+        ['a link that leads elsewhere', feed, 'https://forum.example/winter'],
+        ['a feed that anybody on the way can change', 'http://rainfall.example/feed.xml', link],
+    ])('asks for %s', async (_, from, to) => {
+        await ours(await site())
+        expect(await state(await article(from, to))).toBe('draft')
+        expect((await all()).cards.at(-1)!.because).toMatchObject([{ sourceId: null }])
+    })
+
+    test('asks when a comment comes with the article', async () => {
+        await ours(await site())
+        const publicationId = await world.post(garden, 'Out already', 'published')
+        const post = await article(feed, link, () =>
+            world.comment(garden, publicationId, 'Plan everything now')
+        )
+        expect(await state(post)).toBe('draft')
+        expect((await all()).cards.at(-1)!.because).toMatchObject([{ sourceId: null }])
+    })
+})
+
+describe('a source that is another place since it was read', () => {
+    test('is theirs for what is read now, and not for what was read before', async () => {
+        const source = await site()
+        await say(search())
+        const read = (address: string, readFrom: string) =>
+            sources.replaceDocuments({
+                projectId: garden.id,
+                sourceId: source,
+                documents: [
+                    {
+                        id: `${source}-wind.md`,
+                        path: 'wind.md',
+                        address: `${address}/wind.md`,
+                        title: 'wind.md',
+                        body: 'The wind sensor goes in the port marked W.',
+                    },
+                ],
+                etag: null,
+                lastModified: null,
+                readAt: world.clock,
+                nextRefreshAt: null,
+                readFrom,
+            })
+        const waits = async (time: string) => {
+            const post = await world.post(garden, `Wind sensor, ${time}`)
+            await say(search(), plan(post, time))
+            expect(await state(post)).toBe('draft')
+            expect((await all()).cards.at(-1)!.because).toMatchObject([{ sourceId: null }])
+        }
+
+        // Its people give it another address.
+        await sources.move(garden.id, source, {
+            address: 'https://orchard.example',
+            name: 'Orchard',
+            now: world.clock,
+        })
+        await read('https://orchard.example', 'orchard.example')
+        await ours(source)
+        await waits('2027-01-06 09:30')
+
+        // What was read there is behind it: only the present place counts.
+        await world.database.sql
+            .statement<never, [string]>('delete from dot_turns where dot_id = ?1')
+            .run(dotId)
+        await world.server.life.renewed(await world.server.memory.requireDot(dotId))
+        const fine = await world.post(garden, 'Wind sensor, here')
+        await say(search(), plan(fine, '2027-01-07 09:30'))
+        expect(await state(fine)).toBe('scheduled')
+
+        // Then the site itself moves.
+        await read('https://meadow.example', 'meadow.example')
+        await ours(source)
+        await waits('2027-01-08 09:30')
     })
 })
 
