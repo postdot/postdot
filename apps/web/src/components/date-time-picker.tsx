@@ -24,6 +24,7 @@ import {
     usesTwelveHourClock,
     WEEKDAY_LABEL_FORMAT,
 } from '@/lib/format'
+import { localeDir } from '@/lib/locale-direction'
 import * as m from '@/paraglide/messages.js'
 import type { Locale } from '@/paraglide/runtime.js'
 
@@ -239,6 +240,7 @@ export function DateTimePicker({
                     {m.date_time_picker_time_zone({ timeZone }, { locale })}
                 </p>
                 <Calendar
+                    dir={localeDir(locale)}
                     captionLayout="dropdown"
                     mode="single"
                     selected={selectedDate}

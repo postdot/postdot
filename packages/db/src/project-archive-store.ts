@@ -12,11 +12,20 @@ import { defineTransaction, type DatabaseHandle } from './client'
  * accident and a secret-bearing table cannot be selected by mistake.
  */
 
-interface CollectionPlan {
-    /** Column the page cursor follows. */
-    readonly key: string
-    readonly sql: string
-}
+type CollectionPlan =
+    | {
+          readonly kind: 'single'
+          /** Column the page cursor follows. */
+          readonly key: string
+          readonly sql: string
+      }
+    | {
+          readonly kind: 'composite'
+          /** Two-column tuple cursor so page boundaries match ORDER BY on every id shape. */
+          readonly key: string
+          readonly firstSql: string
+          readonly nextSql: string
+      }
 
 /**
  * The exported columns of one collection, written out in full. An archive is a
@@ -36,8 +45,26 @@ function pagePlan(
     order: string
 ): CollectionPlan {
     return {
+        kind: 'single',
         key,
         sql: `select ${quoted(columns)} from ${from} where ${scope} and ${cursor} > ?2 order by ${order} limit ?3`,
+    }
+}
+
+function compositePagePlan(
+    first: string,
+    second: string,
+    columns: readonly string[],
+    from: string,
+    scope: string
+): CollectionPlan {
+    const selected = quoted(columns)
+    const order = `"${first}", "${second}"`
+    return {
+        kind: 'composite',
+        key: `${first}||${second}`,
+        firstSql: `select ${selected} from ${from} where ${scope} order by ${order} limit ?2`,
+        nextSql: `select ${selected} from ${from} where ${scope} and ("${first}" > ?2 or ("${first}" = ?2 and "${second}" > ?3)) order by ${order} limit ?4`,
     }
 }
 
@@ -184,13 +211,12 @@ const collections: Readonly<Record<ProjectArchiveCollection, CollectionPlan | nu
     ),
     // The cursor is the (post_id, tag_id) pair: a page boundary can fall inside
     // one post's tag list, and a post_id-only cursor would skip the rest of it.
-    postTags: pagePlan(
-        'post_id||tag_id',
+    postTags: compositePagePlan(
+        'post_id',
+        'tag_id',
         ['project_id', 'post_id', 'tag_id', 'created_at'],
         '"post_tags"',
-        '"project_id" = ?1',
-        `"post_id" || ':' || "tag_id"`,
-        '"post_id", "tag_id"'
+        '"project_id" = ?1'
     ),
     publications: pagePlan(
         'id',
@@ -245,8 +271,9 @@ const collections: Readonly<Record<ProjectArchiveCollection, CollectionPlan | nu
         '"id"',
         '"id"'
     ),
-    publicationTargets: pagePlan(
-        'publication_id||id',
+    publicationTargets: compositePagePlan(
+        'publication_id',
+        'id',
         [
             'id',
             'project_id',
@@ -265,17 +292,14 @@ const collections: Readonly<Record<ProjectArchiveCollection, CollectionPlan | nu
             'created_at',
         ],
         '"publication_target_revisions"',
-        '"project_id" = ?1',
-        `"publication_id" || ':' || "id"`,
-        '"publication_id", "id"'
+        '"project_id" = ?1'
     ),
-    publicationTags: pagePlan(
-        'publication_id||tag_id',
+    publicationTags: compositePagePlan(
+        'publication_id',
+        'tag_id',
         ['project_id', 'publication_id', 'tag_id', 'created_at'],
         '"publication_tags"',
-        '"project_id" = ?1',
-        `"publication_id" || ':' || "tag_id"`,
-        '"publication_id", "tag_id"'
+        '"project_id" = ?1'
     ),
     publicationComments: pagePlan(
         'id',
@@ -391,14 +415,16 @@ const collections: Readonly<Record<ProjectArchiveCollection, CollectionPlan | nu
 /** The cursor of a row depends on the collection: one column or a composite. */
 function cursorOf(collection: ProjectArchiveCollection, row: Record<string, unknown>): string {
     switch (collection) {
+        case 'linksPage':
+            return String(row.project_id)
         case 'publicationTargets':
-            return `${String(row.publication_id)}:${String(row.id)}`
+            return JSON.stringify([String(row.publication_id), String(row.id)])
         case 'publicationTags':
-            return `${String(row.publication_id)}:${String(row.tag_id)}`
+            return JSON.stringify([String(row.publication_id), String(row.tag_id)])
         case 'cadences':
             return String(row.channel_id)
         case 'postTags':
-            return `${String(row.post_id)}:${String(row.tag_id)}`
+            return JSON.stringify([String(row.post_id), String(row.tag_id)])
         default:
             return String(row.id)
     }
@@ -462,9 +488,20 @@ export function createProjectArchiveStore(database: DatabaseHandle) {
         }): Promise<Record<string, unknown>[]> {
             const plan = collections[input.collection]
             if (plan === null) return []
+            if (plan.kind === 'single') {
+                return database.sql
+                    .statement<Record<string, unknown>>(plan.sql)
+                    .all(input.projectId, input.after, input.limit)
+            }
+            if (input.after === '') {
+                return database.sql
+                    .statement<Record<string, unknown>>(plan.firstSql)
+                    .all(input.projectId, input.limit)
+            }
+            const [first, second] = JSON.parse(input.after) as [string, string]
             return database.sql
-                .statement<Record<string, unknown>>(plan.sql)
-                .all(input.projectId, input.after, input.limit)
+                .statement<Record<string, unknown>>(plan.nextSql)
+                .all(input.projectId, first, second, input.limit)
         },
         cursorOf,
         async projectDocument(projectId: string): Promise<Record<string, unknown> | null> {

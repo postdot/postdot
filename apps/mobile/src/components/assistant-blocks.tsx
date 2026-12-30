@@ -18,7 +18,7 @@ import {
     type AssistantBlock,
 } from '../lib/assistant-blocks'
 import { formatDateTime, formatDay, formatLocaleNumber } from '../lib/dates'
-import type { MessageKey } from '../lib/i18n'
+import { isRtlLocale, type MessageKey } from '../lib/i18n'
 import { designPreviewSource, listDesigns } from '../lib/image-designs'
 import { editImage } from '../lib/image-editing'
 import { formatList } from '../lib/list-format'
@@ -970,7 +970,11 @@ function AnalyticsOverviewBlock({
                     {t('delivery_results_heading')}
                 </Text>
                 {onOpenPerformance !== undefined ? (
-                    <SolarIcon name="chevronRight" color={theme.muted} size={14} />
+                    <SolarIcon
+                        name={isRtlLocale(locale) ? 'chevronLeft' : 'chevronRight'}
+                        color={theme.muted}
+                        size={14}
+                    />
                 ) : null}
             </Pressable>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>

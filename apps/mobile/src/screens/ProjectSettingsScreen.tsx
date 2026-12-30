@@ -30,7 +30,8 @@ import { WebhooksBlock } from '../components/project/WebhooksBlock'
 import { showToast } from '../components/Toast'
 import { ConfirmSubject, ErrorBanner, MutedText, PickerRow, TextField } from '../components/ui'
 import { isAuthenticationError, listChannels, MobileApiError } from '../lib/api'
-import { formatDay, formatLocaleNumber } from '../lib/dates'
+import { formatDay, formatLocaleNumber, formatZoneTime } from '../lib/dates'
+import type { MobileLocale } from '../lib/i18n'
 import { formatList } from '../lib/list-format'
 import {
     createShareLink,
@@ -531,9 +532,9 @@ function ZonePanel({
 }
 
 /** The hour it is there, the surest way to recognize a zone. */
-function clockIn(timeZone: string, locale: string): string {
+function clockIn(timeZone: string, locale: MobileLocale): string {
     try {
-        return new Intl.DateTimeFormat(locale, { timeStyle: 'short', timeZone }).format(new Date())
+        return formatZoneTime(locale, Date.now(), timeZone)
     } catch {
         return ''
     }

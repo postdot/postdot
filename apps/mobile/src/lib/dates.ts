@@ -54,6 +54,8 @@ export function numberingSystemForLocale(locale: MobileLocale): string {
 }
 
 const dateTimeFormatters = new Map<string, Intl.DateTimeFormat>()
+const recurrenceDateTimeFormatters = new Map<string, Intl.DateTimeFormat>()
+const zoneTimeFormatters = new Map<string, Intl.DateTimeFormat>()
 
 function cachedFormatter(
     cache: Map<string, Intl.DateTimeFormat>,
@@ -80,6 +82,42 @@ export function formatDateTime(locale: MobileLocale, timestamp: number, timeZone
                 hour: '2-digit',
                 minute: '2-digit',
                 timeZone: zone,
+                numberingSystem: numberingSystemForLocale(locale),
+            })
+    ).format(new Date(timestamp))
+}
+
+/** A recurrence preview instant with weekday, date and clock time in the locale's digits. */
+export function formatRecurrenceDateTime(
+    locale: MobileLocale,
+    timestamp: number,
+    timeZone: string
+): string {
+    return cachedFormatter(
+        recurrenceDateTimeFormatters,
+        `${localeTag(locale)}|${timeZone}`,
+        () =>
+            new Intl.DateTimeFormat(localeTag(locale), {
+                weekday: 'short',
+                month: 'short',
+                day: 'numeric',
+                hour: 'numeric',
+                minute: '2-digit',
+                timeZone,
+                numberingSystem: numberingSystemForLocale(locale),
+            })
+    ).format(new Date(timestamp))
+}
+
+/** The short local clock time in a given time zone, in the locale's digits. */
+export function formatZoneTime(locale: MobileLocale, timestamp: number, timeZone: string): string {
+    return cachedFormatter(
+        zoneTimeFormatters,
+        `${localeTag(locale)}|${timeZone}`,
+        () =>
+            new Intl.DateTimeFormat(localeTag(locale), {
+                timeStyle: 'short',
+                timeZone,
                 numberingSystem: numberingSystemForLocale(locale),
             })
     ).format(new Date(timestamp))

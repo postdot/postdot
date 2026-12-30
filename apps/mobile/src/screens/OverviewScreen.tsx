@@ -10,6 +10,7 @@ import { useApprovalCount } from '../components/tabs/use-approval-count'
 import { ErrorBanner, LoadingRow, Screen } from '../components/ui'
 import { listAllPublications, listProjectInboxPage, listPublicationsPage } from '../lib/api'
 import { formatDay, formatLocaleNumber, weekdayLabels } from '../lib/dates'
+import { isRtlLocale } from '../lib/i18n'
 import { daysOfWeek, homeSections, type HomePlan } from '../lib/post-rows'
 import { queryKeys } from '../lib/query-cache'
 import { dayKey, nextDayKey, type QueuePublication } from '../lib/queue'
@@ -346,7 +347,11 @@ export function OverviewScreen() {
                                                 {formatLocaleNumber(locale, approvals)}
                                             </Text>
                                             <SolarIcon
-                                                name="chevronRight"
+                                                name={
+                                                    isRtlLocale(locale)
+                                                        ? 'chevronLeft'
+                                                        : 'chevronRight'
+                                                }
                                                 color={theme.muted}
                                                 size={16}
                                             />

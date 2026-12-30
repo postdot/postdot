@@ -2,7 +2,12 @@ import { expect, test } from 'bun:test'
 
 import { QueryClient, QueryObserver } from '@tanstack/react-query'
 
-import { refreshPublicationResources, refreshChannelResources } from './project-query-invalidation'
+import {
+    projectEventRefreshScope,
+    projectRefreshKeys,
+    refreshPublicationResources,
+    refreshChannelResources,
+} from './project-query-invalidation'
 import { projectQueryKeys } from './project-query-keys'
 
 test('publication writes refresh observed feature data without reading navigation or inactive/foreign features', async () => {
@@ -107,4 +112,10 @@ test('delivery reports and comparisons become stale with publication events with
     } finally {
         client.clear()
     }
+})
+
+test('project policy updates invalidate the project post-policy query for other open clients', () => {
+    const scope = projectEventRefreshScope('project.policy.updated')
+    expect(scope).toBe('project')
+    expect(projectRefreshKeys('one', scope)).toContainEqual(projectQueryKeys.postPolicy('one'))
 })

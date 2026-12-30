@@ -491,7 +491,10 @@ function UsageReference({
             <div className="flex min-w-0 items-start justify-between gap-3">
                 <span className="min-w-0 truncate text-sm font-medium">{title}</span>
                 {reference.publicationId !== null ? (
-                    <AltArrowRightIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                    <AltArrowRightIcon
+                        aria-hidden="true"
+                        className="mt-0.5 size-4 shrink-0 rtl:-scale-x-100"
+                    />
                 ) : null}
             </div>
             <p className="mt-1 truncate text-xs text-muted-foreground">

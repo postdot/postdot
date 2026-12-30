@@ -335,3 +335,55 @@ it('revokes the group’s links when the group loses project access', async () =
         await closeTestDatabase(f.database)
     }
 })
+
+it('revokes the group’s links when the workspace group is deleted', async () => {
+    const f = await fixture()
+    try {
+        const member = await f.inviteMember(f.admin.cookie, 'deleted-group-member@postdot.local')
+        const request = await f.setupRequest('Deleted group post')
+        const team = await f.call(
+            f.admin.cookie,
+            `/api/workspaces/${f.workspaceId}/teams`,
+            'POST',
+            {
+                name: 'External reviewers',
+            }
+        )
+        expect(team.status).toBe(201)
+        const teamId = ((await team.json()) as { team: { id: string } }).team.id
+        const added = await f.call(
+            f.admin.cookie,
+            `/api/workspaces/${f.workspaceId}/teams/${teamId}/members`,
+            'POST',
+            { userId: member.userId }
+        )
+        expect(added.status).toBe(200)
+        const granted = await f.call(
+            f.admin.cookie,
+            `/api/projects/${request.projectId}/team-grants`,
+            'POST',
+            { teamId, role: 'editor' }
+        )
+        expect(granted.status).toBe(201)
+        const shared = await f.shareLink(member.cookie, request)
+        expect((await f.anonymous(shared.path)).status).toBe(200)
+
+        const deleted = await f.call(
+            f.admin.cookie,
+            `/api/workspaces/${f.workspaceId}/teams/${teamId}`,
+            'DELETE'
+        )
+        expect(deleted.status).toBe(200)
+
+        expect((await f.linkRow(shared.link.id))?.revokedAt).not.toBeNull()
+        const closed = await f.anonymous(shared.path)
+        expect(await closed.text()).not.toContain('Deleted group post')
+        const events = await f.revocationEvents(request.projectId, request.publicationId)
+        expect(JSON.parse(events[0]!.metadataJson)).toMatchObject({
+            reason: 'team_grant_removed',
+            accessChangedByUserId: f.admin.userId,
+        })
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
