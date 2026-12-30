@@ -1,25 +1,16 @@
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from 'bun:test'
 
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
+import { TooltipProvider } from '@postdot/ui/components/tooltip'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 
-import type { MediaReference } from '@/lib/api'
-import type { LanguageProvider as LanguageProviderType } from '@/lib/i18n'
+import { MediaViewerNavigation } from './media-viewer'
+import { mediaViewerArrowKeys, useMediaViewerKeyboard } from './use-media-viewer-keyboard'
 
-import type { MediaViewer as MediaViewerType } from './media-viewer'
-import type { useMediaViewerKeyboard as useMediaViewerKeyboardType } from './use-media-viewer-keyboard'
-
-let LanguageProvider: typeof LanguageProviderType
-let MediaViewer: typeof MediaViewerType
-let useMediaViewerKeyboard: typeof useMediaViewerKeyboardType
-
-beforeAll(async () => {
+beforeAll(() => {
     GlobalRegistrator.register()
     Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
-    ;({ LanguageProvider } = await import('@/lib/i18n'))
-    ;({ MediaViewer } = await import('./media-viewer'))
-    ;({ useMediaViewerKeyboard } = await import('./use-media-viewer-keyboard'))
 })
 
 afterAll(() => {
@@ -44,79 +35,25 @@ afterEach(async () => {
     container.remove()
 })
 
-function makeAsset(id: string): MediaReference {
-    return {
-        asset: {
-            id,
-            projectId: 'proj_1',
-            originalFilename: `${id}.png`,
-            mimeType: 'image/png',
-            byteSize: 1024,
-            status: 'ready',
-            altText: null,
-            createdAt: 1,
-            updatedAt: 1,
-            deletedAt: null,
-            mediaFamily: 'image',
-        },
-        representations: [
-            {
-                id: `rep_${id}`,
-                assetId: id,
-                kind: 'original',
-                mimeType: 'image/png',
-                byteSize: 1024,
-                width: 800,
-                height: 600,
-                durationMs: null,
-                pageCount: null,
-                isAnimated: false,
-                status: 'ready',
-                createdAt: 1,
-                family: 'image',
-                url: `/media/${id}.png`,
-            },
-        ],
-    } as unknown as MediaReference
-}
-
 test('media viewer flips previous/next shortcuts, edge placement, and arrow icons in RTL', async () => {
-    const first = makeAsset('first')
-    const second = makeAsset('second')
-    const seen: string[] = []
-
-    await act(async () => {
-        root.render(
-            <LanguageProvider>
-                <MediaViewer
-                    open
-                    asset={first}
-                    assets={[first, second]}
-                    onAssetChange={next => seen.push(next.asset.id)}
-                    onOpenChange={() => {}}
-                />
-            </LanguageProvider>
-        )
-    })
     document.documentElement.dir = 'rtl'
+    const offsets: number[] = []
+
     await act(async () => {
         root.render(
-            <LanguageProvider>
-                <MediaViewer
-                    open
-                    asset={first}
-                    assets={[first, second]}
-                    onAssetChange={next => seen.push(next.asset.id)}
-                    onOpenChange={() => {}}
+            <TooltipProvider>
+                <MediaViewerNavigation
+                    arrowKeys={mediaViewerArrowKeys(true)}
+                    onNavigate={offset => offsets.push(offset)}
                 />
-            </LanguageProvider>
+            </TooltipProvider>
         )
     })
 
-    const previous = document.querySelector<HTMLButtonElement>(
+    const previous = container.querySelector<HTMLButtonElement>(
         '[data-media-viewer-previous="true"]'
     )!
-    const next = document.querySelector<HTMLButtonElement>('[data-media-viewer-next="true"]')!
+    const next = container.querySelector<HTMLButtonElement>('[data-media-viewer-next="true"]')!
     expect(previous).not.toBeNull()
     expect(next).not.toBeNull()
 
@@ -131,6 +68,12 @@ test('media viewer flips previous/next shortcuts, edge placement, and arrow icon
     // Chevron icons mirror in RTL so they point outward toward the direction they move.
     expect(previous.querySelector('svg')?.getAttribute('class')).toContain('rtl:-scale-x-100')
     expect(next.querySelector('svg')?.getAttribute('class')).toContain('rtl:-scale-x-100')
+
+    await act(async () => {
+        previous.click()
+        next.click()
+    })
+    expect(offsets).toEqual([-1, 1])
 })
 
 test('media viewer keyboard handler maps ArrowLeft to next and ArrowRight to previous in RTL', async () => {
