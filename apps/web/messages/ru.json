@@ -971,7 +971,7 @@
         }
     ],
     "publication_confirm_changed": "Этот пост изменился во время подтверждения. Обновите и повторите попытку.",
-    "publication_review_content_rules_note": "Правила содержимого этого канала изменились после сохранения этой версии.",
+    "publication_review_content_rules_note": "Эта версия не соответствует правилам контента этого канала.",
     "publication_review_open_channel": "Открыть версию канала",
     "publication_review_open_channel_hint": "Откройте пост, чтобы поправить этот канал.",
     "publication_review_approval_note": "В этом проекте публикацию планирует кто-то другой после согласования.",

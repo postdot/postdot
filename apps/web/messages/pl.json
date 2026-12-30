@@ -971,7 +971,7 @@
         }
     ],
     "publication_confirm_changed": "Ten post zmienił się podczas potwierdzania. Odśwież i spróbuj ponownie.",
-    "publication_review_content_rules_note": "Zasady treści tego kanału zmieniły się po zapisaniu tej wersji.",
+    "publication_review_content_rules_note": "Ta wersja nie spełnia zasad treści tego kanału.",
     "publication_review_open_channel": "Otwórz wersję kanału",
     "publication_review_open_channel_hint": "Otwórz post, aby poprawić ten kanał.",
     "publication_review_approval_note": "Ten projekt wymaga zatwierdzenia przez inną osobę, zanim post zostanie zaplanowany.",

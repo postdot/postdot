@@ -933,7 +933,7 @@
         }
     ],
     "publication_confirm_changed": "पुष्टि के दौरान यह पोस्ट बदल गई। पुनः लोड करके फिर से प्रयास करें।",
-    "publication_review_content_rules_note": "यह संस्करण लिखे जाने के बाद इस चैनल के सामग्री नियम बदल गए।",
+    "publication_review_content_rules_note": "यह संस्करण इस चैनल के सामग्री नियमों पर खरा नहीं उतरता।",
     "publication_review_open_channel": "चैनल संस्करण खोलें",
     "publication_review_open_channel_hint": "इस चैनल को ठीक करने के लिए पोस्ट खोलें।",
     "publication_review_approval_note": "यह प्रोजेक्ट पोस्ट निर्धारित करने से पहले किसी और की स्वीकृति माँगता है।",

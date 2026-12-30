@@ -932,7 +932,7 @@
         }
     ],
     "publication_confirm_changed": "โพสต์นี้เปลี่ยนไประหว่างที่คุณยืนยัน โหลดใหม่แล้วลองอีกครั้ง",
-    "publication_review_content_rules_note": "กฎเนื้อหาของช่องนี้เปลี่ยนไปหลังเขียนเวอร์ชันนี้",
+    "publication_review_content_rules_note": "เวอร์ชันนี้ไม่ตรงตามกฎเนื้อหาของช่องนี้",
     "publication_review_open_channel": "เปิดเวอร์ชันของช่อง",
     "publication_review_open_channel_hint": "เปิดโพสต์เพื่อปรับช่องนี้",
     "publication_review_approval_note": "โปรเจกต์นี้ต้องให้คนอื่นอนุมัติก่อนตั้งเวลาโพสต์",

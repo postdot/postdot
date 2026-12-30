@@ -1009,7 +1009,7 @@
         }
     ],
     "publication_confirm_changed": "تغيّر هذا المنشور أثناء تأكيده. أعد التحميل وحاول مرة أخرى.",
-    "publication_review_content_rules_note": "تغيّرت قواعد المحتوى لهذه القناة بعد كتابة هذه النسخة.",
+    "publication_review_content_rules_note": "هذه النسخة لا تستوفي قواعد المحتوى لهذه القناة.",
     "publication_review_open_channel": "فتح نسخة القناة",
     "publication_review_open_channel_hint": "افتح المنشور لتعديل هذه القناة.",
     "publication_review_approval_note": "يطلب هذا المشروع موافقة شخص آخر قبل جدولة منشور.",

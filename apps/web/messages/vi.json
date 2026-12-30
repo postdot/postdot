@@ -933,7 +933,7 @@
         }
     ],
     "publication_confirm_changed": "Bài đăng này đã thay đổi trong khi bạn xác nhận. Hãy tải lại và thử lại.",
-    "publication_review_content_rules_note": "Quy tắc nội dung của kênh này đã thay đổi sau khi phiên bản này được viết.",
+    "publication_review_content_rules_note": "Phiên bản này không đáp ứng quy tắc nội dung của kênh này.",
     "publication_review_open_channel": "Mở phiên bản kênh",
     "publication_review_open_channel_hint": "Mở bài đăng để chỉnh kênh này.",
     "publication_review_approval_note": "Dự án này cần người khác phê duyệt trước khi lên lịch bài đăng.",

@@ -933,7 +933,7 @@
         }
     ],
     "publication_confirm_changed": "Dieser Beitrag hat sich während der Bestätigung geändert. Laden Sie neu und versuchen Sie es erneut.",
-    "publication_review_content_rules_note": "Die Inhaltsregeln dieses Kanals haben sich geändert, seit diese Version geschrieben wurde.",
+    "publication_review_content_rules_note": "Diese Version erfüllt die Inhaltsregeln dieses Kanals nicht.",
     "publication_review_open_channel": "Kanalversion öffnen",
     "publication_review_open_channel_hint": "Öffnen Sie den Beitrag, um diesen Kanal anzupassen.",
     "publication_review_approval_note": "Dieses Projekt verlangt die Zustimmung einer anderen Person, bevor ein Beitrag geplant wird.",

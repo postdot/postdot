@@ -952,7 +952,7 @@
         }
     ],
     "publication_confirm_changed": "Este post mudou durante a confirmação. Recarregue e tente novamente.",
-    "publication_review_content_rules_note": "As regras de conteúdo deste canal mudaram depois de esta versão ser escrita.",
+    "publication_review_content_rules_note": "Esta versão não cumpre as regras de conteúdo deste canal.",
     "publication_review_open_channel": "Abrir a versão do canal",
     "publication_review_open_channel_hint": "Abra o post para ajustar este canal.",
     "publication_review_approval_note": "Este projeto exige a aprovação de outra pessoa antes de agendar um post.",

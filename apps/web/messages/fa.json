@@ -933,7 +933,7 @@
         }
     ],
     "publication_confirm_changed": "این نوشته هنگام تأیید تغییر کرد. دوباره بارگذاری کنید و تلاش کنید.",
-    "publication_review_content_rules_note": "قواعد محتوای این کانال پس از نوشته‌شدن این نسخه تغییر کرده است.",
+    "publication_review_content_rules_note": "این نسخه با قواعد محتوای این کانال سازگار نیست.",
     "publication_review_open_channel": "بازکردن نسخه کانال",
     "publication_review_open_channel_hint": "نوشته را باز کنید تا این کانال را تنظیم کنید.",
     "publication_review_approval_note": "این پروژه پیش از زمان‌بندی نوشته، تأیید شخص دیگری را می‌خواهد.",

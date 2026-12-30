@@ -933,7 +933,7 @@
         }
     ],
     "publication_confirm_changed": "Bu gönderi siz onaylarken değişti. Yenileyip tekrar deneyin.",
-    "publication_review_content_rules_note": "Bu sürüm yazıldıktan sonra bu kanalın içerik kuralları değişti.",
+    "publication_review_content_rules_note": "Bu sürüm bu kanalın içerik kurallarına uymuyor.",
     "publication_review_open_channel": "Kanal sürümünü aç",
     "publication_review_open_channel_hint": "Bu kanalı düzeltmek için gönderiyi açın.",
     "publication_review_approval_note": "Bu proje, gönderi planlanmadan önce başka birinin onayını ister.",

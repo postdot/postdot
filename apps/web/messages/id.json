@@ -932,7 +932,7 @@
         }
     ],
     "publication_confirm_changed": "Post ini berubah saat Anda mengonfirmasi. Muat ulang lalu coba lagi.",
-    "publication_review_content_rules_note": "Aturan konten kanal ini berubah setelah versi ini ditulis.",
+    "publication_review_content_rules_note": "Versi ini tidak memenuhi aturan konten saluran ini.",
     "publication_review_open_channel": "Buka versi kanal",
     "publication_review_open_channel_hint": "Buka post untuk menyesuaikan kanal ini.",
     "publication_review_approval_note": "Proyek ini meminta persetujuan orang lain sebelum post dijadwalkan.",

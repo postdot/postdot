@@ -932,7 +932,7 @@
         }
     ],
     "publication_confirm_changed": "확인하는 동안 이 게시물이 변경되었습니다. 새로고침한 뒤 다시 시도하세요.",
-    "publication_review_content_rules_note": "이 버전을 작성한 뒤 이 채널의 콘텐츠 규칙이 변경되었습니다.",
+    "publication_review_content_rules_note": "이 버전은 이 채널의 콘텐츠 규칙에 맞지 않습니다.",
     "publication_review_open_channel": "채널 버전 열기",
     "publication_review_open_channel_hint": "게시물을 열어 이 채널을 조정하세요.",
     "publication_review_approval_note": "이 프로젝트는 게시물을 예약하기 전에 다른 사람의 승인이 필요합니다.",

@@ -44,6 +44,7 @@ import { RestartIcon } from '@solar-icons/react/linear/restart'
 import { ShareIcon } from '@solar-icons/react/linear/share'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
 import { UndoLeftIcon } from '@solar-icons/react/linear/undo-left'
+import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
     forwardRef,
@@ -77,6 +78,7 @@ import type { ReviewLinkDestination } from '@/components/publication-review-link
 import { ReconnectChannelLink, useFailedForConnection } from '@/components/reconnect-channel-link'
 import { StatusText, statusDotClass } from '@/components/status-text'
 import { api, type Channel, type PublicationSummary } from '@/lib/api'
+import { channelValidationRefusal } from '@/lib/channel-validation-refusal'
 import {
     formatProjectDateTime,
     formatProjectDateTimeParts,
@@ -85,6 +87,7 @@ import {
 import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { formatMessageNumber } from '@/lib/message-number'
+import { projectQueryKeys } from '@/lib/project-query-keys'
 import { publicationIdentityLabel, shortExcerpt } from '@/lib/publication-identity'
 import {
     canEditPublication,
@@ -452,6 +455,27 @@ export function queueRowTimeParts(args: {
 const attentionRowStates = new Set<QueueRowState>(['due', 'failed', 'ambiguous', 'review_required'])
 
 const quietStates: ReadonlySet<string> = new Set(['draft', 'ready', 'scheduled'])
+
+/** The rule the version does not meet, read when somebody points at the chip. */
+function ReviewReason({
+    projectId,
+    publicationId,
+}: {
+    readonly projectId: string
+    readonly publicationId: string
+}) {
+    const editor = useQuery({
+        queryKey: projectQueryKeys.publicationEditor(projectId, publicationId),
+        queryFn: () => api.getPublicationEditor(projectId, publicationId),
+        staleTime: 30_000,
+    })
+    return (
+        <span className="block">
+            {(editor.data ? channelValidationRefusal(editor.data.editor) : null) ??
+                m.publication_review_content_rules_note()}
+        </span>
+    )
+}
 
 function sectionLabel(id: SectionId) {
     if (id === 'attention') return m.queue_attention()
@@ -899,9 +923,17 @@ const AgendaRow = memo(
                                         }
                                     />
                                     <TooltipContent>
-                                        <span className="block">
-                                            {m.publication_review_content_rules_note()}
-                                        </span>
+                                        <ReviewReason
+                                            projectId={lead.projectId}
+                                            publicationId={
+                                                (
+                                                    item.publications.find(
+                                                        ({ draftReviewState }) =>
+                                                            draftReviewState === 'review_required'
+                                                    ) ?? lead
+                                                ).id
+                                            }
+                                        />
                                         <span className="mt-1 block opacity-80">
                                             {m.publication_review_open_channel_hint()}
                                         </span>

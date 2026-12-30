@@ -933,7 +933,7 @@
         }
     ],
     "publication_confirm_changed": "This post changed while you were confirming it. Reload and try again.",
-    "publication_review_content_rules_note": "This channel’s content rules changed after this version was written.",
+    "publication_review_content_rules_note": "This version does not meet this channel’s content rules.",
     "publication_review_open_channel": "Open the channel version",
     "publication_review_open_channel_hint": "Open the post to adjust this channel.",
     "publication_review_approval_note": "This project asks for someone else’s approval before a post is scheduled.",
