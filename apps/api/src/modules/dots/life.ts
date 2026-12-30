@@ -179,13 +179,8 @@ export function createDotLife(options: DotLifeOptions) {
         memory,
         now,
         said: async (dot, turn) =>
-            (await life.linesAfter(dot.id, 0))
-                .filter(
-                    line =>
-                        line.author === 'person' &&
-                        line.id > dot.heardLineId &&
-                        line.id <= turn.heardLineId
-                )
+            (await life.linesAfter(dot.id, dot.heardLineId))
+                .filter(line => line.author === 'person' && line.id <= turn.heardLineId)
                 .map(line => line.text)
                 .reverse()
                 .join('\n'),
@@ -395,7 +390,7 @@ export function createDotLife(options: DotLifeOptions) {
                     )
             }
         }
-        await addWatch(
+        const added = await addWatch(
             life,
             dot.id,
             {
@@ -408,7 +403,7 @@ export function createDotLife(options: DotLifeOptions) {
             { now: now(), createId }
         )
         changed(dot, 'dot')
-        return 'You will be woken when it happens.'
+        return `Set [${shortEntryId(added.id)}]. You will be woken when it happens.`
     }
 
     const object = (properties: Record<string, unknown>, required: readonly string[]) => ({
@@ -461,7 +456,7 @@ export function createDotLife(options: DotLifeOptions) {
                         createId,
                     })
                     changed(dot, 'dot')
-                    return `Set. Next: ${formatAssistantLocalTime(saved.nextAt, timeZone)}.`
+                    return `Set [${shortEntryId(saved.id)}]. Next: ${formatAssistantLocalTime(saved.nextAt, timeZone)}.`
                 },
             },
             {
@@ -706,9 +701,13 @@ export function createDotLife(options: DotLifeOptions) {
             )
         const comments = (await life.comments('', projectId, now() - 60 * day)).slice(-8)
         const channels = (await options.guidelines?.channels(projectId)) ?? []
+        const feeds = await life.feeds(projectId)
         return [
             `Project ${plain(name)}`,
             `Channels: ${channels.map(item => plain(item.name)).join(', ') || 'none yet'}`,
+            feeds.length === 0
+                ? ''
+                : `Followed sites: ${feeds.map(item => plain(item.title ?? item.url)).join(', ')}`,
             lines.length === 0
                 ? 'Published: nothing yet.'
                 : `Published, newest first\n${lines.join('\n')}`,
@@ -903,6 +902,7 @@ export function createDotLife(options: DotLifeOptions) {
                 conversationId: current.conversationId!,
                 turnId: turn.id,
                 text,
+                said: lines.map(line => line.text).join('\n'),
                 attended: !isOwn(turn),
             })
         } catch (error) {

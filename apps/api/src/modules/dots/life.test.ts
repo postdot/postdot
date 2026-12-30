@@ -571,6 +571,17 @@ describe('what it may do', () => {
         expect(result).toContain('No project Secret. Projects: Rainfall.')
     })
 
+    test('more tools open by subject, without those that reach beyond its projects', async () => {
+        world.mind = ({ results, tools }) =>
+            results.length === 0
+                ? { call: 'open_tools', args: { subject: 'inbox' } }
+                : tools.join(' ')
+        await say('Any comment?')
+        const { tools } = world.seen.at(-1)!
+        expect(tools).toContain('reply_to_comment')
+        expect(tools).not.toContain('list_projects')
+    })
+
     test('a comment cannot make it publish, even when it may act alone', async () => {
         await world.server.life.setPermissions(world.ada.id, dotId, garden.id, {
             publish: 'alone',

@@ -74,6 +74,8 @@ export interface CompanionTurnInput {
     readonly turnId: string
     /** Written only when the turn did not start yet: a restart goes on with what was sent. */
     readonly text: string
+    /** What the person wrote in it: only the pictures they point at are shown to the model. */
+    readonly said: string
     /** The person is there: their budget counts it as a chat, and their key is made when missing. */
     readonly attended: boolean
 }

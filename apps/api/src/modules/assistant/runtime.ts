@@ -171,7 +171,7 @@ import {
     type AssistantProviderKind,
     type AssistantReasoningLevel,
 } from './settings'
-import { openToolsSpec, toolsOfSubject, waitingToolNames } from './tool-loading'
+import { openToolsSpec, openToolsSpecFor, toolsOfSubject, waitingToolNames } from './tool-loading'
 import { withoutEmptyOptions } from './tool-support'
 import { checkAssistantBudget, recordAssistantTurnUsage, usageFromModelResponse } from './usage'
 import {
@@ -589,7 +589,12 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         const references = assistantMessageMedia(text)
         if (references.length === 0) return null
         const current = options.settings.current()
-        const record = current === undefined ? null : await index.read(userId, id)
+        const record =
+            current === undefined
+                ? null
+                : isCompanionConversation(id)
+                  ? ((await options.companions?.of(userId, id)) ?? null)
+                  : await index.read(userId, id)
         const selection =
             current === undefined || record === null
                 ? undefined
@@ -1839,19 +1844,24 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                   })
               )
             : []
+        const openSpec =
+            companion === undefined ? openToolsSpec : openToolsSpecFor(companion.offers)
         const openTools = lib.durable.defineTool({
-            name: openToolsSpec.name,
-            description: openToolsSpec.description,
-            parameters: openToolsSpec.parameters,
+            name: openSpec.name,
+            description: openSpec.description,
+            parameters: openSpec.parameters,
             async execute(args: Record<string, unknown>): Promise<ToolExecutionResult> {
+                const opened = toolsOfSubject(args.subject).filter(
+                    tool => companion?.offers(tool) !== false
+                )
                 return {
                     output: [
                         {
                             type: 'text',
-                            text: `You now have ${toolsOfSubject(args.subject).join(', ')}.`,
+                            text: `You now have ${opened.join(', ')}.`,
                         },
                     ],
-                    control: { addTools: [...toolsOfSubject(args.subject)] },
+                    control: { addTools: opened },
                 }
             },
         })
@@ -3948,6 +3958,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         const context = lib.chord.BACKGROUND_CONTEXT
         const opensTurn = (entry: { readonly kind: string; readonly model?: readonly unknown[] }) =>
             entryUserText(entry)?.startsWith(marker) === true
+        const images = await loadMessageImages(userId, id, input.said)
         const assistant = await serialize(async () => {
             const settings = config()
             if (options.usage !== undefined)
@@ -3972,7 +3983,12 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             await opened.conversation.submit(
                 {
                     type: 'input',
-                    content: `${marker}${input.text}`,
+                    content: buildAssistantUserContent({
+                        context: marker,
+                        choicePrefix: '',
+                        reply: input.text,
+                        images,
+                    }),
                     whenBusy: 'reject',
                 },
                 context
