@@ -4,9 +4,12 @@ import type {
     ProjectSource,
     ProjectSourceDocument,
     ProjectSourceKind,
+    ProjectSourceProblem,
     ProjectSourceReadResult,
     ProjectSourceSearchHit,
     ProjectSourceState,
+    SourcePage,
+    SourceRead,
 } from '@postdot/core'
 
 import { foldSearchText, searchTextTerms } from './assistant-search-text'
@@ -22,6 +25,10 @@ interface SourceRow {
     readonly credential_id: string | null
     readonly state: string
     readonly failure_reason: string | null
+    readonly failure_code: string | null
+    readonly ours_at: number | string | null
+    readonly read_from: string | null
+    readonly auto_named: number | string
     readonly etag: string | null
     readonly last_modified: string | null
     readonly last_read_at: number | string | null
@@ -57,16 +64,19 @@ interface SearchHitRow {
     readonly address: string
     readonly title: string
     readonly body: string
+    readonly content_hash: string
 }
 
 interface ReadDocRow {
     readonly document_id: string
     readonly source_id: string
     readonly source_name: string
+    readonly source_kind: string
     readonly path: string
     readonly address: string
     readonly title: string
     readonly body: string
+    readonly content_hash: string
 }
 
 export interface CreateProjectSourceInput {
@@ -74,6 +84,8 @@ export interface CreateProjectSourceInput {
     readonly projectId: string
     readonly kind: ProjectSourceKind
     readonly name: string
+    /** The name is Postdot's: it follows the source until somebody chooses one. */
+    readonly autoNamed?: boolean
     readonly address?: string | null
     readonly mediaAssetId?: string | null
     readonly credentialId?: string | null
@@ -94,7 +106,8 @@ export interface UpsertSourceDocumentInput {
 
 const sourceColumns = `"id", "project_id", "kind", "name", "address", "media_asset_id", "credential_id",
     "state", "failure_reason", "etag", "last_modified", "last_read_at", "next_refresh_at",
-    "consecutive_failures", "document_count", "total_bytes", "created_by_actor_id", "created_at", "updated_at"`
+    "consecutive_failures", "document_count", "total_bytes", "created_by_actor_id", "created_at", "updated_at",
+    "failure_code", "ours_at", "read_from", "auto_named"`
 
 function toNumber(value: number | string | null): number | null {
     return value === null ? null : Number(value)
@@ -106,11 +119,15 @@ function presentSource(row: SourceRow): ProjectSource {
         projectId: row.project_id,
         kind: row.kind as ProjectSourceKind,
         name: row.name,
+        autoNamed: Number(row.auto_named) === 1,
         address: row.address,
         mediaAssetId: row.media_asset_id,
         credentialId: row.credential_id,
         state: row.state as ProjectSourceState,
         failureReason: row.failure_reason,
+        // While it is read again, what went wrong before is over.
+        problem: row.state === 'reading' ? null : (row.failure_code as ProjectSourceProblem | null),
+        oursAt: toNumber(row.ours_at),
         etag: row.etag,
         lastModified: row.last_modified,
         lastReadAt: toNumber(row.last_read_at),
@@ -123,6 +140,28 @@ function presentSource(row: SourceRow): ProjectSource {
         updatedAt: Number(row.updated_at),
     }
 }
+
+/** Whose place an address is: its host, and the owner too on a service that hosts everybody. */
+export function sourcePlace(kind: ProjectSourceKind, address: string): string {
+    const url = new URL(address)
+    const host = url.hostname.toLowerCase()
+    return kind === 'repository'
+        ? `${host}${url.pathname.replace(/\/+$/u, '').toLowerCase()}`
+        : host
+}
+
+/** A passage as people read it, without the marks of Markdown. */
+const plainPassage = (text: string) =>
+    text
+        .replace(/!\[[^\]]*\]\([^)]*\)/gu, '')
+        .replace(/\[([^\]]*)\]\([^)]*\)?/gu, '$1')
+        .replace(/^\s*(?:#{1,6}|>|[-*+]|\d+\.)\s+/gmu, '')
+        .replace(/[*_`]{1,3}(?=\S)|(?<=\S)[*_`]{1,3}/gu, '')
+        .replace(/[ \t]*\|[ \t]*/gu, ' ')
+        .trim()
+
+/** The longest passage given for one page. */
+const passageMax = 1_500
 
 function buildSearchTerms(title: string, path: string, body: string): string {
     // Deduplicating or capping is unnecessary for reasonable document sizes, but
@@ -261,15 +300,15 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
 
     const listStmt = sql.statement<SourceRow, [string]>(
         `select ${sourceColumns} from "project_sources"
-         where "project_id" = ?1
+         where "project_id" = ?1 and "removed_at" is null
          order by "created_at" asc, "id" asc`
     )
     const getStmt = sql.statement<SourceRow, [string, string]>(
         `select ${sourceColumns} from "project_sources"
-         where "project_id" = ?1 and "id" = ?2`
+         where "project_id" = ?1 and "id" = ?2 and "removed_at" is null`
     )
     const getByIdStmt = sql.statement<SourceRow, [string]>(
-        `select ${sourceColumns} from "project_sources" where "id" = ?1`
+        `select ${sourceColumns} from "project_sources" where "id" = ?1 and "removed_at" is null`
     )
     const usageStmt = sql.statement<
         {
@@ -281,11 +320,12 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
         [string]
     >(
         `select
-            (select count(*) from "project_sources" where "project_id" = ?1) as "source_count",
+            (select count(*) from "project_sources" where "project_id" = ?1 and "removed_at" is null) as "source_count",
             coalesce(count(d."id"), 0) as "document_count",
             coalesce(sum(d."char_count"), 0) as "total_chars",
             coalesce(sum(d."byte_size"), 0) as "total_bytes"
          from "project_source_documents" d
+         join "project_sources" s on s."id" = d."source_id" and s."removed_at" is null
          where d."project_id" = ?1`
     )
     const insertSourceStmt = sql.statement<
@@ -305,17 +345,18 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
             number,
             string,
             number,
+            number,
         ]
     >(
         `insert into "project_sources" (
             "id", "project_id", "kind", "name", "address", "media_asset_id", "credential_id",
             "state", "failure_reason", "etag", "last_modified", "last_read_at", "next_refresh_at",
             "consecutive_failures", "document_count", "total_bytes", "created_by_actor_id",
-            "created_at", "updated_at"
-        ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, null, null, null, ?9, ?10, 0, ?11, ?12, ?13, ?14, ?14)`
+            "created_at", "updated_at", "auto_named"
+        ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, null, null, null, ?9, ?10, 0, ?11, ?12, ?13, ?14, ?14, ?15)`
     )
     const renameStmt = sql.statement<never, [string, string, string, number]>(
-        `update "project_sources" set "name" = ?3, "updated_at" = ?4
+        `update "project_sources" set "name" = ?3, "auto_named" = 0, "updated_at" = ?4
          where "project_id" = ?1 and "id" = ?2`
     )
     const requestRefreshStmt = sql.statement<never, [string, string, number]>(
@@ -323,8 +364,42 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
          set "state" = 'reading', "failure_reason" = null, "next_refresh_at" = ?3, "updated_at" = ?3
          where "project_id" = ?1 and "id" = ?2`
     )
-    const deleteSourceStmt = sql.statement<never, [string, string]>(
-        `delete from "project_sources" where "project_id" = ?1 and "id" = ?2`
+    const hideStmt = sql.statement<never, [string, string, number]>(
+        `update "project_sources" set "removed_at" = ?3
+         where "project_id" = ?1 and "id" = ?2 and "removed_at" is null`
+    )
+    const takeBackStmt = sql.statement<never, [string, string, number, number]>(
+        `update "project_sources"
+         set "removed_at" = null,
+             "next_refresh_at" = case when "state" = 'reading' then ?3 else "next_refresh_at" end
+         where "project_id" = ?1 and "id" = ?2 and "removed_at" > ?4`
+    )
+    const eraseStmt = sql.statement<never, [number]>(
+        `delete from "project_sources" where "removed_at" <= ?1`
+    )
+    const oursStmt = sql.statement<never, [string, string, number | null, string | null]>(
+        `update "project_sources" set "ours_at" = ?3, "ours_by_actor_id" = ?4
+         where "project_id" = ?1 and "id" = ?2 and "removed_at" is null`
+    )
+    const settleStmt = sql.statement<never, [string, string | null, number, string | null]>(
+        `update "project_sources"
+         set "read_from" = coalesce(?2, "read_from"),
+             "ours_at" = case when ?3 = 1 then null else "ours_at" end,
+             "ours_by_actor_id" = case when ?3 = 1 then null else "ours_by_actor_id" end,
+             "name" = case when "auto_named" = 1 then coalesce(?4, "name") else "name" end
+         where "id" = ?1`
+    )
+    const moveStmt = sql.statement<never, [string, string, string, string, number]>(
+        `update "project_sources"
+         set "address" = ?3, "ours_at" = null, "ours_by_actor_id" = null, "read_from" = null,
+             "name" = case when "auto_named" = 1 then ?4 else "name" end,
+             "etag" = null, "last_modified" = null, "last_read_at" = null, "state" = 'reading',
+             "failure_reason" = null, "failure_code" = null, "consecutive_failures" = 0,
+             "document_count" = 0, "total_bytes" = 0, "next_refresh_at" = ?5, "updated_at" = ?5
+         where "project_id" = ?1 and "id" = ?2`
+    )
+    const dropDocsStmt = sql.statement<never, [string]>(
+        `delete from "project_source_documents" where "source_id" = ?1`
     )
     const listDocMetaStmt = sql.statement<DocumentMetaRow, [string, string]>(
         `select "id", "source_id", "path", "address", "title", "char_count", "byte_size",
@@ -348,13 +423,13 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
         `select d."source_id", s."name" as "source_name", s."kind" as "source_kind",
                 d."path", d."address", d."title", d."body"
          from "project_source_documents" d
-         join "project_sources" s on s."id" = d."source_id"
+         join "project_sources" s on s."id" = d."source_id" and s."removed_at" is null
          where d."project_id" = ?1
          order by s."name" asc, d."path" asc`
     )
     const dueStmt = sql.statement<SourceRow, [number, number]>(
         `select ${sourceColumns} from "project_sources"
-         where "next_refresh_at" is not null and "next_refresh_at" <= ?1
+         where "removed_at" is null and "next_refresh_at" is not null and "next_refresh_at" <= ?1
          order by "next_refresh_at" asc, "id" asc
          limit ?2`
     )
@@ -421,10 +496,12 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
             number | null,
             number,
             number,
+            string | null,
         ]
     >(
         `update "project_sources"
          set "state" = ?2,
+             "failure_code" = ?10,
              "failure_reason" = ?3,
              "etag" = ?4,
              "last_modified" = ?5,
@@ -441,8 +518,11 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
         [string, string | null, string | null, number, number | null]
     >(
         `update "project_sources"
-         set "state" = 'ready',
+         set "state" = case when "failure_code" in ('partial', 'partial_project')
+                 then 'partly_read' else 'ready' end,
              "failure_reason" = null,
+             "failure_code" = case when "failure_code" in ('partial', 'partial_project')
+                 then "failure_code" else null end,
              "etag" = ?2,
              "last_modified" = ?3,
              "last_read_at" = ?4,
@@ -451,10 +531,19 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
              "updated_at" = ?4
          where "id" = ?1`
     )
-    const markFailedStmt = sql.statement<never, [string, string, number, number | null, number]>(
+    const markFailedStmt = sql.statement<
+        never,
+        [string, string, number, number | null, number, string]
+    >(
         `update "project_sources"
          set "state" = 'failed',
              "failure_reason" = ?2,
+             "failure_code" = ?6,
+             -- What was read in part is read whole the next time, not found unchanged.
+             "etag" = case when "failure_code" in ('partial', 'partial_project')
+                 then null else "etag" end,
+             "last_modified" = case when "failure_code" in ('partial', 'partial_project')
+                 then null else "last_modified" end,
              "consecutive_failures" = ?3,
              "next_refresh_at" = ?4,
              "updated_at" = ?5
@@ -462,26 +551,30 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
     )
 
     const searchAllStmt = postgres
-        ? sql.statement<SearchHitRow, [string, string, string | null, number]>(
+        ? sql.statement<SearchHitRow, [string, string, string | null, number, string | null]>(
               `select d."id" as "document_id", d."source_id", s."name" as "source_name",
-                      s."kind" as "source_kind", d."path", d."address", d."title", d."body"
+                      s."kind" as "source_kind", d."path", d."address", d."title", d."body",
+                      d."content_hash"
                from "project_source_documents" d
-               join "project_sources" s on s."id" = d."source_id"
+               join "project_sources" s on s."id" = d."source_id" and s."removed_at" is null
                where d."project_id" = ?1
                  and (cast(?3 as text) is null or d."source_id" = ?3)
+                 and (cast(?5 as text) is null or s."kind" <> 'repository' or d."path" <> ?5)
                  and to_tsvector('simple', d."terms") @@ to_tsquery('simple', ?2)
                order by ts_rank_cd(to_tsvector('simple', d."terms"), to_tsquery('simple', ?2)) desc,
                         d."updated_at" desc, d."id" asc
                limit ?4`
           )
-        : sql.statement<SearchHitRow, [string, string, string | null, number]>(
+        : sql.statement<SearchHitRow, [string, string, string | null, number, string | null]>(
               `select d."id" as "document_id", d."source_id", s."name" as "source_name",
-                      s."kind" as "source_kind", d."path", d."address", d."title", d."body"
+                      s."kind" as "source_kind", d."path", d."address", d."title", d."body",
+                      d."content_hash"
                from project_source_documents_fts fts
                join "project_source_documents" d on d.rowid = fts.rowid
-               join "project_sources" s on s."id" = d."source_id"
+               join "project_sources" s on s."id" = d."source_id" and s."removed_at" is null
                where d."project_id" = ?1
                  and (?3 is null or d."source_id" = ?3)
+                 and (?5 is null or s."kind" <> 'repository' or d."path" <> ?5)
                  and project_source_documents_fts match ?2
                order by bm25(project_source_documents_fts) asc, d."updated_at" desc, d."id" asc
                limit ?4`
@@ -489,26 +582,44 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
 
     const readByIdStmt = sql.statement<ReadDocRow, [string, string]>(
         `select d."id" as "document_id", d."source_id", s."name" as "source_name",
-                d."path", d."address", d."title", d."body"
+                s."kind" as "source_kind", d."path", d."address", d."title", d."body",
+                d."content_hash"
          from "project_source_documents" d
-         join "project_sources" s on s."id" = d."source_id"
+         join "project_sources" s on s."id" = d."source_id" and s."removed_at" is null
          where d."project_id" = ?1 and d."id" = ?2`
     )
     const readBySourcePathStmt = sql.statement<ReadDocRow, [string, string, string]>(
         `select d."id" as "document_id", d."source_id", s."name" as "source_name",
-                d."path", d."address", d."title", d."body"
+                s."kind" as "source_kind", d."path", d."address", d."title", d."body",
+                d."content_hash"
          from "project_source_documents" d
-         join "project_sources" s on s."id" = d."source_id"
+         join "project_sources" s on s."id" = d."source_id" and s."removed_at" is null
          where d."project_id" = ?1 and d."source_id" = ?2 and d."path" = ?3`
     )
     const readByAddressStmt = sql.statement<ReadDocRow, [string, string]>(
         `select d."id" as "document_id", d."source_id", s."name" as "source_name",
-                d."path", d."address", d."title", d."body"
+                s."kind" as "source_kind", d."path", d."address", d."title", d."body",
+                d."content_hash"
          from "project_source_documents" d
-         join "project_sources" s on s."id" = d."source_id"
+         join "project_sources" s on s."id" = d."source_id" and s."removed_at" is null
          where d."project_id" = ?1 and d."address" = ?2
          limit 1`
     )
+
+    /** Where a source was really read, and what it calls itself. A place that changed is nobody's. */
+    async function settle(
+        source: SourceRow,
+        readFrom: string | null,
+        suggestedName: string | null
+    ): Promise<void> {
+        const known =
+            source.read_from ??
+            (source.address === null
+                ? null
+                : sourcePlace(source.kind as ProjectSourceKind, source.address))
+        const moved = readFrom !== null && known !== null && readFrom !== known
+        await settleStmt.run(source.id, readFrom, moved ? 1 : 0, suggestedName)
+    }
 
     return {
         async list(projectId: string): Promise<ProjectSource[]> {
@@ -559,7 +670,8 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
                     isNote ? 1 : 0,
                     noteBytes,
                     input.createdByActorId,
-                    input.now
+                    input.now,
+                    input.autoNamed === true ? 1 : 0
                 )
                 if (isNote) {
                     const address = `note://${input.id}`
@@ -645,7 +757,8 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
                         input.now,
                         null,
                         1,
-                        byteSize
+                        byteSize,
+                        null
                     )
                 }
                 updated = await getStmt.get(projectId, sourceId)
@@ -666,9 +779,86 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
             return row === null ? null : presentSource(row)
         },
 
-        async remove(projectId: string, sourceId: string): Promise<boolean> {
-            const result = await deleteSourceStmt.run(projectId, sourceId)
-            return result.changes > 0
+        /** Hides a source at once. `eraseRemoved` erases it once it can no longer be taken back. */
+        async remove(projectId: string, sourceId: string, now: number): Promise<boolean> {
+            return (await hideStmt.run(projectId, sourceId, now)).changes > 0
+        },
+
+        /** Takes back a source removed after `since`; null when it is gone. */
+        async restore(
+            projectId: string,
+            sourceId: string,
+            now: number,
+            since: number
+        ): Promise<ProjectSource | null> {
+            if ((await takeBackStmt.run(projectId, sourceId, now, since)).changes === 0) return null
+            const row = await getStmt.get(projectId, sourceId)
+            return row === null ? null : presentSource(row)
+        },
+
+        /** Erases what was removed until a moment, with every copy of it. */
+        async eraseRemoved(until: number): Promise<number> {
+            return (await eraseStmt.run(until)).changes
+        },
+
+        /** Says whether everything in a source is written by the people of the project. */
+        async setOurs(
+            projectId: string,
+            sourceId: string,
+            ours: { readonly actorId: string; readonly at: number } | null
+        ): Promise<ProjectSource | null> {
+            const existing = await getStmt.get(projectId, sourceId)
+            if (existing === null) return null
+            // Said twice, it keeps who said it first.
+            if (ours === null || existing.ours_at === null)
+                await oursStmt.run(projectId, sourceId, ours?.at ?? null, ours?.actorId ?? null)
+            const row = await getStmt.get(projectId, sourceId)
+            return row === null ? null : presentSource(row)
+        },
+
+        /** Gives a source another address: nothing said or read of the old one holds. */
+        async move(
+            projectId: string,
+            sourceId: string,
+            input: { readonly address: string; readonly name: string; readonly now: number }
+        ): Promise<ProjectSource | null> {
+            await sql.transaction(async () => {
+                if ((await getStmt.get(projectId, sourceId)) === null) return
+                await dropDocsStmt.run(sourceId)
+                await moveStmt.run(projectId, sourceId, input.address, input.name, input.now)
+            }, 'immediate')
+            const row = await getStmt.get(projectId, sourceId)
+            return row === null ? null : presentSource(row)
+        },
+
+        /** The pages behind references, as they are now. What is gone is left out. */
+        async pages(reads: readonly SourceRead[]): Promise<SourcePage[]> {
+            const pages: SourcePage[] = []
+            for (const read of reads.slice(0, 60)) {
+                const row = await readByIdStmt.get(read.projectId, read.documentId)
+                if (row === null || row.source_id !== read.sourceId) continue
+                const kind = row.source_kind as ProjectSourceKind
+                pages.push({
+                    id: row.document_id,
+                    projectId: read.projectId,
+                    sourceId: row.source_id,
+                    sourceName: row.source_name,
+                    kind,
+                    title: row.title,
+                    address: kind === 'file' || kind === 'note' ? null : row.address,
+                    passage:
+                        row.content_hash === read.hash
+                            ? plainPassage(
+                                  row.body.slice(
+                                      read.offset,
+                                      read.offset + Math.min(read.length, passageMax)
+                                  )
+                              )
+                            : '',
+                    opened: read.opened,
+                })
+            }
+            return pages
         },
 
         async listDocuments(
@@ -738,6 +928,11 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
             readonly nextRefreshAt: number | null
             readonly state?: 'ready' | 'partly_read'
             readonly failureReason?: string | null
+            readonly problem?: ProjectSourceProblem | null
+            /** Where it was really read, as `sourcePlace` names it. */
+            readonly readFrom?: string | null
+            /** What the source calls itself: its name while nobody chose one. */
+            readonly suggestedName?: string | null
         }): Promise<ProjectSource | null> {
             let result: SourceRow | null = null
             await sql.transaction(async () => {
@@ -782,8 +977,10 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
                     input.readAt,
                     input.nextRefreshAt,
                     input.documents.length,
-                    totalBytes
+                    totalBytes,
+                    input.problem ?? null
                 )
+                await settle(existingSource, input.readFrom ?? null, input.suggestedName ?? null)
                 result = await getStmt.get(input.projectId, input.sourceId)
             }, 'immediate')
             return result === null ? null : presentSource(result)
@@ -795,14 +992,20 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
             readonly lastModified: string | null
             readonly readAt: number
             readonly nextRefreshAt: number | null
+            readonly readFrom?: string | null
         }): Promise<void> {
-            await markUnchangedStmt.run(
-                input.sourceId,
-                input.etag,
-                input.lastModified,
-                input.readAt,
-                input.nextRefreshAt
-            )
+            await sql.transaction(async () => {
+                const existing = await getByIdStmt.get(input.sourceId)
+                if (existing === null) return
+                await markUnchangedStmt.run(
+                    input.sourceId,
+                    input.etag,
+                    input.lastModified,
+                    input.readAt,
+                    input.nextRefreshAt
+                )
+                await settle(existing, input.readFrom ?? null, null)
+            }, 'immediate')
         },
 
         async recordFailure(input: {
@@ -811,30 +1014,38 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
             readonly at: number
             readonly nextRefreshAt: number | null
             readonly failures: number
+            readonly problem?: ProjectSourceProblem
         }): Promise<void> {
             await markFailedStmt.run(
                 input.sourceId,
                 input.reason,
                 input.failures,
                 input.nextRefreshAt,
-                input.at
+                input.at,
+                input.problem ?? 'unknown'
             )
         },
 
         async search(
             projectId: string,
             query: string,
-            options: { readonly sourceId?: string; readonly limit?: number } = {}
+            options: {
+                readonly sourceId?: string
+                readonly limit?: number
+                /** The path that holds the issues of a repository, to leave them out. */
+                readonly without?: string
+            } = {}
         ): Promise<ProjectSourceSearchHit[]> {
             const terms = searchTextTerms(query)
             if (terms.length === 0) return []
             const limit = Math.min(20, Math.max(1, options.limit ?? 8))
             const sourceId = options.sourceId ?? null
+            const without = options.without ?? null
             const andQuery = buildFtsQuery(terms, postgres, 'and')
-            let rows = await searchAllStmt.all(projectId, andQuery, sourceId, limit)
+            let rows = await searchAllStmt.all(projectId, andQuery, sourceId, limit, without)
             if (rows.length === 0 && terms.length > 1) {
                 const orQuery = buildFtsQuery(terms, postgres, 'or')
-                rows = await searchAllStmt.all(projectId, orQuery, sourceId, limit)
+                rows = await searchAllStmt.all(projectId, orQuery, sourceId, limit, without)
             }
             return rows.map(row => {
                 const passage = extractSourcePassage(row.body, terms)
@@ -849,6 +1060,8 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
                     excerpt: passage.excerpt,
                     offset: passage.offset,
                     line: passage.line,
+                    length: passage.excerpt.length,
+                    contentHash: row.content_hash,
                 }
             })
         },
@@ -886,6 +1099,7 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
                 path: row.path,
                 address: row.address,
                 title: row.title,
+                contentHash: row.content_hash,
                 ...slice,
             }
         },

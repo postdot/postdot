@@ -43,6 +43,8 @@ export interface DotTurnRecord {
     readonly conversationId: string | null
     /** Whether it holds words from outside. */
     readonly outside: boolean
+    /** What it read outside with its tools, as JSON; null when nothing was. */
+    readonly reads: string | null
     readonly attempts: number
     readonly tokens: number
     readonly startedAt: number
@@ -124,6 +126,8 @@ export interface DotCardRecord {
     readonly seen: string | null
     /** The draft that left with the refusal, as JSON; null when none did, or once it was taken back. */
     readonly kept: string | null
+    /** The sources that made it ask, as JSON; null when they are not the reason. */
+    readonly because: string | null
 }
 
 export interface DotDeliveryRecord {
@@ -148,7 +152,7 @@ const lineColumns = `dot_id as "dotId", id, kind, author, body as text, cause,
     said_at as "saidAt", block`
 const turnColumns = `id, dot_id as "dotId", kind, state, heard_line_id as "heardLineId",
     conversation_id as "conversationId", outside, attempts, tokens, started_at as "startedAt",
-    ended_at as "endedAt"`
+    ended_at as "endedAt", reads`
 const happeningColumns = `id, kind, project_id as "projectId", subject, body, outside,
     happened_at as "happenedAt"`
 const wakeupColumns = `id, rhythm, minute, weekday, why, next_at as "nextAt",
@@ -157,7 +161,7 @@ const watchColumns = `id, kind, project_id as "projectId", feed_id as "feedId",
     after_hours as "afterHours", why, seen_from as "seenFrom", created_at as "createdAt"`
 const cardColumns = `id, dot_id as "dotId", project_id as "projectId", turn_id as "turnId", tool,
     arguments, snapshot, remember, state, answer, created_at as "createdAt",
-    decided_at as "decidedAt", seen, kept`
+    decided_at as "decidedAt", seen, kept, because`
 
 type TurnRow = Omit<DotTurnRecord, 'outside'> & { readonly outside: number }
 type CardRow = Omit<DotCardRecord, 'arguments' | 'snapshot'> & {
@@ -610,15 +614,49 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                  from dots where conversation_stale = 1 and conversation_id is not null
                     and turn_id is null limit 50`
             ),
-        /** Whether a turn whose lines are after this one read words from outside. */
-        outsideSince: async (dotId: string, lineId: number): Promise<boolean> =>
-            (await one<{ found: number }>(
-                `select 1 as found from dot_turns where dot_id = ?1 and outside = 1
-                    and started_at >= coalesce((select min(said_at) from dot_lines
-                        where dot_id = ?1 and id > ?2), 0) limit 1`,
-                dotId,
-                lineId
-            )) !== null,
+        /** What the turns whose lines are after this one had from outside. */
+        outsideSince: async (
+            dotId: string,
+            lineId: number
+        ): Promise<readonly Pick<DotTurnRecord, 'outside' | 'reads'>[]> =>
+            (
+                await all<{ outside: number; reads: string | null }>(
+                    `select outside, reads from dot_turns where dot_id = ?1
+                        and (outside = 1 or reads is not null)
+                        and started_at >= coalesce((select min(started_at) from dot_turns told
+                            where told.dot_id = ?1 and told.id in (select turn_id from dot_lines
+                                where dot_id = ?1 and id > ?2 and turn_id is not null)),
+                            (select min(said_at) from dot_lines where dot_id = ?1 and id > ?2), 0)`,
+                    dotId,
+                    lineId
+                )
+            ).map(row => ({ outside: Number(row.outside) === 1, reads: row.reads })),
+        /** Adds to what a turn read outside. */
+        addTurnReads: (turnId: string, add: (stored: string | null) => string): Promise<void> =>
+            change(async () => {
+                const row = await one<{ reads: string | null }>(
+                    'select reads from dot_turns where id = ?1',
+                    turnId
+                )
+                if (row === null) return
+                const reads = add(row.reads)
+                if (reads !== row.reads)
+                    await run('update dot_turns set reads = ?2 where id = ?1', turnId, reads)
+            }),
+        /** What some turns read outside. */
+        turnReads: async (ids: readonly string[]): Promise<ReadonlyMap<string, string>> =>
+            ids.length === 0
+                ? new Map()
+                : new Map(
+                      (
+                          await all<{ id: string; reads: string }>(
+                              `select id, reads from dot_turns where reads is not null and id in (${ids
+                                  .map((_, index) => `?${index + 1}`)
+                                  .join(', ')})`,
+                              ...ids
+                          )
+                      ).map(row => [row.id, row.reads])
+                  ),
         /** When the turn before this one started. */
         previousTurn: async (dotId: string, turnId: string): Promise<number> =>
             Number(
@@ -750,11 +788,14 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
             ).map(row => row.id),
 
         async addCard(
-            card: Omit<DotCardRecord, 'state' | 'answer' | 'decidedAt' | 'seen' | 'kept'>
+            card: Omit<
+                DotCardRecord,
+                'state' | 'answer' | 'decidedAt' | 'seen' | 'kept' | 'because'
+            > & { readonly because?: string | null }
         ): Promise<void> {
             await run(
                 `insert into dot_cards (id, dot_id, project_id, turn_id, tool, arguments, snapshot,
-                    remember, created_at) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+                    remember, created_at, because) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
                  on conflict do nothing`,
                 card.id,
                 card.dotId,
@@ -764,7 +805,8 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                 JSON.stringify(card.arguments),
                 JSON.stringify(card.snapshot),
                 card.remember,
-                card.createdAt
+                card.createdAt,
+                card.because ?? null
             )
         },
         async card(dotId: string, id: string): Promise<DotCardRecord | null> {

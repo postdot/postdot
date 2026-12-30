@@ -1,4 +1,11 @@
-import { projectSourceLimits, type ProjectSource, type ProjectSourceLimits } from '@postdot/core'
+import {
+    projectSourceLimits,
+    readSourceAddress,
+    sourceRemovalGraceMs,
+    studioAssistantKeyName,
+    type ProjectSource,
+    type ProjectSourceLimits,
+} from '@postdot/core'
 import {
     createCustomHttpEndpointAuthorizer,
     CustomHttpPolicyError,
@@ -48,6 +55,23 @@ const sourceSchema = Type.Object({
     mediaAssetId: nullableText,
     state: stateSchema,
     failureReason: nullableText,
+    problem: Type.Union([
+        Type.Literal('unreachable'),
+        Type.Literal('missing'),
+        Type.Literal('repository_missing'),
+        Type.Literal('refused'),
+        Type.Literal('unsupported'),
+        Type.Literal('too_large'),
+        Type.Literal('blocked'),
+        Type.Literal('file_missing'),
+        Type.Literal('unreadable'),
+        Type.Literal('empty'),
+        Type.Literal('partial'),
+        Type.Literal('partial_project'),
+        Type.Literal('unknown'),
+        Type.Null(),
+    ]),
+    ours: Type.Boolean(),
     lastReadAt: nullableInt,
     nextRefreshAt: nullableInt,
     consecutiveFailures: Type.Integer(),
@@ -84,6 +108,8 @@ function presentSource(source: ProjectSource) {
         mediaAssetId: source.mediaAssetId,
         state: source.state,
         failureReason: source.failureReason,
+        problem: source.problem,
+        ours: source.oursAt !== null,
         lastReadAt: source.lastReadAt,
         nextRefreshAt: source.nextRefreshAt,
         consecutiveFailures: source.consecutiveFailures,
@@ -114,6 +140,16 @@ function defaultNameFor(
         }
     }
     return fallback
+}
+
+/** What a note is called while nobody names it: its first words. */
+function firstWords(text: string): string {
+    const line = text
+        .split('\n')
+        .map(item => item.replace(/^[#>*\-\s]+/u, '').trim())
+        .find(item => item !== '')
+    if (line === undefined) return 'Note'
+    return line.length <= 60 ? line : `${line.slice(0, 60).replace(/\s+\S*$/u, '')}…`
 }
 
 export interface SourceRouteOptions {
@@ -155,6 +191,71 @@ export function registerSourceRoutes<const Routes extends Record<string, unknown
             ? {}
             : { resolveHostname: options.resolveHostname }),
     })
+
+    const refuse = (code: string, message: string) => ({ error: { code, message } })
+
+    /** An address that may be read, or why not. */
+    async function checkAddress(
+        kind: 'site' | 'page' | 'repository' | undefined,
+        typed: string
+    ): Promise<
+        | { readonly kind: 'site' | 'page' | 'repository'; readonly address: string }
+        | { readonly status: 400 | 403; readonly body: ReturnType<typeof refuse> }
+    > {
+        if (options.demoMode === true)
+            return {
+                status: 403,
+                body: refuse('demo_restricted', 'Remote sources cannot be added in demo mode'),
+            }
+        const found = readSourceAddress(typed)
+        try {
+            const parsed = normalizePublicSourceUrl(
+                found === null
+                    ? typed.trim()
+                    : found.kind === 'web'
+                      ? (found.page ?? found.site)
+                      : found.address
+            )
+            if (ownHosts.has(parsed.hostname.toLowerCase()))
+                return {
+                    status: 400,
+                    body: refuse(
+                        'blocked_address',
+                        'Sources cannot point at this Postdot installation'
+                    ),
+                }
+            // Without a kind, the address says what it is: a repository, a whole site or one page.
+            const wanted =
+                kind ??
+                (found?.kind === 'repository'
+                    ? 'repository'
+                    : found?.page == null
+                      ? 'site'
+                      : 'page')
+            if (wanted === 'repository') {
+                const repo = parseRepositoryUrl(parsed.href)
+                await authorizer.authorize(new URL(repo.archiveUrl).origin)
+                return { kind: wanted, address: repo.webUrl }
+            }
+            await authorizer.authorize(parsed.origin)
+            return { kind: wanted, address: parsed.href }
+        } catch (error) {
+            return {
+                status: 400,
+                body:
+                    error instanceof SourceHttpError
+                        ? refuse(error.code, error.message)
+                        : error instanceof CustomHttpPolicyError
+                          ? refuse(
+                                'blocked_address',
+                                'Only public web addresses can be added as sources'
+                            )
+                          : error instanceof CustomHttpResolutionError
+                            ? refuse('unreachable_address', 'That address could not be resolved')
+                            : refuse('invalid_url', 'That is not a valid public web address'),
+            }
+        }
+    }
 
     const routeGroup = app
         .get(
@@ -198,7 +299,7 @@ export function registerSourceRoutes<const Routes extends Record<string, unknown
                 auth: true,
                 params: Type.Object({ projectId: id }),
                 body: Type.Object({
-                    kind: kindSchema,
+                    kind: Type.Optional(kindSchema),
                     name: Type.Optional(Type.String({ minLength: 1, maxLength: 160 })),
                     address: Type.Optional(Type.String({ minLength: 1, maxLength: 2_000 })),
                     mediaAssetId: Type.Optional(id),
@@ -214,7 +315,7 @@ export function registerSourceRoutes<const Routes extends Record<string, unknown
                     operationId: 'createProjectSource',
                     summary: 'Add a knowledge source to a project',
                     description:
-                        'Attaches a public site, single page, public GitHub/GitLab repository, media library file (text, Markdown, CSV, PDF), or written note to a project. Public web addresses are checked against the outbound egress policy when added and again on every refresh.',
+                        'Without a kind, the address says what it is: a repository, a whole site when it leads to a home page, one page otherwise. Attaches a public site, single page, public GitHub/GitLab repository, media library file (text, Markdown, CSV, PDF), or written note to a project. Public web addresses are checked against the outbound egress policy when added and again on every refresh.',
                     tags: ['Projects'],
                 },
             },
@@ -241,76 +342,42 @@ export function registerSourceRoutes<const Routes extends Record<string, unknown
                     })
                 }
 
+                let { kind } = body
                 let normalizedAddress: string | null = null
                 let mediaAssetId: string | null = null
                 let noteText: string | null = null
                 let fallbackName = 'Source'
 
-                if (body.kind === 'site' || body.kind === 'page' || body.kind === 'repository') {
-                    if (options.demoMode === true) {
-                        return status(403, {
-                            error: {
-                                code: 'demo_restricted',
-                                message: 'Remote sources cannot be added in demo mode',
-                            },
-                        })
-                    }
-                    if (body.address === undefined || body.address.trim() === '') {
-                        return status(400, {
-                            error: {
-                                code: 'invalid_source',
-                                message: 'A web address is required for this source kind',
-                            },
-                        })
-                    }
-                    try {
-                        const parsed = normalizePublicSourceUrl(body.address.trim())
-                        if (ownHosts.has(parsed.hostname.toLowerCase())) {
-                            return status(400, {
-                                error: {
-                                    code: 'blocked_address',
-                                    message: 'Sources cannot point at this Postdot installation',
-                                },
-                            })
-                        }
-                        if (body.kind === 'repository') {
-                            const repo = parseRepositoryUrl(parsed.href)
-                            normalizedAddress = repo.webUrl
-                            await authorizer.authorize(new URL(repo.archiveUrl).origin)
-                        } else {
-                            normalizedAddress = parsed.href
-                            await authorizer.authorize(parsed.origin)
-                        }
-                    } catch (error) {
-                        if (error instanceof SourceHttpError) {
-                            return status(400, {
-                                error: { code: error.code, message: error.message },
-                            })
-                        }
-                        if (error instanceof CustomHttpPolicyError) {
-                            return status(400, {
-                                error: {
-                                    code: 'blocked_address',
-                                    message: 'Only public web addresses can be added as sources',
-                                },
-                            })
-                        }
-                        if (error instanceof CustomHttpResolutionError) {
-                            return status(400, {
-                                error: {
-                                    code: 'unreachable_address',
-                                    message: 'That address could not be resolved',
-                                },
-                            })
-                        }
-                        return status(400, {
-                            error: {
-                                code: 'invalid_url',
-                                message: 'That is not a valid public web address',
-                            },
-                        })
-                    }
-                } else if (body.kind === 'file') {
+                if (kind === undefined && body.address === undefined)
+                    return status(400, refuse('invalid_source', 'Give an address or a kind'))
+                if (
+                    kind === undefined ||
+                    kind === 'site' ||
+                    kind === 'page' ||
+                    kind === 'repository'
+                ) {
+                    if (body.address === undefined || body.address.trim() === '')
+                        return status(
+                            400,
+                            refuse(
+                                'invalid_source',
+                                'A web address is required for this source kind'
+                            )
+                        )
+                    const checked = await checkAddress(kind, body.address)
+                    if ('status' in checked) return status(checked.status, checked.body)
+                    ;({ kind } = checked)
+                    normalizedAddress = checked.address
+                    if (
+                        (await options.store.list(params.projectId)).some(
+                            source => source.address === checked.address && source.kind === kind
+                        )
+                    )
+                        return status(
+                            409,
+                            refuse('source_exists', 'This address is already a source here')
+                        )
+                } else if (kind === 'file') {
                     if (body.mediaAssetId === undefined) {
                         return status(400, {
                             error: {
@@ -354,16 +421,18 @@ export function registerSourceRoutes<const Routes extends Record<string, unknown
                         })
                     }
                     noteText = body.text
-                    fallbackName = 'Note'
+                    fallbackName = firstWords(body.text)
                 }
 
                 const name =
-                    body.name?.trim() || defaultNameFor(body.kind, normalizedAddress, fallbackName)
+                    body.name?.trim() || defaultNameFor(kind, normalizedAddress, fallbackName)
                 const created = await options.store.create({
                     id: newId(),
                     projectId: params.projectId,
-                    kind: body.kind,
+                    kind,
                     name,
+                    // A page or a site says its own name once it is read.
+                    autoNamed: !body.name?.trim() && (kind === 'site' || kind === 'page'),
                     address: normalizedAddress,
                     mediaAssetId,
                     noteText,
@@ -426,6 +495,7 @@ export function registerSourceRoutes<const Routes extends Record<string, unknown
                 params: Type.Object({ projectId: id, sourceId: id }),
                 body: Type.Object({
                     name: Type.Optional(Type.String({ minLength: 1, maxLength: 160 })),
+                    address: Type.Optional(Type.String({ minLength: 1, maxLength: 2_000 })),
                     text: Type.Optional(
                         Type.String({ minLength: 1, maxLength: projectSourceLimits.maxNoteChars })
                     ),
@@ -436,9 +506,9 @@ export function registerSourceRoutes<const Routes extends Record<string, unknown
                 },
                 detail: {
                     operationId: 'updateProjectSource',
-                    summary: 'Rename a project source or update a note source',
+                    summary: 'Rename a project source, change its address or update a note',
                     description:
-                        'Changes the display name of any source. For a note source, text can also be updated directly.',
+                        'Changes the display name of any source. A site, a page or a repository can take another address: what was read of the old one is erased, the new one is read, and the source is no longer marked as yours. For a note source, text can also be updated directly.',
                     tags: ['Projects'],
                 },
             },
@@ -468,7 +538,32 @@ export function registerSourceRoutes<const Routes extends Record<string, unknown
                         },
                     })
                 }
+                if (body.address !== undefined) {
+                    if (
+                        existing.kind !== 'site' &&
+                        existing.kind !== 'page' &&
+                        existing.kind !== 'repository'
+                    )
+                        return status(
+                            400,
+                            refuse('invalid_source', 'This source does not have a web address')
+                        )
+                    const checked = await checkAddress(existing.kind, body.address)
+                    if ('status' in checked) return status(checked.status, checked.body)
+                    if (checked.address !== existing.address) {
+                        await options.store.move(params.projectId, params.sourceId, {
+                            address: checked.address,
+                            name: defaultNameFor(existing.kind, checked.address, existing.name),
+                            now: now(),
+                        })
+                        options.onChanged?.()
+                    }
+                }
                 if (body.name === undefined && body.text === undefined) {
+                    if (body.address !== undefined) {
+                        const moved = await options.store.get(params.projectId, params.sourceId)
+                        if (moved !== null) return { source: presentSource(moved) }
+                    }
                     return { source: presentSource(existing) }
                 }
 
@@ -540,14 +635,18 @@ export function registerSourceRoutes<const Routes extends Record<string, unknown
                 auth: true,
                 params: Type.Object({ projectId: id, sourceId: id }),
                 response: {
-                    200: Type.Object({ deleted: Type.Literal(true) }),
+                    200: Type.Object({
+                        deleted: Type.Literal(true),
+                        /** Until then it can be taken back. */
+                        restorableUntil: Type.Integer(),
+                    }),
                     ...errors,
                 },
                 detail: {
                     operationId: 'deleteProjectSource',
                     summary: 'Remove a project source and erase its reading copies',
                     description:
-                        'Deletes the source and every stored reading copy and search index entry belonging to it.',
+                        'The source stops being readable at once. A few seconds later it is erased for good, with every stored reading copy and search index entry belonging to it, unless it is restored before.',
                     tags: ['Projects'],
                 },
             },
@@ -563,12 +662,85 @@ export function registerSourceRoutes<const Routes extends Record<string, unknown
                             message: 'Only project editors can manage sources',
                         },
                     })
-                const removed = await options.store.remove(params.projectId, params.sourceId)
+                const removed = await options.store.remove(params.projectId, params.sourceId, now())
                 if (!removed)
                     return status(404, {
                         error: { code: 'not_found', message: 'Source not found' },
                     })
-                return { deleted: true as const }
+                return { deleted: true as const, restorableUntil: now() + sourceRemovalGraceMs }
+            }
+        )
+        .post(
+            '/api/projects/:projectId/sources/:sourceId/restore',
+            {
+                auth: true,
+                params: Type.Object({ projectId: id, sourceId: id }),
+                response: { 200: Type.Object({ source: sourceSchema }), ...errors },
+                detail: {
+                    operationId: 'restoreProjectSource',
+                    summary: 'Take back a project source that was just removed',
+                    description:
+                        'Works for a few seconds after the removal, while the source is not erased yet.',
+                    tags: ['Projects'],
+                },
+            },
+            async ({ user, params, status }) => {
+                if (!(await options.access.canAccessProject(params.projectId, user.id, 'viewer')))
+                    return status(404, refuse('not_found', 'Project not found'))
+                if (!(await options.access.canAccessProject(params.projectId, user.id, 'editor')))
+                    return status(
+                        403,
+                        refuse('forbidden', 'Only project editors can manage sources')
+                    )
+                const at = now()
+                const source = await options.store.restore(
+                    params.projectId,
+                    params.sourceId,
+                    at,
+                    at - sourceRemovalGraceMs
+                )
+                if (source === null)
+                    return status(404, refuse('source_erased', 'This source is already erased'))
+                if (source.state === 'reading') options.onChanged?.()
+                return { source: presentSource(source) }
+            }
+        )
+        .put(
+            '/api/projects/:projectId/sources/:sourceId/ours',
+            {
+                auth: true,
+                params: Type.Object({ projectId: id, sourceId: id }),
+                body: Type.Object({ ours: Type.Boolean() }),
+                response: { 200: Type.Object({ source: sourceSchema }), ...errors },
+                detail: {
+                    operationId: 'setProjectSourceOurs',
+                    summary: 'Say whether everything in a source is written by your team',
+                    description:
+                        'When it is, a bot that is set to act alone may read the source and then publish without asking. The issues of a repository are never covered. A person decides this, signed in or with an API key that may write automations: the Assistant and the bots cannot. A new address switches it off.',
+                    tags: ['Projects'],
+                },
+            },
+            async ({ user, params, body, status, authMethod, apiKeyName }) => {
+                if (!(await options.access.canAccessProject(params.projectId, user.id, 'viewer')))
+                    return status(404, refuse('not_found', 'Project not found'))
+                if (!(await options.access.canAccessProject(params.projectId, user.id, 'editor')))
+                    return status(
+                        403,
+                        refuse('forbidden', 'Only project editors can manage sources')
+                    )
+                // Their key does not have the right. Should it ever, they still do not decide this.
+                if (authMethod === 'user_api_key' && apiKeyName === studioAssistantKeyName)
+                    return status(
+                        403,
+                        refuse('person_required', 'Only a person can say that a source is theirs')
+                    )
+                const source = await options.store.setOurs(
+                    params.projectId,
+                    params.sourceId,
+                    body.ours ? { actorId: user.id, at: now() } : null
+                )
+                if (source === null) return status(404, refuse('not_found', 'Source not found'))
+                return { source: presentSource(source) }
             }
         )
 

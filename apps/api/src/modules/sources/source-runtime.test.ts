@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
+import type { ProjectSourceLimits } from '@postdot/core'
 import type { CustomHttpRequest, CustomHttpResponse } from '@postdot/custom-http'
 import { createProjectSourceStore } from '@postdot/db'
 import { openTestDatabase, seedTestProject } from '@postdot/db/testing'
@@ -121,6 +122,132 @@ describe('createSourceRuntime', () => {
         } finally {
             await opened.close()
         }
+    })
+})
+
+describe('a site as it is read', () => {
+    const page = (title: string, body: string, head = '') =>
+        `<html><head><title>${title}</title>${head}</head><body><main><p>${body}</p></main></body></html>`
+    type Answer = { status: number; headers?: Record<string, string>; body?: string }
+    async function read(
+        answer: (url: URL) => Answer,
+        limits: Partial<ProjectSourceLimits> = {},
+        address = 'https://park.example/'
+    ) {
+        const opened = await openTestDatabase()
+        const { project, actor } = await seedTestProject(opened.database, {
+            name: 'Park',
+            subjectId: 'u-site',
+            displayName: 'Alice',
+        })
+        const store = createProjectSourceStore(opened.database)
+        const world = { now: 10_000, answer }
+        const runtime = createSourceRuntime({
+            store,
+            http: fakeHttp(url => world.answer(url)),
+            now: () => world.now,
+            limits: { defaultRefreshIntervalMs: 60_000, ...limits },
+        })
+        await store.create({
+            id: 'src',
+            projectId: project.id,
+            kind: 'site',
+            name: 'park.example',
+            autoNamed: true,
+            address,
+            createdByActorId: actor.id,
+            now: world.now,
+        })
+        const again = async () => {
+            world.now += 61_000
+            await runtime.pollOnce()
+            return (await store.get(project.id, 'src'))!
+        }
+        await runtime.pollOnce()
+        const ours = () => store.setOurs(project.id, 'src', { actorId: actor.id, at: world.now })
+        return {
+            ...opened,
+            store,
+            world,
+            again,
+            ours,
+            project,
+            first: (await store.get(project.id, 'src'))!,
+        }
+    }
+    const small = (url: URL): Answer =>
+        url.pathname === '/'
+            ? {
+                  status: 200,
+                  body: page(
+                      'Welcome | City park',
+                      '<a href="/rules">Rules</a>',
+                      '<meta property="og:site_name" content="City park">'
+                  ),
+              }
+            : url.pathname === '/rules'
+              ? { status: 200, body: page('Rules', 'Bicycles are welcome.') }
+              : { status: 404 }
+
+    test('takes its own name', async () => {
+        const { first, close } = await read(small)
+        expect(first).toMatchObject({ state: 'ready', name: 'City park', documentCount: 2 })
+        await close()
+    })
+
+    test('says when it is too large to be read whole', async () => {
+        const { first, close } = await read(small, { maxDocumentsPerSource: 1 })
+        expect(first).toMatchObject({ state: 'partly_read', problem: 'partial', documentCount: 1 })
+        await close()
+    })
+
+    test('that moved elsewhere is read there, and is no longer ours', async () => {
+        const { world, again, ours, close } = await read(small)
+        await ours()
+        expect((await again()).oursAt).not.toBeNull()
+        world.answer = url =>
+            url.hostname === 'park.example' && url.pathname === '/'
+                ? { status: 301, headers: { location: 'https://elsewhere.example/' } }
+                : small(url)
+        const moved = await again()
+        expect(moved).toMatchObject({ state: 'ready', documentCount: 2, oursAt: null })
+        await close()
+    })
+
+    test('keeps the pages behind a home page that did not change', async () => {
+        const { world, again, close } = await read(url =>
+            url.pathname === '/'
+                ? { ...small(url), headers: { 'content-type': 'text/html', etag: '"home"' } }
+                : small(url)
+        )
+        world.answer = url => (url.pathname === '/' ? { status: 304 } : small(url))
+        expect(await again()).toMatchObject({ state: 'ready', documentCount: 2 })
+        await close()
+    })
+
+    test('keeps its copy, and names the problem, when nobody answers or nothing is there', async () => {
+        const { world, again, close } = await read(small)
+        world.answer = () => ({ status: 503 })
+        expect(await again()).toMatchObject({
+            state: 'failed',
+            problem: 'unreachable',
+            documentCount: 2,
+        })
+        await close()
+        const gone = await read(() => ({ status: 404 }))
+        expect(gone.first).toMatchObject({ state: 'failed', problem: 'missing' })
+        await gone.close()
+    })
+
+    test('removed, it is erased by whoever runs next', async () => {
+        const { store, world, project, close } = await read(small)
+        await store.remove(project.id, 'src', world.now)
+        // The server that hid it is gone; another one starts.
+        world.now += 16_000
+        const next = createSourceRuntime({ store, http: fakeHttp(small), now: () => world.now })
+        await next.pollOnce()
+        expect(await store.restore(project.id, 'src', world.now, 0)).toBeNull()
+        await close()
     })
 })
 

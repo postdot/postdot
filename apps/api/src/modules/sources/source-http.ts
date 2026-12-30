@@ -23,6 +23,7 @@ export type SourceHttpErrorCode =
     | 'too_large'
     | 'too_many_redirects'
     | 'unavailable'
+    | 'empty'
 
 export class SourceHttpError extends Error {
     constructor(

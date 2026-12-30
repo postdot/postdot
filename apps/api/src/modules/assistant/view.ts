@@ -6,6 +6,7 @@ import {
     type AssistantMemorySnapshot,
     type ProjectGuidelineSnapshot,
     type AssistantBlock,
+    type SourcePage,
 } from '@postdot/core'
 import { readPermissionNote, type PermissionNote } from '@postdot/core/assistant-permissions'
 
@@ -57,6 +58,8 @@ export interface AssistantEntryView {
     readonly block?: AssistantBlock
     /** The permission this action went under, or that its card saved. */
     readonly permission?: PermissionNote
+    /** Pages of project sources this answer of a tool showed, as the person may see them now. */
+    readonly pages?: readonly SourcePage[]
     readonly choiceEntryId?: string
     /** The project open in Studio when the person sent this message. */
     readonly projectId?: string

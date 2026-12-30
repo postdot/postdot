@@ -3,6 +3,7 @@ import type {
     AssistantBlock,
     AssistantBrowserSubmitSnapshot,
     BotChoice,
+    SourceRead,
 } from '@postdot/core'
 import type { PermissionFamily } from '@postdot/core/assistant-permissions'
 
@@ -83,6 +84,8 @@ export interface Companion {
     ): Promise<CompanionDecision>
     /** Told where its browser is at work, before each action there. */
     browsing(project: AssistantProject, action: string): Promise<void>
+    /** Told what a search or a reading showed of the sources of a project, before the model reads it. */
+    sourcesRead(reads: readonly SourceRead[]): Promise<void>
     /** Told once an action that changes or shows something is done. */
     did(
         call: CompanionCall,

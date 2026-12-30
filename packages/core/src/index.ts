@@ -65,6 +65,8 @@ export * from './composer-assist'
 
 export * from './project-guidelines'
 export * from './project-sources'
+export * from './source-address'
+export * from './source-pages'
 export * from './channel-sets'
 export * from './image-designs'
 export * from './project-realtime-event'

@@ -12,6 +12,40 @@ export type ProjectSourceKind = (typeof projectSourceKinds)[number]
 export const projectSourceStates = ['reading', 'ready', 'partly_read', 'failed'] as const
 export type ProjectSourceState = (typeof projectSourceStates)[number]
 
+/** Why a source could not be read, or not whole. Screens say it in the language of the person. */
+export const projectSourceProblems = [
+    /** Nobody answers there, or not in time. */
+    'unreachable',
+    /** The page is not there. */
+    'missing',
+    /** The repository is not there, or it is private. */
+    'repository_missing',
+    /** The site does not let Postdot read it. */
+    'refused',
+    /** It is not text. */
+    'unsupported',
+    'too_large',
+    /** The address is not public. */
+    'blocked',
+    'file_missing',
+    'unreadable',
+    /** There is nothing to read there. */
+    'empty',
+    /** Read in part: the source is too large. */
+    'partial',
+    /** Read in part: the sources of the project reached their limit. */
+    'partial_project',
+    'unknown',
+] as const
+export type ProjectSourceProblem = (typeof projectSourceProblems)[number]
+
+/** Where the issues of a repository are kept. Anybody may write them. */
+export const sourceIssuesPath = '_issues.md'
+export const sourceReleasesPath = '_releases.md'
+
+/** How long a removed source can be taken back. Nobody reads it meanwhile. */
+export const sourceRemovalGraceMs = 15_000
+
 export interface ProjectSourceLimits {
     /** Maximum sources attached to one project. */
     readonly maxSourcesPerProject: number
@@ -95,6 +129,8 @@ export interface ProjectSource {
     readonly projectId: string
     readonly kind: ProjectSourceKind
     readonly name: string
+    /** The name came from the source itself, and nobody chose it. */
+    readonly autoNamed: boolean
     /** Public HTTPS address for `site`, `page`, and `repository`; null for `file` and `note`. */
     readonly address: string | null
     /** Media library asset id for `file` sources; null otherwise. */
@@ -103,6 +139,9 @@ export interface ProjectSource {
     readonly credentialId: string | null
     readonly state: ProjectSourceState
     readonly failureReason: string | null
+    readonly problem: ProjectSourceProblem | null
+    /** When somebody said that everything in it is theirs; null when nobody did (ADR-119). */
+    readonly oursAt: number | null
     readonly etag: string | null
     readonly lastModified: string | null
     readonly lastReadAt: number | null
@@ -144,6 +183,9 @@ export interface ProjectSourceSearchHit {
     readonly offset: number
     /** 1-based line number in the document body where the matched passage starts. */
     readonly line: number
+    /** The passage and the page it was cut from, to find it again. */
+    readonly length: number
+    readonly contentHash: string
 }
 
 export interface ProjectSourceReadResult {
@@ -158,4 +200,20 @@ export interface ProjectSourceReadResult {
     readonly line: number
     readonly totalChars: number
     readonly truncated: boolean
+    readonly contentHash: string
+}
+
+/** Something a conversation read in a source, kept as a reference: the words stay in the source. */
+export interface SourceRead {
+    readonly projectId: string
+    readonly sourceId: string
+    readonly documentId: string
+    /** Issues of a repository: written by anybody, whoever owns the rest. */
+    readonly issues: boolean
+    readonly offset: number
+    readonly length: number
+    /** The page as it was read. */
+    readonly hash: string
+    /** It was opened, and not only found by a search. */
+    readonly opened: boolean
 }

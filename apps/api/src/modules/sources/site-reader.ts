@@ -1,5 +1,5 @@
 import type { ProjectSourceLimits } from '@postdot/core'
-import type { UpsertSourceDocumentInput } from '@postdot/db'
+import { sourcePlace, type UpsertSourceDocumentInput } from '@postdot/db'
 
 import { htmlToMarkdown } from '../assistant/html-markdown'
 import {
@@ -162,6 +162,13 @@ function mediaTypeOf(contentType: string | undefined): string {
     return (contentType ?? '').split(';')[0]?.trim().toLowerCase() ?? ''
 }
 
+/** What an answer that holds nothing means: the server is ill, or it says no. */
+const statusError = (status: number) =>
+    new SourceHttpError(
+        status >= 500 ? 'unavailable' : status === 404 || status === 410 ? 'not_found' : 'refused',
+        `The site answered ${status}.`
+    )
+
 export interface ExistingDocumentValidator {
     readonly id: string
     readonly path: string
@@ -172,8 +179,43 @@ export interface ExistingDocumentValidator {
     readonly body: string
 }
 
+/** What a site calls itself, in its own page. */
+function siteNameOf(html: string): string | null {
+    for (const [tag] of html.slice(0, 200_000).matchAll(/<meta\b[^>]*>/gi)) {
+        if (!/\b(?:property|name)\s*=\s*["']?(?:og:site_name|application-name)\b/i.test(tag))
+            continue
+        const content = /\bcontent\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(tag)
+        const name = htmlToMarkdown(
+            `<title>${content?.[1] ?? content?.[2] ?? ''}</title>`,
+            'https://site.invalid/',
+            100
+        ).title
+        if (name.trim() !== '') return name.trim()
+    }
+    return null
+}
+
+const nameMax = 80
+/** A title without what surrounds it: "Install | Rainfall" is "Install" for a page. */
+export function readableName(
+    title: string,
+    whole: boolean,
+    siteName: string | null
+): string | null {
+    const clean = (text: string) => text.replace(/\s+/gu, ' ').trim().slice(0, nameMax).trim()
+    if (whole && siteName !== null) return clean(siteName) || null
+    const parts = title
+        .split(/\s+[|·•–—-]\s+|\s*::\s*/u)
+        .map(clean)
+        .filter(Boolean)
+    return parts[0] ?? null
+}
+
 export interface PageReadOutcome {
     readonly unchanged: boolean
+    /** Where the page was really read. */
+    readonly readFrom: string
+    readonly suggestedName?: string | null
     readonly etag: string | null
     readonly lastModified: string | null
     readonly document?: UpsertSourceDocumentInput
@@ -198,6 +240,7 @@ export async function readPageSource(
     if (response.status === 304) {
         return {
             unchanged: true,
+            readFrom: sourcePlace('page', response.url),
             etag: response.headers.etag ?? options.etag ?? null,
             lastModified: response.headers['last-modified'] ?? options.lastModified ?? null,
         }
@@ -206,7 +249,7 @@ export async function readPageSource(
         throw new SourceHttpError('not_found', `The page does not exist (${response.status}).`)
     }
     if (response.status >= 400) {
-        throw new SourceHttpError('refused', `The site answered ${response.status}.`)
+        throw statusError(response.status)
     }
     const mediaType = mediaTypeOf(response.headers['content-type'])
     const isHtml = htmlTypes.has(mediaType)
@@ -234,6 +277,8 @@ export async function readPageSource(
           }
     return {
         unchanged: false,
+        readFrom: sourcePlace('page', response.url),
+        suggestedName: isHtml ? readableName(parsed.title, false, null) : null,
         etag: response.headers.etag ?? null,
         lastModified: response.headers['last-modified'] ?? null,
         document: {
@@ -257,13 +302,20 @@ export async function readSiteSource(
         readonly newId: () => string
         readonly signal?: AbortSignal
     }
-): Promise<{ readonly documents: UpsertSourceDocumentInput[] }> {
-    const rootUrl = normalizePublicSourceUrl(address)
-    const origin = rootUrl.origin
+): Promise<{
+    readonly documents: UpsertSourceDocumentInput[]
+    /** Some pages are left out. */
+    readonly partial: boolean
+    readonly readFrom: string
+    readonly suggestedName: string | null
+}> {
+    let rootUrl = normalizePublicSourceUrl(address)
+    let origin = rootUrl.origin
 
     // 1. Fetch robots.txt (best-effort; missing robots.txt means allow all).
     let robots: RobotsRules = { allow: [], disallow: [], sitemaps: [] }
-    try {
+    const readRobots = async () => {
+        robots = { allow: [], disallow: [], sitemaps: [] }
         const robotsResp = await http.request(`${origin}/robots.txt`, {
             accept: 'text/plain',
             signal: options.signal,
@@ -279,9 +331,34 @@ export async function readSiteSource(
             )
             robots = parseRobotsTxt(robotsText)
         }
-    } catch (error) {
+    }
+    const unlessBlocked = (error: unknown) => {
         if (error instanceof SourceHttpError && error.code === 'blocked') throw error
     }
+    await readRobots().catch(unlessBlocked)
+    if (!isAllowedByRobots(rootUrl.pathname, robots))
+        throw new SourceHttpError('refused', 'The site asks not to be read.')
+
+    // The entry page first: it says whether anybody answers, and whether the site moved.
+    const knownEntry = options.existingByAddress.get(rootUrl.href)
+    const entry = await http.request(rootUrl.href, {
+        etag: knownEntry?.etag,
+        lastModified: knownEntry?.lastModified,
+        signal: options.signal,
+    })
+    // A site that is ill, or says no, keeps the copy it has. Without a home page, others may be there.
+    if (entry.status >= 400 && entry.status !== 404 && entry.status !== 410)
+        throw statusError(entry.status)
+    const landed = new URL(entry.url)
+    if (landed.origin !== origin) {
+        rootUrl = landed
+        origin = landed.origin
+        await readRobots().catch(unlessBlocked)
+        if (!isAllowedByRobots(rootUrl.pathname, robots))
+            throw new SourceHttpError('refused', 'The site asks not to be read.')
+    }
+    const readFrom = sourcePlace('site', rootUrl.href)
+    let suggestedName: string | null = null
 
     // 2. Discover candidate URLs: llms.txt -> sitemap.xml -> BFS link crawl.
     const queue: { readonly url: string; readonly depth: number }[] = []
@@ -298,6 +375,8 @@ export async function readSiteSource(
             // Skip invalid URLs
         }
     }
+
+    enqueue(rootUrl.href, 0)
 
     // Try /llms.txt
     let discoveredFromIndex = false
@@ -367,62 +446,80 @@ export async function readSiteSource(
         }
     }
 
-    // Always ensure the entry URL itself is included if allowed by robots.txt
-    if (isAllowedByRobots(rootUrl.pathname, robots)) {
-        enqueue(rootUrl.href, 0)
-    }
-
     const documents: UpsertSourceDocumentInput[] = []
     const seenFinalPaths = new Set<string>()
     let totalChars = 0
     let firstFatalError: SourceHttpError | null = null
+    let partial = false
+    /** What was read before stays when a page cannot be looked at this time. */
+    const keep = (
+        known: ExistingDocumentValidator | undefined,
+        headers: Readonly<Record<string, string>> = {}
+    ) => {
+        if (known === undefined || seenFinalPaths.has(known.path)) return
+        seenFinalPaths.add(known.path)
+        documents.push({
+            id: known.id,
+            path: known.path,
+            address: known.address,
+            title: known.title,
+            body: known.body,
+            etag: headers.etag ?? known.etag,
+            lastModified: headers['last-modified'] ?? known.lastModified,
+        })
+        totalChars += known.body.length
+    }
 
     for (let idx = 0; idx < queue.length; idx += 1) {
-        if (options.signal?.aborted) break
-        if (documents.length >= options.limits.maxDocumentsPerSource) break
-        if (totalChars >= options.limits.maxCharsPerSource) break
+        if (
+            documents.length >= options.limits.maxDocumentsPerSource ||
+            totalChars >= options.limits.maxCharsPerSource
+        ) {
+            partial = true
+            break
+        }
 
         const item = queue[idx]!
         const existing = options.existingByAddress.get(item.url)
-        let response
-        try {
-            response = await http.request(item.url, {
-                etag: existing?.etag,
-                lastModified: existing?.lastModified,
-                signal: options.signal,
-            })
-        } catch (error) {
-            if (error instanceof SourceHttpError && error.code === 'blocked') throw error
-            if (idx === 0 && error instanceof SourceHttpError) firstFatalError = error
+        if (options.signal?.aborted) {
+            partial = true
+            keep(existing)
             continue
         }
+        let response = idx === 0 ? entry : null
+        if (response === null)
+            try {
+                response = await http.request(item.url, {
+                    etag: existing?.etag,
+                    lastModified: existing?.lastModified,
+                    signal: options.signal,
+                })
+            } catch (error) {
+                if (error instanceof SourceHttpError && error.code === 'blocked') throw error
+                if (existing === undefined) partial = true
+                else keep(existing)
+                continue
+            }
 
         if (response.status === 304 && existing !== undefined) {
-            if (!seenFinalPaths.has(existing.path)) {
-                seenFinalPaths.add(existing.path)
-                documents.push({
-                    id: existing.id,
-                    path: existing.path,
-                    address: existing.address,
-                    title: existing.title,
-                    body: existing.body,
-                    etag: response.headers.etag ?? existing.etag,
-                    lastModified: response.headers['last-modified'] ?? existing.lastModified,
-                })
-                totalChars += existing.body.length
-            }
+            keep(existing, response.headers)
+            // Its links are not sent again: the home page leads to everything that was known.
+            if (!discoveredFromIndex)
+                for (const link of idx === 0
+                    ? options.existingByAddress.keys()
+                    : extractLinksFromLlmsTxt(existing.body, new URL(existing.address)))
+                    enqueue(link, item.depth + 1)
             continue
         }
 
         // Disappeared page: omit from new document list so store deletes it.
-        if (response.status === 404 || response.status === 410) continue
+        if (response.status === 404 || response.status === 410) {
+            if (idx === 0) firstFatalError = statusError(response.status)
+            continue
+        }
         if (response.status >= 400) {
-            if (idx === 0) {
-                firstFatalError = new SourceHttpError(
-                    'refused',
-                    `The site answered ${response.status}.`
-                )
-            }
+            if (idx === 0) firstFatalError = statusError(response.status)
+            if (response.status >= 500 || response.status === 429) keep(existing)
             continue
         }
 
@@ -463,7 +560,10 @@ export async function readSiteSource(
             options.limits.maxCharsPerDocument,
             options.limits.maxCharsPerSource - totalChars
         )
-        if (remainingChars < 100) break
+        if (remainingChars < 100) {
+            partial = true
+            break
+        }
 
         const parsed = isHtml
             ? htmlToMarkdown(text, finalUrl.href, remainingChars)
@@ -472,6 +572,8 @@ export async function readSiteSource(
                   markdown: text.slice(0, remainingChars),
                   truncated: text.length > remainingChars,
               }
+
+        if (idx === 0 && isHtml) suggestedName = readableName(parsed.title, true, siteNameOf(text))
 
         const docPath = pathForUrl(finalUrl)
         if (seenFinalPaths.has(docPath)) continue
@@ -490,8 +592,7 @@ export async function readSiteSource(
         totalChars += parsed.markdown.length
     }
 
-    if (documents.length === 0 && firstFatalError !== null) {
-        throw firstFatalError
-    }
-    return { documents }
+    if (documents.length === 0)
+        throw firstFatalError ?? new SourceHttpError('empty', 'There is nothing to read there.')
+    return { documents, partial, readFrom, suggestedName }
 }

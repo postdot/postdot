@@ -1,5 +1,10 @@
-import type { ProjectSourceLimits } from '@postdot/core'
-import type { UpsertSourceDocumentInput } from '@postdot/db'
+import {
+    readSourceAddress,
+    sourceIssuesPath,
+    sourceReleasesPath,
+    type ProjectSourceLimits,
+} from '@postdot/core'
+import { sourcePlace, type UpsertSourceDocumentInput } from '@postdot/db'
 
 import {
     decodeHttpText,
@@ -30,19 +35,14 @@ export interface ParsedRepository {
 
 export function parseRepositoryUrl(rawUrl: string): ParsedRepository {
     const url = normalizePublicSourceUrl(rawUrl)
-    const host = url.hostname.toLowerCase()
-    const parts = url.pathname
-        .replace(/\.git$/i, '')
-        .split('/')
-        .filter(Boolean)
-
-    if (host === 'github.com' || host === 'www.github.com') {
-        if (parts.length < 2) {
-            throw new SourceHttpError(
-                'invalid_url',
-                'A GitHub repository address must look like https://github.com/owner/repo.'
-            )
-        }
+    const found = readSourceAddress(url.href)
+    if (found?.kind !== 'repository')
+        throw new SourceHttpError(
+            'invalid_url',
+            'Only public repositories are supported, such as https://github.com/owner/repo or https://gitlab.com/group/project.'
+        )
+    const parts = found.name.split('/')
+    if (found.service === 'github') {
         const owner = parts[0]!
         const name = parts[1]!
         return {
@@ -56,35 +56,32 @@ export function parseRepositoryUrl(rawUrl: string): ParsedRepository {
         }
     }
 
-    if (host === 'gitlab.com' || host === 'www.gitlab.com') {
-        if (parts.length < 2) {
-            throw new SourceHttpError(
-                'invalid_url',
-                'A GitLab repository address must look like https://gitlab.com/group/project.'
-            )
-        }
-        const fullPath = parts.join('/')
-        const encoded = encodeURIComponent(fullPath)
-        const owner = parts.slice(0, -1).join('/')
-        const name = parts.at(-1)!
-        return {
-            host: 'gitlab',
-            owner,
-            name,
-            webUrl: `https://gitlab.com/${fullPath}`,
-            archiveUrl: `https://gitlab.com/api/v4/projects/${encoded}/repository/archive.tar.gz`,
-            releasesUrl: `https://gitlab.com/api/v4/projects/${encoded}/releases`,
-            issuesUrl: `https://gitlab.com/api/v4/projects/${encoded}/issues?state=opened`,
-        }
+    const encoded = encodeURIComponent(found.name)
+    return {
+        host: 'gitlab',
+        owner: parts.slice(0, -1).join('/'),
+        name: parts.at(-1)!,
+        webUrl: found.address,
+        archiveUrl: `https://gitlab.com/api/v4/projects/${encoded}/repository/archive.tar.gz`,
+        releasesUrl: `https://gitlab.com/api/v4/projects/${encoded}/releases`,
+        issuesUrl: `https://gitlab.com/api/v4/projects/${encoded}/issues?state=opened`,
     }
+}
 
-    throw new SourceHttpError(
-        'invalid_url',
-        'Only public GitHub (github.com) and GitLab (gitlab.com) repositories are supported.'
-    )
+/**
+ * The repository an archive really came from. GitHub sends the old address of one that was renamed
+ * or given away to the new one, and names it in the last address.
+ */
+function placeOf(repo: ParsedRepository, finalUrl: string): string {
+    const url = new URL(finalUrl)
+    const [owner, name] = url.pathname.split('/').filter(Boolean)
+    return url.hostname === 'codeload.github.com' && owner !== undefined && name !== undefined
+        ? sourcePlace('repository', `https://github.com/${owner}/${name}`)
+        : sourcePlace('repository', repo.webUrl)
 }
 
 export interface RepoReadOutcome {
+    readonly readFrom: string
     readonly unchanged: boolean
     readonly etag: string | null
     readonly lastModified: string | null
@@ -119,6 +116,7 @@ export async function readRepositorySource(
     if (archiveResp.status === 304) {
         return {
             unchanged: true,
+            readFrom: placeOf(repo, archiveResp.url),
             etag: archiveResp.headers.etag ?? options.etag ?? null,
             lastModified: archiveResp.headers['last-modified'] ?? options.lastModified ?? null,
         }
@@ -168,7 +166,7 @@ export async function readRepositorySource(
     if (releasesDoc !== null && documents.length < options.limits.maxDocumentsPerSource) {
         documents.push({
             id: options.newId(),
-            path: '_releases.md',
+            path: sourceReleasesPath,
             address: `${repo.webUrl}/releases`,
             title: `${repo.owner}/${repo.name} releases`,
             body: releasesDoc,
@@ -179,7 +177,7 @@ export async function readRepositorySource(
     if (issuesDoc !== null && documents.length < options.limits.maxDocumentsPerSource) {
         documents.push({
             id: options.newId(),
-            path: '_issues.md',
+            path: sourceIssuesPath,
             address: `${repo.webUrl}/issues`,
             title: `${repo.owner}/${repo.name} open issues`,
             body: issuesDoc,
@@ -188,6 +186,7 @@ export async function readRepositorySource(
 
     return {
         unchanged: false,
+        readFrom: placeOf(repo, archiveResp.url),
         etag: archiveResp.headers.etag ?? null,
         lastModified: archiveResp.headers['last-modified'] ?? null,
         documents,

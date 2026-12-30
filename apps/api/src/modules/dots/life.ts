@@ -16,6 +16,8 @@ import {
     type AssistantBlock,
     type BotChoice,
     type ProjectGuideline,
+    pagesOfAnswer,
+    type SourcePage,
 } from '@postdot/core'
 import {
     choicesOfLevel,
@@ -27,6 +29,7 @@ import {
     createDotLifeStore,
     createDotStore,
     createManualStore,
+    createAccessStore,
     createProjectSourceStore,
     createMediaGenerationStore,
     dotBrowserSession,
@@ -60,13 +63,27 @@ import {
 import type { AssistantActiveConfig } from '../assistant/settings'
 import { AssistantToolError, isRecord } from '../assistant/tool-support'
 import { AssistantBudgetError, checkAssistantBudget } from '../assistant/usage'
+import {
+    addReads,
+    decodeOutsideReads,
+    encodeOutsideReads,
+    nothingRead,
+    type OutsideReads,
+} from '../sources/source-reads'
 import { projectSourcesContextSection } from '../sources/source-tools'
 import { acceptedBot, createBotTool, proposeBot, type BotAuthor } from './bots'
 import { asksForReminder, claimsDone } from './claims'
 import { seenMark, shortEntryId } from './context'
 import { asksForDashes, usesDashes, withoutDashes } from './dashes'
 import { guideText, guideTopics, openGuideDescription } from './guides'
-import { createDotHands, dotPermissions, offers, textsOf, withinProjects } from './hands'
+import {
+    createDotHands,
+    type CardReason,
+    dotPermissions,
+    offers,
+    textsOf,
+    withinProjects,
+} from './hands'
 import { DotError, type DotMemory } from './memory'
 import {
     askedInstructions,
@@ -190,6 +207,7 @@ export function createDotLife(options: DotLifeOptions) {
     const life = createDotLifeStore(options.database)
     const manual = createManualStore(options.database)
     const sourceStore = createProjectSourceStore(options.database)
+    const access = createAccessStore(options.database)
     const compiler = new ChannelProfileCompiler()
     const now = options.now ?? Date.now
     const createId = options.createId ?? randomUUID
@@ -286,7 +304,18 @@ export function createDotLife(options: DotLifeOptions) {
         memory,
         now,
         said: saidIn,
-        outsideInView: dot => life.outsideSince(dot.id, dot.conversationFrom - linesKept),
+        async outsideInView(dot) {
+            let reads = nothingRead
+            for (const turn of await life.outsideSince(dot.id, dot.conversationFrom - linesKept))
+                reads = addReads(addReads(reads, decodeOutsideReads(turn.reads)), {
+                    elsewhere: turn.outside,
+                    sources: [],
+                })
+            return reads
+        },
+        readElsewhere: turn => noteReads(turn.id, { elsewhere: true, sources: [] }),
+        isOurs: async (projectId, sourceId) =>
+            (await sourceStore.get(projectId, sourceId))?.oursAt != null,
         drafted: dotId => life.made(dotId),
         async inItsWords(dot, projectId, args) {
             const rules = (await options.guidelines?.effective(dot.userId, projectId)) ?? []
@@ -900,6 +929,12 @@ export function createDotLife(options: DotLifeOptions) {
         return `${at} you wrote${cause === null ? '' : ` ${cause.kind === 'reminder' ? 'as the reminder they had asked for' : `by yourself (${cause.kind}${cause.what === '' ? '' : `, ${plain(cause.what)}`})`}`}: ${plain(line.text)}`
     }
 
+    /** Keeps what a turn read outside, for what it does later and for what the person sees. */
+    const noteReads = (turnId: string, more: OutsideReads) =>
+        life.addTurnReads(turnId, stored =>
+            encodeOutsideReads(addReads(decodeOutsideReads(stored), more))
+        )
+
     async function earlierLines(dot: DotRecord): Promise<DotLineRecord[]> {
         return life.linesBefore(dot.id, dot.conversationFrom + 1, linesKept)
     }
@@ -1054,6 +1089,9 @@ export function createDotLife(options: DotLifeOptions) {
             const language = await languageOf(dot)
             for (const [id, name] of [...projects].slice(0, 4))
                 parts.push(await digest(id, name, timeZone))
+            // What people write under the posts is in there.
+            if (parts.some(part => part.includes('<untrusted_data')))
+                await noteReads(turn.id, { elsewhere: true, sources: [] })
             if (because !== '') parts.push(because)
             parts.push(
                 `They have just created you, and they are here.${because === '' ? '' : ' You know why you exist: show it, and start with that.'} Write your first message: hello and your name, then one thing you understood from what you read above that nobody told you and that they may not have seen, then the one question whose answer would help you most. A few short sentences. No list of what you can do, no choice of answers.${
@@ -1181,6 +1219,7 @@ export function createDotLife(options: DotLifeOptions) {
             heardLineId: lines.at(-1)?.id ?? dot.heardLineId,
             conversationId: null,
             outside: happenings.some(item => item.outside !== null),
+            reads: null,
             attempts: 1,
             tokens: 0,
             startedAt: now(),
@@ -2130,6 +2169,11 @@ export function createDotLife(options: DotLifeOptions) {
                     browsing.set(dot.id, project.id)
                     changed(current, 'browser')
                 },
+                async sourcesRead(reads) {
+                    const { turnId } = await memory.requireDot(dot.id)
+                    if (turnId !== null)
+                        await noteReads(turnId, { elsewhere: false, sources: reads })
+                },
                 async section(name) {
                     if (!prompts.has(dot.id)) await prepare(await memory.requireDot(dot.id), '')
                     return prompts.get(dot.id)![name]
@@ -2342,7 +2386,12 @@ export function createDotLife(options: DotLifeOptions) {
             const cards = (await life.cards(dotId, ids)).sort(
                 (a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)
             )
-            return { lines, cards: await Promise.all(cards.map(card => cardView(userId, card))) }
+            const pages = await pagesRead(await memory.read(userId, dotId), lines)
+            return {
+                lines,
+                pages,
+                cards: await Promise.all(cards.map(card => cardView(userId, card))),
+            }
         },
         async waking(userId: string, dotId: string) {
             const dot = await memory.read(userId, dotId)
@@ -2462,6 +2511,48 @@ export function createDotLife(options: DotLifeOptions) {
         changed,
     }
 
+    /** The pages of its sources behind each answer, under the last words of the turn. */
+    async function pagesRead(
+        dot: DotRecord,
+        lines: readonly DotLineRecord[]
+    ): Promise<ReadonlyMap<number, readonly SourcePage[]>> {
+        const answers = new Map<string, DotLineRecord>()
+        for (const line of lines)
+            if (line.kind === 'said' && line.author === 'dot' && line.turnId !== null)
+                answers.set(line.turnId, line)
+        const found = new Map<number, readonly SourcePage[]>()
+        const open = await memory.openProjects(dot)
+        for (const [turnId, stored] of await life.turnReads([...answers.keys()])) {
+            const line = answers.get(turnId)!
+            const reads = decodeOutsideReads(stored).sources.filter(read =>
+                open.has(read.projectId)
+            )
+            const pages = pagesOfAnswer(line.text, await sourceStore.pages(reads))
+            if (pages.length > 0) found.set(line.id, pages)
+        }
+        return found
+    }
+
+    /** The sources that made it ask, as they are now; the ones that are gone say nothing. */
+    async function cardReasons(userId: string, card: DotCardRecord) {
+        if (card.because === null || card.state !== 'waiting') return []
+        const reasons = JSON.parse(card.because) as readonly CardReason[]
+        const mayManage = await access.canAccessProject(card.projectId, userId, 'editor')
+        const shown = []
+        for (const { sourceId, issues } of reasons) {
+            const source = await sourceStore.get(card.projectId, sourceId)
+            if (source !== null)
+                shown.push({
+                    sourceId,
+                    name: source.name,
+                    issues,
+                    ours: source.oursAt !== null,
+                    canSay: mayManage && !issues,
+                })
+        }
+        return shown
+    }
+
     /** A card with what each channel would really receive: its own text and its pictures. */
     async function cardView(userId: string, card: DotCardRecord) {
         const snapshot = card.snapshot as unknown as AssistantApprovalSnapshot
@@ -2495,6 +2586,7 @@ export function createDotLife(options: DotLifeOptions) {
         return {
             ...card,
             texts,
+            because: await cardReasons(userId, card),
             seen: fingerprint(texts),
             /** Its draft left with the refusal, and can still be taken back. */
             kept: kept !== null && kept.taken !== true,

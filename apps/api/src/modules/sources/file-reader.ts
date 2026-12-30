@@ -74,7 +74,7 @@ export async function readFileSource(options: {
     readonly mediaStore: MediaStore
     readonly limits: ProjectSourceLimits
     readonly newId: () => string
-}): Promise<{ readonly documents: UpsertSourceDocumentInput[] }> {
+}): Promise<{ readonly documents: UpsertSourceDocumentInput[]; readonly partial: boolean }> {
     const ref = await options.mediaAssets.getAsset(
         options.projectId,
         options.mediaAssetId,
@@ -126,8 +126,10 @@ export async function readFileSource(options: {
         text = new TextDecoder('utf-8', { fatal: false }).decode(bytes)
     }
 
-    const body = text.trim().slice(0, options.limits.maxCharsPerDocument)
+    const whole = text.trim()
+    const body = whole.slice(0, options.limits.maxCharsPerDocument)
     return {
+        partial: whole.length > body.length,
         documents: [
             {
                 id: options.newId(),

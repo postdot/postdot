@@ -1158,6 +1158,7 @@ export {
     createProjectSourceStore,
     extractSourcePassage,
     sliceSourceDocument,
+    sourcePlace,
     type CreateProjectSourceInput,
     type ProjectSourceStore,
     type UpsertSourceDocumentInput,
