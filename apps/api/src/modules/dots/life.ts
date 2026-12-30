@@ -27,6 +27,7 @@ import {
     createDotLifeStore,
     createDotStore,
     createManualStore,
+    createProjectSourceStore,
     createMediaGenerationStore,
     dotBrowserSession,
     type AssistantUsageStore,
@@ -59,6 +60,7 @@ import {
 import type { AssistantActiveConfig } from '../assistant/settings'
 import { AssistantToolError, isRecord } from '../assistant/tool-support'
 import { AssistantBudgetError, checkAssistantBudget } from '../assistant/usage'
+import { projectSourcesContextSection } from '../sources/source-tools'
 import { acceptedBot, createBotTool, proposeBot, type BotAuthor } from './bots'
 import { asksForReminder, claimsDone } from './claims'
 import { seenMark, shortEntryId } from './context'
@@ -187,6 +189,7 @@ export function createDotLife(options: DotLifeOptions) {
     const store = createDotStore(options.database)
     const life = createDotLifeStore(options.database)
     const manual = createManualStore(options.database)
+    const sourceStore = createProjectSourceStore(options.database)
     const compiler = new ChannelProfileCompiler()
     const now = options.now ?? Date.now
     const createId = options.createId ?? randomUUID
@@ -912,6 +915,7 @@ export function createDotLife(options: DotLifeOptions) {
         const said: string[] = []
         for (const line of earlier) said.push(await lineText(dot, line, timeZone))
         const guidelines: string[] = []
+        const sources: string[] = []
         for (const projectId of [...projects.keys()].slice(0, 5)) {
             const entries = (await options.guidelines?.effective(dot.userId, projectId)) ?? []
             const section =
@@ -926,6 +930,10 @@ export function createDotLife(options: DotLifeOptions) {
                 guidelines.push(
                     `Guidelines for what ${plain(projects.get(projectId)!)} publishes\n${section}`
                 )
+            const projectSources = await sourceStore.list(projectId)
+            const sourceSection = projectSourcesContextSection(projectId, projectSources)
+            if (sourceSection !== undefined)
+                sources.push(`Sources of ${plain(projects.get(projectId)!)}\n${sourceSection}`)
         }
         prompts.set(dot.id, {
             stable: context.stable,
@@ -935,6 +943,7 @@ export function createDotLife(options: DotLifeOptions) {
             known: [
                 context.known,
                 ...guidelines,
+                ...sources,
                 wakingLines(
                     await life.wakeups(dot.id),
                     await life.watches(dot.id),
@@ -1873,7 +1882,7 @@ export function createDotLife(options: DotLifeOptions) {
                 throw error
             }
             await life.answered(dotId, at)
-            await memory.record(dotId, { ...recorded, type: 'card_accepted' })
+            await memory.record(dotId, { ...recorded, text: bot.name, type: 'card_accepted' })
             changed(dot, 'lines')
             return (await life.card(dotId, cardId))!
         }
@@ -2009,13 +2018,26 @@ export function createDotLife(options: DotLifeOptions) {
         if (first === undefined)
             throw new DotError('dot_project', 'This project is no longer open to this dot.')
         await life.keepDraft(card.id, JSON.stringify({ ...kept, taken: true } satisfies KeptDraft))
+        // Under the subject of the card, it takes the place of the refusal.
+        await memory.record(dotId, {
+            type: 'draft_taken_back',
+            id: `card:${card.id}:back`,
+            at: now(),
+            projectId: card.projectId,
+            subject: `card:${card.id}`,
+            text: kept.texts[0]?.text ?? kept.title ?? undefined,
+            publicationId: first.id,
+        })
         changed(dot, 'lines')
         return { projectId: card.projectId, publicationId: first.id }
     }
 
-    const scopeOf = (dotId: string): Pick<Companion, 'within'> => ({
+    const scopeOf = (dotId: string): Pick<Companion, 'within' | 'openProjects'> => ({
         within: api =>
             withinProjects(api, async () => memory.openProjects(await memory.requireDot(dotId))),
+        openProjects: async () => [
+            ...(await memory.openProjects(await memory.requireDot(dotId))).keys(),
+        ],
     })
 
     // ---------------------------------------------------------------- the person

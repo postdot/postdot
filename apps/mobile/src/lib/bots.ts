@@ -2,6 +2,7 @@ import type { AssistantApprovalSnapshot } from '@postdot/core'
 import type { PermissionLevel } from '@postdot/core/assistant-permissions'
 import {
     linesPerPage,
+    mergeNewest,
     sameCause,
     shownLines,
     wentSilent,
@@ -136,6 +137,25 @@ export const answerBotCard = (
     cardId: string,
     answer: DotCardAnswer
 ) => changeBot(connection, id, 'POST', `/cards/${encodeURIComponent(cardId)}`, answer)
+
+/**
+ * Forgets a fact, and with `messages` erases what was said of it too. The older pages this phone
+ * keeps would still hold those: they are read again from the newest.
+ */
+export async function forgetBotFact(
+    connection: SharedConnection,
+    id: string,
+    factId: string,
+    messages: boolean
+) {
+    const path = `/memory/${encodeURIComponent(factId)}`
+    await changeBot(connection, id, 'DELETE', messages ? `${path}?messages=true` : path)
+    if (messages)
+        queryCache.set(
+            queryKeys.botLines(id),
+            mergeNewest(undefined, await readBotLines(connection, id))
+        )
+}
 
 /** What a bot says is on the screen. */
 export async function markBotRead(connection: SharedConnection, id: string, lineId: number) {

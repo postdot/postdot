@@ -410,6 +410,25 @@ const collections: Readonly<Record<ProjectArchiveCollection, CollectionPlan | nu
     // Feeds arrive with their own lot; an installation without them writes no file.
     feeds: null,
     feedItems: null,
+    // Project export includes the list of sources, never their reading copies or credentials.
+    sources: pagePlan(
+        'id',
+        [
+            'id',
+            'project_id',
+            'kind',
+            'name',
+            'address',
+            'media_asset_id',
+            'created_by_actor_id',
+            'created_at',
+            'updated_at',
+        ],
+        '"project_sources"',
+        '"project_id" = ?1',
+        '"id"',
+        '"id"'
+    ),
 }
 
 /** The cursor of a row depends on the collection: one column or a composite. */

@@ -51,6 +51,7 @@ import {
     botPictureSource,
     changeBot,
     exportBotMemory,
+    forgetBotFact,
     percent,
     readBotMemory,
     readBotPermissions,
@@ -564,7 +565,7 @@ function Entry({
     readonly several: boolean
     readonly change: Change
 }) {
-    const { say, t, theme, locale } = useApp()
+    const { say, t, theme, locale, connection, expireSession } = useApp()
     const [editing, setEditing] = useState(false)
     const path = `/memory/${encodeURIComponent(entry.id)}`
     const correct = (statement: string, hidden = entry.private) =>
@@ -579,7 +580,11 @@ function Entry({
                 yes: say('dot_memory_forget_button'),
                 no: t('common_cancel'),
             },
-            () => void change('DELETE', messages ? `${path}?messages=true` : path)
+            () =>
+                void forgetBotFact(connection!, bot.id, entry.id, messages).catch(caught => {
+                    if (isAuthenticationError(caught)) void expireSession()
+                    else showToast(say('dot_save_failed_label'))
+                })
         )
     if (editing)
         return (

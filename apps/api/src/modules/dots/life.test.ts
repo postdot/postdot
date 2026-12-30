@@ -724,6 +724,35 @@ describe('what it may do', () => {
         expect(results[1]).not.toContain('mediaDescriptions')
     })
 
+    test('a picture added to a post is on what they schedule next', async () => {
+        const publicationId = await world.post(garden, 'The bed is ready')
+        const picture = crypto.randomUUID()
+        await world.database.sql
+            .statement(
+                `insert into media_assets (id, project_id, original_filename, state,
+                    created_by_actor_id, created_at, updated_at)
+                 select ?1, ?2, 'bed.png', 'ready', id, ?3, ?3 from actors
+                 where project_id = ?2 limit 1`
+            )
+            .run(picture, garden.id, world.clock)
+        world.mind = ({ results }) =>
+            results.length === 0
+                ? {
+                      call: 'attach_media',
+                      args: { project: 'Rainfall', post: publicationId, media: [picture] },
+                  }
+                : 'It is there.'
+        await say('Add the picture')
+        if ((await cards()).length > 0) await answer(true)
+        const editor = await world.manual.getPublicationEditorState(
+            garden.id,
+            publicationId,
+            world.ada.id
+        )
+        expect(JSON.stringify(editor!.draft.content)).toContain(picture)
+        expect(editor!.draft.sourceRevision).toBe(editor!.post.sourceRevision)
+    })
+
     test('a card that changes a text shows the new one', async () => {
         const publicationId = await world.post(garden, 'The frost alert is here', 'planned')
         world.mind = ({ results }) =>

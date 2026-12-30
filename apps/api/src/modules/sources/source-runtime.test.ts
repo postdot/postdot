@@ -1,0 +1,187 @@
+import { describe, expect, test } from 'bun:test'
+
+import type { CustomHttpRequest, CustomHttpResponse } from '@postdot/custom-http'
+import { createProjectSourceStore } from '@postdot/db'
+import { openTestDatabase, seedTestProject } from '@postdot/db/testing'
+
+import { createSourceHttpClient } from './source-http'
+import { createSourceRuntime } from './source-runtime'
+import { runIsolatedSourceShell } from './source-shell'
+
+function fakeHttp(
+    handler: (
+        url: URL,
+        headers: Readonly<Record<string, string>>
+    ) => { status: number; headers?: Record<string, string | undefined>; body?: string }
+) {
+    const encoder = new TextEncoder()
+    const decoder = new TextDecoder()
+    return createSourceHttpClient({
+        ownOrigins: ['https://postdot.local'],
+        network: {
+            resolveHostname: async () => [{ address: '93.184.216.34', family: 4 as const }],
+            requester: {
+                async request(input: CustomHttpRequest): Promise<CustomHttpResponse> {
+                    const res = handler(input.url, input.headers)
+                    const bytes = encoder.encode(res.body ?? '')
+                    const responseHeaders: Record<string, string> = {}
+                    for (const [k, v] of Object.entries(
+                        res.headers ?? { 'content-type': 'text/html' }
+                    )) {
+                        if (v !== undefined) responseHeaders[k] = v
+                    }
+                    return {
+                        status: res.status,
+                        headers: responseHeaders,
+                        body: decoder.decode(bytes),
+                        bodyBytes: bytes,
+                        bodyTruncated: false,
+                    }
+                },
+            },
+        },
+    })
+}
+
+describe('createSourceRuntime', () => {
+    test('refreshes due sources, uses conditional GET, backs off on failure, and resumes after restart', async () => {
+        const opened = await openTestDatabase()
+        try {
+            const { project, actor } = await seedTestProject(opened.database, {
+                name: 'Park',
+                subjectId: 'u-rt',
+                displayName: 'Alice',
+            })
+            const store = createProjectSourceStore(opened.database)
+            let now = 10_000
+            let fail = false
+
+            const http = fakeHttp((_url, headers) => {
+                if (fail) return { status: 503 }
+                if (headers['if-none-match'] === '"v1"') {
+                    return { status: 304, headers: { etag: '"v1"' } }
+                }
+                return {
+                    status: 200,
+                    headers: { 'content-type': 'text/html', etag: '"v1"' },
+                    body: '<html><head><title>Rules</title></head><body><main><p>Child bicycles allowed.</p></main></body></html>',
+                }
+            })
+
+            const runtime = createSourceRuntime({
+                store,
+                http,
+                now: () => now,
+                limits: { defaultRefreshIntervalMs: 60_000, baseBackoffMs: 30_000 },
+            })
+
+            await store.create({
+                id: 'src-page',
+                projectId: project.id,
+                kind: 'page',
+                name: 'Rules',
+                address: 'https://park.example/rules',
+                createdByActorId: actor.id,
+                now,
+            })
+
+            // First poll reads the page.
+            const first = await runtime.pollOnce()
+            expect(first.updated).toBe(1)
+            const afterFirst = await store.get(project.id, 'src-page')
+            expect(afterFirst?.state).toBe('ready')
+            expect(afterFirst?.documentCount).toBe(1)
+            expect(afterFirst?.etag).toBe('"v1"')
+
+            // Advance past refresh interval: 304 keeps copy unchanged.
+            now += 61_000
+            const second = await runtime.pollOnce()
+            expect(second.unchanged).toBe(1)
+
+            // Failure marks source failed with plain reason and backoff.
+            now += 61_000
+            fail = true
+            const third = await runtime.pollOnce()
+            expect(third.failed).toBe(1)
+            const afterFail = await store.get(project.id, 'src-page')
+            expect(afterFail?.state).toBe('failed')
+            expect(afterFail?.failureReason).toContain('503')
+            expect(afterFail?.consecutiveFailures).toBe(1)
+
+            // Simulate a restart in the middle of reading: source stuck in `reading` with future lease.
+            fail = false
+            await store.requestRefresh(project.id, 'src-page', now)
+            await store.claimDue(now, 1, 300_000)
+            // Restart recovers it immediately and pollOnce completes it.
+            await store.recoverReadingOnStartup(now + 1_000)
+            now += 1_000
+            const resumed = await runtime.pollOnce()
+            expect(resumed.unchanged).toBe(1)
+            expect((await store.get(project.id, 'src-page'))?.state).toBe('ready')
+        } finally {
+            await opened.close()
+        }
+    })
+})
+
+describe('runIsolatedSourceShell', () => {
+    test('searches read-only virtual files without host access, secrets, network, python, or js', async () => {
+        const files = {
+            '/sources/park/faq.md': '# Park FAQ\nChildren may bring a child bicycle.\n',
+            '/sources/park/data.json': '{"open":"08:00","close":"20:00"}\n',
+        }
+
+        // rg works
+        const rg = await runIsolatedSourceShell({ command: 'rg bicycle /sources', files })
+        expect(rg.exitCode).toBe(0)
+        expect(rg.stdout).toContain('child bicycle')
+
+        // jq works
+        const jq = await runIsolatedSourceShell({
+            command: 'jq -r .open /sources/park/data.json',
+            files,
+        })
+        expect(jq.exitCode).toBe(0)
+        expect(jq.stdout.trim()).toBe('08:00')
+
+        // Host filesystem is invisible
+        const passwd = await runIsolatedSourceShell({ command: 'cat /etc/passwd', files })
+        expect(passwd.exitCode).not.toBe(0)
+        expect(passwd.stdout).toBe('')
+
+        // Server environment variables are stripped
+        process.env.POSTDOT_TEST_SECRET_TOKEN = 'super-secret-value'
+        try {
+            const env = await runIsolatedSourceShell({ command: 'env', files })
+            expect(env.stdout).not.toContain('super-secret-value')
+            expect(env.stdout).not.toContain('POSTDOT_TEST_SECRET_TOKEN')
+        } finally {
+            delete process.env.POSTDOT_TEST_SECRET_TOKEN
+        }
+
+        // Read-only filesystem blocks writes
+        const write = await runIsolatedSourceShell({
+            command: 'echo hacked > /sources/park/faq.md',
+            files,
+        })
+        expect(write.exitCode).not.toBe(0)
+
+        // No network, no Python, no JavaScript
+        const py = await runIsolatedSourceShell({ command: 'python3 -c "print(1)"', files })
+        expect(py.exitCode).not.toBe(0)
+        const js = await runIsolatedSourceShell({ command: 'node -e "console.log(1)"', files })
+        expect(js.exitCode).not.toBe(0)
+        const curl = await runIsolatedSourceShell({ command: 'curl https://example.com', files })
+        expect(curl.exitCode).not.toBe(0)
+
+        // Output is capped
+        const bigFiles = { '/sources/park/big.txt': 'line\n'.repeat(5_000) }
+        const capped = await runIsolatedSourceShell({
+            command: 'cat /sources/park/big.txt',
+            files: bigFiles,
+            limits: { maxOutputChars: 500 },
+        })
+        expect(capped.truncated).toBe(true)
+        expect(capped.stdout.length).toBeLessThanOrEqual(500)
+    })
+})

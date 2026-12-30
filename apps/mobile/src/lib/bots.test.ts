@@ -3,7 +3,8 @@ import { afterEach, expect, test } from 'bun:test'
 import type { DotConversation, DotLine } from '@postdot/core/bot-conversation'
 
 import type { SharedConnection } from './api'
-import { botRows, listBots } from './bots'
+import { botRows, forgetBotFact, listBots } from './bots'
+import { queryCache, queryKeys } from './query-cache'
 import type { Say } from './studio-messages'
 
 const say: Say = (key, params) => [key, ...Object.values(params ?? {})].join(' ')
@@ -69,4 +70,18 @@ test('a server without bots has none to show, and a server in trouble says so', 
     expect(await listBots(connection)).toBeNull()
     answer(500, { error: { code: 'internal', message: '' } })
     await expect(listBots(connection)).rejects.toMatchObject({ status: 500 })
+})
+
+test('what is erased with a fact leaves the older pages this phone kept', async () => {
+    const key = queryKeys.botLines('jo')
+    queryCache.set(
+        key,
+        conversation([line(1, at(1, 9), { text: 'the secret' }), line(2, at(1, 10))])
+    )
+    globalThis.fetch = (async (url: string) =>
+        Response.json(
+            url.includes('/lines') ? { lines: [line(2, at(1, 10))], cards: [] } : { ok: true }
+        )) as unknown as typeof fetch
+    await forgetBotFact(connection, 'jo', 'fact', true)
+    expect(queryCache.peek<DotConversation>(key)?.lines.map(({ id }) => id)).toEqual([2])
 })

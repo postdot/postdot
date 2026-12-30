@@ -664,8 +664,8 @@ export function createDotMemory(options: DotMemoryOptions) {
                     id: event.id,
                     projectId: event.projectId,
                     subject: event.subject,
-                    // A yes is news for a while; a no and a permission keep guiding the dot.
-                    ...(event.type === 'card_accepted'
+                    // A yes, or a draft taken back, is news for a while; a no and a permission keep guiding the dot.
+                    ...(event.type === 'card_accepted' || event.type === 'draft_taken_back'
                         ? { kind: 'result' as const, expiresAt: event.at + resultLifetime }
                         : { kind: 'decision' as const }),
                     statement: statementOfEvent(event),
@@ -704,12 +704,20 @@ export function createDotMemory(options: DotMemoryOptions) {
             const directions = (await store.directions(dotId)).filter(visible)
             const at = now()
             const timeZone = await zone(all)
+            const others: { name: string; purpose: string | null }[] = []
+            for (const other of await store.list(dot.userId)) {
+                if (other.id === dotId) continue
+                // What a bot takes care of is told only to those who share a project with it.
+                const shares = [...(await openProjects(other)).keys()].some(id => projects.has(id))
+                others.push({ name: other.name, purpose: shares ? other.purpose : null })
+            }
             return renderDotContext({
                 dot,
                 person: (await store.personName(dot.userId)) ?? 'the person',
                 projects,
                 directions,
                 live: entries.filter(entry => isLive(entry, at)),
+                others,
                 timeZone,
                 find: shown =>
                     recall(store, {

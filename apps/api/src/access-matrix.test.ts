@@ -290,7 +290,7 @@ const unprovenWriteReasonPatterns: ReadonlyArray<{
         reason: 'Workspace/project/category creation or archive import route covered by module tests',
     },
     {
-        match: /\/media\/|\/image$|\/image\/|\/website$|\/exports$|\/feeds|\/webhooks|\/past-posts|\/gif/,
+        match: /\/media\/|\/image$|\/image\/|\/website$|\/exports$|\/feeds|\/sources|\/webhooks|\/past-posts|\/gif/,
         reason: 'Requires binary upload, external DNS/HTTPS fetch, or media store setup',
     },
     {

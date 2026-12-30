@@ -33,6 +33,7 @@ import {
     createMediaGenerationStore,
     createAssistantMemoryStore,
     createProjectGuidelineStore,
+    createProjectSourceStore,
     createProjectChannelSetStore,
     createImageDesignStore,
     createLinksPageStore,
@@ -297,6 +298,7 @@ import type { PublisherRuntime } from './modules/publishers/runtime'
 import { createReviewPageRoutes } from './modules/review/routes'
 import { createSharePageRoutes } from './modules/share/routes'
 import type { OidcSettingsService } from './modules/sign-in/oidc-settings'
+import { sourceShellCommand } from './modules/sources/source-shell'
 import { createUpdateStatusReader, type UpdateStatusReader } from './modules/updates/release-check'
 import type { UsagePulseService } from './modules/usage-telemetry/pulse'
 import type { WebhookEventSender } from './modules/webhooks/runtime'
@@ -520,6 +522,9 @@ export interface PostdotAppOptions {
     readonly webhookPrivateDestinations?: readonly PrivateDestinationRule[]
     readonly webhookResolveHostname?: CustomHttpEgressOptions['resolveHostname']
     readonly feedResolveHostname?: CustomHttpEgressOptions['resolveHostname']
+    readonly sourceResolveHostname?: CustomHttpEgressOptions['resolveHostname']
+    readonly sourceOwnOrigins?: readonly string[]
+    readonly onSourceChanged?: () => void
     readonly webhookSender?: WebhookEventSender
     readonly webhookStudioOrigin?: string | null
     readonly publicationFirstComments?: PublicationFirstCommentService
@@ -670,6 +675,9 @@ function createDomainApp({
     webhookPrivateDestinations,
     webhookResolveHostname,
     feedResolveHostname,
+    sourceResolveHostname,
+    sourceOwnOrigins,
+    onSourceChanged,
     webhookSender,
     webhookStudioOrigin,
     publicationReplies,
@@ -1296,6 +1304,9 @@ function createDomainApp({
                 webhookPrivateDestinations,
                 webhookResolveHostname,
                 feedResolveHostname,
+                sourceResolveHostname,
+                sourceOwnOrigins: sourceOwnOrigins ?? accountOrigins,
+                onSourceChanged,
                 webhookSender,
                 webhookStudioOrigin: webhookStudioOrigin ?? accountOrigins?.[0] ?? null,
                 publicationReplies:
@@ -1467,6 +1478,9 @@ export function createApp({
     webhookPrivateDestinations,
     webhookResolveHostname,
     feedResolveHostname,
+    sourceResolveHostname,
+    sourceOwnOrigins,
+    onSourceChanged,
     webhookSender,
     webhookStudioOrigin,
     publicationReplies,
@@ -1723,6 +1737,14 @@ export function createApp({
             browserReadiness,
             lentTabs,
             guidelines,
+            sources: {
+                store: createProjectSourceStore(database),
+                canAccessProject: (userId, projectId) =>
+                    assistantAccess.canAccessProject(projectId, userId, 'viewer'),
+                shellEnabled: async () =>
+                    sourceShellCommand() !== null &&
+                    (await isLabsFeatureEnabled(resolvedLabsSettings, 'assistant-source-shell')),
+            },
             permissions: assistantPermissions,
             ...(media === undefined
                 ? {}
@@ -2017,6 +2039,9 @@ export function createApp({
         webhookPrivateDestinations,
         webhookResolveHostname,
         feedResolveHostname,
+        sourceResolveHostname,
+        sourceOwnOrigins,
+        onSourceChanged,
         webhookSender,
         webhookStudioOrigin,
         publicationReplies,

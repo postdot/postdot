@@ -114,6 +114,29 @@ export function applySourceContentToTarget(
     return target
 }
 
+/**
+ * Adds media after those one channel version already shows. Null when the channel has no place
+ * for media, or shows all of them.
+ */
+export function addMediaToTarget(
+    profile: ChannelProfileDefinition,
+    content: TargetContent,
+    added: SourceContent['media']
+): TargetContent | null {
+    const binding = profile.fieldBindings.find(field => field.semantic === 'ordered_media')
+    if (binding === undefined) return null
+    const shown = new Set(extractTargetMediaReferences(profile, content).map(item => item.assetId))
+    const missing = added.filter(item => !shown.has(item.assetId))
+    if (missing.length === 0) return null
+    const current = readJsonPointer(content, binding.path)
+    const target = structuredClone(content) as Record<string, unknown>
+    setJsonPointer(target, binding.path, [
+        ...(Array.isArray(current) ? current : []),
+        ...(sourceValueForBinding({ media: missing }, binding) as readonly unknown[]),
+    ])
+    return target
+}
+
 export function validateTargetContent(
     profile: ChannelProfileDefinition,
     content: unknown

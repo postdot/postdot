@@ -74,6 +74,14 @@ const sqliteSearchObjects = new Set([
     'dot_messages_fts_config',
     'dot_messages_fts_insert',
     'dot_messages_fts_delete',
+    'project_source_documents_fts',
+    'project_source_documents_fts_data',
+    'project_source_documents_fts_idx',
+    'project_source_documents_fts_docsize', // cspell:disable-line
+    'project_source_documents_fts_config',
+    'project_source_documents_fts_insert',
+    'project_source_documents_fts_delete',
+    'project_source_documents_fts_update',
 ])
 
 const ignoredTables = new Set(['postdot_migrations', '__drizzle_migrations'])
@@ -258,7 +266,8 @@ async function describePostgres(database: DatabaseHandle): Promise<SchemaDescrip
             if (
                 index.name === 'assistant_search_fts_idx' ||
                 index.name === 'assistant_shared_search_fts_idx' ||
-                index.name === 'dot_messages_fts_idx'
+                index.name === 'dot_messages_fts_idx' ||
+                index.name === 'project_source_documents_fts_idx'
             )
                 continue
             const list = firstParenthesized(index.definition)

@@ -33,6 +33,7 @@ import { registerProjectSignatureCommands } from './project-signature-commands'
 import { registerProviderSetupCommands } from './provider-setup-commands'
 import { registerPublicationCommands } from './publication-commands'
 import { registerPublicationOperations } from './publication-operations'
+import { registerSourceCommands } from './source-commands'
 import { registerWebhookCommands } from './webhook-commands'
 import { registerWebhookOperations } from './webhook-operations'
 import { registerWorkspaceOperations } from './workspace-operations'
@@ -87,6 +88,7 @@ export function createProgram({
     registerAnalyticsCommands(program)
     registerExportCommands(program)
     registerFeedCommands(program)
+    registerSourceCommands(program)
     registerDiscoveryCommands(program)
     registerPublicationCommands(program)
     registerInboxCommands(program)

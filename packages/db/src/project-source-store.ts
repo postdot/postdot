@@ -1,0 +1,895 @@
+import { createHash } from 'node:crypto'
+
+import type {
+    ProjectSource,
+    ProjectSourceDocument,
+    ProjectSourceKind,
+    ProjectSourceReadResult,
+    ProjectSourceSearchHit,
+    ProjectSourceState,
+} from '@postdot/core'
+
+import { foldSearchText, searchTextTerms } from './assistant-search-text'
+import type { DatabaseHandle } from './client'
+
+interface SourceRow {
+    readonly id: string
+    readonly project_id: string
+    readonly kind: string
+    readonly name: string
+    readonly address: string | null
+    readonly media_asset_id: string | null
+    readonly credential_id: string | null
+    readonly state: string
+    readonly failure_reason: string | null
+    readonly etag: string | null
+    readonly last_modified: string | null
+    readonly last_read_at: number | string | null
+    readonly next_refresh_at: number | string | null
+    readonly consecutive_failures: number | string
+    readonly document_count: number | string
+    readonly total_bytes: number | string
+    readonly created_by_actor_id: string
+    readonly created_at: number | string
+    readonly updated_at: number | string
+}
+
+interface DocumentMetaRow {
+    readonly id: string
+    readonly source_id: string
+    readonly path: string
+    readonly address: string
+    readonly title: string
+    readonly char_count: number | string
+    readonly byte_size: number | string
+    readonly etag: string | null
+    readonly last_modified: string | null
+    readonly content_hash: string
+    readonly updated_at: number | string
+}
+
+interface SearchHitRow {
+    readonly document_id: string
+    readonly source_id: string
+    readonly source_name: string
+    readonly source_kind: string
+    readonly path: string
+    readonly address: string
+    readonly title: string
+    readonly body: string
+}
+
+interface ReadDocRow {
+    readonly document_id: string
+    readonly source_id: string
+    readonly source_name: string
+    readonly path: string
+    readonly address: string
+    readonly title: string
+    readonly body: string
+}
+
+export interface CreateProjectSourceInput {
+    readonly id: string
+    readonly projectId: string
+    readonly kind: ProjectSourceKind
+    readonly name: string
+    readonly address?: string | null
+    readonly mediaAssetId?: string | null
+    readonly credentialId?: string | null
+    readonly noteText?: string | null
+    readonly createdByActorId: string
+    readonly now: number
+}
+
+export interface UpsertSourceDocumentInput {
+    readonly id: string
+    readonly path: string
+    readonly address: string
+    readonly title: string
+    readonly body: string
+    readonly etag?: string | null
+    readonly lastModified?: string | null
+}
+
+const sourceColumns = `"id", "project_id", "kind", "name", "address", "media_asset_id", "credential_id",
+    "state", "failure_reason", "etag", "last_modified", "last_read_at", "next_refresh_at",
+    "consecutive_failures", "document_count", "total_bytes", "created_by_actor_id", "created_at", "updated_at"`
+
+function toNumber(value: number | string | null): number | null {
+    return value === null ? null : Number(value)
+}
+
+function presentSource(row: SourceRow): ProjectSource {
+    return {
+        id: row.id,
+        projectId: row.project_id,
+        kind: row.kind as ProjectSourceKind,
+        name: row.name,
+        address: row.address,
+        mediaAssetId: row.media_asset_id,
+        credentialId: row.credential_id,
+        state: row.state as ProjectSourceState,
+        failureReason: row.failure_reason,
+        etag: row.etag,
+        lastModified: row.last_modified,
+        lastReadAt: toNumber(row.last_read_at),
+        nextRefreshAt: toNumber(row.next_refresh_at),
+        consecutiveFailures: Number(row.consecutive_failures),
+        documentCount: Number(row.document_count),
+        totalBytes: Number(row.total_bytes),
+        createdByActorId: row.created_by_actor_id,
+        createdAt: Number(row.created_at),
+        updatedAt: Number(row.updated_at),
+    }
+}
+
+function buildSearchTerms(title: string, path: string, body: string): string {
+    // Deduplicating or capping is unnecessary for reasonable document sizes, but
+    // we clean NUL bytes so PostgreSQL text columns never reject a document.
+    const clean = `${title}\n${path}\n${body}`.replaceAll('\0', ' ')
+    return searchTextTerms(clean).join(' ')
+}
+
+function hashBody(title: string, address: string, body: string): string {
+    return createHash('sha256').update(`${title}\0${address}\0${body}`).digest('hex')
+}
+
+function cleanBody(body: string): string {
+    return body.replaceAll('\0', ' ')
+}
+
+function buildFtsQuery(terms: readonly string[], postgres: boolean, mode: 'and' | 'or'): string {
+    const unique = [...new Set(terms)].slice(0, 12)
+    if (unique.length === 0) return ''
+    const joiner = mode === 'and' ? (postgres ? ' & ' : ' AND ') : postgres ? ' | ' : ' OR '
+    return unique
+        .map((term, index) => {
+            const prefix = index === unique.length - 1
+            return postgres ? `${term}${prefix ? ':*' : ''}` : `"${term}"${prefix ? '*' : ''}`
+        })
+        .join(joiner)
+}
+
+const wordPattern = /[\p{L}\p{N}\p{M}]+/gu
+
+/**
+ * Finds the best short passage in `body` matching `terms`, returning the excerpt,
+ * its 0-based character offset and its 1-based line number so `read_source` can
+ * jump directly to that place.
+ */
+export function extractSourcePassage(
+    body: string,
+    terms: readonly string[],
+    windowChars = 320
+): { readonly excerpt: string; readonly offset: number; readonly line: number } {
+    if (body.length === 0) return { excerpt: '', offset: 0, line: 1 }
+    const last = terms.at(-1)
+    const termSet = new Set(terms)
+    const matches: { readonly index: number; readonly term: string }[] = []
+    for (const match of body.matchAll(wordPattern)) {
+        const folded = foldSearchText(match[0])
+        if (termSet.has(folded) || (last !== undefined && folded.startsWith(last))) {
+            matches.push({ index: match.index, term: folded })
+            if (matches.length >= 200) break
+        }
+    }
+
+    let anchor = 0
+    if (matches.length > 0) {
+        // Pick the window with the most distinct matched terms (breaking ties by earliest).
+        let bestScore = -1
+        for (let i = 0; i < matches.length; i += 1) {
+            const start = matches[i]!.index
+            const seen = new Set<string>()
+            let count = 0
+            for (
+                let j = i;
+                j < matches.length && matches[j]!.index - start <= windowChars;
+                j += 1
+            ) {
+                seen.add(matches[j]!.term)
+                count += 1
+            }
+            const score = seen.size * 10 + Math.min(count, 5)
+            if (score > bestScore) {
+                bestScore = score
+                anchor = start
+            }
+        }
+    }
+
+    const start = Math.max(0, anchor - 60)
+    const end = Math.min(body.length, start + windowChars)
+    let line = 1
+    for (let i = 0; i < start; i += 1) {
+        if (body.charCodeAt(i) === 10) line += 1
+    }
+    const raw = body.slice(start, end).trim()
+    const excerpt = `${start > 0 ? '…' : ''}${raw}${end < body.length ? '…' : ''}`
+    return { excerpt, offset: start, line }
+}
+
+/** Slices a document around a 0-based `offset` or 1-based `line`. */
+export function sliceSourceDocument(
+    body: string,
+    options: { readonly offset?: number; readonly line?: number; readonly maxChars?: number }
+): {
+    readonly text: string
+    readonly offset: number
+    readonly line: number
+    readonly totalChars: number
+    readonly truncated: boolean
+} {
+    const maxChars = Math.min(16_000, Math.max(200, options.maxChars ?? 8_000))
+    let startOffset = 0
+    if (typeof options.line === 'number' && Number.isFinite(options.line) && options.line > 1) {
+        const targetLine = Math.floor(options.line)
+        let currentLine = 1
+        for (let i = 0; i < body.length; i += 1) {
+            if (currentLine >= targetLine) {
+                startOffset = i
+                break
+            }
+            if (body.charCodeAt(i) === 10) currentLine += 1
+        }
+        if (currentLine < targetLine) startOffset = body.length
+    } else if (
+        typeof options.offset === 'number' &&
+        Number.isFinite(options.offset) &&
+        options.offset > 0
+    ) {
+        startOffset = Math.min(body.length, Math.floor(options.offset))
+    }
+
+    let line = 1
+    for (let i = 0; i < startOffset; i += 1) {
+        if (body.charCodeAt(i) === 10) line += 1
+    }
+    const end = Math.min(body.length, startOffset + maxChars)
+    return {
+        text: body.slice(startOffset, end),
+        offset: startOffset,
+        line,
+        totalChars: body.length,
+        truncated: end < body.length,
+    }
+}
+
+export function createProjectSourceStore({ sql }: DatabaseHandle) {
+    const postgres = sql.dialect === 'postgres'
+
+    const listStmt = sql.statement<SourceRow, [string]>(
+        `select ${sourceColumns} from "project_sources"
+         where "project_id" = ?1
+         order by "created_at" asc, "id" asc`
+    )
+    const getStmt = sql.statement<SourceRow, [string, string]>(
+        `select ${sourceColumns} from "project_sources"
+         where "project_id" = ?1 and "id" = ?2`
+    )
+    const getByIdStmt = sql.statement<SourceRow, [string]>(
+        `select ${sourceColumns} from "project_sources" where "id" = ?1`
+    )
+    const usageStmt = sql.statement<
+        {
+            readonly source_count: number | string
+            readonly document_count: number | string
+            readonly total_chars: number | string
+            readonly total_bytes: number | string
+        },
+        [string]
+    >(
+        `select
+            (select count(*) from "project_sources" where "project_id" = ?1) as "source_count",
+            coalesce(count(d."id"), 0) as "document_count",
+            coalesce(sum(d."char_count"), 0) as "total_chars",
+            coalesce(sum(d."byte_size"), 0) as "total_bytes"
+         from "project_source_documents" d
+         where d."project_id" = ?1`
+    )
+    const insertSourceStmt = sql.statement<
+        never,
+        [
+            string,
+            string,
+            string,
+            string,
+            string | null,
+            string | null,
+            string | null,
+            string,
+            number | null,
+            number | null,
+            number,
+            number,
+            string,
+            number,
+        ]
+    >(
+        `insert into "project_sources" (
+            "id", "project_id", "kind", "name", "address", "media_asset_id", "credential_id",
+            "state", "failure_reason", "etag", "last_modified", "last_read_at", "next_refresh_at",
+            "consecutive_failures", "document_count", "total_bytes", "created_by_actor_id",
+            "created_at", "updated_at"
+        ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, null, null, null, ?9, ?10, 0, ?11, ?12, ?13, ?14, ?14)`
+    )
+    const renameStmt = sql.statement<never, [string, string, string, number]>(
+        `update "project_sources" set "name" = ?3, "updated_at" = ?4
+         where "project_id" = ?1 and "id" = ?2`
+    )
+    const requestRefreshStmt = sql.statement<never, [string, string, number]>(
+        `update "project_sources"
+         set "state" = 'reading', "failure_reason" = null, "next_refresh_at" = ?3, "updated_at" = ?3
+         where "project_id" = ?1 and "id" = ?2`
+    )
+    const deleteSourceStmt = sql.statement<never, [string, string]>(
+        `delete from "project_sources" where "project_id" = ?1 and "id" = ?2`
+    )
+    const listDocMetaStmt = sql.statement<DocumentMetaRow, [string, string]>(
+        `select "id", "source_id", "path", "address", "title", "char_count", "byte_size",
+                "etag", "last_modified", "content_hash", "updated_at"
+         from "project_source_documents"
+         where "project_id" = ?1 and "source_id" = ?2
+         order by "path" asc`
+    )
+    const listAllProjectDocsStmt = sql.statement<
+        {
+            readonly source_id: string
+            readonly source_name: string
+            readonly source_kind: string
+            readonly path: string
+            readonly address: string
+            readonly title: string
+            readonly body: string
+        },
+        [string]
+    >(
+        `select d."source_id", s."name" as "source_name", s."kind" as "source_kind",
+                d."path", d."address", d."title", d."body"
+         from "project_source_documents" d
+         join "project_sources" s on s."id" = d."source_id"
+         where d."project_id" = ?1
+         order by s."name" asc, d."path" asc`
+    )
+    const dueStmt = sql.statement<SourceRow, [number, number]>(
+        `select ${sourceColumns} from "project_sources"
+         where "next_refresh_at" is not null and "next_refresh_at" <= ?1
+         order by "next_refresh_at" asc, "id" asc
+         limit ?2`
+    )
+    const leaseStmt = sql.statement<never, [string, number, number]>(
+        `update "project_sources"
+         set "state" = 'reading', "next_refresh_at" = ?2, "updated_at" = ?3
+         where "id" = ?1`
+    )
+    const recoverReadingStmt = sql.statement<never, [number]>(
+        `update "project_sources"
+         set "next_refresh_at" = ?1
+         where "state" = 'reading' and ("next_refresh_at" is null or "next_refresh_at" > ?1)`
+    )
+    const upsertDocStmt = sql.statement<
+        never,
+        [
+            string,
+            string,
+            string,
+            string,
+            string,
+            string,
+            string,
+            string,
+            number,
+            number,
+            string | null,
+            string | null,
+            string,
+            number,
+        ]
+    >(
+        `insert into "project_source_documents" (
+            "id", "project_id", "source_id", "path", "address", "title", "body", "terms",
+            "char_count", "byte_size", "etag", "last_modified", "content_hash", "updated_at"
+        ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
+        on conflict ("source_id", "path") do update set
+            "address" = excluded."address",
+            "title" = excluded."title",
+            "body" = excluded."body",
+            "terms" = excluded."terms",
+            "char_count" = excluded."char_count",
+            "byte_size" = excluded."byte_size",
+            "etag" = excluded."etag",
+            "last_modified" = excluded."last_modified",
+            "content_hash" = excluded."content_hash",
+            "updated_at" = excluded."updated_at"
+        where "project_source_documents"."content_hash" <> excluded."content_hash"
+           or coalesce("project_source_documents"."etag", '') <> coalesce(excluded."etag", '')
+           or coalesce("project_source_documents"."last_modified", '') <> coalesce(excluded."last_modified", '')`
+    )
+    const deleteDocByPathStmt = sql.statement<never, [string, string]>(
+        `delete from "project_source_documents" where "source_id" = ?1 and "path" = ?2`
+    )
+    const markReadyStmt = sql.statement<
+        never,
+        [
+            string,
+            string,
+            string | null,
+            string | null,
+            string | null,
+            number,
+            number | null,
+            number,
+            number,
+        ]
+    >(
+        `update "project_sources"
+         set "state" = ?2,
+             "failure_reason" = ?3,
+             "etag" = ?4,
+             "last_modified" = ?5,
+             "last_read_at" = ?6,
+             "next_refresh_at" = ?7,
+             "consecutive_failures" = 0,
+             "document_count" = ?8,
+             "total_bytes" = ?9,
+             "updated_at" = ?6
+         where "id" = ?1`
+    )
+    const markUnchangedStmt = sql.statement<
+        never,
+        [string, string | null, string | null, number, number | null]
+    >(
+        `update "project_sources"
+         set "state" = 'ready',
+             "failure_reason" = null,
+             "etag" = ?2,
+             "last_modified" = ?3,
+             "last_read_at" = ?4,
+             "next_refresh_at" = ?5,
+             "consecutive_failures" = 0,
+             "updated_at" = ?4
+         where "id" = ?1`
+    )
+    const markFailedStmt = sql.statement<never, [string, string, number, number | null, number]>(
+        `update "project_sources"
+         set "state" = 'failed',
+             "failure_reason" = ?2,
+             "consecutive_failures" = ?3,
+             "next_refresh_at" = ?4,
+             "updated_at" = ?5
+         where "id" = ?1`
+    )
+
+    const searchAllStmt = postgres
+        ? sql.statement<SearchHitRow, [string, string, string | null, number]>(
+              `select d."id" as "document_id", d."source_id", s."name" as "source_name",
+                      s."kind" as "source_kind", d."path", d."address", d."title", d."body"
+               from "project_source_documents" d
+               join "project_sources" s on s."id" = d."source_id"
+               where d."project_id" = ?1
+                 and (cast(?3 as text) is null or d."source_id" = ?3)
+                 and to_tsvector('simple', d."terms") @@ to_tsquery('simple', ?2)
+               order by ts_rank_cd(to_tsvector('simple', d."terms"), to_tsquery('simple', ?2)) desc,
+                        d."updated_at" desc, d."id" asc
+               limit ?4`
+          )
+        : sql.statement<SearchHitRow, [string, string, string | null, number]>(
+              `select d."id" as "document_id", d."source_id", s."name" as "source_name",
+                      s."kind" as "source_kind", d."path", d."address", d."title", d."body"
+               from project_source_documents_fts fts
+               join "project_source_documents" d on d.rowid = fts.rowid
+               join "project_sources" s on s."id" = d."source_id"
+               where d."project_id" = ?1
+                 and (?3 is null or d."source_id" = ?3)
+                 and project_source_documents_fts match ?2
+               order by bm25(project_source_documents_fts) asc, d."updated_at" desc, d."id" asc
+               limit ?4`
+          )
+
+    const readByIdStmt = sql.statement<ReadDocRow, [string, string]>(
+        `select d."id" as "document_id", d."source_id", s."name" as "source_name",
+                d."path", d."address", d."title", d."body"
+         from "project_source_documents" d
+         join "project_sources" s on s."id" = d."source_id"
+         where d."project_id" = ?1 and d."id" = ?2`
+    )
+    const readBySourcePathStmt = sql.statement<ReadDocRow, [string, string, string]>(
+        `select d."id" as "document_id", d."source_id", s."name" as "source_name",
+                d."path", d."address", d."title", d."body"
+         from "project_source_documents" d
+         join "project_sources" s on s."id" = d."source_id"
+         where d."project_id" = ?1 and d."source_id" = ?2 and d."path" = ?3`
+    )
+    const readByAddressStmt = sql.statement<ReadDocRow, [string, string]>(
+        `select d."id" as "document_id", d."source_id", s."name" as "source_name",
+                d."path", d."address", d."title", d."body"
+         from "project_source_documents" d
+         join "project_sources" s on s."id" = d."source_id"
+         where d."project_id" = ?1 and d."address" = ?2
+         limit 1`
+    )
+
+    return {
+        async list(projectId: string): Promise<ProjectSource[]> {
+            return (await listStmt.all(projectId)).map(presentSource)
+        },
+
+        async get(projectId: string, sourceId: string): Promise<ProjectSource | null> {
+            const row = await getStmt.get(projectId, sourceId)
+            return row === null ? null : presentSource(row)
+        },
+
+        async getById(sourceId: string): Promise<ProjectSource | null> {
+            const row = await getByIdStmt.get(sourceId)
+            return row === null ? null : presentSource(row)
+        },
+
+        async projectUsage(projectId: string): Promise<{
+            readonly sourceCount: number
+            readonly documentCount: number
+            readonly totalChars: number
+            readonly totalBytes: number
+        }> {
+            const row = await usageStmt.get(projectId)
+            return {
+                sourceCount: Number(row?.source_count ?? 0),
+                documentCount: Number(row?.document_count ?? 0),
+                totalChars: Number(row?.total_chars ?? 0),
+                totalBytes: Number(row?.total_bytes ?? 0),
+            }
+        },
+
+        async create(input: CreateProjectSourceInput): Promise<ProjectSource> {
+            const isNote = input.kind === 'note'
+            const noteBody = isNote ? cleanBody(input.noteText ?? '') : ''
+            const noteBytes = isNote ? Buffer.byteLength(noteBody, 'utf8') : 0
+            await sql.transaction(async () => {
+                await insertSourceStmt.run(
+                    input.id,
+                    input.projectId,
+                    input.kind,
+                    input.name.trim(),
+                    input.address ?? null,
+                    input.mediaAssetId ?? null,
+                    input.credentialId ?? null,
+                    isNote ? 'ready' : 'reading',
+                    isNote ? input.now : null,
+                    isNote ? null : input.now,
+                    isNote ? 1 : 0,
+                    noteBytes,
+                    input.createdByActorId,
+                    input.now
+                )
+                if (isNote) {
+                    const address = `note://${input.id}`
+                    const path = 'note.md'
+                    const title = input.name.trim()
+                    const terms = buildSearchTerms(title, path, noteBody)
+                    await upsertDocStmt.run(
+                        `${input.id}-doc`,
+                        input.projectId,
+                        input.id,
+                        path,
+                        address,
+                        title,
+                        noteBody,
+                        terms,
+                        noteBody.length,
+                        noteBytes,
+                        null,
+                        null,
+                        hashBody(title, address, noteBody),
+                        input.now
+                    )
+                }
+            }, 'immediate')
+            const created = await getStmt.get(input.projectId, input.id)
+            if (created === null) throw new Error('Created project source disappeared')
+            return presentSource(created)
+        },
+
+        async rename(
+            projectId: string,
+            sourceId: string,
+            name: string,
+            now: number
+        ): Promise<ProjectSource | null> {
+            const trimmed = name.trim()
+            await renameStmt.run(projectId, sourceId, trimmed, now)
+            const row = await getStmt.get(projectId, sourceId)
+            return row === null ? null : presentSource(row)
+        },
+
+        async updateNote(
+            projectId: string,
+            sourceId: string,
+            input: { readonly name?: string; readonly text?: string; readonly now: number }
+        ): Promise<ProjectSource | null> {
+            let updated: SourceRow | null = null
+            await sql.transaction(async () => {
+                const existing = await getStmt.get(projectId, sourceId)
+                if (existing === null || existing.kind !== 'note') return
+                const name = input.name !== undefined ? input.name.trim() : existing.name
+                if (input.name !== undefined) {
+                    await renameStmt.run(projectId, sourceId, name, input.now)
+                }
+                if (input.text !== undefined) {
+                    const body = cleanBody(input.text)
+                    const byteSize = Buffer.byteLength(body, 'utf8')
+                    const address = `note://${sourceId}`
+                    const path = 'note.md'
+                    const terms = buildSearchTerms(name, path, body)
+                    await upsertDocStmt.run(
+                        `${sourceId}-doc`,
+                        projectId,
+                        sourceId,
+                        path,
+                        address,
+                        name,
+                        body,
+                        terms,
+                        body.length,
+                        byteSize,
+                        null,
+                        null,
+                        hashBody(name, address, body),
+                        input.now
+                    )
+                    await markReadyStmt.run(
+                        sourceId,
+                        'ready',
+                        null,
+                        null,
+                        null,
+                        input.now,
+                        null,
+                        1,
+                        byteSize
+                    )
+                }
+                updated = await getStmt.get(projectId, sourceId)
+            }, 'immediate')
+            return updated === null ? null : presentSource(updated)
+        },
+
+        async requestRefresh(
+            projectId: string,
+            sourceId: string,
+            now: number
+        ): Promise<ProjectSource | null> {
+            const existing = await getStmt.get(projectId, sourceId)
+            if (existing === null) return null
+            if (existing.kind === 'note') return presentSource(existing)
+            await requestRefreshStmt.run(projectId, sourceId, now)
+            const row = await getStmt.get(projectId, sourceId)
+            return row === null ? null : presentSource(row)
+        },
+
+        async remove(projectId: string, sourceId: string): Promise<boolean> {
+            const result = await deleteSourceStmt.run(projectId, sourceId)
+            return result.changes > 0
+        },
+
+        async listDocuments(
+            projectId: string,
+            sourceId: string
+        ): Promise<readonly Omit<ProjectSourceDocument, 'body' | 'projectId'>[]> {
+            const rows = await listDocMetaStmt.all(projectId, sourceId)
+            return rows.map(row => ({
+                id: row.id,
+                sourceId: row.source_id,
+                path: row.path,
+                address: row.address,
+                title: row.title,
+                charCount: Number(row.char_count),
+                byteSize: Number(row.byte_size),
+                etag: row.etag,
+                lastModified: row.last_modified,
+                contentHash: row.content_hash,
+                updatedAt: Number(row.updated_at),
+            }))
+        },
+
+        async listAllProjectDocuments(projectId: string) {
+            const rows = await listAllProjectDocsStmt.all(projectId)
+            return rows.map(row => ({
+                sourceId: row.source_id,
+                sourceName: row.source_name,
+                sourceKind: row.source_kind as ProjectSourceKind,
+                path: row.path,
+                address: row.address,
+                title: row.title,
+                body: row.body,
+            }))
+        },
+
+        async claimDue(now: number, limit: number, leaseMs: number): Promise<ProjectSource[]> {
+            const claimed: ProjectSource[] = []
+            await sql.transaction(async () => {
+                const rows = await dueStmt.all(now, limit)
+                for (const row of rows) {
+                    await leaseStmt.run(row.id, now + leaseMs, now)
+                    claimed.push(
+                        presentSource({
+                            ...row,
+                            state: 'reading',
+                            next_refresh_at: now + leaseMs,
+                            updated_at: now,
+                        })
+                    )
+                }
+            }, 'immediate')
+            return claimed
+        },
+
+        async recoverReadingOnStartup(now: number): Promise<number> {
+            const result = await recoverReadingStmt.run(now)
+            return result.changes
+        },
+
+        async replaceDocuments(input: {
+            readonly projectId: string
+            readonly sourceId: string
+            readonly documents: readonly UpsertSourceDocumentInput[]
+            readonly etag: string | null
+            readonly lastModified: string | null
+            readonly readAt: number
+            readonly nextRefreshAt: number | null
+            readonly state?: 'ready' | 'partly_read'
+            readonly failureReason?: string | null
+        }): Promise<ProjectSource | null> {
+            let result: SourceRow | null = null
+            await sql.transaction(async () => {
+                const existingSource = await getStmt.get(input.projectId, input.sourceId)
+                if (existingSource === null) return
+                const existingDocs = await listDocMetaStmt.all(input.projectId, input.sourceId)
+                const keepPaths = new Set(input.documents.map(doc => doc.path))
+                for (const oldDoc of existingDocs) {
+                    if (!keepPaths.has(oldDoc.path)) {
+                        await deleteDocByPathStmt.run(input.sourceId, oldDoc.path)
+                    }
+                }
+                let totalBytes = 0
+                for (const doc of input.documents) {
+                    const body = cleanBody(doc.body)
+                    const byteSize = Buffer.byteLength(body, 'utf8')
+                    totalBytes += byteSize
+                    const terms = buildSearchTerms(doc.title, doc.path, body)
+                    await upsertDocStmt.run(
+                        doc.id,
+                        input.projectId,
+                        input.sourceId,
+                        doc.path,
+                        doc.address,
+                        doc.title,
+                        body,
+                        terms,
+                        body.length,
+                        byteSize,
+                        doc.etag ?? null,
+                        doc.lastModified ?? null,
+                        hashBody(doc.title, doc.address, body),
+                        input.readAt
+                    )
+                }
+                await markReadyStmt.run(
+                    input.sourceId,
+                    input.state ?? 'ready',
+                    input.failureReason ?? null,
+                    input.etag,
+                    input.lastModified,
+                    input.readAt,
+                    input.nextRefreshAt,
+                    input.documents.length,
+                    totalBytes
+                )
+                result = await getStmt.get(input.projectId, input.sourceId)
+            }, 'immediate')
+            return result === null ? null : presentSource(result)
+        },
+
+        async recordUnchanged(input: {
+            readonly sourceId: string
+            readonly etag: string | null
+            readonly lastModified: string | null
+            readonly readAt: number
+            readonly nextRefreshAt: number | null
+        }): Promise<void> {
+            await markUnchangedStmt.run(
+                input.sourceId,
+                input.etag,
+                input.lastModified,
+                input.readAt,
+                input.nextRefreshAt
+            )
+        },
+
+        async recordFailure(input: {
+            readonly sourceId: string
+            readonly reason: string
+            readonly at: number
+            readonly nextRefreshAt: number | null
+            readonly failures: number
+        }): Promise<void> {
+            await markFailedStmt.run(
+                input.sourceId,
+                input.reason,
+                input.failures,
+                input.nextRefreshAt,
+                input.at
+            )
+        },
+
+        async search(
+            projectId: string,
+            query: string,
+            options: { readonly sourceId?: string; readonly limit?: number } = {}
+        ): Promise<ProjectSourceSearchHit[]> {
+            const terms = searchTextTerms(query)
+            if (terms.length === 0) return []
+            const limit = Math.min(20, Math.max(1, options.limit ?? 8))
+            const sourceId = options.sourceId ?? null
+            const andQuery = buildFtsQuery(terms, postgres, 'and')
+            let rows = await searchAllStmt.all(projectId, andQuery, sourceId, limit)
+            if (rows.length === 0 && terms.length > 1) {
+                const orQuery = buildFtsQuery(terms, postgres, 'or')
+                rows = await searchAllStmt.all(projectId, orQuery, sourceId, limit)
+            }
+            return rows.map(row => {
+                const passage = extractSourcePassage(row.body, terms)
+                return {
+                    documentId: row.document_id,
+                    sourceId: row.source_id,
+                    sourceName: row.source_name,
+                    sourceKind: row.source_kind as ProjectSourceKind,
+                    path: row.path,
+                    address: row.address,
+                    title: row.title,
+                    excerpt: passage.excerpt,
+                    offset: passage.offset,
+                    line: passage.line,
+                }
+            })
+        },
+
+        async readDocument(
+            projectId: string,
+            input: {
+                readonly documentId?: string
+                readonly sourceId?: string
+                readonly path?: string
+                readonly address?: string
+                readonly offset?: number
+                readonly line?: number
+                readonly maxChars?: number
+            }
+        ): Promise<ProjectSourceReadResult | null> {
+            let row: ReadDocRow | null = null
+            if (input.documentId !== undefined) {
+                row = await readByIdStmt.get(projectId, input.documentId)
+            } else if (input.sourceId !== undefined && input.path !== undefined) {
+                row = await readBySourcePathStmt.get(projectId, input.sourceId, input.path)
+            } else if (input.address !== undefined) {
+                row = await readByAddressStmt.get(projectId, input.address)
+            }
+            if (row === null) return null
+            const slice = sliceSourceDocument(row.body, {
+                ...(input.offset === undefined ? {} : { offset: input.offset }),
+                ...(input.line === undefined ? {} : { line: input.line }),
+                ...(input.maxChars === undefined ? {} : { maxChars: input.maxChars }),
+            })
+            return {
+                documentId: row.document_id,
+                sourceId: row.source_id,
+                sourceName: row.source_name,
+                path: row.path,
+                address: row.address,
+                title: row.title,
+                ...slice,
+            }
+        },
+    }
+}
+
+export type ProjectSourceStore = ReturnType<typeof createProjectSourceStore>

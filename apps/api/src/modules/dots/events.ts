@@ -26,6 +26,12 @@ export type DotServerEvent = EventBase &
               readonly reason?: string
           }
         | {
+              /** The draft of a card they had refused is among their drafts again. */
+              readonly type: 'draft_taken_back'
+              readonly text?: string
+              readonly publicationId: string
+          }
+        | {
               readonly type: 'permission_given' | 'permission_withdrawn'
               readonly family: PermissionFamily
           }
@@ -59,6 +65,11 @@ export function statementOfEvent(event: DotServerEvent): string {
                 70
             )}${reason === '' ? ', without a reason' : `. Their reason:${reason}`}`
         }
+        case 'draft_taken_back':
+            return `They changed their mind and took back the draft they had refused${quoted(
+                event.text,
+                70
+            )}: it is among their drafts, not scheduled, publication ${event.publicationId}. Schedule that one, never write it again.`
         case 'permission_given':
             return `They let you ${families[event.family]} without asking.`
         case 'permission_withdrawn':

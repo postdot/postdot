@@ -10,6 +10,7 @@ import {
 import {
     createOAuthStore,
     createProjectArchiveStore,
+    createProjectSourceStore,
     createResourceLifecycleStore,
 } from '@postdot/db'
 import {
@@ -166,6 +167,8 @@ import {
 import type { ConnectionHealthRuntime } from './modules/publishers/connection-health-runtime'
 import { createPublisherRuntime } from './modules/publishers/runtime'
 import { createOidcSettingsService } from './modules/sign-in/oidc-settings'
+import { createSourceHttpClient } from './modules/sources/source-http'
+import { createSourceRuntime } from './modules/sources/source-runtime'
 import { createUsagePulseService } from './modules/usage-telemetry/pulse'
 import { createUsagePulseRuntime } from './modules/usage-telemetry/runtime'
 import { createWebhookDeliveryRuntime } from './modules/webhooks/runtime'
@@ -844,6 +847,7 @@ export async function assembleProductionApp(
     let mediaGenerationRuntime: ReturnType<typeof createMediaGenerationRuntime> | undefined
     let connectionHealthRuntime: ConnectionHealthRuntime | undefined
     let feedPollingRuntime: ReturnType<typeof createFeedRuntime> | undefined
+    let sourceRefreshRuntime: ReturnType<typeof createSourceRuntime> | undefined
     let posterRuntime: ReturnType<typeof createVideoPosterRuntime> | undefined
     const media = createMediaAssetStore(database, objectStorage, {
         videoPoster: key => posterExtractor.extract(key),
@@ -1370,6 +1374,7 @@ export async function assembleProductionApp(
         await pastPostsRuntime?.stop()
         await connectionHealthRuntime?.stop()
         await feedPollingRuntime?.stop()
+        await sourceRefreshRuntime?.stop()
         await emailRuntime?.stop()
         await personalRuntime?.stop()
         await webhookRuntime?.stop()
@@ -1472,7 +1477,28 @@ export async function assembleProductionApp(
             })
         },
     })
+    const sourceOwnOrigins = [
+        config.auth.baseURL,
+        config.web.origin,
+        ...(config.assistant.internalUrl === undefined ? [] : [config.assistant.internalUrl]),
+    ]
+    sourceRefreshRuntime = createSourceRuntime({
+        store: createProjectSourceStore(database),
+        http: createSourceHttpClient({ ownOrigins: sourceOwnOrigins }),
+        mediaAssets: media,
+        mediaStore: objectStorage,
+        onError: (error, context) => {
+            console.error('[postdot-sources] source refresh failed', context.sourceId ?? '', error)
+            problemRecorder.record({
+                source: 'worker',
+                code: 'source_refresh_error',
+                error,
+            })
+        },
+    })
     const baseApp = createApp({
+        onSourceChanged: () => sourceRefreshRuntime?.nudge(),
+        sourceOwnOrigins,
         onAnalyticsCollection: runtime => {
             analyticsCollectionRuntime = runtime
         },
@@ -1733,6 +1759,7 @@ export async function assembleProductionApp(
         pastPostsRuntime,
         mediaGenerationRuntime,
         feedPollingRuntime,
+        sourceRefreshRuntime,
         assistantDueRuntime,
         automationScheduler,
         dotScheduler,
@@ -1833,6 +1860,10 @@ async function startServerWithRuntimeLock(
                 )
         if (outboundEnabled) assembled.getConnectionHealthRuntime()?.start()
         if (outboundEnabled) assembled.feedPollingRuntime.start()
+        if (outboundEnabled)
+            void assembled.sourceRefreshRuntime
+                .start()
+                .catch(error => console.error('[postdot-sources] start failed', error))
         if (outboundEnabled) assembled.usagePulseRuntime.start()
         void assembled.demoService
             ?.startReaper()

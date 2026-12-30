@@ -60,6 +60,8 @@ export interface Companion {
     section(name: CompanionSection): Promise<string>
     /** The API of the person, closed to everything but the projects of the dot. */
     within(api: AssistantApi): AssistantApi
+    /** Live ids of the projects open to this dot. */
+    openProjects(): Promise<readonly string[]>
     /** Asked before each tool. */
     before(
         call: CompanionCall,

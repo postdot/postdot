@@ -55,6 +55,7 @@ import { formatClockTime, formatViewerDateTime } from '@/lib/date-time'
 import {
     dotAmountOf,
     dotAmounts,
+    dotLinesKey,
     dotMemoryQuery,
     dotPermissionsQuery,
     dotRequest,
@@ -507,6 +508,7 @@ function EntryRow({
     readonly change: Change
 }) {
     const { locale } = useLanguage()
+    const client = useDotsClient()
     const [editing, setEditing] = useState(false)
     const [forgetting, setForgetting] = useState(false)
     const [messages, setMessages] = useState(false)
@@ -596,7 +598,14 @@ function EntryRow({
                 onConfirm={() =>
                     change.mutate(
                         { path: messages ? `${path}?messages=true` : path, method: 'DELETE' },
-                        { onSuccess: () => setForgetting(false) }
+                        {
+                            onSuccess: () => {
+                                // Older pages are kept as they were read: what was erased would stay.
+                                if (messages)
+                                    void client.resetQueries({ queryKey: dotLinesKey(dot.id) })
+                                setForgetting(false)
+                            },
+                        }
                     )
                 }>
                 <label className="flex cursor-pointer items-center gap-2.5 text-sm">

@@ -108,6 +108,21 @@ describe('assistant tools', () => {
         expect(calls[1]!.path).toContain('limit=50')
     })
 
+    test('deletes the versions named together, and a card of before with its one', async () => {
+        const { api, calls } = fakeApi({
+            'GET /api/projects': projects,
+            'DELETE /api/projects/p1/publications/a': () => ({ status: 200, body: {} }),
+            'DELETE /api/projects/p1/publications/b': () => ({ status: 200, body: {} }),
+        })
+        const run = (input: Record<string, unknown>) =>
+            tool('delete_draft').run({ project: 'p1', ...input }, api)
+        expect(await run({ publications: ['a', 'b'] })).toBe('2 drafts deleted.')
+        expect(await run({ publication: 'a' })).toBe('Draft deleted.')
+        // Half done is never told as done.
+        await expect(run({ publications: ['a', 'gone'] })).rejects.toThrow('1 of 2 drafts deleted')
+        expect(calls.filter(call => call.method === 'DELETE')).toHaveLength(5)
+    })
+
     test('rejects invalid action ids and unsafe published URLs before mutation', async () => {
         const { api, calls } = fakeApi({ 'GET /api/projects': projects })
         await expect(
