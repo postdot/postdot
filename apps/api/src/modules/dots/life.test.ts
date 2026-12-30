@@ -228,6 +228,21 @@ describe('what it watches', () => {
         expect(world.seen).toHaveLength(1)
     })
 
+    test('it cannot close its own eyes; the person can', async () => {
+        const watches = async () =>
+            (await world.server.life.waking(world.ada.id, dotId)).watches.map(item => item.id)
+        const born = await watches()
+        world.mind = ({ results }) =>
+            results.length < born.length
+                ? { call: 'stop_waking', args: { id: born[results.length]! } }
+                : 'I am quiet.'
+        await say('I am away for a week')
+        expect(world.seen.at(-1)!.results[0]).toContain('theirs to stop')
+        expect(await watches()).toEqual(born)
+        await world.server.life.removeWaking(world.ada.id, dotId, born[0]!)
+        expect(await watches()).toHaveLength(born.length - 1)
+    })
+
     test('the results of a post come after the time it chose, with the numbers', async () => {
         await world.server.life.addWatch(world.ada.id, dotId, {
             kind: 'results',
@@ -504,6 +519,35 @@ describe('what it may do', () => {
         ])
     })
 
+    test('a card shows what this channel receives, not the text the post started with', async () => {
+        const publicationId = await world.post(garden, 'The frost alert is here')
+        world.mind = ({ results }) =>
+            [
+                {
+                    call: 'edit_draft',
+                    args: {
+                        project: 'Rainfall',
+                        post: publicationId,
+                        channels: ['Rainfall News'],
+                        text: 'Only for the news',
+                    },
+                },
+                {
+                    call: 'schedule_publications',
+                    args: {
+                        project: 'Rainfall',
+                        publications: [publicationId],
+                        time: '2027-01-06 09:30',
+                    },
+                },
+            ][results.length] ?? 'Done.'
+        await say('Another text for the news, then plan it')
+        expect((await cards()).at(-1)).toMatchObject({
+            tool: 'schedule_publications',
+            texts: [{ text: 'Only for the news', thread: [], media: [] }],
+        })
+    })
+
     test('after a comment it may rework its own drafts, and nobody else’s', async () => {
         const published = await world.post(garden, 'The frost alert is here', 'published')
         const theirs = await world.post(garden, 'A draft of the person')
@@ -529,8 +573,8 @@ describe('what it may do', () => {
             await world.later(20 * minute)
             expect(await world.rows.waitingCards(dotId)).toHaveLength(waiting)
         }
-        expect(await world.rows.fullText(mine)).toBe('Reworked')
-        expect(await world.rows.fullText(theirs)).toBe('A draft of the person')
+        expect((await world.rows.publication(mine))!.text).toBe('Reworked')
+        expect((await world.rows.publication(theirs))!.text).toBe('A draft of the person')
     })
 
     test('a refusal with a reason is answered; without one, nothing more is said', async () => {

@@ -1,7 +1,10 @@
 import { randomUUID } from 'node:crypto'
 
 import {
+    extractTargetMediaReferences,
     formatAssistantLocalTime,
+    readPrimaryTargetText,
+    readThreadContinuations,
     type AssistantApprovalSnapshot,
     type ProjectGuideline,
 } from '@postdot/core'
@@ -9,6 +12,7 @@ import type { PermissionFamily } from '@postdot/core/assistant-permissions'
 import {
     createDotLifeStore,
     createDotStore,
+    createManualStore,
     type AssistantUsageStore,
     type DatabaseHandle,
     type DotCardRecord,
@@ -122,6 +126,7 @@ export function createDotLife(options: DotLifeOptions) {
     const { memory, work, usage, settings } = options
     const store = createDotStore(options.database)
     const life = createDotLifeStore(options.database)
+    const manual = createManualStore(options.database)
     const now = options.now ?? Date.now
     const createId = options.createId ?? randomUUID
     const report = (error: unknown) => options.onError?.(error)
@@ -495,6 +500,12 @@ export function createDotLife(options: DotLifeOptions) {
                     ].find(item => item.id === wanted || shortEntryId(item.id) === wanted)
                     if (found === undefined)
                         throw new AssistantToolError(`Nothing has the id ${wanted}.`)
+                    // What it was born watching is for the person to stop. In the trial, a dot told
+                    // of an absence closed its eyes, and missed the one thing that broke.
+                    if ('seenFrom' in found && found.why === '')
+                        throw new AssistantToolError(
+                            'this one is theirs to stop. Being woken disturbs nobody: when it is noise, stay silent.'
+                        )
                     await life.removeWaking(dotId, found.id)
                     changed(await memory.requireDot(dotId), 'dot')
                     return 'Stopped.'
@@ -1479,7 +1490,7 @@ export function createDotLife(options: DotLifeOptions) {
             const cards = (await life.cards(dotId, ids)).sort(
                 (a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)
             )
-            return { lines, cards: await Promise.all(cards.map(cardView)) }
+            return { lines, cards: await Promise.all(cards.map(card => cardView(userId, card))) }
         },
         async waking(userId: string, dotId: string) {
             const dot = await memory.read(userId, dotId)
@@ -1541,16 +1552,34 @@ export function createDotLife(options: DotLifeOptions) {
         changed,
     }
 
-    async function cardView(card: DotCardRecord) {
+    /** A card with what each channel would really receive: its own text and its pictures. */
+    async function cardView(userId: string, card: DotCardRecord) {
         const snapshot = card.snapshot as unknown as AssistantApprovalSnapshot
-        const texts: { id: string; text: string }[] = []
+        const texts = []
         for (const target of snapshot.targets) {
+            const editor =
+                target.id === 'new'
+                    ? null
+                    : await manual.getPublicationEditorState(card.projectId, target.id, userId)
+            if (editor === null) continue
+            const profile = editor.profile.profile
+            const { content } = editor.draft
             // A card that changes a text shows the new one: that is what they agree to.
-            const text =
+            const written =
                 card.tool === 'edit_draft'
-                    ? (snapshot.summaryLines ?? []).join('\n\n')
-                    : await life.fullText(target.id)
-            if (text !== null) texts.push({ id: target.id, text })
+                    ? (snapshot.summaryLines ?? [])
+                    : [
+                          readPrimaryTargetText(profile, content) ??
+                              editor.post.sourceContent.body?.text ??
+                              '',
+                          ...(readThreadContinuations(content) ?? []).map(part => part.text),
+                      ]
+            texts.push({
+                id: target.id,
+                text: written[0] ?? '',
+                thread: written.slice(1),
+                media: extractTargetMediaReferences(profile, content).map(item => item.assetId),
+            })
         }
         return { ...card, texts }
     }

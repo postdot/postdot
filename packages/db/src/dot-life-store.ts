@@ -847,16 +847,6 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                 text: summarizeSourceExcerpt(parseSourceContent(content), 600) || title,
             }))
         },
-        /** The whole text of the post of a publication, for the card that offers it. */
-        async fullText(publicationId: string): Promise<string | null> {
-            const row = await one<{ content: string }>(
-                `select posts.source_content as content from publications p
-                 join posts on posts.project_id = p.project_id and posts.id = p.post_id
-                 where p.id = ?1`,
-                publicationId
-            )
-            return row === null ? null : (parseSourceContent(row.content).body?.text ?? '')
-        },
         publication: async (publicationId: string) => {
             const row = await one<{
                 state: string

@@ -38,7 +38,8 @@ The dot sets its own wake-ups (once, daily, weekly) and watches (a comment, a po
 could not, the results of a post after some hours, an article of a followed site), each with a
 reason the person can read. It starts with three watches: comments, posts that could
 not go out, and articles of the sites its projects follow. In the trial, a dot left to choose did not
-watch them and missed the one event that mattered.
+watch them and missed the one event that mattered; another stopped watching to respect an
+absence. Only the person can stop these three: being woken disturbs nobody, a message does.
 Limits: 10 wake-ups, 15 watches, 24 turns of its own a day, ten minutes apart. A moment that came
 while the server was off comes once, late, and says so.
 
