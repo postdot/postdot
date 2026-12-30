@@ -132,7 +132,7 @@ export function DailydevConnectionDialog({
                 <LinkIcon aria-hidden="true" />
                 {reconnect
                     ? m.provider_reconnect_title({ provider: 'daily.dev' })
-                    : m.provider_connect_dailydev()}
+                    : m.provider_dailydev_connect_action()}
             </Button>
             <Dialog
                 open={open}
@@ -197,7 +197,7 @@ export function DailydevConnectionDialog({
                             <Field className="gap-1.5">
                                 <div className="flex items-center justify-between gap-2">
                                     <FieldLabel htmlFor={`dailydev-squad-${channel.id}`}>
-                                        {m.provider_dailydev_squad()}
+                                        {m.provider_dailydev_squad_label()}
                                     </FieldLabel>
                                     <Button
                                         type="button"
@@ -205,7 +205,7 @@ export function DailydevConnectionDialog({
                                         variant="ghost"
                                         disabled={disabled || submitting || loadingSquads}
                                         onClick={() => void loadSquads()}>
-                                        {m.provider_dailydev_load_squads()}
+                                        {m.provider_dailydev_load_squads_action()}
                                     </Button>
                                 </div>
                                 <Select
@@ -265,7 +265,7 @@ export function DailydevConnectionDialog({
                                 <LinkIcon aria-hidden="true" />
                                 {reconnect
                                     ? m.provider_reconnect_title({ provider: 'daily.dev' })
-                                    : m.provider_connect_dailydev()}
+                                    : m.provider_dailydev_connect_action()}
                             </Button>
                         </DialogFooter>
                     </form>

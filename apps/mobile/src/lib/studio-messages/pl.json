@@ -2648,7 +2648,7 @@
     "provider_connection_secret": "Sekret połączenia",
     "provider_custom_header": "Niestandardowy nagłówek",
     "provider_dailydev_api_key": "Token API daily.dev",
-    "provider_dailydev_squad": "Squad (opcjonalnie)",
+    "provider_dailydev_squad_label": "Squad (opcjonalnie)",
     "provider_devto_api_key": "DEV.to klucz API",
     "provider_discord_channel_id": "Identyfikator kanału Discord",
     "provider_discourse_api_key": "Klucz API Discourse",

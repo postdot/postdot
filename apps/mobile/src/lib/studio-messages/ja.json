@@ -2568,7 +2568,7 @@
     "provider_connection_secret": "接続シークレット",
     "provider_custom_header": "カスタムヘッダー",
     "provider_dailydev_api_key": "daily.dev API トークン",
-    "provider_dailydev_squad": "Squad（任意）",
+    "provider_dailydev_squad_label": "Squad（任意）",
     "provider_devto_api_key": "DEV.toのAPIキー",
     "provider_discord_channel_id": "DiscordのチャンネルID",
     "provider_discourse_api_key": "DiscourseのAPIキー",

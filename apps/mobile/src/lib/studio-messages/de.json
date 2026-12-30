@@ -2568,7 +2568,7 @@
     "provider_connection_secret": "Verbindungs-Secret",
     "provider_custom_header": "Benutzerdefinierter Header",
     "provider_dailydev_api_key": "daily.dev-API-Token",
-    "provider_dailydev_squad": "Squad (optional)",
+    "provider_dailydev_squad_label": "Squad (optional)",
     "provider_devto_api_key": "DEV.to-API-Schlüssel",
     "provider_discord_channel_id": "Discord-Kanal-ID",
     "provider_discourse_api_key": "Discourse-API-Schlüssel",

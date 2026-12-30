@@ -270,7 +270,7 @@ const fieldWords: Readonly<Record<string, Readonly<Record<string, StudioMessageK
     },
     dailydev: {
         apiKey: studioKey('provider_dailydev_api_key'),
-        squadId: studioKey('provider_dailydev_squad'),
+        squadId: studioKey('provider_dailydev_squad_label'),
     },
     devto: {
         apiKey: studioKey('provider_devto_api_key'),

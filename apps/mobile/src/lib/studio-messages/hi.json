@@ -2568,7 +2568,7 @@
     "provider_connection_secret": "कनेक्शन गुप्त मान",
     "provider_custom_header": "अपना हेडर",
     "provider_dailydev_api_key": "daily.dev API टोकन",
-    "provider_dailydev_squad": "Squad (वैकल्पिक)",
+    "provider_dailydev_squad_label": "Squad (वैकल्पिक)",
     "provider_devto_api_key": "DEV.to API कुंजी",
     "provider_discord_channel_id": "Discord चैनल ID",
     "provider_discourse_api_key": "Discourse API कुंजी",

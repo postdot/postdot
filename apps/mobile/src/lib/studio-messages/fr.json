@@ -2608,7 +2608,7 @@
     "provider_connection_secret": "Secret de connexion",
     "provider_custom_header": "En-tête personnalisé",
     "provider_dailydev_api_key": "Jeton API daily.dev",
-    "provider_dailydev_squad": "Squad (facultatif)",
+    "provider_dailydev_squad_label": "Squad (facultatif)",
     "provider_devto_api_key": "Clé API DEV.to",
     "provider_discord_channel_id": "Identifiant du canal Discord",
     "provider_discourse_api_key": "Clé API Discourse",
