@@ -1,21 +1,25 @@
 // cspell:ignore framenavigated
 import { afterEach, describe, expect, test } from 'bun:test'
+import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { EventEmitter } from 'node:events'
-import { mkdtemp, rm } from 'node:fs/promises'
-import type { Server as HttpServer } from 'node:http'
+import { EventEmitter, once } from 'node:events'
+import { existsSync } from 'node:fs'
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { createServer, type Server as HttpServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { tmpdir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import WebSocket from 'ws'
 
 import { createProfileControl } from '../containers/postdot-browser/control.mjs'
-import { createProfiles } from '../containers/postdot-browser/profiles.mjs'
+import { createProfiles, saveProfileArchive } from '../containers/postdot-browser/profiles.mjs'
 import { createBrowserServer } from '../containers/postdot-browser/server.mjs'
 import {
     buildHeadlessShellArgs,
+    captureAndSaveStorageState,
     createSharedBrowserHost,
+    legacyArchivePath,
     resolveBrowserMode,
     restoreEncryptedStorageState,
     saveEncryptedStorageState,
@@ -731,4 +735,693 @@ describe('shared chromium-headless-shell mode', () => {
         )
         expect(bobUrlAfterAliceDelete).toBe('https://bob.example/home')
     })
+
+    test('saves the latest state on close() even before any periodic or debounced checkpoint', async () => {
+        const dir = await mkdtemp(join(tmpdir(), 'postdot-shared-close-save-'))
+        closers.push(() => rm(dir, { recursive: true, force: true }))
+
+        let cookies: { name: string; value: string }[] = []
+        const sharedHost = createSharedBrowserHost({
+            profilesDir: dir,
+            signInCheckpointDebounceMs: 60_000,
+            idleShutdownMs: 60_000,
+            launch: async () => ({
+                child: { once: () => {} },
+                browser: {
+                    on: () => {},
+                    newContext: async () => ({
+                        setDefaultTimeout: () => {},
+                        pages: () => [],
+                        newPage: async () => ({
+                            isClosed: () => false,
+                            url: () => 'https://app.example/',
+                            mainFrame: () => 'main',
+                            on: () => {},
+                            once: () => {},
+                            off: () => {},
+                        }),
+                        newCDPSession: async () => ({
+                            send: async () => ({}),
+                            detach: async () => {},
+                        }),
+                        storageState: async () => ({ cookies, origins: [] }),
+                        on: () => {},
+                        close: async () => {},
+                    }),
+                    close: async () => {},
+                },
+                browserCdp: null,
+                browserProduct: 'HeadlessChrome/149.0.0.0',
+                directory: join(dir, 'run-1'),
+                kill: async () => {},
+            }),
+        })
+        closers.push(() => sharedHost.stop())
+
+        const id = '9'.repeat(64)
+        const key = randomBytes(32)
+        const profile = await sharedHost.openProfile(id, key, 0)
+        cookies = [{ name: 'fresh_session', value: 'written-right-before-close' }]
+
+        // Close immediately without calling save() or waiting for debounce.
+        await profile.close({ save: true })
+
+        const saved = await restoreEncryptedStorageState({
+            id,
+            key,
+            statePath: storageStatePath(dir, id),
+        })
+        expect(saved?.cookies).toEqual([
+            { name: 'fresh_session', value: 'written-right-before-close' },
+        ])
+    })
+
+    test('falls back to saving without IndexedDB when full storageState exceeds the size cap', async () => {
+        const dir = await mkdtemp(join(tmpdir(), 'postdot-shared-idb-cap-'))
+        closers.push(() => rm(dir, { recursive: true, force: true }))
+
+        const id = '8'.repeat(64)
+        const key = randomBytes(32)
+        const statePath = storageStatePath(dir, id)
+
+        const fakeContext = {
+            storageState: async (opts?: { indexedDB?: boolean }) => ({
+                cookies: [{ name: 'auth', value: 'kept-even-when-idb-too-large' }],
+                origins: opts?.indexedDB
+                    ? [
+                          {
+                              origin: 'https://big.example',
+                              localStorage: [],
+                              indexedDB: [{ name: 'huge', data: 'x'.repeat(2048) }],
+                          },
+                      ]
+                    : [
+                          {
+                              origin: 'https://big.example',
+                              localStorage: [{ name: 'k', value: 'v' }],
+                          },
+                      ],
+            }),
+        }
+
+        await captureAndSaveStorageState({
+            id,
+            key,
+            context: fakeContext,
+            statePath,
+            maxBytes: 512,
+        })
+
+        const restored = await restoreEncryptedStorageState({ id, key, statePath, maxBytes: 512 })
+        expect(restored.cookies).toEqual([{ name: 'auth', value: 'kept-even-when-idb-too-large' }])
+        expect(restored.origins[0].localStorage).toEqual([{ name: 'k', value: 'v' }])
+        expect(restored.origins[0].indexedDB).toBeUndefined()
+    })
+
+    test('imports a legacy .aes archive once on first shared open, keeps .aes intact, and never deletes .aes on failure', async () => {
+        const dir = await mkdtemp(join(tmpdir(), 'postdot-shared-legacy-import-'))
+        closers.push(() => rm(dir, { recursive: true, force: true }))
+
+        const id = '7'.repeat(64)
+        const key = randomBytes(32)
+        const archivePath = legacyArchivePath(dir, id)
+        await writeFile(archivePath, Buffer.from('legacy-archive-bytes'))
+
+        let importCalls = 0
+        let failImport = true
+        const seenStorageStates: unknown[] = []
+
+        const sharedHost = createSharedBrowserHost({
+            profilesDir: dir,
+            idleShutdownMs: 60_000,
+            importLegacyArchive: async ({
+                id: profileId,
+                key: profileKey,
+                statePath,
+            }: {
+                id: string
+                key: Buffer
+                statePath: string
+            }) => {
+                importCalls += 1
+                if (failImport) throw new Error('corrupt legacy archive')
+                const imported = {
+                    cookies: [{ name: 'legacy_sid', value: 'migrated-ok' }],
+                    origins: [],
+                }
+                await saveEncryptedStorageState({
+                    id: profileId,
+                    key: profileKey,
+                    state: imported,
+                    statePath,
+                })
+                return imported
+            },
+            launch: async () => ({
+                child: { once: () => {} },
+                browser: {
+                    on: () => {},
+                    newContext: async (opts: { storageState?: unknown } = {}) => {
+                        seenStorageStates.push(opts.storageState)
+                        return {
+                            setDefaultTimeout: () => {},
+                            pages: () => [],
+                            newPage: async () => ({
+                                isClosed: () => false,
+                                url: () => 'about:blank',
+                                mainFrame: () => 'main',
+                                on: () => {},
+                                once: () => {},
+                                off: () => {},
+                            }),
+                            newCDPSession: async () => ({
+                                send: async () => ({}),
+                                detach: async () => {},
+                            }),
+                            storageState: async () => ({ cookies: [], origins: [] }),
+                            on: () => {},
+                            close: async () => {},
+                        }
+                    },
+                    close: async () => {},
+                },
+                browserCdp: null,
+                browserProduct: 'HeadlessChrome/149.0.0.0',
+                directory: join(dir, 'run-1'),
+                kill: async () => {},
+            }),
+        })
+        closers.push(() => sharedHost.stop())
+
+        // Failed import propagates and leaves the original .aes archive completely untouched.
+        await expect(sharedHost.openProfile(id, key, 0)).rejects.toThrow('corrupt legacy archive')
+        expect(existsSync(archivePath)).toBe(true)
+        expect(existsSync(storageStatePath(dir, id))).toBe(false)
+
+        // Successful import migrates once, opens with the imported cookies, and preserves .aes for rollback.
+        failImport = false
+        const p1 = await sharedHost.openProfile(id, key, 0)
+        expect(importCalls).toBe(2)
+        expect(seenStorageStates[0]).toEqual({
+            cookies: [{ name: 'legacy_sid', value: 'migrated-ok' }],
+            origins: [],
+        })
+        expect(existsSync(archivePath)).toBe(true)
+        expect(existsSync(storageStatePath(dir, id))).toBe(true)
+        await p1.close({ save: false })
+
+        // Second open reads .state.aes directly without re-importing .aes.
+        const p2 = await sharedHost.openProfile(id, key, 0)
+        expect(importCalls).toBe(2)
+        await p2.close({ save: false })
+    })
+
+    test('stops the shared process after idleShutdownMs and restarts cleanly on demand without racing with open', async () => {
+        const dir = await mkdtemp(join(tmpdir(), 'postdot-shared-idle-stop-'))
+        closers.push(() => rm(dir, { recursive: true, force: true }))
+
+        let launchCount = 0
+        let killCount = 0
+        let releaseKill: (() => void) | null = null
+
+        const sharedHost = createSharedBrowserHost({
+            profilesDir: dir,
+            idleShutdownMs: 40,
+            launch: async () => {
+                launchCount += 1
+                return {
+                    child: { once: () => {} },
+                    browser: {
+                        on: () => {},
+                        newContext: async () => ({
+                            setDefaultTimeout: () => {},
+                            pages: () => [],
+                            newPage: async () => ({
+                                isClosed: () => false,
+                                url: () => 'about:blank',
+                                mainFrame: () => 'main',
+                                on: () => {},
+                                once: () => {},
+                                off: () => {},
+                            }),
+                            newCDPSession: async () => ({
+                                send: async () => ({}),
+                                detach: async () => {},
+                            }),
+                            storageState: async () => ({ cookies: [], origins: [] }),
+                            on: () => {},
+                            close: async () => {},
+                        }),
+                        close: async () => {},
+                    },
+                    browserCdp: null,
+                    browserProduct: 'HeadlessChrome/149.0.0.0',
+                    directory: join(dir, `run-${launchCount}`),
+                    kill: async () => {
+                        killCount += 1
+                        if (killCount === 1) {
+                            await new Promise<void>(resolve => {
+                                releaseKill = resolve
+                            })
+                        }
+                    },
+                }
+            },
+        })
+        closers.push(() => sharedHost.stop())
+
+        const id = '6'.repeat(64)
+        const key = randomBytes(32)
+        const p1 = await sharedHost.openProfile(id, key, 0)
+        expect(launchCount).toBe(1)
+        expect(sharedHost.processAlive).toBe(true)
+
+        await p1.close({ save: false })
+        // Wait for idleShutdownMs to start shutting down the shared process.
+        await new Promise(resolve => setTimeout(resolve, 70))
+        expect(killCount).toBe(1)
+        expect(sharedHost.processAlive).toBe(false)
+
+        // Open a new profile WHILE the previous process kill is still in flight — must wait and launch fresh!
+        const reopenPromise = sharedHost.openProfile(id, key, 0)
+        await new Promise(resolve => setTimeout(resolve, 20))
+        expect(launchCount).toBe(1)
+        releaseKill!()
+        const p2 = await reopenPromise
+        expect(launchCount).toBe(2)
+        expect(sharedHost.processAlive).toBe(true)
+        await p2.close({ save: false })
+    })
+
+    test('serializes post-navigation checkpoints and explicit saves so an older capture cannot overwrite a newer one', async () => {
+        const dir = await mkdtemp(join(tmpdir(), 'postdot-shared-save-queue-'))
+        closers.push(() => rm(dir, { recursive: true, force: true }))
+
+        let version = 0
+        let releaseFirstCapture: (() => void) | null = null
+        let firstCaptureBlocked = false
+        const pageEmitter = new EventEmitter()
+
+        const sharedHost = createSharedBrowserHost({
+            profilesDir: dir,
+            signInCheckpointDebounceMs: 10,
+            idleShutdownMs: 60_000,
+            launch: async () => ({
+                child: { once: () => {} },
+                browser: {
+                    on: () => {},
+                    newContext: async () => ({
+                        setDefaultTimeout: () => {},
+                        pages: () => [],
+                        newPage: async () => ({
+                            isClosed: () => false,
+                            url: () => 'https://app.example/',
+                            mainFrame: () => 'main',
+                            on: (e: string, fn: (...a: unknown[]) => void) => pageEmitter.on(e, fn),
+                            once: (e: string, fn: (...a: unknown[]) => void) =>
+                                pageEmitter.once(e, fn),
+                            off: (e: string, fn: (...a: unknown[]) => void) =>
+                                pageEmitter.off(e, fn),
+                        }),
+                        newCDPSession: async () => ({
+                            send: async () => ({}),
+                            detach: async () => {},
+                        }),
+                        storageState: async () => {
+                            const capturedVersion = version
+                            if (!firstCaptureBlocked && capturedVersion === 1) {
+                                firstCaptureBlocked = true
+                                await new Promise<void>(resolve => {
+                                    releaseFirstCapture = resolve
+                                })
+                            }
+                            return {
+                                cookies: [{ name: 'v', value: `v${capturedVersion}` }],
+                                origins: [],
+                            }
+                        },
+                        on: () => {},
+                        close: async () => {},
+                    }),
+                    close: async () => {},
+                },
+                browserCdp: null,
+                browserProduct: 'HeadlessChrome/149.0.0.0',
+                directory: join(dir, 'run-1'),
+                kill: async () => {},
+            }),
+        })
+        closers.push(() => sharedHost.stop())
+
+        const id = '5'.repeat(64)
+        const key = randomBytes(32)
+        const profile = await sharedHost.openProfile(id, key, 0)
+        await profile.getPage()
+
+        // Trigger debounced post-navigation checkpoint at v1; it blocks inside storageState().
+        version = 1
+        pageEmitter.emit('load')
+        await new Promise(resolve => setTimeout(resolve, 30))
+        expect(firstCaptureBlocked).toBe(true)
+
+        // Meanwhile state advances to v2 and an explicit save() is queued.
+        version = 2
+        const explicitSave = profile.save()
+        releaseFirstCapture!()
+        await explicitSave
+
+        // Because both went through the single save queue, v2 MUST win (never overwritten by v1).
+        const finalState = await restoreEncryptedStorageState({
+            id,
+            key,
+            statePath: storageStatePath(dir, id),
+        })
+        expect(finalState.cookies).toEqual([{ name: 'v', value: 'v2' }])
+        await profile.close({ save: false })
+    })
+})
+
+async function findRealHeadlessShell(): Promise<string | null> {
+    if (
+        process.env.POSTDOT_BROWSER_EXECUTABLE &&
+        existsSync(process.env.POSTDOT_BROWSER_EXECUTABLE)
+    ) {
+        return process.env.POSTDOT_BROWSER_EXECUTABLE
+    }
+    if (existsSync('/usr/bin/chromium-headless-shell')) {
+        return '/usr/bin/chromium-headless-shell'
+    }
+    const msPlaywrightDir = join(homedir(), '.cache', 'ms-playwright')
+    if (existsSync(msPlaywrightDir)) {
+        const entries = (await readdir(msPlaywrightDir)).filter(name =>
+            name.startsWith('chromium_headless_shell-')
+        )
+        entries.sort().reverse()
+        for (const entry of entries) {
+            const candidate = join(
+                msPlaywrightDir,
+                entry,
+                'chrome-headless-shell-linux64',
+                'chrome-headless-shell'
+            )
+            if (existsSync(candidate)) return candidate
+        }
+    }
+    return null
+}
+
+const realShellPath = await findRealHeadlessShell()
+if (!realShellPath && process.env.CI) {
+    throw new Error(
+        'CI requires a real chromium-headless-shell binary for scripts/browser-shared-shell.test.ts'
+    )
+}
+if (!realShellPath) {
+    console.warn(
+        'Skipping real chromium-headless-shell tests: no chromium-headless-shell binary found locally.'
+    )
+}
+
+async function startFixtureServer() {
+    const server = createServer((req, res) => {
+        const url = new URL(req.url ?? '/', 'http://127.0.0.1')
+        if (url.pathname === '/login') {
+            const user = url.searchParams.get('user') ?? 'guest'
+            res.writeHead(200, {
+                'content-type': 'text/html',
+                'set-cookie': `postdot_sid=session-${user}; Path=/; Max-Age=3600; HttpOnly`,
+            })
+            res.end(`<!doctype html><html><body>
+                <script>
+                    localStorage.setItem('ls_user', ${JSON.stringify(user)});
+                    const req = indexedDB.open('postdot_test_db', 1);
+                    req.onupgradeneeded = () => req.result.createObjectStore('kv');
+                    req.onsuccess = () => {
+                        const tx = req.result.transaction('kv', 'readwrite');
+                        tx.objectStore('kv').put(${JSON.stringify('idb-' + user)}, 'token');
+                        tx.oncomplete = () => { document.body.dataset.ready = '1'; };
+                    };
+                </script>
+                <h1>logged-in:${user}</h1>
+            </body></html>`)
+            return
+        }
+        if (url.pathname === '/whoami') {
+            const cookieHeader = req.headers.cookie ?? ''
+            res.writeHead(200, { 'content-type': 'text/html' })
+            res.end(`<!doctype html><html><body>
+                <div id="cookie">${cookieHeader}</div>
+                <div id="ls"></div>
+                <div id="idb"></div>
+                <script>
+                    document.getElementById('ls').textContent = localStorage.getItem('ls_user') || '';
+                    const req = indexedDB.open('postdot_test_db', 1);
+                    req.onupgradeneeded = () => req.result.createObjectStore('kv');
+                    req.onsuccess = () => {
+                        const tx = req.result.transaction('kv', 'readonly');
+                        const g = tx.objectStore('kv').get('token');
+                        g.onsuccess = () => {
+                            document.getElementById('idb').textContent = g.result || '';
+                            document.body.dataset.ready = '1';
+                        };
+                    };
+                </script>
+            </body></html>`)
+            return
+        }
+        res.writeHead(200, { 'content-type': 'text/html' })
+        res.end('<!doctype html><html><body>ok</body></html>')
+    })
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', () => resolve()))
+    const port = (server.address() as AddressInfo).port
+    return {
+        baseUrl: `http://127.0.0.1:${port}`,
+        close: () => new Promise<void>(resolve => server.close(() => resolve())),
+    }
+}
+
+describe.skipIf(!realShellPath)('shared mode with real chromium-headless-shell', () => {
+    test('keeps sign-in & IndexedDB after immediate close, isolates two people, imports legacy .aes, survives SIGKILL crash, and stops at rest', async () => {
+        const fixture = await startFixtureServer()
+        closers.push(() => fixture.close())
+
+        const profilesDir = await mkdtemp(join(tmpdir(), 'postdot-real-profiles-'))
+        const runRoot = await mkdtemp(join(tmpdir(), 'postdot-real-run-'))
+        closers.push(() => rm(profilesDir, { recursive: true, force: true }))
+        closers.push(() => rm(runRoot, { recursive: true, force: true }))
+
+        let profilesRef: ReturnType<typeof createProfiles> | undefined
+        const sharedHost = createSharedBrowserHost({
+            profilesDir,
+            runRoot,
+            executable: { path: realShellPath!, useFullChromium: false },
+            legacyExecutablePath: realShellPath!,
+            allowUnsandboxed: true,
+            proxyServer: null,
+            signInCheckpointDebounceMs: 60_000,
+            idleShutdownMs: 400,
+            onCrash: (crashed: unknown[]) => {
+                void profilesRef?.recoverFromCrash?.(crashed)
+            },
+        })
+        const profiles = createProfiles({
+            profilesDir,
+            openProfile: sharedHost.openProfile,
+            sharedHost,
+        })
+        profilesRef = profiles
+        closers.push(() => profiles.stop().then(() => {}))
+
+        const idA = '1'.repeat(64)
+        const idB = '2'.repeat(64)
+        const keyA = randomBytes(32)
+        const keyB = randomBytes(32)
+
+        // 1. Sign in Person A (cookie + localStorage + IndexedDB), then close immediately (within <1s, before debounce).
+        await profiles.run(
+            idA,
+            keyA,
+            async (p: {
+                getPage: () => Promise<{
+                    goto: (u: string) => Promise<void>
+                    waitForSelector: (s: string, opts?: { state?: string }) => Promise<void>
+                }>
+            }) => {
+                const page = await p.getPage()
+                await page.goto(`${fixture.baseUrl}/login?user=alice`)
+                await page.waitForSelector('body[data-ready="1"]', { state: 'attached' })
+            },
+            { mutates: true }
+        )
+        // Immediately close Person A via idle-stop / profiles.close equivalent (stop host after profile closes).
+        await profiles.stop()
+
+        // Re-create host + profiles against the same profilesDir to verify close() saved cookie + localStorage + IndexedDB.
+        let profilesRef2: ReturnType<typeof createProfiles> | undefined
+        const sharedHost2 = createSharedBrowserHost({
+            profilesDir,
+            runRoot,
+            executable: { path: realShellPath!, useFullChromium: false },
+            legacyExecutablePath: realShellPath!,
+            allowUnsandboxed: true,
+            proxyServer: null,
+            signInCheckpointDebounceMs: 60_000,
+            idleShutdownMs: 400,
+            onCrash: (crashed: unknown[]) => {
+                void profilesRef2?.recoverFromCrash?.(crashed)
+            },
+        })
+        const profiles2 = createProfiles({
+            profilesDir,
+            openProfile: sharedHost2.openProfile,
+            sharedHost: sharedHost2,
+        })
+        profilesRef2 = profiles2
+        closers.push(() => profiles2.stop().then(() => {}))
+
+        const readWhoAmI = async (id: string, key: Buffer) =>
+            profiles2.run(
+                id,
+                key,
+                async (p: {
+                    getPage: () => Promise<{
+                        goto: (u: string) => Promise<void>
+                        waitForSelector: (s: string, opts?: { state?: string }) => Promise<void>
+                        textContent: (s: string) => Promise<string | null>
+                    }>
+                }) => {
+                    const page = await p.getPage()
+                    await page.goto(`${fixture.baseUrl}/whoami`)
+                    await page.waitForSelector('body[data-ready="1"]', { state: 'attached' })
+                    return {
+                        cookie: (await page.textContent('#cookie')) ?? '',
+                        ls: (await page.textContent('#ls')) ?? '',
+                        idb: (await page.textContent('#idb')) ?? '',
+                    }
+                }
+            )
+
+        // 2. Person A kept cookie, localStorage, AND IndexedDB after immediate close.
+        const alice = await readWhoAmI(idA, keyA)
+        expect(alice.cookie).toContain('postdot_sid=session-alice')
+        expect(alice.ls).toBe('alice')
+        expect(alice.idb).toBe('idb-alice')
+
+        // 3. Person B is completely isolated from Person A (sees empty cookie, localStorage, IndexedDB).
+        const bob = await readWhoAmI(idB, keyB)
+        expect(bob.cookie).toBe('')
+        expect(bob.ls).toBe('')
+        expect(bob.idb).toBe('')
+
+        // 4. Crash the real shared chromium-headless-shell with SIGKILL -> auto-restarts & reopens with Alice's sign-in!
+        const pidBeforeCrash = sharedHost2.processPid
+        expect(pidBeforeCrash).toBeGreaterThan(0)
+        process.kill(pidBeforeCrash!, 'SIGKILL')
+
+        // Wait for crash recovery to relaunch the shared process with a new PID.
+        const crashDeadline = Date.now() + 10_000
+        while (Date.now() < crashDeadline) {
+            if (sharedHost2.processAlive && sharedHost2.processPid !== pidBeforeCrash) break
+            await new Promise(resolve => setTimeout(resolve, 100))
+        }
+        expect(sharedHost2.processAlive).toBe(true)
+        expect(sharedHost2.processPid).not.toBe(pidBeforeCrash)
+
+        const aliceAfterCrash = await readWhoAmI(idA, keyA)
+        expect(aliceAfterCrash.cookie).toContain('postdot_sid=session-alice')
+        expect(aliceAfterCrash.ls).toBe('alice')
+        expect(aliceAfterCrash.idb).toBe('idb-alice')
+
+        // 5. Close both profiles via delete(idB) + stop-idle check: when last context closes, shared process stops at rest!
+        // Close Alice's context cleanly while keeping her saved .state.aes on disk.
+        await profiles2.delete(idB)
+        const idC = '3'.repeat(64)
+        const keyC = randomBytes(32)
+
+        // Create a real legacy <idC>.aes archive using real chromium-headless-shell + saveProfileArchive,
+        // then open idC in shared mode to verify one-time import preserves cookie and leaves <idC>.aes intact.
+        const legacyDir = await mkdtemp(join(runRoot, 'make-legacy-'))
+        await mkdir(`${legacyDir}/data`, { mode: 0o700 })
+        const legacyChild = spawn(
+            realShellPath!,
+            buildHeadlessShellArgs(legacyDir, {
+                allowUnsandboxed: true,
+                useFullChromium: false,
+                proxyServer: '',
+            }),
+            { env: { HOME: legacyDir, PATH: '/usr/bin:/bin' }, detached: true, stdio: 'ignore' }
+        )
+        const legacyExit = once(legacyChild, 'exit')
+        let legacyPort = ''
+        for (let i = 0; i < 100; i++) {
+            const ep = await readFile(`${legacyDir}/data/DevToolsActivePort`, 'utf8').catch(
+                () => ''
+            )
+            legacyPort = ep.split('\n')[0] ?? ''
+            if (legacyPort) break
+            await new Promise(resolve => setTimeout(resolve, 50))
+        }
+        const { chromium } = await import('@playwright/test')
+        const legacyBrowser = await chromium.connectOverCDP(`http://127.0.0.1:${legacyPort}`)
+        const legacyCtx = legacyBrowser.contexts()[0]!
+        const legacyPage = legacyCtx.pages()[0] ?? (await legacyCtx.newPage())
+        await legacyPage.goto(`${fixture.baseUrl}/login?user=carol`)
+        await legacyPage.waitForSelector('body[data-ready="1"]', { state: 'attached' })
+        const legacyCdp = await legacyBrowser.newBrowserCDPSession()
+        await legacyCdp.send('Browser.close').catch(() => {})
+        await legacyBrowser.close().catch(() => {})
+        await Promise.race([legacyExit, new Promise(r => setTimeout(r, 3000))])
+        try {
+            if (legacyChild.pid && legacyChild.exitCode === null)
+                process.kill(-legacyChild.pid, 'SIGKILL')
+        } catch {}
+
+        const carolArchive = legacyArchivePath(profilesDir, idC)
+        await saveProfileArchive({
+            id: idC,
+            key: keyC,
+            dataDir: `${legacyDir}/data`,
+            archivePath: carolArchive,
+        })
+        await rm(legacyDir, { recursive: true, force: true })
+
+        // Open Carol in shared mode: should import <idC>.aes -> <idC>.state.aes and keep <idC>.aes intact.
+        const carol = await readWhoAmI(idC, keyC)
+        expect(carol.cookie).toContain('postdot_sid=session-carol')
+        expect(existsSync(carolArchive)).toBe(true)
+        expect(existsSync(storageStatePath(profilesDir, idC))).toBe(true)
+
+        // 6. Test idle stop at rest -> reopen starts a fresh process and preserves Carol's sign-in.
+        const idleHost = createSharedBrowserHost({
+            profilesDir,
+            runRoot,
+            executable: { path: realShellPath!, useFullChromium: false },
+            allowUnsandboxed: true,
+            proxyServer: null,
+            idleShutdownMs: 200,
+        })
+        closers.push(() => idleHost.stop())
+        const pCarol = await idleHost.openProfile(idC, keyC, 0)
+        const pidBeforeIdle = idleHost.processPid
+        expect(idleHost.processAlive).toBe(true)
+        await pCarol.close({ save: true })
+
+        // Wait for idleShutdownMs (200ms) + process exit.
+        const idleDeadline = Date.now() + 5_000
+        while (Date.now() < idleDeadline) {
+            if (!idleHost.processAlive) break
+            await new Promise(resolve => setTimeout(resolve, 50))
+        }
+        expect(idleHost.processAlive).toBe(false)
+
+        // Reopen after idle stop -> new process PID, Carol is still signed in.
+        const pCarolReopened = await idleHost.openProfile(idC, keyC, 0)
+        expect(idleHost.processAlive).toBe(true)
+        expect(idleHost.processPid).not.toBe(pidBeforeIdle)
+        const page2 = await pCarolReopened.getPage()
+        await page2.goto(`${fixture.baseUrl}/whoami`)
+        await page2.waitForSelector('body[data-ready="1"]', { state: 'attached' })
+        expect(await page2.textContent('#cookie')).toContain('postdot_sid=session-carol')
+        await pCarolReopened.close({ save: false })
+    }, 30_000)
 })

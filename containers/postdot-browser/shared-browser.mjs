@@ -1,4 +1,4 @@
-// cspell:ignore NEWUSER infobars framenavigated
+// cspell:ignore NEWUSER infobars framenavigated indexeddb
 import { spawn } from 'node:child_process'
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
 import { once } from 'node:events'
@@ -6,17 +6,20 @@ import { existsSync } from 'node:fs'
 import { mkdir, mkdtemp, open as openFile, readFile, rename, rm } from 'node:fs/promises'
 import { setTimeout as delay } from 'node:timers/promises'
 
-import { logError, logInfo, sessionRef } from './log.mjs'
+import { errorReasonForLog, logError, logInfo, sessionRef } from './log.mjs'
 import {
     applyBrowserPresentation,
     ArchiveLimitError,
     browserContextOptions,
     browserPresentationFromEnv,
     buildBrowserPresentation,
+    buildChromiumArgs,
     ChromiumSandboxError,
     createPageTracker,
+    defaultMaxArchiveBytes,
     isSandboxFailureMessage,
     isUnsandboxedAllowed,
+    restoreProfileArchive,
 } from './profiles.mjs'
 
 /**
@@ -24,17 +27,22 @@ import {
  *
  * Runs ONE browser process for all active people, giving each person an
  * isolated `BrowserContext` (separate cookies, localStorage, IndexedDB, and
- * HTTP cache). Each context's `storageState` is encrypted with AES-256-GCM
- * under its per-profile key and saved every 60s, on takeover release, and
- * after sign-in/navigation changes. If the shared browser process crashes,
- * the host restarts it automatically and reopens each active profile with its
- * encrypted `storageState` and tracked tab URLs.
+ * HTTP cache). Each context's `storageState` (including IndexedDB) is
+ * encrypted with AES-256-GCM under its per-profile key and saved every 60s,
+ * on takeover release, on close, and after sign-in/navigation changes. If the
+ * shared browser process crashes, the host restarts it automatically and
+ * reopens each active profile with its encrypted `storageState` and tracked
+ * tab URLs. When no contexts remain open, the shared process stops after a
+ * short idle period (default 60s) and restarts on demand.
  *
- * Set `POSTDOT_BROWSER_MODE=isolated` to fall back to the legacy one-Chromium-
- * process-per-person mode.
+ * Isolation trade-off: one shared browser process for everybody means a flaw
+ * in the browser itself reaches all people on the installation. Set
+ * `POSTDOT_BROWSER_MODE=isolated` (one Chromium process per person) when
+ * people on the same installation do not trust each other.
  */
 
 export const defaultMaxStorageStateBytes = 16 * 1024 * 1024
+export const defaultIdleShutdownMs = 60_000
 const stateHeaderBytes = 28
 const maxStartupStderrBytes = 8192
 
@@ -57,7 +65,11 @@ export function resolveHeadlessShellExecutable(env = process.env) {
 
 export function buildHeadlessShellArgs(
     directory,
-    { allowUnsandboxed = false, useFullChromium = false } = {}
+    {
+        allowUnsandboxed = false,
+        useFullChromium = false,
+        proxyServer = 'http://127.0.0.1:3128',
+    } = {}
 ) {
     return [
         ...(allowUnsandboxed ? ['--no-sandbox'] : []),
@@ -70,8 +82,9 @@ export function buildHeadlessShellArgs(
         '--disable-background-networking',
         '--disk-cache-size=33554432',
         '--media-cache-size=33554432',
-        '--proxy-server=http://127.0.0.1:3128',
-        '--proxy-bypass-list=<-loopback>',
+        ...(proxyServer
+            ? [`--proxy-server=${proxyServer}`, '--proxy-bypass-list=<-loopback>']
+            : []),
         '--remote-debugging-port=0',
         '--window-size=1280,800',
         `--user-data-dir=${directory}/data`,
@@ -81,6 +94,10 @@ export function buildHeadlessShellArgs(
 
 export function storageStatePath(profilesDir, id) {
     return `${profilesDir}/${id}.state.aes`
+}
+
+export function legacyArchivePath(profilesDir, id) {
+    return `${profilesDir}/${id}.aes`
 }
 
 /** Encrypts a Playwright `storageState` object with AES-256-GCM and writes it atomically. */
@@ -118,6 +135,38 @@ export async function saveEncryptedStorageState({
     }
 }
 
+/**
+ * Captures Playwright `storageState({ indexedDB: true })` and saves it
+ * encrypted under `key`. If the serialized state exceeds `maxBytes`, retries
+ * without IndexedDB so cookies and localStorage are still preserved, and logs
+ * the omission.
+ */
+export async function captureAndSaveStorageState({
+    id,
+    key,
+    context,
+    statePath,
+    maxBytes = defaultMaxStorageStateBytes,
+}) {
+    let state
+    try {
+        state = await context.storageState({ indexedDB: true })
+    } catch {
+        state = await context.storageState()
+    }
+    const fullBytes = Buffer.byteLength(JSON.stringify(state), 'utf8')
+    if (fullBytes > maxBytes) {
+        logError('browser.shared.state_indexeddb_omitted', {
+            session: sessionRef(id),
+            bytes: fullBytes,
+            maxBytes,
+        })
+        state = await context.storageState()
+    }
+    await saveEncryptedStorageState({ id, key, state, statePath, maxBytes })
+    return state
+}
+
 /** Reads and decrypts a previously saved Playwright `storageState`, or returns undefined if absent. */
 export async function restoreEncryptedStorageState({
     id,
@@ -148,7 +197,156 @@ export async function restoreEncryptedStorageState({
     return JSON.parse(plaintext.toString('utf8'))
 }
 
-async function launchSharedBrowserProcess({ allowUnsandboxed, executable, runRoot }) {
+/**
+ * One-time migration from a legacy `<id>.aes` full Chromium profile archive to
+ * `<id>.state.aes`. Opens the archive once with Chromium, exports its storage
+ * state (including IndexedDB, falling back to cookies/localStorage if over the
+ * size cap), writes `<id>.state.aes`, and leaves `<id>.aes` untouched so
+ * operators can switch back to `POSTDOT_BROWSER_MODE=isolated` without losing
+ * sessions.
+ */
+async function loadPlaywrightChromium() {
+    for (const pkg of ['playwright-core', 'playwright', '@playwright/test']) {
+        try {
+            const mod = await import(pkg)
+            if (mod?.chromium) return mod.chromium
+        } catch {}
+    }
+    throw new Error('Playwright chromium driver is not installed')
+}
+
+export async function importLegacyArchiveToStorageState({
+    id,
+    key,
+    archivePath,
+    statePath,
+    runRoot = '/run/chromium',
+    maxStateBytes = defaultMaxStorageStateBytes,
+    maxArchiveBytes = defaultMaxArchiveBytes,
+    executablePath = process.env.POSTDOT_BROWSER_LEGACY_EXECUTABLE || '/usr/bin/chromium',
+    allowUnsandboxed = isUnsandboxedAllowed(),
+    proxyServer = 'http://127.0.0.1:3128',
+}) {
+    const directory = await mkdtemp(`${runRoot}/import-`)
+    let child
+    let browser
+    try {
+        await mkdir(`${directory}/data`, { mode: 0o700 })
+        await restoreProfileArchive({
+            id,
+            key,
+            dataDir: `${directory}/data`,
+            archivePath,
+            tempDir: directory,
+            maxArchiveBytes,
+        })
+        const isHeadlessShell = executablePath.includes('headless-shell')
+        const args = isHeadlessShell
+            ? buildHeadlessShellArgs(directory, {
+                  allowUnsandboxed,
+                  useFullChromium: false,
+                  proxyServer,
+              })
+            : [
+                  ...buildChromiumArgs(directory, { allowUnsandboxed }).filter(
+                      arg =>
+                          proxyServer !== null ||
+                          (!arg.startsWith('--proxy-server=') &&
+                              !arg.startsWith('--proxy-bypass-list='))
+                  ),
+                  '--headless=new',
+              ]
+        const env = { HOME: directory, PATH: '/usr/bin:/bin' }
+        child = spawn(executablePath, args, {
+            env,
+            detached: true,
+            stdio: ['ignore', 'ignore', 'pipe'],
+        })
+        let startupStderr = ''
+        let capturing = true
+        child.stderr?.on('data', chunk => {
+            if (!capturing || startupStderr.length >= maxStartupStderrBytes) return
+            startupStderr += chunk
+                .toString('utf8')
+                .slice(0, maxStartupStderrBytes - startupStderr.length)
+        })
+        const exit = once(child, 'exit')
+        exit.catch(() => {})
+
+        let port
+        for (let attempt = 0; attempt < 100; attempt++) {
+            if (child.exitCode !== null || !child.pid) {
+                const detail = startupStderr.trim()
+                if (!allowUnsandboxed && isSandboxFailureMessage(detail)) {
+                    throw new ChromiumSandboxError(
+                        `Chromium's user-namespace sandbox failed to start (${detail}).`
+                    )
+                }
+                throw new Error(
+                    detail
+                        ? `Legacy Chromium archive import exited with code ${child.exitCode}: ${detail}`
+                        : `Legacy Chromium archive import exited with code ${child.exitCode}`
+                )
+            }
+            const endpoint = await readFile(`${directory}/data/DevToolsActivePort`, 'utf8').catch(
+                () => ''
+            )
+            port = endpoint.split('\n')[0]
+            if (port) break
+            await delay(50)
+        }
+        capturing = false
+        if (!port) {
+            throw new Error(
+                startupStderr.trim()
+                    ? `Legacy Chromium archive import did not start: ${startupStderr.trim()}`
+                    : 'Legacy Chromium archive import did not start'
+            )
+        }
+
+        const chromium = await loadPlaywrightChromium()
+        browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`)
+        const context = browser.contexts()[0]
+        if (!context) {
+            throw new Error('Legacy Chromium archive import found no default context')
+        }
+        const state = await captureAndSaveStorageState({
+            id,
+            key,
+            context,
+            statePath,
+            maxBytes: maxStateBytes,
+        })
+        logInfo('browser.shared.archive_imported', {
+            session: sessionRef(id),
+            cookies: state?.cookies?.length ?? 0,
+            origins: state?.origins?.length ?? 0,
+        })
+        await browser.close().catch(() => {})
+        try {
+            if (child.pid) process.kill(-child.pid, 'SIGTERM')
+        } catch {}
+        await Promise.race([exit, delay(2000)])
+        try {
+            if (child.pid && child.exitCode === null) process.kill(-child.pid, 'SIGKILL')
+        } catch {}
+        return state
+    } catch (error) {
+        await browser?.close().catch(() => {})
+        try {
+            if (child?.pid) process.kill(-child.pid, 'SIGKILL')
+        } catch {}
+        logError('browser.shared.archive_import_failed', {
+            session: sessionRef(id),
+            reason: errorReasonForLog(error instanceof Error ? error.message : String(error)),
+        })
+        throw error
+    } finally {
+        await rm(directory, { recursive: true, force: true }).catch(() => {})
+    }
+}
+
+async function launchSharedBrowserProcess({ allowUnsandboxed, executable, runRoot, proxyServer }) {
     const directory = await mkdtemp(`${runRoot}/shared-`)
     let child
     let browser
@@ -158,6 +356,7 @@ async function launchSharedBrowserProcess({ allowUnsandboxed, executable, runRoo
         const args = buildHeadlessShellArgs(directory, {
             allowUnsandboxed,
             useFullChromium: executable.useFullChromium,
+            proxyServer,
         })
         child = spawn(executable.path, args, {
             env,
@@ -205,7 +404,7 @@ async function launchSharedBrowserProcess({ allowUnsandboxed, executable, runRoo
                     : 'Chromium did not start'
             )
         }
-        const { chromium } = await import('playwright-core')
+        const chromium = await loadPlaywrightChromium()
         browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`)
         let browserCdp = null
         let browserProduct = null
@@ -231,8 +430,10 @@ async function launchSharedBrowserProcess({ allowUnsandboxed, executable, runRoo
                     if (child.pid) process.kill(-child.pid, 'SIGTERM')
                 } catch {}
                 await Promise.race([exit, delay(2000)])
+                // Always SIGKILL the entire process group even if the leader already exited,
+                // so no orphaned Chromium helper/zygote processes remain at rest.
                 try {
-                    if (child.pid && child.exitCode === null) process.kill(-child.pid, 'SIGKILL')
+                    if (child.pid) process.kill(-child.pid, 'SIGKILL')
                 } catch {}
                 await rm(directory, { recursive: true, force: true }).catch(() => {})
             },
@@ -249,30 +450,117 @@ async function launchSharedBrowserProcess({ allowUnsandboxed, executable, runRoo
 
 /**
  * Manages one shared `chromium-headless-shell` process with an isolated
- * `BrowserContext` per profile, encrypted `storageState` checkpoints, and
- * automatic crash recovery.
+ * `BrowserContext` per profile, encrypted `storageState` checkpoints, legacy
+ * `.aes` archive migration, idle shutdown at rest, and automatic crash
+ * recovery.
  */
 export function createSharedBrowserHost(options = {}) {
     const profilesDir = options.profilesDir ?? '/profiles'
     const runRoot = options.runRoot ?? '/run/chromium'
     const maxStateBytes = options.maxStateBytes ?? defaultMaxStorageStateBytes
+    const maxArchiveBytes = options.maxArchiveBytes ?? defaultMaxArchiveBytes
     const now = options.now ?? Date.now
     const signInCheckpointDebounceMs = options.signInCheckpointDebounceMs ?? 1_500
+    const idleShutdownMs = options.idleShutdownMs ?? defaultIdleShutdownMs
+    const proxyServer =
+        options.proxyServer !== undefined ? options.proxyServer : 'http://127.0.0.1:3128'
     const launch =
         options.launch ??
         (() =>
             launchSharedBrowserProcess({
-                allowUnsandboxed: isUnsandboxedAllowed(),
-                executable: resolveHeadlessShellExecutable(),
+                allowUnsandboxed:
+                    options.allowUnsandboxed !== undefined
+                        ? options.allowUnsandboxed
+                        : isUnsandboxedAllowed(),
+                executable: options.executable ?? resolveHeadlessShellExecutable(),
                 runRoot,
+                proxyServer,
+            }))
+    const importLegacyArchive =
+        options.importLegacyArchive ??
+        (({ id, key, archivePath, statePath }) =>
+            importLegacyArchiveToStorageState({
+                id,
+                key,
+                archivePath,
+                statePath,
+                runRoot,
+                maxStateBytes,
+                maxArchiveBytes,
+                ...(options.legacyExecutablePath
+                    ? { executablePath: options.legacyExecutablePath }
+                    : {}),
+                ...(options.allowUnsandboxed !== undefined
+                    ? { allowUnsandboxed: options.allowUnsandboxed }
+                    : {}),
+                proxyServer,
             }))
 
     let instance = null
     let launching = null
+    let shuttingDown = null
+    let idleTimer = null
+    let openingCount = 0
     let stopping = false
     const contexts = new Map()
 
+    function cancelIdleShutdown() {
+        if (idleTimer) {
+            clearTimeout(idleTimer)
+            idleTimer = null
+        }
+    }
+
+    function scheduleIdleShutdownIfEmpty() {
+        if (
+            stopping ||
+            !instance ||
+            instance.dead ||
+            contexts.size > 0 ||
+            openingCount > 0 ||
+            idleShutdownMs <= 0
+        ) {
+            return
+        }
+        cancelIdleShutdown()
+        idleTimer = setTimeout(() => {
+            idleTimer = null
+            void shutdownIdleBrowser()
+        }, idleShutdownMs)
+        idleTimer.unref?.()
+    }
+
+    async function shutdownIdleBrowser() {
+        cancelIdleShutdown()
+        if (
+            stopping ||
+            !instance ||
+            instance.dead ||
+            contexts.size > 0 ||
+            openingCount > 0 ||
+            launching ||
+            shuttingDown
+        ) {
+            return
+        }
+        const victim = instance
+        instance = null
+        victim.intentionalStop = true
+        victim.dead = true
+        shuttingDown = (async () => {
+            await victim.kill().catch(() => {})
+            logInfo('browser.shared.idle_stopped', {})
+        })().finally(() => {
+            shuttingDown = null
+        })
+        await shuttingDown
+    }
+
     async function ensureBrowser() {
+        cancelIdleShutdown()
+        while (shuttingDown) {
+            await shuttingDown
+        }
         if (instance && !instance.dead) return instance
         if (launching) return launching
         launching = (async () => {
@@ -280,11 +568,13 @@ export function createSharedBrowserHost(options = {}) {
             const holder = {
                 ...started,
                 dead: false,
+                intentionalStop: false,
             }
             const onUnexpectedExit = () => {
-                if (holder.dead) return
+                if (holder.dead || holder.intentionalStop) return
                 holder.dead = true
                 if (instance === holder) instance = null
+                cancelIdleShutdown()
                 if (stopping) return
 
                 // Snapshot every active context's last known tabs before clearing.
@@ -310,214 +600,270 @@ export function createSharedBrowserHost(options = {}) {
     }
 
     async function openProfile(id, key, slot, { onExit } = {}) {
-        const host = await ensureBrowser()
-        const statePath = storageStatePath(profilesDir, id)
-        const restoredState = await restoreEncryptedStorageState({
-            id,
-            key,
-            statePath,
-            maxBytes: maxStateBytes,
-        })
-        const context = await host.browser.newContext({
-            ...browserContextOptions,
-            acceptDownloads: false,
-            ...(restoredState ? { storageState: restoredState } : {}),
-        })
-        context.setDefaultTimeout(7500)
+        cancelIdleShutdown()
+        openingCount += 1
+        let registered = false
+        try {
+            const statePath = storageStatePath(profilesDir, id)
+            const archivePath = legacyArchivePath(profilesDir, id)
+            let restoredState = await restoreEncryptedStorageState({
+                id,
+                key,
+                statePath,
+                maxBytes: maxStateBytes,
+            })
+            if (restoredState === undefined && existsSync(archivePath)) {
+                restoredState = await importLegacyArchive({
+                    id,
+                    key,
+                    archivePath,
+                    statePath,
+                })
+            }
 
-        const presentationHolder = {
-            current: {
+            const host = await ensureBrowser()
+            const initialPresentation = {
                 ...buildBrowserPresentation({
                     product: host.browserProduct,
                     ...browserPresentationFromEnv(),
                 }),
-            },
-        }
-        const tracker = await createPageTracker(context, {
-            presentation: () => presentationHolder.current,
-        })
-
-        let alive = true
-        let closed = false
-        let lastSnapshot = { tabs: [], activeIndex: 0 }
-        let lastCookieCount = restoredState?.cookies?.length ?? 0
-        let checkpointTimer = null
-        let saving = null
-
-        function refreshSnapshot() {
-            try {
-                const pages = tracker.listPages().filter(p => !p.isClosed())
-                const current = tracker.current
-                const tabs = pages
-                    .map(p => ({ url: typeof p.url === 'function' ? p.url() : 'about:blank' }))
-                    .filter(t => t.url && t.url !== 'about:blank')
-                const activeIndex = Math.max(
-                    0,
-                    pages.findIndex(p => p === current)
-                )
-                if (tabs.length > 0) {
-                    lastSnapshot = { tabs, activeIndex: Math.min(activeIndex, tabs.length - 1) }
-                }
-            } catch {}
-        }
-
-        async function saveState() {
-            if (!alive || closed) return
-            if (saving) return saving
-            saving = (async () => {
-                const state = await context.storageState()
-                lastCookieCount = state?.cookies?.length ?? 0
-                await saveEncryptedStorageState({
-                    id,
-                    key,
-                    state,
-                    statePath,
-                    maxBytes: maxStateBytes,
-                })
-                refreshSnapshot()
-            })().finally(() => {
-                saving = null
-            })
-            return saving
-        }
-
-        function schedulePostNavigationCheckpoint() {
-            if (!alive || closed) return
-            if (checkpointTimer) clearTimeout(checkpointTimer)
-            checkpointTimer = setTimeout(() => {
-                checkpointTimer = null
-                if (!alive || closed) return
-                void (async () => {
-                    try {
-                        const state = await context.storageState()
-                        const cookieCount = state?.cookies?.length ?? 0
-                        // Save immediately when cookies/origins appear or change (e.g. after sign-in).
-                        if (cookieCount !== lastCookieCount || cookieCount > 0) {
-                            lastCookieCount = cookieCount
-                            await saveEncryptedStorageState({
-                                id,
-                                key,
-                                state,
-                                statePath,
-                                maxBytes: maxStateBytes,
-                            })
-                        }
-                    } catch {
-                        // Best-effort background checkpoint; periodic 60s checkpoint will retry.
-                    }
-                })()
-            }, signInCheckpointDebounceMs)
-            checkpointTimer.unref?.()
-        }
-
-        const watchPage = page => {
-            if (!page || typeof page.on !== 'function') return
-            const onNav = () => {
-                refreshSnapshot()
-                schedulePostNavigationCheckpoint()
             }
-            page.on('load', onNav)
-            page.on('framenavigated', frame => {
-                if (frame === page.mainFrame?.()) {
-                    refreshSnapshot()
-                }
+            if (!initialPresentation.acceptLanguage) {
+                initialPresentation.acceptLanguage = 'en-US,en;q=0.9'
+            }
+            const presentationHolder = { current: initialPresentation }
+            const context = await host.browser.newContext({
+                ...browserContextOptions,
+                acceptDownloads: false,
+                ...(initialPresentation.userAgent
+                    ? { userAgent: initialPresentation.userAgent }
+                    : {}),
+                ...(initialPresentation.locale ? { locale: initialPresentation.locale } : {}),
+                ...(initialPresentation.timeZone
+                    ? { timezoneId: initialPresentation.timeZone }
+                    : {}),
+                ...(restoredState ? { storageState: restoredState } : {}),
             })
-        }
-        for (const p of tracker.listPages()) watchPage(p)
-        tracker.onPopupOpened?.(watchPage)
-        tracker.onCurrentChanged?.(() => refreshSnapshot())
+            context.setDefaultTimeout(7500)
 
-        const entry = {
-            get lastSnapshot() {
-                return lastSnapshot
-            },
-            markDead() {
+            const tracker = await createPageTracker(context, {
+                presentation: () => presentationHolder.current,
+            })
+
+            let alive = true
+            let closing = false
+            let closed = false
+            let lastSnapshot = { tabs: [], activeIndex: 0 }
+            let lastCookieCount = restoredState?.cookies?.length ?? 0
+            let lastOriginCount = restoredState?.origins?.length ?? 0
+            let checkpointTimer = null
+            // All state writes (periodic, post-navigation, explicit save, close)
+            // go through this single queue so an older capture can never overwrite
+            // a newer one.
+            let saveQueue = Promise.resolve()
+
+            function refreshSnapshot() {
+                try {
+                    const pages = tracker.listPages().filter(p => !p.isClosed())
+                    const current = tracker.current
+                    const tabs = pages
+                        .map(p => ({ url: typeof p.url === 'function' ? p.url() : 'about:blank' }))
+                        .filter(t => t.url && t.url !== 'about:blank')
+                    const activeIndex = Math.max(
+                        0,
+                        pages.findIndex(p => p === current)
+                    )
+                    if (tabs.length > 0) {
+                        lastSnapshot = {
+                            tabs,
+                            activeIndex: Math.min(activeIndex, tabs.length - 1),
+                        }
+                    }
+                } catch {}
+            }
+
+            function saveState({ allowClosing = false, onlyIfChanged = false } = {}) {
+                const task = saveQueue
+                    .catch(() => {})
+                    .then(async () => {
+                        if (!alive || closed || (closing && !allowClosing)) return
+                        if (onlyIfChanged) {
+                            let probe
+                            try {
+                                probe = await context.storageState({ indexedDB: true })
+                            } catch {
+                                probe = await context.storageState()
+                            }
+                            const cookieCount = probe?.cookies?.length ?? 0
+                            const originCount = probe?.origins?.length ?? 0
+                            if (
+                                cookieCount === lastCookieCount &&
+                                originCount === lastOriginCount &&
+                                cookieCount === 0 &&
+                                originCount === 0
+                            ) {
+                                return
+                            }
+                        }
+                        const saved = await captureAndSaveStorageState({
+                            id,
+                            key,
+                            context,
+                            statePath,
+                            maxBytes: maxStateBytes,
+                        })
+                        lastCookieCount = saved?.cookies?.length ?? 0
+                        lastOriginCount = saved?.origins?.length ?? 0
+                        refreshSnapshot()
+                    })
+                saveQueue = task
+                return task
+            }
+
+            function schedulePostNavigationCheckpoint() {
+                if (!alive || closing || closed) return
+                if (checkpointTimer) clearTimeout(checkpointTimer)
+                checkpointTimer = setTimeout(() => {
+                    checkpointTimer = null
+                    if (!alive || closing || closed) return
+                    void saveState({ onlyIfChanged: true }).catch(() => {
+                        // Best-effort background checkpoint; periodic 60s checkpoint and close() will retry.
+                    })
+                }, signInCheckpointDebounceMs)
+                checkpointTimer.unref?.()
+            }
+
+            const watchPage = page => {
+                if (!page || typeof page.on !== 'function') return
+                const onNav = () => {
+                    refreshSnapshot()
+                    schedulePostNavigationCheckpoint()
+                }
+                page.on('load', onNav)
+                page.on('framenavigated', frame => {
+                    if (frame === page.mainFrame?.()) {
+                        refreshSnapshot()
+                    }
+                })
+            }
+            for (const p of tracker.listPages()) watchPage(p)
+            tracker.onPopupOpened?.(watchPage)
+            tracker.onCurrentChanged?.(() => refreshSnapshot())
+
+            const entry = {
+                get lastSnapshot() {
+                    return lastSnapshot
+                },
+                markDead() {
+                    alive = false
+                    if (checkpointTimer) {
+                        clearTimeout(checkpointTimer)
+                        checkpointTimer = null
+                    }
+                },
+            }
+            contexts.set(id, entry)
+            registered = true
+
+            context.on?.('close', () => {
+                if (!alive) return
+                // If the shared browser itself disconnected/crashed, keep this
+                // entry in `contexts` so `onUnexpectedExit` recovers it.
+                if (host.dead || host.browser?.isConnected?.() === false) return
                 alive = false
+                contexts.delete(id)
                 if (checkpointTimer) {
                     clearTimeout(checkpointTimer)
                     checkpointTimer = null
                 }
-            },
-        }
-        contexts.set(id, entry)
+                if (!closing && !closed) onExit?.()
+                scheduleIdleShutdownIfEmpty()
+            })
 
-        context.on?.('close', () => {
-            if (!alive) return
-            alive = false
-            contexts.delete(id)
-            if (checkpointTimer) {
-                clearTimeout(checkpointTimer)
-                checkpointTimer = null
-            }
-            if (!closed) onExit?.()
-        })
-
-        return {
-            slot,
-            get page() {
-                return tracker.current
-            },
-            pageTracker: tracker,
-            get presentation() {
-                return presentationHolder.current
-            },
-            async setPresentation(patch) {
-                const next = { ...presentationHolder.current, ...patch }
-                presentationHolder.current = next
-                for (const page of tracker.listPages()) {
-                    if (page.isClosed()) continue
+            return {
+                slot,
+                get page() {
+                    return tracker.current
+                },
+                pageTracker: tracker,
+                get presentation() {
+                    return presentationHolder.current
+                },
+                async setPresentation(patch) {
+                    const next = { ...presentationHolder.current, ...patch }
+                    presentationHolder.current = next
+                    for (const page of tracker.listPages()) {
+                        if (page.isClosed()) continue
+                        try {
+                            const cdp = await context.newCDPSession(page)
+                            await applyBrowserPresentation(cdp, next)
+                            await cdp.detach().catch(() => {})
+                        } catch {}
+                    }
+                },
+                async getPage() {
+                    const current = tracker.current
+                    if (current && !current.isClosed()) return current
+                    const fresh = await context.newPage()
+                    watchPage(fresh)
                     try {
-                        const cdp = await context.newCDPSession(page)
-                        await applyBrowserPresentation(cdp, next)
+                        const cdp = await context.newCDPSession(fresh)
+                        await applyBrowserPresentation(cdp, presentationHolder.current)
                         await cdp.detach().catch(() => {})
                     } catch {}
-                }
-            },
-            async getPage() {
-                const current = tracker.current
-                if (current && !current.isClosed()) return current
-                const fresh = await context.newPage()
-                watchPage(fresh)
-                return fresh
-            },
-            isAlive: () => alive && !host.dead,
-            async save() {
-                await saveState()
-            },
-            async close({ save = true } = {}) {
-                if (closed) return
-                closed = true
-                if (checkpointTimer) {
-                    clearTimeout(checkpointTimer)
-                    checkpointTimer = null
-                }
-                try {
-                    if (save && alive && !host.dead) {
-                        await saveState().catch(error => {
-                            if (error instanceof ArchiveLimitError) throw error
-                            logError('browser.shared.save_failed', { session: sessionRef(id) })
-                        })
+                    return fresh
+                },
+                isAlive: () => alive && !host.dead,
+                async save() {
+                    await saveState()
+                },
+                async close({ save = true } = {}) {
+                    if (closing || closed) return
+                    closing = true
+                    if (checkpointTimer) {
+                        clearTimeout(checkpointTimer)
+                        checkpointTimer = null
                     }
-                } finally {
-                    alive = false
-                    contexts.delete(id)
-                    await context.close().catch(() => {})
-                }
-            },
-            lastSaved: now(),
-            openedAt: now(),
-            lastUsed: now(),
-            lastActivityAt: now(),
-            dirty: false,
+                    try {
+                        if (save && alive && !host.dead) {
+                            await saveState({ allowClosing: true }).catch(error => {
+                                if (error instanceof ArchiveLimitError) throw error
+                                logError('browser.shared.save_failed', { session: sessionRef(id) })
+                            })
+                        }
+                    } finally {
+                        closed = true
+                        alive = false
+                        contexts.delete(id)
+                        await context.close().catch(() => {})
+                        scheduleIdleShutdownIfEmpty()
+                    }
+                },
+                lastSaved: now(),
+                openedAt: now(),
+                lastUsed: now(),
+                lastActivityAt: now(),
+                dirty: false,
+            }
+        } finally {
+            openingCount -= 1
+            if (!registered) {
+                scheduleIdleShutdownIfEmpty()
+            }
         }
     }
 
     async function stop() {
         stopping = true
+        cancelIdleShutdown()
+        while (shuttingDown) {
+            await shuttingDown
+        }
         const current = instance
         instance = null
         contexts.clear()
         if (current) {
+            current.intentionalStop = true
             await current.kill().catch(() => {})
         }
     }
@@ -531,6 +877,9 @@ export function createSharedBrowserHost(options = {}) {
         },
         get processAlive() {
             return instance !== null && !instance.dead
+        },
+        get processPid() {
+            return instance?.child?.pid ?? null
         },
     }
 }
