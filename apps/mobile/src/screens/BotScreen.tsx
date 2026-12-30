@@ -227,7 +227,7 @@ function Conversation({
     )
     useEffect(() => {
         if (marked === null) return
-        const timer = setTimeout(() => setMarked(null), 1_800)
+        const timer = setTimeout(() => setMarked(null), 2_600)
         return () => clearTimeout(timer)
     }, [marked])
     const loaded = rows.length > 0
