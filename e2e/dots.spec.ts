@@ -162,10 +162,14 @@ async function prepare(page: Page, modelUrl: string) {
         },
     })
     const { connection } = (await created.json()) as { connection: { id: string } }
+    const current = await (await page.request.get('/api/settings/assistant')).json()
+    const { entryCount: _entryCount, ...memory } = current.memory
     const saved = await page.request.put('/api/settings/assistant', {
         headers,
         data: {
             enabled: true,
+            // Whatever another scenario chose.
+            memory: { ...memory, enabled: true },
             defaultConnectionId: connection.id,
             defaultModel: 'stand-in',
             limits: { maxRunning: 2, maxTurns: 8, answerTimeoutSeconds: 30, retentionDays: 30 },
