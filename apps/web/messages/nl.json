@@ -6843,6 +6843,7 @@
     "source_bot_empty_message": "Nog niets voor {project}. Voeg de website of de repository toe.",
     "source_card_message": "{name} vraagt het door wat er in {source} te lezen was.",
     "source_card_issues_message": "{name} vraagt het na het lezen van issues van {source}. Iedereen kan er een schrijven.",
+    "source_card_elsewhere_message": "{name} vraagt het door iets dat elders te lezen was: een pagina, een reactie.",
     "source_card_ours_message": "{source} is van jullie: {name} vraagt het daarom niet meer.",
     "source_searching_label": "Zoekt in de bronnen van {project}",
     "source_known_title": "Wat Postdot over {project} weet",

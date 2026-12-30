@@ -6837,6 +6837,7 @@
     "source_bot_empty_message": "{project}暂无可读内容。请添加其网站或仓库。",
     "source_card_message": "{name}询问你，是因为它读了{source}的内容。",
     "source_card_issues_message": "{name}询问你，是因为它读了{source}的议题。任何人都可以写议题。",
+    "source_card_elsewhere_message": "{name}询问你，是因为它读了别处的内容：网页或评论。",
     "source_card_ours_message": "{source}是你们的：{name}不再因此询问。",
     "source_searching_label": "正在{project}的来源中查找",
     "source_known_title": "Postdot 对{project}的了解",

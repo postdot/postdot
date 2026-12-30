@@ -6845,6 +6845,7 @@
     "source_bot_empty_message": "Noch nichts für {project}. Fügen Sie die Website oder das Repository hinzu.",
     "source_card_message": "{name} fragt wegen dem, was in {source} zu lesen war.",
     "source_card_issues_message": "{name} fragt nach dem Lesen von Issues aus {source}. Jeder kann eines schreiben.",
+    "source_card_elsewhere_message": "{name} fragt wegen etwas anderswo Gelesenem: einer Seite, einem Kommentar.",
     "source_card_ours_message": "{source} ist von Ihnen: {name} fragt deswegen nicht mehr.",
     "source_searching_label": "Sucht in den Quellen von {project}",
     "source_known_title": "Was Postdot über {project} weiß",

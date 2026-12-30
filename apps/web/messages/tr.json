@@ -6843,6 +6843,7 @@
     "source_bot_empty_message": "{project} için henüz bir şey yok. Web sitesini veya deposunu ekleyin.",
     "source_card_message": "{name}, {source} içinde okudukları nedeniyle soruyor.",
     "source_card_issues_message": "{name}, {source} kayıtlarını okuduğu için soruyor. Herkes kayıt yazabilir.",
+    "source_card_elsewhere_message": "{name}, başka yerde okudukları nedeniyle soruyor: bir sayfa, bir yorum.",
     "source_card_ours_message": "{source} sizin: {name} artık bu nedenle sormuyor.",
     "source_searching_label": "{project} kaynaklarında aranıyor",
     "source_known_title": "Postdot’un {project} hakkında bildikleri",

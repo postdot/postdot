@@ -39,6 +39,7 @@ import { useLanguage } from '@/lib/i18n'
 import { projectQueryKeys } from '@/lib/project-query-keys'
 import {
     documentTitle,
+    inReadingOrder,
     sourcePlaceLabel,
     sourceRefusal,
     sourceSize,
@@ -209,6 +210,7 @@ export function ProjectSourcesPage({ sourceId }: { readonly sourceId: string | u
                     ) : canManage ? null : (
                         <p className="text-sm text-muted-foreground">{m.source_empty_message()}</p>
                     )}
+                    {canManage ? <AddWords onAdded={refresh} /> : null}
                 </section>
             )}
         </SettingsPage>
@@ -413,29 +415,11 @@ function SourceRow({
 const readableFiles =
     '.txt,.md,.markdown,.csv,.pdf,text/plain,text/markdown,text/csv,application/pdf'
 
-/** The field that is always there, and under it what the address is before it is added. */
-function AddSource({
-    empty,
-    website,
-    onAdded,
-}: {
-    readonly empty: boolean
-    /** The website of the project, offered while there is nothing yet. */
-    readonly website: string | null
-    readonly onAdded: () => Promise<unknown>
-}) {
+/** Adds a source and says what went wrong. */
+function useAdding(onAdded: () => Promise<unknown>) {
     const { project, access } = useProjectDashboard()
-    const [typed, setTyped] = useState('')
-    const [whole, setWhole] = useState(true)
-    const [writing, setWriting] = useState(false)
-    const [note, setNote] = useState('')
     const [pending, setPending] = useState(false)
     const [problem, setProblem] = useState<string | null>(null)
-    const files = useRef<HTMLInputElement>(null)
-    const problemId = useId()
-    const found = readSourceAddress(typed)
-    const site = website === null ? null : readSourceAddress(website)
-
     async function add(input: Parameters<typeof api.createProjectSource>[1]): Promise<boolean> {
         setPending(true)
         setProblem(null)
@@ -451,6 +435,27 @@ function AddSource({
             setPending(false)
         }
     }
+    return { add, pending, problem, setProblem }
+}
+
+/** The field that is always there, and under it what the address is before it is added. */
+function AddSource({
+    empty,
+    website,
+    onAdded,
+}: {
+    readonly empty: boolean
+    /** The website of the project, offered while there is nothing yet. */
+    readonly website: string | null
+    readonly onAdded: () => Promise<unknown>
+}) {
+    const [typed, setTyped] = useState('')
+    const [whole, setWhole] = useState(true)
+    const { add, pending, problem, setProblem } = useAdding(onAdded)
+    const problemId = useId()
+    const found = readSourceAddress(typed)
+    const site = website === null ? null : readSourceAddress(website)
+
     async function submit(event: FormEvent) {
         event.preventDefault()
         if (found === null) {
@@ -468,15 +473,6 @@ function AddSource({
             setWhole(true)
         }
     }
-    async function send(file: File) {
-        if (file.size > projectSourceLimits.maxFileBytes)
-            return setProblem(m.source_error_large_message())
-        const bytes = new Uint8Array(await file.arrayBuffer())
-        let binary = ''
-        for (let at = 0; at < bytes.length; at += 32_768)
-            binary += String.fromCharCode(...bytes.subarray(at, at + 32_768))
-        await add({ file: { name: file.name, base64: btoa(binary) } })
-    }
 
     return (
         <div className="space-y-3">
@@ -492,7 +488,7 @@ function AddSource({
                     inputMode="url"
                     spellCheck={false}
                     dir={typed === '' ? undefined : 'ltr'}
-                    className="h-12 bg-surface-raised pe-32 "
+                    className="h-12 bg-surface-raised pe-32 pointer-coarse:h-14"
                     value={typed}
                     onChange={event => {
                         setTyped(event.target.value)
@@ -502,7 +498,7 @@ function AddSource({
                 <Button
                     type="submit"
                     className={cn(
-                        'absolute top-1.5 h-9',
+                        'absolute top-1/2 h-9 -translate-y-1/2',
                         // The address reads left to right in every language: the button follows it.
                         typed === '' ? 'end-1.5' : 'right-1.5'
                     )}
@@ -545,7 +541,7 @@ function AddSource({
                         </div>
                     </div>
                 </SettingsCard>
-            ) : empty && site?.kind === 'web' && !writing ? (
+            ) : empty && site?.kind === 'web' ? (
                 <SettingsCard>
                     <div className="flex items-center gap-3 px-4 py-3">
                         <SourceIcon kind="site" address={site.site} />
@@ -567,6 +563,34 @@ function AddSource({
                     </div>
                 </SettingsCard>
             ) : null}
+        </div>
+    )
+}
+
+/** A file or a note: what has no address. */
+function AddWords({ onAdded }: { readonly onAdded: () => Promise<unknown> }) {
+    const [writing, setWriting] = useState(false)
+    const [note, setNote] = useState('')
+    const { add, pending, problem, setProblem } = useAdding(onAdded)
+    const files = useRef<HTMLInputElement>(null)
+
+    async function send(file: File) {
+        if (file.size > projectSourceLimits.maxFileBytes)
+            return setProblem(m.source_error_large_message())
+        const bytes = new Uint8Array(await file.arrayBuffer())
+        let binary = ''
+        for (let at = 0; at < bytes.length; at += 32_768)
+            binary += String.fromCharCode(...bytes.subarray(at, at + 32_768))
+        await add({ file: { name: file.name, base64: btoa(binary) } })
+    }
+
+    return (
+        <div className="space-y-3">
+            {problem === null ? null : (
+                <p role="alert" className="text-sm text-destructive-foreground">
+                    {problem}
+                </p>
+            )}
             {writing ? (
                 <SettingsCard>
                     <form
@@ -657,7 +681,7 @@ function WholeOrPage({
             className={cn(
                 'flex min-h-9 flex-1 cursor-pointer items-center justify-center rounded-md px-3 py-1.5 text-center text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring pointer-coarse:min-h-11',
                 whole === value
-                    ? 'bg-primary text-primary-foreground'
+                    ? 'bg-action text-action-foreground'
                     : 'text-muted-foreground hover:text-foreground'
             )}>
             <input
@@ -708,8 +732,9 @@ function SourceView({
         queryKey: [...projectQueryKeys.sources(project.id), source.id, source.lastReadAt],
         queryFn: () => api.getProjectSource(project.id, source.id),
     })
-    const documents = detail.data?.documents ?? []
     const repository = source.kind === 'repository'
+    const read = detail.data?.documents ?? []
+    const documents = repository ? inReadingOrder(read) : read
     const words = { bot: botWords().bot, level: m.permission_level_alone_label() }
     return (
         <div className="space-y-6">

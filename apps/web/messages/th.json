@@ -6837,6 +6837,7 @@
     "source_bot_empty_message": "ยังไม่มีอะไรสำหรับ {project} เพิ่มเว็บไซต์หรือที่เก็บโค้ดได้เลย",
     "source_card_message": "{name} ถามเพราะสิ่งที่อ่านใน {source}",
     "source_card_issues_message": "{name} ถามเพราะอ่านอิชชูของ {source} ซึ่งใครก็เขียนได้",
+    "source_card_elsewhere_message": "{name} ถามเพราะสิ่งที่อ่านจากที่อื่น เช่น หน้าเว็บหรือความคิดเห็น",
     "source_card_ours_message": "{source} เป็นของคุณ: {name} จะไม่ถามด้วยเหตุนี้อีก",
     "source_searching_label": "กำลังค้นหาในแหล่งข้อมูลของ {project}",
     "source_known_title": "สิ่งที่ Postdot รู้เกี่ยวกับ {project}",

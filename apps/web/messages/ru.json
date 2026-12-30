@@ -7039,6 +7039,7 @@
     "source_bot_empty_message": "Для {project} пока ничего нет. Добавьте сайт или репозиторий.",
     "source_card_message": "{name} спрашивает из-за прочитанного в источнике {source}.",
     "source_card_issues_message": "{name} спрашивает из-за задач в {source}. Написать их может кто угодно.",
+    "source_card_elsewhere_message": "{name} спрашивает из-за прочитанного в другом месте: страницы, комментария.",
     "source_card_ours_message": "{source}: это ваше. {name} больше не спрашивает по этой причине.",
     "source_searching_label": "Поиск в источниках {project}",
     "source_known_title": "Что Postdot знает о {project}",

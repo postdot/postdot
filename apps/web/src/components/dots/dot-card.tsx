@@ -499,20 +499,22 @@ function CardReasons({
                     role="status"
                     className="break-words">
                     {withFixedSpaces(
-                        (reason.issues
-                            ? m.source_card_issues_message
-                            : reason.ours
-                              ? m.source_card_ours_message
-                              : m.source_card_message)({ name, source: reason.name })
+                        (reason.sourceId === null
+                            ? m.source_card_elsewhere_message
+                            : reason.issues
+                              ? m.source_card_issues_message
+                              : reason.ours
+                                ? m.source_card_ours_message
+                                : m.source_card_message)({ name, source: reason.name })
                     )}{' '}
-                    {reason.canSay && !reason.ours ? (
+                    {reason.sourceId !== null && reason.canSay && !reason.ours ? (
                         <button
                             type="button"
                             disabled={pending}
-                            className="rounded-sm font-medium text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 pointer-coarse:py-2"
+                            className="rounded-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 pointer-coarse:py-2"
                             onClick={() => {
                                 setPending(true)
-                                void onOurs(reason.sourceId).then(done => {
+                                void onOurs(reason.sourceId!).then(done => {
                                     setPending(false)
                                     setFailed(!done)
                                 })

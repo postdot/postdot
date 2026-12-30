@@ -6837,6 +6837,7 @@
     "source_bot_empty_message": "{project}에는 아직 없습니다. 웹사이트나 저장소를 추가하세요.",
     "source_card_message": "{source}에서 읽은 내용 때문에 {name}이(가) 묻습니다.",
     "source_card_issues_message": "{source}의 이슈를 읽었기 때문에 {name}이(가) 묻습니다. 누구나 이슈를 쓸 수 있습니다.",
+    "source_card_elsewhere_message": "다른 곳에서 읽은 페이지나 댓글 때문에 {name}이(가) 묻습니다.",
     "source_card_ours_message": "{source}은(는) 우리 것입니다. {name}은(는) 이 이유로 더 묻지 않습니다.",
     "source_searching_label": "{project}의 소스에서 찾는 중",
     "source_known_title": "Postdot이 {project}에 대해 아는 것",

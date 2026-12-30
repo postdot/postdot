@@ -34,12 +34,11 @@ export function PublicationDaysChart({
     const dayOfMonth = dayFormat({ day: 'numeric' })
     const firstMark = dayFormat({ day: 'numeric', month: 'short' })
     const used = parts.filter(([part]) => days.some(day => day[part] > 0))
-    const detail = (day: PublicationDay) => {
-        const said = parts
+    const numbersOf = (day: PublicationDay) =>
+        parts
             .filter(([part]) => day[part] > 0 || (part === 'published' && totalOfDay(day) === 0))
             .map(([part, , label]) => `${label()} ${formatNumber(day[part], locale)}`)
-        return `${whole(day.date)}: ${said.join(', ')}`
-    }
+            .join(', ')
     const about = chosen === null ? undefined : days[chosen]
     const move = (to: number) => {
         const next = Math.min(days.length - 1, Math.max(0, to))
@@ -49,16 +48,23 @@ export function PublicationDaysChart({
     return (
         <figure className="mt-1">
             <figcaption className="min-h-5 text-[13px] text-muted-foreground" aria-live="polite">
-                {about !== undefined
-                    ? detail(about)
-                    : active === 1
-                      ? m.chart_one_day_message({ day: whole(days[busiest]!.date) })
-                      : named
-                        ? m.chart_days_message({ count: active, day: whole(view.since) })
-                        : m.chart_most_message({
-                              count: formatNumber(most, locale),
-                              day: whole(days[busiest]!.date),
-                          })}
+                {about !== undefined ? (
+                    <>
+                        <span className="me-2 font-medium text-foreground">
+                            {whole(about.date)}
+                        </span>
+                        {numbersOf(about)}
+                    </>
+                ) : active === 1 ? (
+                    m.chart_one_day_message({ day: whole(days[busiest]!.date) })
+                ) : named ? (
+                    m.chart_days_message({ count: active, day: whole(view.since) })
+                ) : (
+                    m.chart_most_message({
+                        count: formatNumber(most, locale),
+                        day: whole(days[busiest]!.date),
+                    })
+                )}
             </figcaption>
             <div
                 role="group"
@@ -85,7 +91,7 @@ export function PublicationDaysChart({
                             id={`${id}-${index}`}
                             type="button"
                             tabIndex={index === (chosen ?? busiest) ? 0 : -1}
-                            aria-label={detail(day)}
+                            aria-label={`${whole(day.date)}, ${numbersOf(day)}`}
                             className="group/day flex min-w-0 flex-1 flex-col items-stretch rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             onPointerEnter={event =>
                                 event.pointerType === 'mouse' && setChosen(index)
@@ -104,10 +110,18 @@ export function PublicationDaysChart({
                                     </span>
                                 ) : null}
                                 {total === 0 ? (
-                                    <span className="h-0.5 bg-border" />
+                                    <span
+                                        className={cn(
+                                            'h-0.5 bg-border',
+                                            named && 'mx-auto w-full max-w-10'
+                                        )}
+                                    />
                                 ) : (
                                     <span
-                                        className="flex flex-col justify-end gap-px overflow-hidden rounded-t-[2px]"
+                                        className={cn(
+                                            'flex flex-col justify-end gap-px overflow-hidden rounded-t-[2px]',
+                                            named && 'mx-auto w-full max-w-10'
+                                        )}
                                         style={{ height: `${Math.max(4, (total / most) * 66)}px` }}>
                                         {[...parts]
                                             .reverse()

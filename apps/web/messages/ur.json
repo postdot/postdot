@@ -6843,6 +6843,7 @@
     "source_bot_empty_message": "{project} کے لیے ابھی کچھ نہیں۔ اس کی ویب سائٹ یا ریپوزٹری شامل کریں۔",
     "source_card_message": "{source} میں پڑھی باتوں کی وجہ سے {name} پوچھ رہا ہے۔",
     "source_card_issues_message": "{source} کے ایشوز پڑھنے کی وجہ سے {name} پوچھ رہا ہے۔ انہیں کوئی بھی لکھ سکتا ہے۔",
+    "source_card_elsewhere_message": "{name} کہیں اور پڑھی باتوں کی وجہ سے پوچھ رہا ہے: کوئی صفحہ یا تبصرہ۔",
     "source_card_ours_message": "{source} آپ کا ہے: {name} اب اس وجہ سے نہیں پوچھتا۔",
     "source_searching_label": "{project} کے ذرائع میں تلاش جاری ہے",
     "source_known_title": "Postdot {project} کے بارے میں کیا جانتا ہے",

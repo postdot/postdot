@@ -6843,6 +6843,7 @@
     "source_bot_empty_message": "Nothing yet for {project}. Add its website or its repository.",
     "source_card_message": "{name} asks because of what it read in {source}.",
     "source_card_issues_message": "{name} asks because it read issues of {source}. Anybody can write one.",
+    "source_card_elsewhere_message": "{name} asks because of something it read elsewhere: a page, a comment.",
     "source_card_ours_message": "{source} is yours: {name} no longer asks because of it.",
     "source_searching_label": "Looking in the sources of {project}",
     "source_known_title": "What Postdot knows about {project}",

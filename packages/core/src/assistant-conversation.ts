@@ -56,20 +56,37 @@ export interface EntryView {
 
 export type ToolRowStatus = 'running' | 'done' | 'failed' | 'waiting'
 
+export interface ReasoningRow {
+    readonly kind: 'reasoning'
+    readonly id: string
+    readonly reasoning?: string
+    readonly reasoningRedacted?: boolean
+    readonly reasoningTruncated?: boolean
+    readonly reasoningDurationMs?: number
+}
+
+/** Two thoughts in a row read as one. */
+function joinReasoning(first: ReasoningRow, second: ReasoningRow): ReasoningRow {
+    const text = [first.reasoning, second.reasoning].filter(Boolean).join('\n\n')
+    const took = [first, second].flatMap(row => row.reasoningDurationMs ?? [])
+    return {
+        kind: 'reasoning',
+        id: first.id,
+        ...(text === '' ? { reasoningRedacted: true } : { reasoning: text }),
+        ...(first.reasoningTruncated || second.reasoningTruncated
+            ? { reasoningTruncated: true }
+            : {}),
+        ...(took.length === 0 ? {} : { reasoningDurationMs: took.reduce((a, b) => a + b) }),
+    }
+}
+
 export type TranscriptRow =
     | {
           readonly entry: EntryView
           /** The pages this answer stands on. */
           readonly pages?: readonly SourcePage[]
       }
-    | {
-          readonly kind: 'reasoning'
-          readonly id: string
-          readonly reasoning?: string
-          readonly reasoningRedacted?: boolean
-          readonly reasoningTruncated?: boolean
-          readonly reasoningDurationMs?: number
-      }
+    | ReasoningRow
     | { readonly call: ToolCallView; count: number; status: ToolRowStatus }
     | { readonly kind: 'permission'; readonly id: string; readonly note: PermissionNote }
 
@@ -164,7 +181,7 @@ export function assistantTranscriptRows(
         if (entry.pages !== undefined) read = [...read, ...entry.pages]
         if (entry.role === 'assistant' && !entry.block) {
             if (entry.reasoning || entry.reasoningRedacted) {
-                rows.push({
+                const row: ReasoningRow = {
                     kind: 'reasoning',
                     id: `${entry.id}:reasoning`,
                     ...(entry.reasoning ? { reasoning: entry.reasoning } : {}),
@@ -173,7 +190,12 @@ export function assistantTranscriptRows(
                     ...(entry.reasoningDurationMs !== undefined
                         ? { reasoningDurationMs: entry.reasoningDurationMs }
                         : {}),
-                })
+                }
+                const last = rows.at(-1)
+                // Nothing is shown between two thoughts when it only looked in the sources.
+                if (last && 'kind' in last && last.kind === 'reasoning')
+                    rows[rows.length - 1] = joinReasoning(last, row)
+                else rows.push(row)
             }
             for (const call of entry.toolCalls ?? []) {
                 const result = results.get(call)

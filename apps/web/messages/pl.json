@@ -7039,6 +7039,7 @@
     "source_bot_empty_message": "Jeszcze nic dla {project}. Dodaj stronę lub repozytorium.",
     "source_card_message": "{name} pyta z powodu treści ze źródła {source}.",
     "source_card_issues_message": "{name} pyta z powodu zgłoszeń ze źródła {source}. Każdy może je napisać.",
+    "source_card_elsewhere_message": "{name} pyta z powodu treści przeczytanej gdzie indziej: strony, komentarza.",
     "source_card_ours_message": "{source} jest wasze: {name} nie pyta już z tego powodu.",
     "source_searching_label": "Szuka w źródłach projektu {project}",
     "source_known_title": "Co Postdot wie o {project}",

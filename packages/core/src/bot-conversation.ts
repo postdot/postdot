@@ -90,9 +90,10 @@ export interface DotLine {
     readonly saidAt: number
 }
 
-/** A bot that may act alone asks because it read this source. */
+/** A bot that may act alone asks because of what it read. */
 export interface DotCardReason {
-    readonly sourceId: string
+    /** The source; null when it read something else, such as a page or a comment. */
+    readonly sourceId: string | null
     readonly name: string
     /** It read the issues of a repository: they are never covered. */
     readonly issues: boolean

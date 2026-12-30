@@ -24,6 +24,7 @@ import {
     type PermissionFamily,
     type PermissionLevel,
 } from '@postdot/core/assistant-permissions'
+import type { DotCardReason } from '@postdot/core/bot-conversation'
 import {
     createAssistantPermissionStore,
     createDotLifeStore,
@@ -2538,8 +2539,12 @@ export function createDotLife(options: DotLifeOptions) {
         if (card.because === null || card.state !== 'waiting') return []
         const reasons = JSON.parse(card.because) as readonly CardReason[]
         const mayManage = await access.canAccessProject(card.projectId, userId, 'editor')
-        const shown = []
+        const shown: DotCardReason[] = []
         for (const { sourceId, issues } of reasons) {
+            if (sourceId === null) {
+                shown.push({ sourceId, name: '', issues, ours: false, canSay: false })
+                continue
+            }
             const source = await sourceStore.get(card.projectId, sourceId)
             if (source !== null)
                 shown.push({

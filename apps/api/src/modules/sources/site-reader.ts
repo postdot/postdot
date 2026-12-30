@@ -162,6 +162,17 @@ function mediaTypeOf(contentType: string | undefined): string {
     return (contentType ?? '').split(';')[0]?.trim().toLowerCase() ?? ''
 }
 
+/** The title of a page written in Markdown or plain text: its first heading, or its file. */
+function textTitle(text: string, url: URL): string {
+    const heading = /^#\s+(.+)$/mu.exec(text.slice(0, 4_000))?.[1]
+    const plain = heading
+        ?.replace(/\[([^\]]*)\]\([^)]*\)/gu, '$1')
+        .replace(/[*_`#]/gu, '')
+        .trim()
+    if (plain !== undefined && plain !== '') return plain.slice(0, 200)
+    return url.pathname.split('/').filter(Boolean).at(-1) ?? url.hostname
+}
+
 /** What an answer that holds nothing means: the server is ill, or it says no. */
 const statusError = (status: number) =>
     new SourceHttpError(
@@ -271,7 +282,7 @@ export async function readPageSource(
     const parsed = isHtml
         ? htmlToMarkdown(text, finalUrl.href, options.limits.maxCharsPerDocument)
         : {
-              title: finalUrl.pathname.split('/').filter(Boolean).at(-1) ?? finalUrl.hostname,
+              title: textTitle(text, finalUrl),
               markdown: text.slice(0, options.limits.maxCharsPerDocument),
               truncated: text.length > options.limits.maxCharsPerDocument,
           }
@@ -568,7 +579,7 @@ export async function readSiteSource(
         const parsed = isHtml
             ? htmlToMarkdown(text, finalUrl.href, remainingChars)
             : {
-                  title: finalUrl.pathname.split('/').filter(Boolean).at(-1) ?? finalUrl.hostname,
+                  title: textTitle(text, finalUrl),
                   markdown: text.slice(0, remainingChars),
                   truncated: text.length > remainingChars,
               }

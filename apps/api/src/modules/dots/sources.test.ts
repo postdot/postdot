@@ -147,6 +147,9 @@ describe('a bot that may act alone', () => {
         expect((await all()).cards.at(-1)!.because).toMatchObject([
             { sourceId: source, issues: true, canSay: false },
         ])
+        await ours(source, false)
+        await say(plan(post, '2027-01-08 09:30'))
+        expect((await all()).cards.at(-1)!.because).toMatchObject([{ issues: true }])
     })
 
     test('stays cautious when anything else from outside is in the conversation', async () => {
@@ -169,7 +172,7 @@ describe('a bot that may act alone', () => {
             plan(post, '2027-01-07 09:30')
         )
         expect(await state(post)).toBe('draft')
-        expect((await all()).cards.at(-1)!.because).toEqual([])
+        expect((await all()).cards.at(-1)!.because).toMatchObject([{ sourceId: null }])
     })
 
     test('does not count the sources of one project for another', async () => {
@@ -213,7 +216,7 @@ describe('a bot that may act alone', () => {
         const post = await world.post(garden, 'Wind sensor')
         await say(plan(post))
         expect(await state(post)).toBe('draft')
-        expect((await all()).cards.at(-1)!.because).toEqual([])
+        expect((await all()).cards.at(-1)!.because).toMatchObject([{ sourceId: null }])
     })
 
     test('without the leave to act, still asks for everything', async () => {

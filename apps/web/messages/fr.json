@@ -6941,6 +6941,7 @@
     "source_bot_empty_message": "Rien encore pour {project}. Ajoutez son site ou son dépôt.",
     "source_card_message": "{name} demande à cause de ce qu’il a lu dans {source}.",
     "source_card_issues_message": "{name} demande parce qu’il a lu des tickets de {source}. N’importe qui peut en écrire un.",
+    "source_card_elsewhere_message": "{name} demande à cause de ce qu’il a lu ailleurs : une page, un commentaire.",
     "source_card_ours_message": "{source} est à vous : {name} ne demande plus pour cette raison.",
     "source_searching_label": "Cherche dans les sources de {project}",
     "source_known_title": "Ce que Postdot sait de {project}",

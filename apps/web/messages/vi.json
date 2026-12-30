@@ -6843,6 +6843,7 @@
     "source_bot_empty_message": "Chưa có gì cho {project}. Hãy thêm trang web hoặc kho mã.",
     "source_card_message": "{name} hỏi vì nội dung đã đọc trong {source}.",
     "source_card_issues_message": "{name} hỏi vì đã đọc issue của {source}. Ai cũng có thể viết issue.",
+    "source_card_elsewhere_message": "{name} hỏi vì nội dung đã đọc ở nơi khác: một trang, một bình luận.",
     "source_card_ours_message": "{source} là của bạn: {name} không còn hỏi vì lý do này.",
     "source_searching_label": "Đang tìm trong nguồn của {project}",
     "source_known_title": "Những gì Postdot biết về {project}",

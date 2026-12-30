@@ -6843,6 +6843,7 @@
     "source_bot_empty_message": "هنوز چیزی برای {project} نیست. وب‌سایت یا مخزن آن را اضافه کنید.",
     "source_card_message": "{name} به‌خاطر آنچه در {source} خوانده می‌پرسد.",
     "source_card_issues_message": "{name} چون ایشوهای {source} را خوانده می‌پرسد. هر کسی می‌تواند آن‌ها را بنویسد.",
+    "source_card_elsewhere_message": "{name} به‌خاطر چیزی که جای دیگری خوانده می‌پرسد: یک صفحه، یک دیدگاه.",
     "source_card_ours_message": "{source} مال شماست: {name} دیگر به این دلیل نمی‌پرسد.",
     "source_searching_label": "جست‌وجو در منبع‌های {project}",
     "source_known_title": "آنچه Postdot دربارهٔ {project} می‌داند",

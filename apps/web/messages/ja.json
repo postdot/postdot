@@ -6837,6 +6837,7 @@
     "source_bot_empty_message": "{project}にはまだありません。サイトかリポジトリを追加してください。",
     "source_card_message": "{source}で読んだ内容があるため、{name}が確認しています。",
     "source_card_issues_message": "{source}のイシューを読んだため、{name}が確認しています。イシューは誰でも書けます。",
+    "source_card_elsewhere_message": "ほかで読んだページやコメントがあるため、{name}が確認しています。",
     "source_card_ours_message": "{source}は自分たちのものです。{name}はこの理由ではもう確認しません。",
     "source_searching_label": "{project}のソースを検索中",
     "source_known_title": "Postdotが{project}について知っていること",

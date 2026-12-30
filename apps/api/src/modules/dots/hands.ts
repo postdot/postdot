@@ -62,9 +62,9 @@ export const offers = (tool: string) => !elsewhere.has(tool)
 /** Browser actions that leave the page as it is. */
 const looks: ReadonlySet<string> = new Set(['browser_read', 'browser_screenshot', 'browser_wait'])
 
-/** A source that made it ask, and whether it was its issues, which are never covered. */
+/** What made it ask: a source, or its issues, which are never covered; null for anything else. */
 export interface CardReason {
-    readonly sourceId: string
+    readonly sourceId: string | null
     readonly issues: boolean
 }
 
@@ -284,7 +284,7 @@ export function createDotHands(options: {
         const why =
             because.length === 0
                 ? ''
-                : 'You ask because of what you read in the sources of this project; the card tells them which one and what they can do about it. '
+                : 'You ask because of what you read; the card tells them what it was and what they can do about it. '
         return {
             kind: 'answer',
             text: `${
@@ -400,11 +400,17 @@ export function createDotHands(options: {
                         )
                             wary.push(part)
                     const everReadOutside = elsewhere || wary.length > 0
-                    // Said only when a source is the whole reason: anything else would still ask.
+                    // A source is named only when it is the whole reason: saying that it is theirs
+                    // would change nothing otherwise.
+                    // An issue is a reason of its own too, whatever is said of the rest.
+                    const issues = wary.filter(part => part.issues)
                     reasons =
                         elsewhere || wary.some(part => part.projectId !== project.id)
-                            ? []
-                            : wary.map(({ sourceId, issues }) => ({ sourceId, issues }))
+                            ? [{ sourceId: null, issues: false }]
+                            : (issues.length > 0 ? issues : wary).map(part => ({
+                                  sourceId: part.sourceId,
+                                  issues: part.issues,
+                              }))
                     return {
                         snapshot: await look.capture(project, call.arguments),
                         made: `${work.made}\n${await options.drafted(dotId)}`,

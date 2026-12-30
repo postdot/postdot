@@ -6837,6 +6837,7 @@
     "source_bot_empty_message": "Belum ada untuk {project}. Tambahkan situs web atau repositorinya.",
     "source_card_message": "{name} bertanya karena yang dibacanya di {source}.",
     "source_card_issues_message": "{name} bertanya karena membaca isu dari {source}. Siapa pun bisa menulisnya.",
+    "source_card_elsewhere_message": "{name} bertanya karena yang dibacanya di tempat lain: halaman atau komentar.",
     "source_card_ours_message": "{source} milik Anda: {name} tidak lagi bertanya karena itu.",
     "source_searching_label": "Mencari di sumber {project}",
     "source_known_title": "Yang diketahui Postdot tentang {project}",

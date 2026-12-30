@@ -138,7 +138,9 @@ export function sourceState(
         problem: null,
         text: say(
             sentence,
-            lastReadAt === null ? null : m.source_read_label({ when: when(lastReadAt) })
+            lastReadAt === null || source.kind === 'note'
+                ? null
+                : m.source_read_label({ when: when(lastReadAt) })
         ),
     }
 }
@@ -156,3 +158,20 @@ export const documentTitle = ({
         : path === '_issues.md'
           ? m.source_issues_label()
           : title
+
+/** What people look for first in a repository comes first; its hidden files come last. */
+export function inReadingOrder<Document extends { readonly path: string }>(
+    documents: readonly Document[]
+): readonly Document[] {
+    const rank = ({ path }: Document) =>
+        /^readme\b/iu.test(path)
+            ? 0
+            : path === '_releases.md'
+              ? 1
+              : path === '_issues.md'
+                ? 2
+                : path.startsWith('.')
+                  ? 4
+                  : 3
+    return documents.toSorted((a, b) => rank(a) - rank(b))
+}

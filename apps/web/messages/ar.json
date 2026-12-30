@@ -7235,6 +7235,7 @@
     "source_bot_empty_message": "لا شيء بعد من أجل {project}. أضف موقعه أو مستودعه.",
     "source_card_message": "يسألك {name} بسبب ما قرأه في {source}.",
     "source_card_issues_message": "يسألك {name} لأنه قرأ تذاكر {source}. يمكن لأي شخص أن يكتبها.",
+    "source_card_elsewhere_message": "يسألك {name} بسبب ما قرأه في مكان آخر: صفحة أو تعليق.",
     "source_card_ours_message": "{source} لكم: لم يعد {name} يسأل لهذا السبب.",
     "source_searching_label": "يبحث في مصادر {project}",
     "source_known_title": "ما يعرفه Postdot عن {project}",
