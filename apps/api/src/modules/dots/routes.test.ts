@@ -35,19 +35,34 @@ test('the person makes a dot, writes to it, reads the conversation and erases a 
         timeZone: 'Europe/Paris',
         learns: true,
     })
-    world.mind = () => 'Noted.'
+    world.mind = () => 'None at all, even on Mastodon?'
     const { body: written } = await call('POST', `/${id}/messages`, { text: 'No hashtags' })
     await world.server.life.settled()
     expect(world.seen.at(-1)!.system).toContain('Short sentences')
     const { body: page } = await call('GET', `/${id}/lines?limit=2`)
     expect(page.lines).toMatchObject([
         { id: written.lineId, author: 'person', text: 'No hashtags' },
-        { author: 'dot', text: 'Noted.', cause: null },
+        { author: 'dot', text: 'None at all, even on Mastodon?', cause: null },
     ])
     const { body: older } = await call('GET', `/${id}/lines?before=${written.lineId}`)
     expect(older.lines).toHaveLength(1)
     expect((await call('DELETE', `/${id}/lines/${written.lineId}`)).status).toBe(200)
     expect((await call('GET', `/${id}/lines`)).body.lines).toHaveLength(2)
+})
+
+test('it learns until an administrator switches memory off, and not only leaves it off', async () => {
+    const learns = async () => (await call('GET', `/${id}`)).body.learns
+    const { limits } = world.settings.memory()
+    expect(world.settings.memory().enabled).toBe(false)
+    // Saving the form for something else is not a decision.
+    await world.settings.saveMemory({ ...limits, enabled: false })
+    expect(await learns()).toBe(true)
+    await world.settings.saveMemory({ ...limits, enabled: false, chosen: true })
+    expect(await learns()).toBe(false)
+    await world.settings.saveMemory({ ...limits, enabled: true })
+    expect(await learns()).toBe(true)
+    await world.settings.saveMemory({ ...limits, enabled: false })
+    expect(await learns()).toBe(false)
 })
 
 test('nobody else reaches it, nor a key, nor its conversation through the Assistant', async () => {

@@ -68,18 +68,21 @@ describe('one conversation', () => {
         await whileItThinks(() => world.server.life.write(world.ada.id, dotId, 'For gardeners'))
         await world.server.life.write(world.ada.id, dotId, 'Not for developers')
         await world.server.life.write(world.ada.id, dotId, 'And no hashtags')
-        world.mind = () => 'Noted.'
-        held.resolve('All right.')
+        world.mind = () => 'No hashtags on Mastodon either?'
+        held.resolve('Which plants do they grow?')
         await settle()
         expect(world.seen).toHaveLength(2)
         expect(world.seen[1]!.turn).toContain('Not for developers')
         expect(world.seen[1]!.turn).toContain('And no hashtags')
         expect(world.seen[1]!.turn).not.toContain('For gardeners')
-        expect((await said()).slice(-2)).toEqual(['dot: All right.', 'dot: Noted.'])
+        expect((await said()).slice(-2)).toEqual([
+            'dot: Which plants do they grow?',
+            'dot: No hashtags on Mastodon either?',
+        ])
     })
 
     test('old turns leave the view of the model by blocks, and stay with the person', async () => {
-        world.mind = () => 'Yes.'
+        world.mind = () => 'Tell me more.'
         await say('The very first thing I told you')
         for (let index = 0; index < 24; index++) await say(`Message ${index}`)
         const { all } = world.seen.at(-1)!
@@ -88,6 +91,30 @@ describe('one conversation', () => {
         expect(all).not.toContain('The very first thing')
         const first = await world.server.life.lines(world.ada.id, dotId, undefined, 100)
         expect(first.lines.map(line => line.text)).toContain('The very first thing I told you')
+    })
+
+    test('a message with a picture is remembered and found like any other', async () => {
+        const picture = `@[IMG_20261230_104455872.jpg](media:${garden.id}:${crypto.randomUUID()})`
+        world.small = async () => ({
+            text: JSON.stringify({
+                changes: [
+                    {
+                        op: 'direction',
+                        project: 'p1',
+                        text: 'Rainfall is for gardeners.',
+                        m: 1,
+                        quote: 'It is for gardeners',
+                    },
+                ],
+            }),
+        })
+        await say(`It is for gardeners, not for developers ${picture}`)
+        await world.server.work.learn(dotId)
+        expect(await world.server.memory.directions(world.ada.id, dotId)).toMatchObject([
+            { statement: 'Rainfall is for gardeners.', author: 'message' },
+        ])
+        const { recalled } = await world.server.memory.context(dotId, { subject: 'developers' })
+        expect(recalled).toContain('not for developers')
     })
 
     test('an erased message is gone for the person, the search and the model', async () => {
@@ -139,6 +166,29 @@ describe('one conversation', () => {
         } finally {
             await other.runtime()!.close()
         }
+    })
+})
+
+describe('a message that needs no answer', () => {
+    test.each(['[seen]', 'Compris.', 'C’est noté, je surveille.', 'Verstanden, alles klar.', '了解しました。'])(
+        'is read, and %p is not a message',
+        async answer => {
+            world.mind = () => answer
+            await say('I am away until Sunday')
+            expect((await said()).at(-1)).toBe('person: I am away until Sunday')
+            const line = (await lines()).at(-1)!
+            expect(line.kind).toBe('said')
+            expect((await world.store.read(dotId))!.heardLineId).toBe(line.id)
+        }
+    )
+
+    test('one that asks something is answered, even in a word', async () => {
+        world.mind = () => 'Yes.'
+        await say('Do you see the photo?')
+        expect((await said()).at(-1)).toBe('dot: Yes.')
+        world.mind = () => 'Sunday falls on the day of your fair.\n[seen]'
+        await say('I am away until Sunday')
+        expect((await said()).at(-1)).toBe('dot: Sunday falls on the day of your fair.')
     })
 })
 
@@ -737,6 +787,34 @@ describe('stopping it', () => {
         expect(world.seen).toEqual([])
         await say('Hello')
         expect(world.seen).toHaveLength(1)
+    })
+
+    test('the emergency stop ends a turn that is under way, and only one nobody started', async () => {
+        const held = Promise.withResolvers<string>()
+        world.mind = () => held.promise
+        await world.server.life.setWakeup(world.ada.id, dotId, {
+            rhythm: 'daily',
+            at: '08:00',
+            why: 'Look',
+        })
+        await whileItThinks(async () => {
+            world.clock += day
+            await world.server.life.pass()
+        })
+        await world.usage.updateBudgetSettings({ automationsPaused: true })
+        await world.server.life.pass()
+        // The model never answered: only the stop can end this turn.
+        await settle()
+        expect((await world.store.read(dotId))!.turnId).toBeNull()
+
+        const answer = Promise.withResolvers<string>()
+        world.mind = () => answer.promise
+        await whileItThinks(() => world.server.life.write(world.ada.id, dotId, 'Are you there?'))
+        await world.server.life.pass()
+        answer.resolve('I am here.')
+        await settle()
+        expect((await said()).at(-1)).toBe('dot: I am here.')
+        held.resolve('')
     })
 
     test('at its monthly ceiling it says so once, and still answers', async () => {

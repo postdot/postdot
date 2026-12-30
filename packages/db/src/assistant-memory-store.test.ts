@@ -156,6 +156,7 @@ describe('assistant memory store', () => {
             const store = createAssistantMemoryStore(opened.database)
             expect(await store.installation()).toEqual({
                 enabled: false,
+                chosen: false,
                 limits: {
                     maxEntriesAllProjects: 20,
                     maxEntriesPerProject: 20,
@@ -165,6 +166,7 @@ describe('assistant memory store', () => {
             })
             const next = {
                 enabled: true,
+                chosen: true,
                 limits: {
                     maxEntriesAllProjects: 10,
                     maxEntriesPerProject: 30,

@@ -30,6 +30,7 @@ import {
 } from '../assistant/settings'
 import { AssistantToolError, isRecord } from '../assistant/tool-support'
 import { AssistantBudgetError } from '../assistant/usage'
+import { seenMark } from './context'
 import { readCause, type DotLife } from './life'
 import { DotError, type DotMemory } from './memory'
 import { watchKinds, type WakeupInput } from './waking'
@@ -96,6 +97,26 @@ const cardView = (card: DotCardRecord & { readonly texts?: unknown }) => {
     return rest
 }
 
+type Writing = { readonly reset: boolean; readonly append: string }
+
+/** Holds back the start of an answer while it may be the sign that it only read the message. */
+function withoutSign() {
+    let held = ''
+    let through = false
+    return (partial: Writing | undefined): Writing | undefined => {
+        if (partial === undefined) return undefined
+        if (partial.reset) {
+            held = ''
+            through = false
+        }
+        if (through) return partial
+        held += partial.append
+        if (seenMark.startsWith(held.trim())) return undefined
+        through = true
+        return { reset: true, append: held }
+    }
+}
+
 export function createDotRoutes(options: DotRoutesOptions) {
     const { life, memory, work } = options
     const heartbeatMs = options.heartbeatMs ?? 15_000
@@ -156,6 +177,8 @@ export function createDotRoutes(options: DotRoutesOptions) {
             channels: dot.channels,
             monthlyTokens: dot.monthlyTokens,
             spentTokens: await life.spent(dot.id),
+            /** The last message it read: a turn may end without an answer. */
+            seenLineId: dot.heardLineId,
             working: turn === null ? null : { kind: turn.kind, startedAt: turn.startedAt },
             createdAt: dot.createdAt,
         }
@@ -594,11 +617,12 @@ export function createDotRoutes(options: DotRoutesOptions) {
                     following = { id: turn.id, end }
                     const attended = turn.kind === 'first' || turn.kind === 'person'
                     write('frame', { running: true })
+                    const shown = withoutSign()
                     await options.runtime()?.watch(
                         userId,
                         turn.conversationId,
                         ({ activity, partial, serverNow }) => {
-                            const written = attended ? partial : undefined
+                            const written = attended ? shown(partial) : undefined
                             if (activity !== undefined || written !== undefined)
                                 write('frame', {
                                     ...(activity === undefined ? {} : { activity, serverNow }),

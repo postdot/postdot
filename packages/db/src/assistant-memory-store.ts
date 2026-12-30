@@ -14,11 +14,14 @@ export interface AssistantMemoryRecord extends AssistantMemoryEntry {
 
 export interface AssistantMemoryInstallationConfig {
     readonly enabled: boolean
+    /** Whether an administrator ever decided. Dots learn until memory is switched off (ADR-117). */
+    readonly chosen: boolean
     readonly limits: AssistantMemoryLimits
 }
 
 export const defaultAssistantMemoryInstallationConfig: AssistantMemoryInstallationConfig = {
     enabled: false,
+    chosen: false,
     limits: defaultAssistantMemoryLimits,
 }
 
@@ -41,6 +44,7 @@ interface RawMemoryRow {
 
 interface RawInstallationRow {
     readonly enabled: number
+    readonly chosen: number
     readonly maxEntriesAll: number
     readonly maxEntriesProject: number
     readonly maxCharactersAll: number
@@ -186,17 +190,23 @@ export function createAssistantMemoryStore(database: DatabaseHandle) {
          on conflict (user_id) do update set enabled = excluded.enabled, updated_at = excluded.updated_at`
     )
     const readInstallation = sql.statement<RawInstallationRow, []>(
-        `select memory_enabled as enabled,
+        `select memory_enabled as enabled, memory_chosen as chosen,
                 memory_max_entries_all as "maxEntriesAll",
                 memory_max_entries_project as "maxEntriesProject",
                 memory_max_characters_all as "maxCharactersAll",
                 memory_max_characters_project as "maxCharactersProject"
          from installation_assistant_config where id = 'default'`
     )
-    const writeInstallation = sql.statement<void, [number, number, number, number, number]>(
+    const writeInstallation = sql.statement<
+        void,
+        [number, number, number, number, number, number]
+    >(
         `update installation_assistant_config
          set memory_enabled = ?1, memory_max_entries_all = ?2, memory_max_entries_project = ?3,
-             memory_max_characters_all = ?4, memory_max_characters_project = ?5
+             memory_max_characters_all = ?4, memory_max_characters_project = ?5,
+             memory_chosen = case
+                 when ?1 = 1 or ?6 = 1 or memory_enabled = 1 or memory_chosen = 1 then 1 else 0
+             end
          where id = 'default'`
     )
 
@@ -364,6 +374,7 @@ export function createAssistantMemoryStore(database: DatabaseHandle) {
             if (row === null) return defaultAssistantMemoryInstallationConfig
             return {
                 enabled: Number(row.enabled) === 1,
+                chosen: Number(row.chosen) === 1,
                 limits: {
                     maxEntriesAllProjects: Number(row.maxEntriesAll),
                     maxEntriesPerProject: Number(row.maxEntriesProject),
@@ -380,7 +391,8 @@ export function createAssistantMemoryStore(database: DatabaseHandle) {
                 config.limits.maxEntriesAllProjects,
                 config.limits.maxEntriesPerProject,
                 config.limits.maxCharactersAllProjects,
-                config.limits.maxCharactersPerProject
+                config.limits.maxCharactersPerProject,
+                config.chosen ? 1 : 0
             )
             return result.changes > 0
         },

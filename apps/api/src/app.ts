@@ -1635,7 +1635,12 @@ export function createApp({
         ...(assistant?.dots?.now === undefined ? {} : { now: assistant.dots.now }),
         ...(assistantSettingsService === undefined
             ? {}
-            : { allowed: () => assistantSettingsService.memory().enabled }),
+            : {
+                  allowed: () => {
+                      const { enabled, chosen } = assistantSettingsService.memory()
+                      return enabled || !chosen
+                  },
+              }),
     })
     const assistantMemory = createAssistantMemoryService({
         eraseConversationSearch: assistantSearch.erase,
@@ -1651,6 +1656,7 @@ export function createApp({
                       save: config =>
                           assistantSettingsService.saveMemory({
                               enabled: config.enabled,
+                              chosen: config.chosen,
                               ...config.limits,
                           }),
                   },

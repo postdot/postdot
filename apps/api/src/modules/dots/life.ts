@@ -3,8 +3,10 @@ import { randomUUID } from 'node:crypto'
 import {
     extractTargetMediaReferences,
     formatAssistantLocalTime,
+    looksLikeAssistantMemoryCredential,
     readPrimaryTargetText,
     readThreadContinuations,
+    splitAssistantMessageParts,
     type AssistantApprovalSnapshot,
     type ProjectGuideline,
 } from '@postdot/core'
@@ -42,7 +44,7 @@ import {
 import type { AssistantActiveConfig } from '../assistant/settings'
 import { AssistantToolError, isRecord } from '../assistant/tool-support'
 import { AssistantBudgetError, checkAssistantBudget } from '../assistant/usage'
-import { shortEntryId } from './context'
+import { seenMark, shortEntryId } from './context'
 import { guideText, guideTopics, openGuideDescription } from './guides'
 import { createDotHands, dotPermissions, offers, textsOf, withinProjects } from './hands'
 import { DotError, type DotMemory } from './memory'
@@ -53,7 +55,7 @@ import {
     lookAgain,
     readVerdict,
 } from './second-look'
-import { likeness, plain, shorten } from './text'
+import { likeness, onlyAcknowledges, plain, shorten } from './text'
 import {
     addWatch,
     nextTime,
@@ -171,7 +173,7 @@ export function createDotLife(options: DotLifeOptions) {
                     id: added,
                     author: line.author,
                     projectId: line.projectId ?? null,
-                    text: line.text,
+                    text: writtenWords(line.text),
                     saidAt: line.saidAt ?? now(),
                 })
             return added
@@ -908,10 +910,12 @@ export function createDotLife(options: DotLifeOptions) {
         )
         beat.unref?.()
         let result: CompanionTurnResult | null = null
+        let asked = ''
         try {
             const lines = (await life.linesAfter(dot.id, dot.heardLineId)).filter(
                 line => line.author === 'person' && line.id <= turn.heardLineId
             )
+            asked = lines.map(line => line.text).join('\n')
             const current = await transcript(dot, turn, lines[0]?.id)
             changed(dot, 'turn')
             const text = await turnText(
@@ -925,7 +929,7 @@ export function createDotLife(options: DotLifeOptions) {
                 conversationId: current.conversationId!,
                 turnId: turn.id,
                 text,
-                said: lines.map(line => line.text).join('\n'),
+                said: asked,
                 attended: !isOwn(turn),
             })
         } catch (error) {
@@ -945,7 +949,7 @@ export function createDotLife(options: DotLifeOptions) {
         } finally {
             clearInterval(beat)
         }
-        await finish(turn, result)
+        await finish(turn, result, asked)
         return true
     }
 
@@ -974,11 +978,15 @@ export function createDotLife(options: DotLifeOptions) {
         return memory.requireDot(dot.id)
     }
 
-    async function finish(turn: DotTurnRecord, result: CompanionTurnResult | null): Promise<void> {
+    async function finish(
+        turn: DotTurnRecord,
+        result: CompanionTurnResult | null,
+        asked = ''
+    ): Promise<void> {
         const dot = await store.read(turn.dotId)
         if (dot === null) return
         const stopped = result?.reason?.startsWith('aborted') === true
-        const text = result?.text.trim() ?? ''
+        const text = readAnswer(result?.text ?? '', turn.kind === 'first' ? null : asked)
         if (!isOwn(turn)) {
             if (text !== '')
                 await addLine(dot, {
@@ -1584,6 +1592,31 @@ export function createDotLife(options: DotLifeOptions) {
         return { ...card, texts }
     }
 }
+
+/**
+ * What the person reads of an answer; nothing when it only says that they were read (ADR-118 §4).
+ * A question they asked is always answered, even in one word.
+ */
+export function readAnswer(answer: string, asked: string | null): string {
+    const text = answer.replaceAll(seenMark, '').trim()
+    return asked !== null && !/[?？؟]/u.test(asked) && onlyAcknowledges(text) ? '' : text
+}
+
+/**
+ * The words of a message as the memory keeps them. A picture or a post pointed at is written with
+ * its address, which looks like a password: the message would then be kept nowhere.
+ */
+const writtenWords = (text: string) =>
+    splitAssistantMessageParts(text)
+        .map(part =>
+            part.type === 'text'
+                ? part.text
+                : part.reference.kind === 'media' ||
+                    looksLikeAssistantMemoryCredential(part.reference.title)
+                  ? ' '
+                  : part.reference.title
+        )
+        .join('')
 
 export function readCause(value: string | null): DotCause | null {
     if (value === null) return null

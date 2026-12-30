@@ -149,7 +149,6 @@ export async function openDotWorld() {
             apiKey: 'test',
         },
     })
-    await settings.saveMemory({ ...settings.memory(), ...settings.memory().limits, enabled: true })
     const access = createAccessStore(database, { now })
     const auth = createAuth(database, { baseURL, secret, access, allowAdditionalSignups: true })
 

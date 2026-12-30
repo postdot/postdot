@@ -52,6 +52,11 @@ unanswered. Each unanswered message makes the next one wait longer: 20 hours, 3 
 14 days. When a doubt remains, a small effort answers one short question. What the person said they
 want to hear about passes these checks and the quiet hours.
 
+A turn the person started may end without a message too. The model answers with one mark, and the
+person is shown that they were read. The server also holds back an answer that only acknowledges
+("Understood", "Noted"), in the languages of Postdot, unless they had asked something. The trial
+judged a third of the messages useless, most of them of this kind.
+
 ### 5. Reaching the person
 
 A message appears in the conversation at once. It also goes to the personal channels where the

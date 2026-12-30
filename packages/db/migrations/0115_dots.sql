@@ -8,9 +8,12 @@
 -- `dot_happenings` what waits for its next turn, `dot_wakeups` and `dot_watches` what wakes it,
 -- `dot_cards` what it asked and `dot_deliveries` what left for the phone or the other channels.
 --
--- Expand-only: older releases ignore these tables.
+-- Expand-only: older releases ignore these tables, and the column that says whether an administrator
+-- ever decided about memory.
 
 -- postdot:common
+ALTER TABLE "installation_assistant_config" ADD COLUMN "memory_chosen" integer NOT NULL DEFAULT 0;
+UPDATE "installation_assistant_config" SET "memory_chosen" = 1 WHERE "memory_enabled" = 1;
 CREATE TABLE "dots" (
 	"id" text PRIMARY KEY NOT NULL,
 	"user_id" text NOT NULL,

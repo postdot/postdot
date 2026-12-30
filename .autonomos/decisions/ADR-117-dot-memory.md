@@ -92,8 +92,11 @@ rest.
 - When an administrator erases Assistant memory (ADR-106), for one person or for everybody, what the
   dots of the same people remember is erased too, in the same transaction and under the same record,
   which holds no text. The dots, their conversation and their permissions stay.
-- Memory switched off for the installation also stops every dot from learning. What is said
-  meanwhile is not read afterwards.
+- A person who creates a dot asks it to remember, so a dot learns until an administrator switches
+  memory off. The installation tells "never chosen" (dots learn, the Assistant keeps its rule of
+  ADR-106) from "switched off" (no dot learns, and its screen says so). Turning the switch on then
+  off, or choosing off for dots too, is a decision; saving the settings for something else is not.
+  What is said while it is off is not read afterwards.
 
 ### 7. Cost
 

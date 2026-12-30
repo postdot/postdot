@@ -265,6 +265,9 @@ that the entry derives from.
 
 ### 8. Consent, administrator controls, retention, export and erasure
 
+- **Dots** ([ADR-117](ADR-117-dot-memory.md)). The installation switch remembers whether an
+  administrator ever decided. Until then the Assistant keeps the rule of this record, and dots
+  learn: whoever creates one asks it to. Switched off by an administrator, it covers both.
 - **Installation.** Off by default, on fresh installations and on upgrade. An administrator
   enables "Let members use Assistant memory" in Settings > Assistant (or from the first card, as
   section 7 describes), with a short notice that this stores preferences per person and that,

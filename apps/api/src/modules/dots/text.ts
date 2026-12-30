@@ -162,6 +162,30 @@ const around = new Set(
         to to jest это так و هو این همینه ye hai yahi है यही बात ہے یہی tam oyle itu memang the la le`
     ).match(/[\p{L}\p{M}\p{N}]+/gu)
 )
+/** What people write when they only mean that they read. */
+const heard = new Set(
+    fold(
+        `got it noted understood roger will do watching on i m im it s all good great perfect
+        compris c est ca j ai note bien recu entendu je surveille m en occupe d accord ca marche parfait super tres
+        entendido anotado apuntado lo tengo de acuerdo perfecto estoy atento vigilo me ocupo queda
+        verstanden notiert ist alles klar gut in ordnung perfekt ich kummere mich darum behalte im blick das
+        capito annotato ricevuto va bene d accordo perfetto ho ci penso io
+        entendi anotei percebido combinado perfeito esta bem fico atento de olho
+        begrepen genoteerd goed prima akkoord duidelijk ik hou in de gaten
+        zrozumialem zrozumialam rozumiem zanotowane jasne dobrze swietnie
+        понял поняла понятно принято записал записала хорошо отлично слежу
+        mengerti dicatat baik siap oke sudah saya
+        anladim tamam not aldim peki takipteyim
+        hieu roi da ghi nhan toi duoc
+        알겠습니다 알겠어요 확인했습니다 메모했습니다 네
+        समझ गया गई ठीक है नोट कर लिया मैंने मैं
+        مفهوم فهمت حسنا تم التسجيل وصل علم سجلت ذلك
+        متوجه شدم باشه یادداشت شد فهمیدم حتما
+        سمجھ گیا گئی ٹھیک نوٹ کر لیا میں نے`
+    ).match(/[\p{L}\p{M}\p{N}]+/gu)
+)
+const unspacedHeard =
+    /^(?:了解|承知|承りました|わかりました|分かりました|かしこまりました|メモしました|明白|收到|知道|记下|好的?|รับทราบ|เข้าใจ|จดไว้)(?:です|しました|いたしました|了|啦|แล้ว|ครับ|ค่ะ|คะ)*$/u
 const unspacedYes =
     /^(?:はい|うん|ええ|そう|そうです|その通りです?|そのとおりです?|是|是的|对|對|对的|嗯|没错|沒錯|好的?|ใช่|ใช่แล้ว|ถูกต้อง)(?:ね|よ|です|ครับ|ค่ะ|คะ|啊|呀)*$/u
 
@@ -177,6 +201,22 @@ export function saysYes(quote: string): boolean {
     const said = fold(quote).match(written) ?? []
     if (said.length > 8) return false
     return said.some(word => yes.has(word)) && said.every(word => yes.has(word) || around.has(word))
+}
+
+/** Whether a message only says that the other one was read: a sign does that better. */
+export function onlyAcknowledges(text: string): boolean {
+    const written = /[\p{L}\p{M}\p{N}]+/gu
+    if (/[?？؟\d]/u.test(text)) return false
+    if (unspaced.test(text)) {
+        const said = text.normalize('NFKC').match(written) ?? []
+        return said.every(word => unspacedHeard.test(word) || unspacedYes.test(word))
+    }
+    const said = fold(text).match(written) ?? []
+    return (
+        said.length > 0 &&
+        said.length <= 7 &&
+        said.every(word => heard.has(word) || yes.has(word) || around.has(word))
+    )
 }
 
 /**
