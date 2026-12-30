@@ -2,6 +2,7 @@ import type { AssistantReasoningLevel } from '@postdot/core/assistant-models'
 import type { PermissionChoice } from '@postdot/core/assistant-permissions'
 import { botPurposeMax } from '@postdot/core/bots'
 import { Button } from '@postdot/ui/components/button'
+import { Checkbox } from '@postdot/ui/components/checkbox'
 import {
     Dialog,
     DialogClose,
@@ -34,14 +35,15 @@ import { LockIcon } from '@solar-icons/react/linear/lock'
 import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
 import { PenIcon } from '@solar-icons/react/linear/pen'
 import { useQuery } from '@tanstack/react-query'
-import { Link, useNavigate } from '@tanstack/react-router'
-import { useId, useState, type ReactNode } from 'react'
+import { Link } from '@tanstack/react-router'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 
 import { AssistantModelPicker } from '@/components/assistant-model-picker'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { FaceOf } from '@/components/dot-face'
 import { DotMissing, useDotProjects } from '@/components/dots/dot-conversation-page'
 import { DotFacePicker, DotLevelPicker, DotProjectPicker } from '@/components/dots/dot-create-page'
+import { RemoveDot } from '@/components/dots/dot-remove'
 import {
     SettingsCard,
     SettingsErrorState,
@@ -65,7 +67,7 @@ import {
     type DotPermissions,
     type DotWaking,
 } from '@/lib/dots'
-import { createDateTimeFormatter, formatNumber } from '@/lib/format'
+import { createDateTimeFormatter, formatList, formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
@@ -82,10 +84,19 @@ export function DotAboutPage({ dotId }: { readonly dotId: string }) {
     return <DotMissing failed={list.isError} onRetry={() => void list.refetch()} />
 }
 
-function Section({ title, children }: { readonly title: string; readonly children: ReactNode }) {
+function Section({
+    title,
+    anchor,
+    children,
+}: {
+    readonly title: string
+    /** What the address names to open the page here. */
+    readonly anchor?: string
+    readonly children: ReactNode
+}) {
     const id = useId()
     return (
-        <section aria-labelledby={id} className="space-y-2">
+        <section id={anchor} aria-labelledby={id} className="scroll-mt-4 space-y-2">
             <h2 id={id} className="px-1 text-[13px] font-medium text-muted-foreground">
                 {title}
             </h2>
@@ -127,6 +138,12 @@ function About({ dot }: { readonly dot: Dot }) {
     const waking = useQuery(dotWakingQuery(dot.id), client)
     const permissions = useQuery(dotPermissionsQuery(dot.id), client)
     const paused = dot.state === 'paused'
+    // What is above it is read from the server: the place is right once it is there.
+    const placed = memory.data !== undefined
+    useEffect(() => {
+        if (placed && window.location.hash === '#memory')
+            document.getElementById('memory')?.scrollIntoView()
+    }, [placed])
     return (
         <main className="mx-auto flex w-full max-w-[42rem] flex-col gap-7 px-4 pt-3 pb-12 sm:px-6">
             <header className="flex items-center gap-2.5">
@@ -186,7 +203,7 @@ function About({ dot }: { readonly dot: Dot }) {
                     )}
                 </Loaded>
             </Section>
-            <Section title={m.dot_memory_title()}>
+            <Section title={m.dot_memory_title()} anchor="memory">
                 <Loaded query={memory}>
                     {data => (
                         <Memory
@@ -489,6 +506,7 @@ function EntryRow({
     const { locale } = useLanguage()
     const [editing, setEditing] = useState(false)
     const [forgetting, setForgetting] = useState(false)
+    const [messages, setMessages] = useState(false)
     const path = `/memory/${encodeURIComponent(entry.id)}`
     const correct = (statement: string, isPrivate = entry.private) =>
         change.mutate(
@@ -574,11 +592,15 @@ function EntryRow({
                 onClose={() => setForgetting(false)}
                 onConfirm={() =>
                     change.mutate(
-                        { path, method: 'DELETE' },
+                        { path: messages ? `${path}?messages=true` : path, method: 'DELETE' },
                         { onSuccess: () => setForgetting(false) }
                     )
-                }
-            />
+                }>
+                <label className="flex cursor-pointer items-center gap-2.5 text-sm">
+                    <Checkbox checked={messages} onCheckedChange={setMessages} />
+                    {m.dot_memory_forget_messages_label()}
+                </label>
+            </Confirm>
         </li>
     )
 }
@@ -589,9 +611,11 @@ function Confirm({
     description,
     action,
     pending,
+    children,
     onClose,
     onConfirm,
 }: {
+    readonly children?: ReactNode
     readonly open: boolean
     readonly title: string
     readonly description: string
@@ -607,6 +631,7 @@ function Confirm({
                     <DialogTitle>{title}</DialogTitle>
                     <DialogDescription>{description}</DialogDescription>
                 </DialogHeader>
+                {children}
                 <DialogFooter>
                     <DialogClose render={<Button variant="ghost" />}>
                         {m.common_cancel()}
@@ -647,22 +672,25 @@ function Waking({
     const rows = [
         ...waking.wakeups.map(item => {
             const time = formatClockTime(clock(item.minute), locale)
+            const when =
+                item.rhythm === 'once'
+                    ? formatViewerDateTime(item.nextAt, locale)
+                    : item.rhythm === 'daily'
+                      ? m.dot_wakeup_daily_label({ time })
+                      : m.dot_wakeup_weekly_label({
+                            time,
+                            // 4 January 2026 is a Sunday.
+                            weekday: createDateTimeFormatter(locale, {
+                                weekday: 'long',
+                                timeZone: 'UTC',
+                            }).format(Date.UTC(2026, 0, 4 + item.weekday!)),
+                        })
             return {
                 id: item.id,
                 title: item.why,
-                description:
-                    item.rhythm === 'once'
-                        ? formatViewerDateTime(item.nextAt, locale)
-                        : item.rhythm === 'daily'
-                          ? m.dot_wakeup_daily_label({ time })
-                          : m.dot_wakeup_weekly_label({
-                                time,
-                                // 4 January 2026 is a Sunday.
-                                weekday: createDateTimeFormatter(locale, {
-                                    weekday: 'long',
-                                    timeZone: 'UTC',
-                                }).format(Date.UTC(2026, 0, 4 + item.weekday!)),
-                            }),
+                description: item.asked
+                    ? formatList([m.dot_reminder_label(), when], locale, 'unit')
+                    : when,
             }
         }),
         ...waking.watches.map(item => {
@@ -825,7 +853,6 @@ const minutesOf = (time: string) => {
 
 function Settings({ dot, change }: { readonly dot: Dot; readonly change: Change }) {
     const { locale } = useLanguage()
-    const navigate = useNavigate()
     const id = useId()
     const workspace = useAssistantWorkspace()
     const [name, setName] = useState(dot.name)
@@ -1058,20 +1085,7 @@ function Settings({ dot, change }: { readonly dot: Dot; readonly change: Change 
                     )
                 }
             />
-            <Confirm
-                open={asking === 'remove'}
-                title={m.dot_remove_title({ name: dot.name })}
-                description={m.dot_remove_description()}
-                action={m.dot_remove_button({ name: dot.name })}
-                pending={change.isPending}
-                onClose={() => setAsking(undefined)}
-                onConfirm={() =>
-                    void change
-                        .mutateAsync({ method: 'DELETE' })
-                        .then(() => navigate({ to: '/dashboard/bots/new' }))
-                        .catch(() => {})
-                }
-            />
+            <RemoveDot dot={dot} open={asking === 'remove'} onClose={() => setAsking(undefined)} />
         </div>
     )
 }

@@ -1,7 +1,15 @@
 // cspell:ignore Aujourd’hui Hier Mercredi décembre
 import { describe, expect, test } from 'bun:test'
 
-import { dayLabel, linesPerPage, mergeNewest, mergeOlder, type DotCard, type DotLine } from './dots'
+import {
+    dayLabel,
+    linesPerPage,
+    mergeNewest,
+    mergeOlder,
+    wentSilent,
+    type DotCard,
+    type DotLine,
+} from './dots'
 
 const lines = (from: number, to: number): DotLine[] =>
     Array.from({ length: to - from + 1 }, (_, index) => ({
@@ -53,4 +61,18 @@ test('days are said as people say them', () => {
     expect(dayLabel(now - day, 'fr', now)).toBe('Hier')
     expect(dayLabel(now - 21 * day, 'fr', now)).toBe('Mercredi 9 décembre')
     expect(dayLabel(now - 365 * day, 'fr', now)).toBe('Mardi 30 décembre 2025')
+})
+
+test('a message went without a word when nothing answers it, not when a later one is answered', () => {
+    const line = (author: DotLine['author'], over: Partial<DotLine> = {}): DotLine => ({
+        ...lines(1, 1)[0]!,
+        author,
+        ...over,
+    })
+    const later = line('dot', { cause: { kind: 'wake', what: '' } })
+    expect(wentSilent([line('person')], 0)).toBe(true)
+    expect(wentSilent([line('person'), later], 0)).toBe(true)
+    expect(wentSilent([line('person'), line('person'), line('dot')], 0)).toBe(false)
+    expect(wentSilent([line('person'), line('postdot', { kind: 'notice' })], 0)).toBe(false)
+    expect(wentSilent([line('dot')], 0)).toBe(false)
 })

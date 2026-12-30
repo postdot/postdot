@@ -27,7 +27,15 @@ async function companion() {
             const steps = messages.length - 1 - opened
             const draft = /Publications:\s*(?:\\n)?- ([\w-]+)/u.exec(last)?.[1]
             const reply = ((): Reply => {
-                if (text(messages[0]?.content).startsWith('You keep the long-term memory'))
+                if (text(messages[0]?.content).startsWith('You keep the long-term memory')) {
+                    // It cites the message that says it, among those it reads together.
+                    const { messages: read } = JSON.parse(
+                        /\{[\s\S]*\}/u.exec(
+                            typeof messages.at(-1)?.content === 'string'
+                                ? last
+                                : (messages.at(-1)!.content as { text: string }[])[0]!.text
+                        )![0]
+                    ) as { messages: { m: number; text: string }[] }
                     return JSON.stringify({
                         changes: [
                             {
@@ -35,13 +43,22 @@ async function companion() {
                                 kind: 'preference',
                                 project: null,
                                 text: 'No exclamation marks in the posts.',
-                                m: 1,
+                                m: read.find(({ text: said }) => said.includes('exclamation'))?.m,
                                 quote: 'no exclamation marks',
                             },
                         ],
                     })
+                }
                 if (turn.includes('They have just created you'))
                     return 'Hello, I am Mo. Who is the bakery for?'
+                if (turn.includes('For the neighbors')) return 'They will smell it first.'
+                if (turn.includes('Remind me'))
+                    return steps === 0
+                        ? {
+                              name: 'remind',
+                              arguments: { what: 'Light the oven', in_minutes: 90 },
+                          }
+                        : 'In an hour and a half.'
                 if (turn.includes('no exclamation marks'))
                     return steps === 0
                         ? { name: 'remember', arguments: { what: 'No exclamation marks' } }
@@ -217,9 +234,15 @@ test('a dot is created, speaks first, brings a post, remembers, pauses and goes'
             await composer.press('Enter')
         }
 
-        // Something to know calls for no message: a sign says that it was read.
+        // Something to know calls for no message: what was kept of it says that it was heard.
+        await write('For the neighbors')
+        await expect(log).toContainText('They will smell it first.')
         await write('Please, no exclamation marks')
-        await expect(page.getByText(en.dot_seen_label, { exact: true })).toBeVisible()
+        await expect(
+            log.getByRole('link', {
+                name: en.dot_kept_label.replace('{what}', 'No exclamation marks in the posts.'),
+            })
+        ).toBeVisible()
         await expect(log).not.toContainText('[seen]')
 
         // A finished post waits with its real text, and leaves when the person agrees.
@@ -228,6 +251,7 @@ test('a dot is created, speaks first, brings a post, remembers, pauses and goes'
         await expect(card).toContainText('The oven is on')
         await expect(card).toContainText('Bakery blog')
         await expect(log).toContainText('Neighbors ask when the bread is ready.')
+        await expect(card).toContainText(en.dot_card_unplanned_label)
         await audit(page)
         await card.getByRole('button', { name: en.dot_card_schedule_button }).click()
         await expect(card).toHaveAttribute('data-state', 'done')
@@ -257,9 +281,8 @@ test('a dot is created, speaks first, brings a post, remembers, pauses and goes'
         await write('Are you there?')
         await expect(log).toContainText('I am here.')
 
-        await page.getByRole('link', { name: named(en.dot_page_label) }).click()
-        await page.getByText(en.dot_settings_label).click()
-        await page.getByRole('button', { name: named(en.dot_remove_button) }).click()
+        await page.getByRole('button', { name: named(en.dot_menu_label) }).click()
+        await page.getByRole('menuitem', { name: named(en.dot_remove_button) }).click()
         await page
             .getByRole('dialog')
             .getByRole('button', { name: named(en.dot_remove_button) })
@@ -267,6 +290,55 @@ test('a dot is created, speaks first, brings a post, remembers, pauses and goes'
         await expect(page).toHaveURL(/\/dashboard\/bots\/new$/u)
         const left = await page.request.get('/api/assistant/dots')
         expect(((await left.json()) as { dots: unknown[] }).dots).toEqual([])
+    } finally {
+        await removeBots(page, headers)
+        model.close()
+    }
+})
+
+test('a refused draft goes away and can be taken back, and a reminder is on its page', async ({
+    page,
+}) => {
+    test.setTimeout(90_000)
+    const model = await companion()
+    const { projectId, headers } = await prepare(page, model.url)
+    const drafts = async () => {
+        const listed = await page.request.get(`/api/projects/${projectId}/publications`)
+        const { publications } = (await listed.json()) as { publications: { state: string }[] }
+        return publications.map(({ state }) => state)
+    }
+    try {
+        const made = await page.request.post('/api/assistant/dots', {
+            headers,
+            data: { name: 'Mo', face: 'moss', projects: [projectId] },
+        })
+        const { id } = (await made.json()) as { id: string }
+        await page.setViewportSize({ width: 390, height: 844 })
+        await page.goto(`/dashboard/bots/${id}`)
+        const log = page.getByRole('log', { name: 'Mo' })
+        await expect(log).toContainText('Who is the bakery for?')
+        const composer = page.getByRole('textbox', { name: named(en.dot_write_label) })
+        await composer.fill('Bring a post')
+        await composer.press('Enter')
+        const card = page.locator('[data-dot-card]')
+        await expect(card).toContainText('The oven is on')
+        await card.getByRole('button', { name: en.assistant_decline }).click()
+        await card.getByRole('button', { name: en.assistant_decline }).click()
+        await expect(card).toHaveAttribute('data-state', 'refused')
+        expect(await drafts()).toEqual([])
+        await audit(page)
+        await card.getByRole('button', { name: en.dot_card_back_button }).click()
+        await expect(page).toHaveURL(/\/publications\//u)
+        expect(await drafts()).toEqual(['draft'])
+
+        await page.goto(`/dashboard/bots/${id}`)
+        await composer.fill('Remind me in 90 minutes to light the oven')
+        await composer.press('Enter')
+        await expect(log).toContainText('In an hour and a half.')
+        await page.goto(`/dashboard/bots/${id}/about`)
+        await expect(page.getByText('Light the oven')).toBeVisible()
+        await expect(page.getByText(en.dot_reminder_label)).toBeVisible()
+        await audit(page)
     } finally {
         await removeBots(page, headers)
         model.close()

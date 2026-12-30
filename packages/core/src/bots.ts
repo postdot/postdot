@@ -5,8 +5,10 @@ export const botFaces = ['moss', 'sky', 'berry', 'sun', 'plum', 'ink'] as const
 export type BotFace = (typeof botFaces)[number]
 export const isBotFace = (value: unknown): value is BotFace => botFaces.some(face => face === value)
 
-/** The most bots one person may have. */
-export const botsMax = 5
+/** The most bots one person may have, unless an administrator chose another number. */
+export const botsPerPersonDefault = 5
+/** The furthest an administrator may go. */
+export const botsPerPersonMost = 50
 export const botNameMax = 60
 /** One sentence. */
 export const botPurposeMax = 200

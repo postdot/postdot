@@ -85,7 +85,8 @@ rest.
 ### 6. Erasure
 
 - Forgetting an entry erases it, everything it replaced, and the copies of the messages that hold
-  it. A quote of a word or two, such as "no", takes only its own message with it. The visible conversation is the person's and is erased on its own.
+  it. A quote of a word or two, such as "no", takes only its own message with it. The visible conversation is the
+  person's: it stays, unless they ask in the same gesture to erase the messages that speak of it.
 - Losing access to a project erases what the dot held about it. When the person only takes the
   project away from the dot, the entries stay closed to it and come back with the project.
 - Deleting the dot, the account or the project erases everything in the same transaction.

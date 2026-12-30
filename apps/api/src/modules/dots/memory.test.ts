@@ -989,7 +989,7 @@ describe('the control of the person', () => {
             replaces: [first],
         })
         const other = await keep('No emojis')
-        expect(await memory.forget('ada', dotId, second)).toBe(2)
+        expect((await memory.forget('ada', dotId, second)).forgotten).toBe(2)
         expect((await memory.entries('ada', dotId)).map(item => item.id)).toEqual([other])
         const everything = JSON.stringify([
             await memory.export('ada', dotId),

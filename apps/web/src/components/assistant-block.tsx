@@ -1,5 +1,6 @@
 import type { AssistantBlock } from '@postdot/core'
 import { Button, buttonVariants } from '@postdot/ui/components/button'
+import { ArrowRightUpIcon } from '@solar-icons/react/linear/arrow-right-up'
 import { useQuery } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 
@@ -220,7 +221,16 @@ function CommentBlock({ block }: { readonly block: Extract<AssistantBlock, { kin
                                 size: 'lg',
                                 className: 'flex-1',
                             })}>
-                            {m.dot_comment_open_button()}
+                            <bdi>
+                                {m.dot_comment_open_site_button({
+                                    site: new URL(url).hostname.replace(/^www\./u, ''),
+                                })}
+                            </bdi>
+                            <ArrowRightUpIcon
+                                aria-hidden="true"
+                                className="size-4 rtl:-scale-x-100"
+                            />
+                            <span className="sr-only">{m.dot_new_tab_label()}</span>
                         </a>
                     )}
                 </div>
@@ -791,18 +801,22 @@ export function AnalyticsOverviewView({
             {hasBars ? (
                 <figure className="mt-3">
                     <div
-                        className="flex h-16 items-end gap-1 border-b border-border"
+                        className={
+                            'flex h-16 items-end overflow-hidden border-b border-border ' +
+                            // A month and more must fit a phone: the bars get thinner, none is cut.
+                            (daily.length > 14 ? 'gap-px sm:gap-0.5' : 'gap-1')
+                        }
                         role="img"
                         aria-label={m.delivery_daily()}>
                         {daily.map(day => (
-                            <span key={day.date} className="flex h-full min-w-1 flex-1 items-end">
+                            <span key={day.date} className="flex h-full min-w-0 flex-1 items-end">
                                 <span
                                     aria-hidden="true"
                                     className="block w-full rounded-t-sm bg-foreground/50"
                                     style={{
                                         height: day.published
                                             ? `${Math.max(2, (day.published / maximum) * 100)}%`
-                                            : 2,
+                                            : 0,
                                     }}
                                 />
                             </span>

@@ -125,9 +125,14 @@ function botChoice(value: unknown): BotChoice {
 }
 
 const entryView = ({ dotId: _dotId, ...entry }: DotEntryRecord) => entry
-const cardView = (card: DotCardRecord & { readonly texts?: unknown }) => {
-    const { dotId: _dotId, turnId: _turnId, ...rest } = card
-    return rest
+const cardView = (
+    card: Omit<DotCardRecord, 'kept'> & { readonly texts?: unknown; readonly kept: unknown }
+) => {
+    const { dotId: _dotId, turnId: _turnId, kept, ...rest } = card
+    // The draft itself stays here: the card says whether it can be taken back.
+    const waits =
+        typeof kept === 'string' ? (JSON.parse(kept) as { taken?: true }).taken !== true : kept
+    return { ...rest, kept: waits === true }
 }
 
 export function createDotRoutes(options: DotRoutesOptions) {
@@ -166,6 +171,12 @@ export function createDotRoutes(options: DotRoutesOptions) {
                 return assistantUnavailable('runtime_unavailable')
             throw error
         }
+    }
+
+    async function freeNames(userId: string, names: string | null) {
+        if (names === null) return {}
+        const asked = names.slice(0, 500).split(',').filter(Boolean).slice(0, 20)
+        return { free: await life.freeNames(userId, asked) }
     }
 
     async function view(dot: DotRecord) {
@@ -218,7 +229,13 @@ export function createDotRoutes(options: DotRoutesOptions) {
         }
     }
 
-    function lineView(line: DotLineRecord, name: string, locale: string | null) {
+    function lineView(
+        line: DotLineRecord,
+        name: string,
+        locale: string | null,
+        taught?: ReadonlyMap<number, readonly string[]>
+    ) {
+        const kept = line.author === 'person' ? taught?.get(line.id) : undefined
         return {
             id: line.id,
             kind: line.kind,
@@ -229,6 +246,10 @@ export function createDotRoutes(options: DotRoutesOptions) {
             ...(line.block === null
                 ? {}
                 : { block: readAssistantBlock(JSON.parse(line.block)) ?? null }),
+            /** Which notice of Postdot it is: only some of them can be tried again. */
+            ...(line.kind === 'notice' ? { notice: line.text } : {}),
+            /** What the bot keeps from this message. */
+            ...(kept === undefined ? {} : { kept: kept.slice(0, 5) }),
             projectId: line.projectId,
             cardId: line.cardId,
             saidAt: line.saidAt,
@@ -357,8 +378,12 @@ export function createDotRoutes(options: DotRoutesOptions) {
     return new Elysia({ name: 'postdot-dots' })
         .get(root, hidden, ({ request }) =>
             guarded(request, async userId => ({
+                // Which of these names nobody here has: what a new bot may be called.
+                ...(await freeNames(userId, new URL(request.url).searchParams.get('names'))),
                 dots: await Promise.all((await memory.list(userId)).map(view)),
                 stopped: await life.stopped(),
+                /** The most bots one person may have on this installation. */
+                most: await life.most(),
             }))
         )
         .post(root, hidden, ({ request }) =>
@@ -486,8 +511,9 @@ export function createDotRoutes(options: DotRoutesOptions) {
                 )
                 const { name } = await memory.read(userId, params.id)
                 const locale = (await options.language?.(userId)) ?? null
+                const taught = await life.taught(params.id)
                 return {
-                    lines: lines.map(line => lineView(line, name, locale)),
+                    lines: lines.map(line => lineView(line, name, locale, taught)),
                     cards: cards.map(cardView),
                 }
             })
@@ -523,6 +549,9 @@ export function createDotRoutes(options: DotRoutesOptions) {
                 })
                 return cardView(card)
             })
+        )
+        .post(`${one}/cards/:card/restore`, hidden, ({ request, params }) =>
+            guarded(request, userId => life.takeBack(userId, params.id, params.card))
         )
         .get(`${one}/waking`, hidden, ({ request, params }) =>
             guarded(request, userId => life.waking(userId, params.id))
@@ -622,9 +651,14 @@ export function createDotRoutes(options: DotRoutesOptions) {
             })
         )
         .delete(`${one}/memory/:entry`, hidden, ({ request, params }) =>
-            guarded(request, async userId => ({
-                forgotten: await memory.forget(userId, params.id, params.entry),
-            }))
+            guarded(request, userId =>
+                life.forget(
+                    userId,
+                    params.id,
+                    params.entry,
+                    new URL(request.url).searchParams.get('messages') === 'true'
+                )
+            )
         )
         .post(`${one}/memory/:entry/untidy`, hidden, ({ request, params }) =>
             guarded(request, async userId =>

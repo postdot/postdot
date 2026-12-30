@@ -1,10 +1,11 @@
 import { permissionLevels, type PermissionLevel } from '@postdot/core/assistant-permissions'
-import { botNameMax, botPurposeMax, botsMax } from '@postdot/core/bots'
+import { botNameMax, botPurposeMax, botsPerPersonDefault } from '@postdot/core/bots'
 import { Button } from '@postdot/ui/components/button'
 import { Input } from '@postdot/ui/components/input'
 import { Textarea } from '@postdot/ui/components/textarea'
 import { ToggleGroup, ToggleGroupItem } from '@postdot/ui/components/toggle-group'
 import { GalleryAddIcon } from '@solar-icons/react/linear/gallery-add'
+import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useId, useRef, useState } from 'react'
 
@@ -22,6 +23,7 @@ import {
     useDots,
     useDotsClient,
     type Dot,
+    type DotList,
 } from '@/lib/dots'
 import { useLanguage } from '@/lib/i18n'
 import { formatMessageNumber } from '@/lib/message-number'
@@ -249,12 +251,15 @@ export function BotIdentityFields({
     )
 }
 
-/** A name nobody has yet, from the short list of the language. */
-function proposedName(taken: readonly string[]): string {
-    const names = m
+/** The short list of names of the language. */
+const nameList = () =>
+    m
         .dot_names_label()
         .split(/[,،、]/u)
         .map(name => name.trim())
+/** A name no bot has yet, nor anybody who appears in the projects. */
+function proposedName(taken: readonly string[], free: readonly string[] | undefined): string {
+    const names = free === undefined || free.length === 0 ? nameList() : free
     return names.find(name => !taken.includes(name)) ?? names[0]!
 }
 
@@ -279,7 +284,18 @@ export function DotCreatePage() {
     const [pending, setPending] = useState(false)
     const [failed, setFailed] = useState(false)
     const [purpose, setPurpose] = useState('')
-    const full = dots.length >= botsMax
+    const most = list.data?.most ?? botsPerPersonDefault
+    const full = dots.length >= most
+    const wanted = nameList().join(',')
+    const free = useQuery(
+        {
+            queryKey: ['dot-names', wanted],
+            queryFn: ({ signal }) =>
+                dotRequest<DotList>(`?names=${encodeURIComponent(wanted)}`, { signal }),
+            enabled,
+        },
+        client
+    ).data?.free
     useEffect(() => {
         if (file === undefined) return setPicture(null)
         const url = URL.createObjectURL(file)
@@ -291,7 +307,12 @@ export function DotCreatePage() {
         chosenFace ??
         dotFaces.find(name => dots.every(dot => dot.face !== name)) ??
         dotFaces[dots.length % dotFaces.length]!
-    const name = chosenName ?? proposedName(dots.map(dot => dot.name))
+    const name =
+        chosenName ??
+        proposedName(
+            dots.map(dot => dot.name),
+            free
+        )
     const taking = chosenProjects ?? (current === undefined ? 'all' : [current.id])
 
     async function create() {
@@ -326,7 +347,7 @@ export function DotCreatePage() {
     if (full)
         return (
             <main className="flex h-full items-center justify-center">
-                <EmptyState titleLevel={1} title={botLimitMessage()} />
+                <EmptyState titleLevel={1} title={botLimitMessage(most)} />
             </main>
         )
     return (

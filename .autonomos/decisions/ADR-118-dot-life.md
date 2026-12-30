@@ -46,6 +46,16 @@ whole communication.
 Limits: 10 wake-ups, 15 watches, 24 turns of its own a day, ten minutes apart. A moment that came
 while the server was off comes once, late, and says so.
 
+A reminder the person asked for is not one of these. It is a promise, so Postdot keeps it without a
+model: at its minute, the words of the promise become a message of the dot and leave by the usual
+ways. Neither a pause, an absence, a spent budget, the stop for automations nor the second look keeps
+it from arriving; the quiet hours hold it only when the person did not name the hour. It may be one
+minute away, once or repeated, up to 50 at a time. The person removes it on the dot's page. The dot
+may only when what they have just written asks for it, which a small effort confirms: in a trial, a
+dot told of an absence removed the reminder it had promised minutes before. When no channel would
+ring, the dot is told so as it promises. A reminder costs no turn, and does not count as a message
+left unanswered.
+
 ### 4. Silence is a normal end
 
 When the person did not start the turn, nothing the model writes reaches them, except through one
@@ -59,6 +69,16 @@ A turn the person started may end without a message too. The model answers with 
 person is shown that they were read. The server also holds back an answer that only acknowledges
 ("Understood", "Noted"), in the languages of Postdot, unless they had asked something. The trial
 judged a third of the messages useless, most of them of this kind.
+
+Silence reads as a breakdown when words were due. An answer to a question of the dot always gets
+some. When a message without an answer taught the dot something, its memory reads it at once, and the
+message shows what was kept, with the way to the memory. An answer the person stops stays as far as
+it was written, and says that it was stopped.
+
+Before an answer is kept, the server looks for three faults without a model: a reminder asked for and
+not set, a post said to be planned, moved or published while its card still waits, and silence after
+the dot's own question. The dot is then asked, once, to look again. The words that show the first two
+are listed for the languages where they are plain; a false alarm costs one call and changes nothing.
 
 ### 5. Reaching the person
 
@@ -78,6 +98,9 @@ A card does not hold the turn. It is stored with what it showed and waits as lon
 the person accepts, the action runs on exactly that, or stops and says what changed. A newer card on
 the same post takes the place of the older one, and three cards at most wait after turns nobody
 started.
+
+A refused card takes its draft with it when the dot made that draft and nobody changed it since. The
+card keeps it, and gives it back when the person wants it.
 
 A private word stops a draft, a card, a publication, a reply and a web search, and is looked for
 again when a card is accepted.
@@ -124,6 +147,10 @@ changed little. Long dashes become commas or full stops without a model, in the 
 posts, while an answer arrives as once it is kept. Ranges, code, links and quotes stay, and so do
 the languages where a long dash is grammar. A project whose posts or guidelines use them keeps them.
 
+Tools give exact dates; people read them the way they are said, "at 3:21" today and the day's name
+otherwise, whatever the model copied. The dot is told what the screens of Studio are called in the
+language of the person.
+
 The person changes its manner by asking. The dot writes it down in one or two sentences, it wins
 over the default voice from the next message on, and the person reads and edits it on its page.
 
@@ -146,7 +173,9 @@ is made. An accepted card that could not be done is explained at once: whoever a
 The Assistant and the dots can propose another dot. Creating one gives an access, so it is a card at
 every level. The person reads who it would be and may change everything on the card, within what its
 author has: its projects, and never more than the drafts nobody sees. The server checks this again
-when the card is accepted, against what the author has then. A person may have five. The new dot
+when the card is accepted, against what the author has then. Its name is never the one of somebody
+who comments or is in the team. A person may have five, or what an administrator sets, from 1 to 50.
+The new dot
 writes first, and its first turn holds the words that called for it. Dots do not talk to each other.
 
 ## Consequences

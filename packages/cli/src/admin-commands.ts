@@ -1808,6 +1808,12 @@ export function registerAdminCommands(program: Command) {
             )
         return parsed
     }
+    const parseBotsPerPerson = (value: string): number => {
+        const parsed = nonnegativeInteger(value)
+        if (parsed < 1 || parsed > 50)
+            throw new InvalidArgumentError('Expected a number of bots from 1 to 50.')
+        return parsed
+    }
     const capText = (value: number | null) => (value === null ? 'unlimited' : `${value} tokens`)
     const imageCapText = (value: number | null) =>
         value === null ? 'unlimited' : `${value} images`
@@ -1826,6 +1832,8 @@ export function registerAdminCommands(program: Command) {
             perRunTokenCap: number | null
             monthlyImageGenerationCap?: number | null
             automationsPaused: boolean
+            /** Absent from a server older than this command. */
+            botsPerPerson?: number
         }
         monthlyImageGenerationCount?: number
     }) =>
@@ -1843,6 +1851,9 @@ export function registerAdminCommands(program: Command) {
                 ? []
                 : [`Image generations this month: ${body.monthlyImageGenerationCount}`]),
             `Automations: ${body.budgets.automationsPaused ? 'paused (kill switch on)' : 'active'}`,
+            ...(body.budgets.botsPerPerson === undefined
+                ? []
+                : [`Bots per person: ${body.budgets.botsPerPerson}`]),
             ...body.perUser.map(
                 user => `${user.name?.trim() || 'Former participant'}\t${user.totalTokens} tokens`
             ),
@@ -1886,6 +1897,11 @@ export function registerAdminCommands(program: Command) {
             'Monthly image generation cap, or none for unlimited',
             parseImageCap
         )
+        .option(
+            '--bots-per-person <count>',
+            'The most bots one person may have, from 1 to 50',
+            parseBotsPerPerson
+        )
         .option('--pause-automations', 'Pause automations (kill switch on)')
         .option('--resume-automations', 'Resume automations (kill switch off)')
         .action(async (_options, command: Command) => {
@@ -1895,6 +1911,7 @@ export function registerAdminCommands(program: Command) {
                     monthlyUserCap?: number | 'none'
                     perRunCap?: number | 'none'
                     monthlyImageCap?: number | 'none'
+                    botsPerPerson?: number
                     pauseAutomations?: boolean
                     resumeAutomations?: boolean
                 }
@@ -1910,11 +1927,12 @@ export function registerAdminCommands(program: Command) {
                 options.monthlyUserCap === undefined &&
                 options.perRunCap === undefined &&
                 options.monthlyImageCap === undefined &&
+                options.botsPerPerson === undefined &&
                 !options.pauseAutomations &&
                 !options.resumeAutomations
             )
                 throw new CliError(
-                    'Pass a cap flag or --pause-automations/--resume-automations.',
+                    'Pass a cap flag, --bots-per-person or --pause-automations/--resume-automations.',
                     'invalid_input',
                     2
                 )
@@ -1926,6 +1944,7 @@ export function registerAdminCommands(program: Command) {
                     monthlyUserTokenCap: capValue(options.monthlyUserCap),
                     perRunTokenCap: capValue(options.perRunCap),
                     monthlyImageGenerationCap: capValue(options.monthlyImageCap),
+                    botsPerPerson: options.botsPerPerson,
                     ...(options.pauseAutomations
                         ? { automationsPaused: true }
                         : options.resumeAutomations

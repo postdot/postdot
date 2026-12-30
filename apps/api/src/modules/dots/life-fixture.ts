@@ -47,7 +47,11 @@ export interface Seen {
     readonly results: readonly string[]
     readonly tools: readonly string[]
 }
-export type Reply = string | { readonly call: string; readonly args?: Record<string, unknown> }
+export type Reply =
+    | string
+    | { readonly call: string; readonly args?: Record<string, unknown> }
+    /** Starts to write, then goes on for ever: only a stop ends it. */
+    | { readonly starts: string }
 /** What the model does next, from what it reads. */
 export type Mind = (seen: Seen) => Reply | Promise<Reply>
 
@@ -173,6 +177,15 @@ export async function openDotWorld(
                               },
                           }),
                 })}\n\n`
+            if (typeof reply === 'object' && 'starts' in reply) {
+                const opening = new TextEncoder().encode(
+                    chunk({ role: 'assistant', content: reply.starts }, null)
+                )
+                return new Response(
+                    new ReadableStream({ start: controller => controller.enqueue(opening) }),
+                    { headers: { 'content-type': 'text/event-stream' } }
+                )
+            }
             const delta =
                 typeof reply === 'string'
                     ? { role: 'assistant', content: reply }

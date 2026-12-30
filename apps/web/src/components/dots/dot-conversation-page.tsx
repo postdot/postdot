@@ -16,6 +16,7 @@ import {
     DropdownMenuTrigger,
 } from '@postdot/ui/components/dropdown-menu'
 import { IconButton } from '@postdot/ui/components/icon-button'
+import { BookmarkIcon } from '@solar-icons/react/linear/bookmark'
 import { ChatRoundIcon } from '@solar-icons/react/linear/chat-round'
 import { ClockCircleIcon } from '@solar-icons/react/linear/clock-circle'
 import { DangerTriangleIcon } from '@solar-icons/react/linear/danger-triangle'
@@ -43,13 +44,15 @@ import { AssistantPaneControls } from '@/components/assistant-workspace-controls
 import { FaceOf } from '@/components/dot-face'
 import { DotCardView, type DotCardAnswer } from '@/components/dots/dot-card'
 import { DotComposer } from '@/components/dots/dot-composer'
+import { RemoveDot } from '@/components/dots/dot-remove'
 import { useDotConversation, useOnline } from '@/components/dots/use-dot-conversation'
 import { EmptyState } from '@/components/empty-state'
 import { assistantActionLabel } from '@/lib/assistant-action-labels'
+import { assistantProjectPath } from '@/lib/assistant-block-navigation'
 import { copyToClipboard } from '@/lib/clipboard'
 import { useDashboardGlobal, useIsLabsFeatureEnabled } from '@/lib/dashboard-context'
 import { readDashboardScope } from '@/lib/dashboard-scope'
-import { formatViewerDateTime } from '@/lib/date-time'
+import { formatViewerDateTime, getBrowserTimeZone } from '@/lib/date-time'
 import {
     dayLabel,
     dayOf,
@@ -61,12 +64,13 @@ import {
     useDotChange,
     useDotsClient,
     useDots,
+    wentSilent,
     type Dot,
     type DotCauseKind,
     type DotConversation,
     type DotLine,
 } from '@/lib/dots'
-import { formatList } from '@/lib/format'
+import { createDateTimeFormatter, formatList } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -139,6 +143,7 @@ export function DotMissing({
 
 const causeIcons: Readonly<Record<DotCauseKind, typeof ClockCircleIcon>> = {
     wake: ClockCircleIcon,
+    reminder: ClockCircleIcon,
     comment: ChatRoundIcon,
     published: LetterIcon,
     failed: DangerTriangleIcon,
@@ -148,8 +153,25 @@ const causeIcons: Readonly<Record<DotCauseKind, typeof ClockCircleIcon>> = {
 }
 
 /** Why it speaks when nobody had written to it. */
-function causeText({ kind, what }: NonNullable<DotLine['cause']>): string | null {
+function causeText(
+    { kind, what, at }: NonNullable<DotLine['cause']>,
+    saidAt: number,
+    locale: string
+): string | null {
     switch (kind) {
+        case 'reminder':
+            return at === undefined
+                ? m.dot_reminder_label()
+                : m.dot_cause_reminder_label({
+                      // The day is above it, unless Postdot was stopped and it comes later.
+                      time:
+                          dayOf(at) === dayOf(saidAt)
+                              ? createDateTimeFormatter(locale, {
+                                    timeStyle: 'short',
+                                    timeZone: getBrowserTimeZone(),
+                                }).format(at)
+                              : formatViewerDateTime(at, locale),
+                  })
         case 'wake':
             return what === '' ? null : what
         case 'comment':
@@ -167,8 +189,15 @@ function causeText({ kind, what }: NonNullable<DotLine['cause']>): string | null
     }
 }
 
-function Cause({ cause }: { readonly cause: NonNullable<DotLine['cause']> }) {
-    const text = causeText(cause)
+function Cause({
+    cause,
+    saidAt,
+}: {
+    readonly cause: NonNullable<DotLine['cause']>
+    readonly saidAt: number
+}) {
+    const { locale } = useLanguage()
+    const text = causeText(cause, saidAt, locale)
     if (text === null) return null
     const Icon = causeIcons[cause.kind]
     return (
@@ -208,7 +237,7 @@ function placeIn(element: HTMLElement, fromEnd: number): Place {
 }
 
 const sameCause = (left: DotLine['cause'], right: DotLine['cause']) =>
-    left?.kind === right?.kind && left?.what === right?.what
+    left?.kind === right?.kind && left?.what === right?.what && left?.at === right?.at
 
 function Conversation({
     dot,
@@ -240,6 +269,7 @@ function Conversation({
     const [away, setAway] = useState(false)
     const [erasing, setErasing] = useState<DotLine>()
     const [gone, setGone] = useState(false)
+    const [removing, setRemoving] = useState(false)
     const address = `/${encodeURIComponent(dot.id)}`
     const remembered = readDashboardScope(userId)?.projectId
     const project = projects.find(item => item.id === remembered) ?? projects[0]
@@ -364,6 +394,27 @@ function Conversation({
         }
     }
 
+    /** Puts a refused draft back, and opens it. */
+    async function takeBack(cardId: string): Promise<boolean> {
+        try {
+            const draft = await dotRequest<{ projectId: string; publicationId: string }>(
+                `${address}/cards/${encodeURIComponent(cardId)}/restore`,
+                { method: 'POST' }
+            )
+            void workspace.openBeside(
+                assistantProjectPath(
+                    draft.projectId,
+                    `publications/${encodeURIComponent(draft.publicationId)}`
+                )
+            )
+            return true
+        } catch {
+            return false
+        } finally {
+            await client.invalidateQueries({ queryKey: dotLinesKey(dot.id) })
+        }
+    }
+
     async function erase(line: DotLine) {
         await change.mutateAsync({ path: `/lines/${line.id}`, method: 'DELETE' })
         client.setQueryData<DotConversation>(
@@ -382,7 +433,9 @@ function Conversation({
         (waiting.length === 0 || shown.indexOf(waiting.at(-1)!) < shown.length - 6)
     const seen =
         !running && last?.author === 'person' && last.kind === 'said' && dot.seenLineId >= last.id
-    const failed = last?.kind === 'notice' && !running
+    const failed = last?.notice === 'failed' && !running
+    const nameOf = (projectId: string | null) =>
+        projects.length > 1 ? (projects.find(({ id }) => id === projectId)?.name ?? null) : null
     const names = projects.map(({ name }) => name)
     const working =
         dot.working?.kind === 'first'
@@ -472,6 +525,9 @@ function Conversation({
                             }>
                             {dot.state === 'paused' ? m.dot_resume_button() : m.dot_pause_button()}
                         </DropdownMenuItem>
+                        <DropdownMenuItem variant="destructive" onClick={() => setRemoving(true)}>
+                            {m.dot_remove_button({ name: dot.name })}
+                        </DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
                 {split ? <AssistantPaneControls onCollapse={() => {}} /> : null}
@@ -496,7 +552,11 @@ function Conversation({
                 }}>
                 <div
                     ref={content}
-                    className="mx-auto flex min-h-full max-w-[46rem] flex-col px-4 pt-2 pb-8 sm:px-6">
+                    className={
+                        'mx-auto flex min-h-full max-w-[46rem] flex-col px-4 pt-2 sm:px-6 ' +
+                        // The way back to a card floats above the field: it covers no line.
+                        (buried ? 'pb-16' : 'pb-8')
+                    }>
                     {more ? (
                         <div ref={past} role="status" className="py-3 text-center">
                             <span className="text-[13px] text-muted-foreground">
@@ -551,6 +611,12 @@ function Conversation({
                                                     ? line.cause
                                                     : null
                                             }
+                                            silent={!running && wentSilent(shown, index)}
+                                            projectName={nameOf(
+                                                line.block && 'projectId' in line.block
+                                                    ? (line.block.projectId ?? line.projectId)
+                                                    : line.projectId
+                                            )}
                                             onErase={() => setErasing(line)}>
                                             {line.cardId === null ||
                                             line.kind !== 'card' ||
@@ -558,14 +624,9 @@ function Conversation({
                                                 <DotCardView
                                                     card={known.cards.get(line.cardId)!}
                                                     dot={dot}
-                                                    projectName={
-                                                        projects.length > 1
-                                                            ? (projects.find(
-                                                                  ({ id }) => id === line.projectId
-                                                              )?.name ?? null)
-                                                            : null
-                                                    }
+                                                    projectName={nameOf(line.projectId)}
                                                     onAnswer={value => answer(line.cardId!, value)}
+                                                    onTakeBack={() => takeBack(line.cardId!)}
                                                     onSeePage={
                                                         watches
                                                             ? () => workspace.openBrowser('person')
@@ -602,9 +663,12 @@ function Conversation({
                             ) : null}
                         </p>
                     ) : null}
-                    {seen ? (
-                        <p className="mt-1 self-end text-xs text-muted-foreground" role="status">
-                            {m.dot_seen_label()}
+                    {seen && !last.kept ? (
+                        <p
+                            className="mt-1.5 flex items-center gap-1.5 self-end text-xs text-muted-foreground"
+                            role="status">
+                            <FaceOf dot={{ ...dot, working: null }} className="size-4" />
+                            {m.dot_seen_label({ name: dot.name })}
                         </p>
                     ) : null}
                     {failed && last.text !== '' ? (
@@ -675,6 +739,7 @@ function Conversation({
                     }}
                 />
             </div>
+            <RemoveDot dot={dot} open={removing} onClose={() => setRemoving(false)} />
             <Dialog
                 open={erasing !== undefined}
                 onOpenChange={open => !open && setErasing(undefined)}>
@@ -769,12 +834,18 @@ function LineRow({
     line,
     dot,
     cause,
+    silent,
+    projectName,
     children,
     onErase,
 }: {
     readonly line: DotLine
     readonly dot: Dot
     readonly cause: DotLine['cause']
+    /** A message of the person that got no word back. */
+    readonly silent: boolean
+    /** Named when the bot takes care of several projects. */
+    readonly projectName: string | null
     readonly children: ReactNode
     readonly onErase: () => void
 }) {
@@ -784,6 +855,11 @@ function LineRow({
     if (line.block)
         return (
             <li {...place} className="w-full max-w-[30rem] rounded-md outline-none">
+                {projectName === null || line.block.kind === 'bot' ? null : (
+                    <p className="mb-1.5 truncate text-[13px] text-muted-foreground">
+                        <bdi>{projectName}</bdi>
+                    </p>
+                )}
                 <AssistantBlockView block={line.block} disabled onChoose={() => {}} />
             </li>
         )
@@ -808,7 +884,7 @@ function LineRow({
     if (line.kind === 'card')
         return (
             <li {...place} className="flex flex-col gap-2 rounded-md outline-none">
-                {cause === null ? null : <Cause cause={cause} />}
+                {cause === null ? null : <Cause cause={cause} saidAt={line.saidAt} />}
                 {children}
             </li>
         )
@@ -821,7 +897,7 @@ function LineRow({
                 'group/line flex flex-col gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring ' +
                 (mine ? 'items-end' : 'items-start')
             }>
-            {cause === null ? null : <Cause cause={cause} />}
+            {cause === null ? null : <Cause cause={cause} saidAt={line.saidAt} />}
             <div
                 className={
                     'flex max-w-full items-start gap-1 ' + (mine ? 'flex-row-reverse ps-8' : 'pe-2')
@@ -857,6 +933,18 @@ function LineRow({
                     </DropdownMenuContent>
                 </DropdownMenu>
             </div>
+            {silent && line.kept ? (
+                <Link
+                    to="/dashboard/bots/$dotId/about"
+                    params={{ dotId: dot.id }}
+                    hash="memory"
+                    className="flex max-w-[30rem] items-start gap-1.5 rounded-sm text-[13px] text-muted-foreground outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+                    <BookmarkIcon aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+                    <span dir="auto" className="line-clamp-3 min-w-0 break-words">
+                        {m.dot_kept_label({ what: line.kept.join(' ') })}
+                    </span>
+                </Link>
+            ) : null}
         </li>
     )
 }

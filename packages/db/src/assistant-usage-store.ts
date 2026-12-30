@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
+import { botsPerPersonDefault } from '@postdot/core'
+
 import type { DatabaseHandle } from './client'
 
 /**
@@ -54,6 +56,8 @@ export interface AssistantBudgetSettings {
     /** Image generations the installation may start per month (0097); null is unlimited. */
     readonly monthlyImageGenerationCap: number | null
     readonly automationsPaused: boolean
+    /** The most bots one person may have. */
+    readonly botsPerPerson: number
 }
 
 export type AssistantBudgetSettingsPatch = Partial<AssistantBudgetSettings>
@@ -71,6 +75,7 @@ interface BudgetRow {
     readonly perRunTokenCap: number | null
     readonly monthlyImageGenerationCap: number | null
     readonly automationsPaused: number
+    readonly botsPerPerson: number | null
 }
 
 const emptyTotals: AssistantUsageTotals = {
@@ -174,14 +179,15 @@ export function createAssistantUsageStore(
                monthly_user_token_cap as "monthlyUserTokenCap",
                per_run_token_cap as "perRunTokenCap",
                monthly_image_generation_cap as "monthlyImageGenerationCap",
-               automations_paused as "automationsPaused"
+               automations_paused as "automationsPaused",
+               bots_per_person as "botsPerPerson"
         from installation_assistant_config
         where id = 'default'
     `)
 
     const upsertBudgetStatement = sql.statement<
         void,
-        [number | null, number | null, number | null, number | null, number, number]
+        [number | null, number | null, number | null, number | null, number, number, number]
     >(`
         insert into installation_assistant_config (
             id,
@@ -190,14 +196,16 @@ export function createAssistantUsageStore(
             per_run_token_cap,
             monthly_image_generation_cap,
             automations_paused,
-            updated_at
-        ) values ('default', ?1, ?2, ?3, ?4, ?5, ?6)
+            updated_at,
+            bots_per_person
+        ) values ('default', ?1, ?2, ?3, ?4, ?5, ?6, ?7)
         on conflict (id) do update set
             monthly_installation_token_cap = excluded.monthly_installation_token_cap,
             monthly_user_token_cap = excluded.monthly_user_token_cap,
             per_run_token_cap = excluded.per_run_token_cap,
             monthly_image_generation_cap = excluded.monthly_image_generation_cap,
             automations_paused = excluded.automations_paused,
+            bots_per_person = excluded.bots_per_person,
             updated_at = excluded.updated_at
     `)
 
@@ -209,6 +217,7 @@ export function createAssistantUsageStore(
                 perRunTokenCap: null,
                 monthlyImageGenerationCap: null,
                 automationsPaused: false,
+                botsPerPerson: botsPerPersonDefault,
             }
         }
         return {
@@ -224,6 +233,7 @@ export function createAssistantUsageStore(
                     ? null
                     : Number(row.monthlyImageGenerationCap),
             automationsPaused: Number(row.automationsPaused) === 1,
+            botsPerPerson: Number(row.botsPerPerson ?? botsPerPersonDefault),
         }
     }
 
@@ -337,6 +347,7 @@ export function createAssistantUsageStore(
                         patch.automationsPaused !== undefined
                             ? patch.automationsPaused
                             : current.automationsPaused,
+                    botsPerPerson: patch.botsPerPerson ?? current.botsPerPerson,
                 }
                 await upsertBudgetStatement.run(
                     next.monthlyInstallationTokenCap,
@@ -344,7 +355,8 @@ export function createAssistantUsageStore(
                     next.perRunTokenCap,
                     next.monthlyImageGenerationCap,
                     next.automationsPaused ? 1 : 0,
-                    now()
+                    now(),
+                    next.botsPerPerson
                 )
                 return next
             }, 'immediate')

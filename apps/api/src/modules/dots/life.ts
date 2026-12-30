@@ -2,7 +2,6 @@ import { createHash, randomUUID } from 'node:crypto'
 
 import {
     ChannelProfileCompiler,
-    botsMax,
     extractTargetMediaReferences,
     formatAssistantLocalTime,
     looksLikeAssistantMemoryCredential,
@@ -10,6 +9,9 @@ import {
     readThreadContinuations,
     splitAssistantMessageParts,
     readAssistantBlock,
+    type DeliveryMode,
+    type SourceContent,
+    type TargetContent,
     type AssistantApprovalSnapshot,
     type AssistantBlock,
     type BotChoice,
@@ -34,6 +36,7 @@ import {
     type DotLineRecord,
     type DotRecord,
     type DotTurnRecord,
+    type DotWakeupRecord,
     type DotWatchKind,
 } from '@postdot/db'
 
@@ -57,6 +60,7 @@ import type { AssistantActiveConfig } from '../assistant/settings'
 import { AssistantToolError, isRecord } from '../assistant/tool-support'
 import { AssistantBudgetError, checkAssistantBudget } from '../assistant/usage'
 import { acceptedBot, createBotTool, proposeBot, type BotAuthor } from './bots'
+import { asksForReminder, claimsDone } from './claims'
 import { seenMark, shortEntryId } from './context'
 import { asksForDashes, usesDashes, withoutDashes } from './dashes'
 import { guideText, guideTopics, openGuideDescription } from './guides'
@@ -70,14 +74,17 @@ import {
     readVerdict,
 } from './second-look'
 import { createShows } from './shows'
-import { likeness, onlyAcknowledges, plain, shorten, takesNote } from './text'
+import { spokenTimes } from './spoken'
+import { likeness, namesSomebody, onlyAcknowledges, plain, shorten, takesNote } from './text'
 import {
     addWatch,
     bornWatching,
+    cancelInstructions,
     concernInstructions,
     nextTime,
     readClock,
     readConcerns,
+    saveReminder,
     saveWakeup,
     wakingLines,
     watchKinds,
@@ -85,6 +92,7 @@ import {
     type WakeupInput,
     type WatchInput,
 } from './waking'
+import { screenWords } from './words'
 import { dotModel, type DotWork } from './work'
 
 /**
@@ -116,14 +124,42 @@ export type DotChange = 'lines' | 'turn' | 'dot' | 'browser'
 
 /** What the person is shown above a message they did not ask for. */
 export interface DotCause {
-    readonly kind: DotHappeningRecord['kind']
+    readonly kind: DotHappeningRecord['kind'] | 'reminder'
     readonly what: string
+    /** When a reminder was due, which is when it arrives unless Postdot was stopped. */
+    readonly at?: number
 }
+
+/** The draft that left with the refusal of its card, so that it can be taken back. */
+interface KeptDraft {
+    readonly texts: CardText[]
+    readonly title: string | null
+    readonly source: SourceContent
+    readonly publications: readonly {
+        readonly channelId: string
+        readonly content: TargetContent
+        readonly deliveryMode: DeliveryMode
+    }[]
+    /** They took it back: it is one draft among theirs again. */
+    readonly taken?: true
+}
+interface CardText {
+    readonly id: string
+    readonly text: string
+    readonly thread: readonly string[]
+    readonly media: readonly string[]
+}
+/** Cards that send a draft on its way. */
+const sendsDraft: ReadonlySet<string> = new Set([
+    'schedule_publications',
+    'submit_for_approval',
+    'publish_manual_publication',
+])
 
 export interface DotLifeOptions {
     readonly database: DatabaseHandle
     readonly memory: DotMemory
-    readonly work: Pick<DotWork, 'keep' | 'judge'>
+    readonly work: Pick<DotWork, 'keep' | 'judge' | 'learnNow'>
     readonly usage: AssistantUsageStore
     readonly settings: { current(): AssistantActiveConfig | undefined }
     readonly runtime: () => AssistantRuntime | undefined
@@ -137,6 +173,8 @@ export interface DotLifeOptions {
     readonly language?: (userId: string) => Promise<string | null>
     /** Takes a message to the channels of the person, from a moment on. */
     readonly reach?: (dot: DotRecord, lineId: number, at: number) => Promise<void>
+    /** The channels of the person where a message would ring. */
+    readonly rings?: (dot: DotRecord) => Promise<readonly string[]>
     /** Signs a dot out of its browser: of one dot, or of those that no longer exist. */
     readonly forgetBrowser?: (dot?: Pick<DotRecord, 'id' | 'userId'>) => Promise<void>
     readonly now?: () => number
@@ -284,14 +322,21 @@ export function createDotLife(options: DotLifeOptions) {
                 callId: `card:${cardId}`,
                 cause: await causeOf(dot.id, card.turnId),
             })
+            const mark = await draftMark(dot.userId, card)
+            if (mark !== null) await life.cardSeen(cardId, mark)
         },
     })
 
-    /** What it writes to the person, without the long dashes nobody types in a chat. */
+    /** What it writes to the person: times as people say them, no long dash nobody types in a chat. */
     async function voiceOf(dot: DotRecord): Promise<(text: string) => string> {
-        if (asksForDashes(dot.manner)) return text => text
         const locale = (await options.language?.(dot.userId)) ?? null
-        return text => withoutDashes(text, locale)
+        const timeZone = await zoneOf(dot)
+        const at = now()
+        const dashes = asksForDashes(dot.manner)
+        return text => {
+            const spoken = spokenTimes(text, locale, timeZone, at)
+            return dashes ? spoken : withoutDashes(spoken, locale)
+        }
     }
 
     async function causeOf(dotId: string, turnId: string | null): Promise<string | null> {
@@ -499,6 +544,67 @@ export function createDotLife(options: DotLifeOptions) {
         return `Set [${shortEntryId(added.id)}]. You will be woken when it happens.`
     }
 
+    /** Refuses to touch a reminder unless what they have just written asks for it. */
+    async function theirWish(dot: DotRecord, reminder: DotWakeupRecord): Promise<void> {
+        const turn = dot.turnId === null ? null : await life.turn(dot.turnId)
+        const said = turn === null || isOwn(turn) ? '' : await saidIn(dot, turn)
+        const verdict =
+            said === ''
+                ? null
+                : await judge(dot, cancelInstructions, { reminder: reminder.why, said })
+        if (verdict?.send !== true)
+            throw new AssistantToolError(
+                'they asked for this reminder, and did not ask to change it. It stays, whatever else they said: being away or wanting peace does not cancel it. They can remove it on your page.'
+            )
+    }
+
+    async function remind(dot: DotRecord, args: Record<string, unknown>): Promise<string> {
+        const turn = dot.turnId === null ? null : await life.turn(dot.turnId)
+        if (turn === null) throw new AssistantToolError('This turn is over.')
+        if (isOwn(turn))
+            throw new AssistantToolError(
+                'only they ask for a reminder. To look at something later, use set_wakeup.'
+            )
+        const timeZone = await zoneOf(dot)
+        const wanted = args.id === undefined ? undefined : String(args.id)
+        const change =
+            wanted === undefined
+                ? undefined
+                : (await life.wakeups(dot.id)).find(
+                      item => item.asked && (item.id === wanted || shortEntryId(item.id) === wanted)
+                  )
+        if (wanted !== undefined && change === undefined)
+            throw new AssistantToolError(`No reminder ${wanted}. Leave id out to add one.`)
+        if (change !== undefined) await theirWish(dot, change)
+        const inMinutes = typeof args.in_minutes === 'number' ? args.in_minutes : undefined
+        const at = String(args.at ?? '')
+        if (inMinutes === undefined && at === '')
+            throw new AssistantToolError('Give in_minutes, or at.')
+        const saved = await saveReminder(
+            life,
+            dot.id,
+            {
+                rhythm: args.rhythm === 'daily' || args.rhythm === 'weekly' ? args.rhythm : 'once',
+                at,
+                ...(inMinutes === undefined ? {} : { inMinutes }),
+                ...(typeof args.weekday === 'string' ? { weekday: args.weekday } : {}),
+                why: String(args.what ?? ''),
+                exact: inMinutes !== undefined || args.hour_named !== false,
+                change,
+            },
+            { now: now(), timeZone, createId, ringsAt: moment => quietEnd(dot, moment, timeZone) }
+        )
+        changed(dot, 'dot')
+        const channels = await options.rings?.(dot)
+        return `Set [${shortEntryId(saved.id)}] for ${formatAssistantLocalTime(saved.nextAt, timeZone)}. Postdot gives it to them itself, in this conversation${
+            channels === undefined || channels.length === 0 ? '' : ` and on: ${channels.join(', ')}`
+        }.${
+            channels?.length === 0
+                ? ' It will not ring anywhere, because they have no phone or other channel set up for alerts: say so in a few words.'
+                : ''
+        } Tell them when, the way people say it (“at 3:21”, “tomorrow at 9”), and nothing more.`
+    }
+
     const object = (properties: Record<string, unknown>, required: readonly string[]) => ({
         type: 'object',
         properties,
@@ -553,6 +659,37 @@ export function createDotLife(options: DotLifeOptions) {
                 },
             },
             {
+                name: 'remind',
+                description:
+                    'When they ask to be reminded of something: a promise Postdot keeps itself, at the minute, even if you are paused or they are away. Never set_wakeup for that, and never promise a reminder without this. With id, changes one they asked for, when they ask.',
+                parameters: object(
+                    {
+                        what: string(
+                            'What they will read then, in their language and with their words: “Approve the two closing posts”.'
+                        ),
+                        in_minutes: {
+                            type: 'integer',
+                            description: 'When they said in how long, from 1. Leave at out.',
+                        },
+                        at: string('YYYY-MM-DD HH:MM for once, HH:MM for daily and weekly.'),
+                        hour_named: {
+                            type: 'boolean',
+                            description:
+                                'False when they named a day or a part of it and you chose the hour.',
+                        },
+                        rhythm: {
+                            type: 'string',
+                            enum: ['once', 'daily', 'weekly'],
+                            description: 'Defaults to once.',
+                        },
+                        weekday: { type: 'string', enum: [...weekdays] },
+                        id: string('The reminder to change.'),
+                    },
+                    ['what']
+                ),
+                run: async args => remind(await memory.requireDot(dotId), args),
+            },
+            {
                 name: 'watch',
                 description:
                     'Be woken when something happens: a comment, a post that went out (published) or could not (failed), the results of each post some hours later, an article of a followed site.',
@@ -575,7 +712,8 @@ export function createDotLife(options: DotLifeOptions) {
             },
             {
                 name: 'stop_waking',
-                description: 'Stop a wake-up or a watch.',
+                description:
+                    'Stop a wake-up or a watch. A reminder they asked for stops only when they ask for that.',
                 parameters: object({ id: string('Its id, listed above.') }, ['id']),
                 async run(args) {
                     const wanted = String(args.id)
@@ -591,6 +729,8 @@ export function createDotLife(options: DotLifeOptions) {
                         throw new AssistantToolError(
                             'this one is theirs to stop. Being woken disturbs nobody: when it is noise, stay silent.'
                         )
+                    if ('asked' in found && found.asked)
+                        await theirWish(await memory.requireDot(dotId), found)
                     await life.removeWaking(dotId, found.id)
                     changed(await memory.requireDot(dotId), 'dot')
                     return 'Stopped.'
@@ -745,11 +885,12 @@ export function createDotLife(options: DotLifeOptions) {
                 : `${at} you showed a card: ${await cardSummary(card)} (${card.state})`
         if (line.kind === 'did')
             return `${at} you did: ${line.text}${line.cause === null ? '' : ` ${quote(line.cause, 80)}`}`
-        if (line.kind === 'notice') return ''
+        if (line.kind === 'notice')
+            return line.text === 'stopped' ? `${at} they stopped you there` : ''
         if (line.author === 'person')
-            return `${at} they wrote${card === null ? '' : `, refusing your card (${await cardSummary(card)})`}: ${plain(line.text)}`
+            return `${at} they wrote${card === null ? '' : `, refusing your card (${await cardSummary(card)}${card.kept === null ? '' : '; its draft went away with it'})`}: ${plain(line.text)}`
         const cause = readCause(line.cause)
-        return `${at} you wrote${cause === null ? '' : ` by yourself (${cause.kind}${cause.what === '' ? '' : `, ${plain(cause.what)}`})`}: ${plain(line.text)}`
+        return `${at} you wrote${cause === null ? '' : ` ${cause.kind === 'reminder' ? 'as the reminder they had asked for' : `by yourself (${cause.kind}${cause.what === '' ? '' : `, ${plain(cause.what)}`})`}`}: ${plain(line.text)}`
     }
 
     async function earlierLines(dot: DotRecord): Promise<DotLineRecord[]> {
@@ -796,6 +937,7 @@ export function createDotLife(options: DotLifeOptions) {
                     projects,
                     timeZone
                 ),
+                screenWords((await options.language?.(dot.userId)) ?? null),
             ]
                 .filter(part => part !== '')
                 .join('\n\n'),
@@ -909,7 +1051,20 @@ export function createDotLife(options: DotLifeOptions) {
             )
         }
         if (recalled !== '') parts.push(recalled)
-        const answered = await life.answeredCards(dot.id, await life.previousTurn(dot.id, turn.id))
+        const before = await life.previousTurn(dot.id, turn.id)
+        const reminded = (await life.linesBefore(dot.id, Number.MAX_SAFE_INTEGER, 20)).filter(
+            line => line.saidAt > before && readCause(line.cause)?.kind === 'reminder'
+        )
+        if (reminded.length > 0)
+            parts.push(
+                `Reminders Postdot gave them in your name since your last turn, as they had asked\n${reminded
+                    .map(
+                        line =>
+                            `- ${formatAssistantLocalTime(line.saidAt, timeZone)} ${quote(line.text, 200)}`
+                    )
+                    .join('\n')}`
+            )
+        const answered = await life.answeredCards(dot.id, before)
         if (answered.length > 0) {
             const told: string[] = []
             for (const card of answered)
@@ -935,6 +1090,10 @@ export function createDotLife(options: DotLifeOptions) {
             for (const line of lines) written.push(await lineText(dot, line, timeZone))
             parts.push(written.join('\n'))
         }
+        if (await answersIt(dot, turn))
+            parts.push(
+                'You had asked them something: answer in words what they wrote, even in a few.'
+            )
         if (isOwn(turn))
             parts.push(
                 'They are not here. Nobody reads your text: only tell reaches them, and silence is a good end.'
@@ -1070,6 +1229,28 @@ export function createDotLife(options: DotLifeOptions) {
                 said: asked,
                 attended: !isOwn(turn),
             })
+            const again = await toLookAt(current, turn, result, asked)
+            if (again !== null) {
+                const second = await runtime.companionTurn({
+                    userId: dot.userId,
+                    conversationId: current.conversationId!,
+                    turnId: `again:${turn.id}`,
+                    text: `; ${again}]`,
+                    said: asked,
+                    attended: true,
+                })
+                const stopped = second.reason?.startsWith('aborted') === true
+                // Whatever became of the second look, what it had written stands.
+                if (second.status === 'done' || stopped)
+                    result = {
+                        ...second,
+                        text: second.text || second.cut || result.text,
+                        usage: {
+                            ...second.usage,
+                            totalTokens: result.usage.totalTokens + second.usage.totalTokens,
+                        },
+                    }
+            }
         } catch (error) {
             if (
                 error instanceof AssistantStoppingError ||
@@ -1090,6 +1271,56 @@ export function createDotLife(options: DotLifeOptions) {
         }
         await finish(turn, result, asked)
         return true
+    }
+
+    /** Whether what they wrote comes after a question of the bot: that is never met with silence. */
+    async function answersIt(dot: DotRecord, turn: DotTurnRecord): Promise<boolean> {
+        if (turn.kind !== 'person') return false
+        const [first] = (await life.linesAfter(dot.id, dot.heardLineId)).filter(
+            line => line.author === 'person' && line.id <= turn.heardLineId
+        )
+        if (first === undefined || first.cardId !== null) return false
+        const before = (await life.linesBefore(dot.id, first.id, 12)).findLast(
+            line => line.kind === 'said'
+        )
+        return before?.author === 'dot' && asksSomething(before.text)
+    }
+
+    /** What is wrong with an answer, for its author to look at once more; null when nothing is. */
+    async function toLookAt(
+        dot: DotRecord,
+        turn: DotTurnRecord,
+        result: CompanionTurnResult,
+        asked: string
+    ): Promise<string | null> {
+        if (isOwn(turn) || result.status !== 'done') return null
+        const wrong: string[] = []
+        const text = result.text.replaceAll(seenMark, '').trim()
+        if (
+            asksForReminder(asked) &&
+            !asksSomething(text) &&
+            !(await life.wakeups(dot.id)).some(
+                item => item.asked && item.createdAt >= turn.startedAt
+            )
+        )
+            wrong.push(
+                'They asked to be reminded of something and no reminder was set. Set it now with remind; when it cannot be, say so. If they only wanted to know what was said before, your answer was right.'
+            )
+        const cards = (await life.waitingCards(dot.id)).filter(card => sendsDraft.has(card.tool))
+        if (cards.length > 0 && claimsDone(text)) {
+            const did = (await life.linesAfter(dot.id, turn.heardLineId)).some(
+                line => line.turnId === turn.id && line.kind === 'did' && sendsDraft.has(line.text)
+            )
+            if (!did)
+                wrong.push(
+                    'Your message says that something is planned, moved or published, and it is not: a card still waits for their yes. Say what you propose and that it waits for them. If you were speaking of another post, which a tool showed you as planned, say the same again.'
+                )
+        }
+        if (text === '' && (await answersIt(dot, turn)))
+            wrong.push('They answered your question and you said nothing. Answer in a few words.')
+        return wrong.length === 0
+            ? null
+            : `a check by Postdot, before they read your message. ${wrong.join(' ')} Write the whole message as they will read it, in their language, without a word about this check.`
     }
 
     /** The transcript of the model for this turn: the one it has, or a new one that starts here. */
@@ -1126,7 +1357,10 @@ export function createDotLife(options: DotLifeOptions) {
         if (dot === null) return
         const stopped = result?.reason?.startsWith('aborted') === true
         const clean = await voiceOf(dot)
-        const text = clean(readAnswer(result?.text ?? '', turn.kind === 'first' ? null : asked))
+        const whole = turn.kind === 'first' || stopped || (await answersIt(dot, turn))
+        const text = clean(
+            readAnswer((stopped ? result?.cut : '') || (result?.text ?? ''), whole ? null : asked)
+        )
         if (!isOwn(turn)) {
             if (text !== '')
                 await addLine(dot, {
@@ -1136,11 +1370,16 @@ export function createDotLife(options: DotLifeOptions) {
                     turnId: turn.id,
                     callId: 'answer',
                 })
+            if (stopped)
+                await addLine(dot, {
+                    kind: 'notice',
+                    author: 'postdot',
+                    text: 'stopped',
+                    turnId: turn.id,
+                    callId: 'stopped',
+                })
             // Silence is an answer, but not to a question, and not as a first message.
-            else if (
-                !stopped &&
-                (result?.status !== 'done' || turn.kind === 'first' || asksSomething(asked))
-            )
+            else if (text === '' && (result?.status !== 'done' || whole || asksSomething(asked)))
                 await addLine(dot, {
                     kind: 'notice',
                     author: 'postdot',
@@ -1157,7 +1396,22 @@ export function createDotLife(options: DotLifeOptions) {
         )
         if ((result?.contextTokens ?? 0) > tokensMax) await store.staleConversation(dot.id)
         changed(dot, 'turn')
+        // They got no word, and may have said something that changes what it does: what was kept is
+        // shown under their message, so it is read now and not once they are gone.
+        if (!isOwn(turn) && !stopped && text === '' && asked !== '' && !onlyAcknowledges(asked))
+            keepNow(dot)
     }
+
+    const later = (work: Promise<unknown>) => {
+        const doing = work.catch(report).finally(() => waking.delete(doing))
+        waking.add(doing)
+    }
+    const keepNow = (dot: DotRecord) =>
+        later(
+            work.learnNow(dot.id).then(kept => {
+                if (kept) for (const change of ['lines', 'dot'] as const) changed(dot, change)
+            })
+        )
 
     /** Takes back the turns a server left behind: they go on where they stopped. */
     async function recover(): Promise<void> {
@@ -1178,9 +1432,41 @@ export function createDotLife(options: DotLifeOptions) {
 
     // ---------------------------------------------------------------- what wakes it
 
+    /**
+     * Gives the reminders that are due, in the words of the promise. No model takes part: neither a
+     * pause, an absence, a spent budget nor the second look keeps one from arriving.
+     */
+    async function reminders(): Promise<void> {
+        if (options.runtime()?.enabled() !== true) return
+        for (const item of await life.dueWakeups(now())) {
+            const dot = item.asked ? await store.read(item.dotId) : null
+            if (dot === null) continue
+            const timeZone = await zoneOf(dot)
+            const next = item.rhythm === 'once' ? null : nextTime(item, now(), timeZone)
+            const line = await store.change(dot.id, async () =>
+                (await life.passWakeup(item.id, item.nextAt, next))
+                    ? addLine(dot, {
+                          kind: 'said',
+                          author: 'dot',
+                          text: item.why,
+                          cause: JSON.stringify({
+                              kind: 'reminder',
+                              what: '',
+                              at: item.nextAt,
+                          } satisfies DotCause),
+                      })
+                    : null
+            )
+            if (line === null) continue
+            changed(dot, 'dot')
+            const at = now()
+            await options.reach?.(dot, line, item.exact ? at : quietEnd(dot, at, timeZone))
+        }
+    }
+
     async function dueWakeups(): Promise<void> {
         for (const item of await life.dueWakeups(now())) {
-            const dot = await store.read(item.dotId)
+            const dot = item.asked ? null : await store.read(item.dotId)
             if (dot === null) continue
             const timeZone = await zoneOf(dot)
             const next = item.rhythm === 'once' ? null : nextTime(item, now(), timeZone)
@@ -1308,6 +1594,7 @@ export function createDotLife(options: DotLifeOptions) {
         const runtime = options.runtime()
         // The conversations are with the server that leads; the others leave them alone.
         if (runtime?.enabled() !== true) return
+        await reminders()
         await recover()
         if ((await usage.readBudgetSettings()).automationsPaused) await stopOwn()
         await dueWakeups()
@@ -1387,9 +1674,11 @@ export function createDotLife(options: DotLifeOptions) {
     /** What a dot may give to a bot it proposes: its own projects, and no more leave than it has. */
     async function authorOf(dot: DotRecord): Promise<BotAuthor> {
         const permissions = dotPermissions(options.database, dot.id, now)
+        const projects = await memory.openProjects(dot)
         return {
             name: dot.name,
-            projects: await memory.openProjects(dot),
+            projects,
+            people: () => life.peopleIn([...projects.keys()]),
             allProjects: dot.allProjects,
             writesAlone: async projectId =>
                 (await permissions.read(dot.userId, projectId)).write?.choice !== 'ask',
@@ -1399,9 +1688,11 @@ export function createDotLife(options: DotLifeOptions) {
     /** What the Assistant may give: the projects of its person, with what they let it do. */
     async function assistantAuthor(userId: string): Promise<BotAuthor> {
         const permissions = createAssistantPermissionStore(options.database, now)
+        const projects = await memory.openProjects({ userId, allProjects: true, projectIds: [] })
         return {
             name: null,
-            projects: await memory.openProjects({ userId, allProjects: true, projectIds: [] }),
+            projects,
+            people: () => life.peopleIn([...projects.keys()]),
             allProjects: true,
             writesAlone: async projectId =>
                 (await permissions.read(userId, projectId)).write?.choice !== 'ask',
@@ -1412,7 +1703,16 @@ export function createDotLife(options: DotLifeOptions) {
         userId: string,
         args: Readonly<Record<string, unknown>>,
         author: BotAuthor
-    ) => proposeBot(args, author, await memory.list(userId), await memory.zone(author.projects))
+    ) =>
+        proposeBot(
+            args,
+            author,
+            await memory.list(userId),
+            await memory.zone(author.projects),
+            await most()
+        )
+    /** The most bots one person may have here. */
+    const most = async () => (await usage.readBudgetSettings()).botsPerPerson
 
     /** Creates the bot of an accepted card. What its author lost since is not given. */
     async function createProposed(
@@ -1538,6 +1838,7 @@ export function createDotLife(options: DotLifeOptions) {
                 ...(reason === '' ? {} : { reason }),
             })
             changed(dot, 'lines')
+            await takeAway(dot, card)
             // Their reason is something they said: the dot answers it, and learns from it.
             if (reason !== '')
                 await write(userId, dotId, reason, { cardId, projectId: card.projectId })
@@ -1617,6 +1918,93 @@ export function createDotLife(options: DotLifeOptions) {
         }
         changed(dot, 'lines')
         return (await life.card(dotId, cardId))!
+    }
+
+    /** What a draft is now, to tell whether somebody changed it since its card was made. */
+    async function draftMark(userId: string, card: DotCardRecord): Promise<string | null> {
+        const { targets } = card.snapshot as unknown as AssistantApprovalSnapshot
+        if (!sendsDraft.has(card.tool) || targets.length === 0) return null
+        const drafts = []
+        for (const { id } of targets) {
+            const editor = await manual.getPublicationEditorState(card.projectId, id, userId)
+            if (editor === null || editor.publication.state !== 'draft') return null
+            const { title, sourceContent } = editor.post
+            drafts.push([id, title, sourceContent, editor.draft.content])
+        }
+        return fingerprint(drafts)
+    }
+
+    /**
+     * A refused draft goes away with its card when the bot made it and nobody touched it since. It
+     * is kept on the card, where it can be taken back.
+     */
+    async function takeAway(dot: DotRecord, card: DotCardRecord): Promise<void> {
+        const { targets } = card.snapshot as unknown as AssistantApprovalSnapshot
+        const made = new Set((await life.made(dot.id)).split(' '))
+        if (
+            card.seen === null ||
+            targets.some(({ id }) => !made.has(id)) ||
+            card.seen !== (await draftMark(dot.userId, card))
+        )
+            return
+        const { texts } = await cardView(dot.userId, card)
+        const editors = []
+        for (const { id } of targets)
+            editors.push((await manual.getPublicationEditorState(card.projectId, id, dot.userId))!)
+        const { title, sourceContent } = editors[0]!.post
+        await life.keepDraft(
+            card.id,
+            JSON.stringify({
+                texts,
+                title: title ?? null,
+                source: sourceContent,
+                publications: editors.map(({ publication, draft }) => ({
+                    channelId: publication.channelId,
+                    content: draft.content,
+                    deliveryMode: publication.deliveryMode,
+                })),
+            } satisfies KeptDraft)
+        )
+        for (const { id } of targets)
+            await manual.deleteDraftPublication({
+                projectId: card.projectId,
+                publicationId: id,
+                subjectId: dot.userId,
+            })
+    }
+
+    /** Puts the draft of a refused card back among the drafts of its person. */
+    async function takeBack(
+        userId: string,
+        dotId: string,
+        cardId: string
+    ): Promise<{ readonly projectId: string; readonly publicationId: string }> {
+        const dot = await memory.read(userId, dotId)
+        const card = await life.card(dotId, cardId)
+        const kept = card?.kept == null ? null : (JSON.parse(card.kept) as unknown as KeptDraft)
+        if (card === null || kept === null || kept.taken === true)
+            throw new DotError('dot_card', 'This draft is not here any more.')
+        if (!(await memory.openProjects(dot)).has(card.projectId))
+            throw new DotError('dot_project', 'This project is no longer open to this dot.')
+        const made = await manual.createPost({
+            // Pressed twice, it comes back once.
+            submissionId: `dot-card:${card.id}`,
+            projectId: card.projectId,
+            subjectId: userId,
+            title: kept.title,
+            sourceContent: kept.source,
+            publications: kept.publications.map(({ channelId, content, deliveryMode }) => ({
+                channelId,
+                targetContent: content,
+                deliveryMode,
+            })),
+        })
+        const [first] = made?.publications ?? []
+        if (first === undefined)
+            throw new DotError('dot_project', 'This project is no longer open to this dot.')
+        await life.keepDraft(card.id, JSON.stringify({ ...kept, taken: true } satisfies KeptDraft))
+        changed(dot, 'lines')
+        return { projectId: card.projectId, publicationId: first.id }
     }
 
     const scopeOf = (dotId: string): Pick<Companion, 'within'> => ({
@@ -1751,6 +2139,23 @@ export function createDotLife(options: DotLifeOptions) {
         },
     }
 
+    /** Erases a message, its searchable copy and what the model was working with. */
+    async function erase(userId: string, dotId: string, lineId: number): Promise<boolean> {
+        const dot = await memory.read(userId, dotId)
+        const line = await life.line(dotId, lineId)
+        if (line === null) return false
+        if (line.cardId !== null && line.kind === 'card')
+            await life.decideCard(dotId, line.cardId, 'withdrawn', null, now())
+        await store.change(dotId, async () => {
+            await life.removeLine(dotId, lineId)
+            await store.removeMessage(dotId, lineId)
+            await store.staleConversation(dotId)
+        })
+        prompts.delete(dotId)
+        changed(dot, 'lines')
+        return true
+    }
+
     /** Leaves, among what it was born watching, what serves what it takes care of. */
     async function narrow(dot: DotRecord): Promise<void> {
         const kinds =
@@ -1789,7 +2194,7 @@ export function createDotLife(options: DotLifeOptions) {
         /** Why it exists, when somebody proposed it. */
         because = ''
     ): Promise<DotRecord> {
-        const { id } = await memory.create(userId, input, botsMax)
+        const { id } = await memory.create(userId, input, await most())
         const dot = await memory.update(userId, id, settings)
         if (level !== undefined && level !== 'essential')
             for (const projectId of (await memory.openProjects(dot)).keys())
@@ -1819,8 +2224,16 @@ export function createDotLife(options: DotLifeOptions) {
         companions,
         pass,
         wake,
+        reminders,
         write,
         answerCard,
+        takeBack,
+        most,
+        /** Those of these names that nobody who appears in the person's projects has. */
+        async freeNames(userId: string, names: readonly string[]): Promise<readonly string[]> {
+            const people = await (await assistantAuthor(userId)).people()
+            return names.filter(name => !namesSomebody(name, people))
+        },
         setPermissions,
         /** Waits for the turns this server is running. */
         async settled(): Promise<void> {
@@ -1866,21 +2279,26 @@ export function createDotLife(options: DotLifeOptions) {
             await options.forgetBrowser?.(dot).catch(report)
             changed(dot, 'dot')
         },
-        /** Erases a message, its searchable copy and what the model was working with. */
-        async erase(userId: string, dotId: string, lineId: number): Promise<boolean> {
-            const dot = await memory.read(userId, dotId)
-            const line = await life.line(dotId, lineId)
-            if (line === null) return false
-            if (line.cardId !== null && line.kind === 'card')
-                await life.decideCard(dotId, line.cardId, 'withdrawn', null, now())
-            await store.change(dotId, async () => {
-                await life.removeLine(dotId, lineId)
-                await store.removeMessage(dotId, lineId)
-                await store.staleConversation(dotId)
-            })
-            prompts.delete(dotId)
-            changed(dot, 'lines')
-            return true
+        /** Forgets a fact, and with `messages` what was written about it in the conversation. */
+        async forget(
+            userId: string,
+            dotId: string,
+            entryId: string,
+            messages: boolean
+        ): Promise<{ readonly forgotten: number; readonly erased: number }> {
+            const { forgotten, messages: about } = await memory.forget(userId, dotId, entryId)
+            let erased = 0
+            if (messages) for (const id of about) if (await erase(userId, dotId, id)) erased++
+            return { forgotten, erased }
+        },
+        erase,
+        /** Messages of the person that taught something still kept, with what it is. */
+        async taught(dotId: string): Promise<ReadonlyMap<number, readonly string[]>> {
+            const found = new Map<number, string[]>()
+            for (const { messageId, source, statement } of await memory.live(dotId))
+                if (source === 'message' && messageId !== null)
+                    found.set(messageId, [...(found.get(messageId) ?? []), statement])
+            return found
         },
         /** The conversation, a page at a time, newest page first. */
         async lines(userId: string, dotId: string, before?: number, limit = 50) {
@@ -1943,7 +2361,7 @@ export function createDotLife(options: DotLifeOptions) {
         async speaking(dot: DotRecord, turn: DotTurnRecord): Promise<(text: string) => string> {
             const clean = await voiceOf(dot)
             const asked =
-                turn.kind === 'first'
+                turn.kind === 'first' || (await answersIt(dot, turn))
                     ? null
                     : (await life.linesAfter(dot.id, dot.heardLineId))
                           .filter(line => line.author === 'person' && line.id <= turn.heardLineId)
@@ -2013,8 +2431,9 @@ export function createDotLife(options: DotLifeOptions) {
     /** A card with what each channel would really receive: its own text and its pictures. */
     async function cardView(userId: string, card: DotCardRecord) {
         const snapshot = card.snapshot as unknown as AssistantApprovalSnapshot
-        const texts = []
-        for (const target of snapshot.targets) {
+        const kept = card.kept === null ? null : (JSON.parse(card.kept) as unknown as KeptDraft)
+        const texts: CardText[] = kept === null ? [] : [...kept.texts]
+        for (const target of kept === null ? snapshot.targets : []) {
             const editor =
                 target.id === 'new'
                     ? null
@@ -2039,7 +2458,13 @@ export function createDotLife(options: DotLifeOptions) {
                 media: extractTargetMediaReferences(profile, content).map(item => item.assetId),
             })
         }
-        return { ...card, texts, seen: fingerprint(texts) }
+        return {
+            ...card,
+            texts,
+            seen: fingerprint(texts),
+            /** Its draft left with the refusal, and can still be taken back. */
+            kept: kept !== null && kept.taken !== true,
+        }
     }
 }
 
@@ -2125,7 +2550,11 @@ export function readCause(value: string | null): DotCause | null {
     try {
         const parsed: unknown = JSON.parse(value)
         return isRecord(parsed) && typeof parsed.kind === 'string'
-            ? { kind: parsed.kind as DotCause['kind'], what: String(parsed.what ?? '') }
+            ? {
+                  kind: parsed.kind as DotCause['kind'],
+                  what: String(parsed.what ?? ''),
+                  ...(typeof parsed.at === 'number' ? { at: parsed.at } : {}),
+              }
             : null
     } catch {
         return null

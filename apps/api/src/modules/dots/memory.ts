@@ -811,7 +811,11 @@ export function createDotMemory(options: DotMemoryOptions) {
          * Erases an entry for good, with everything it took the place of and the messages that
          * hold it, so nothing brings it back. The conversation itself belongs to the person.
          */
-        async forget(userId: string, dotId: string, entryId: string): Promise<number> {
+        async forget(
+            userId: string,
+            dotId: string,
+            entryId: string
+        ): Promise<{ readonly forgotten: number; readonly messages: readonly number[] }> {
             await own(userId, dotId)
             return store.change(dotId, async () => {
                 const every = await store.entries(dotId)
@@ -844,7 +848,7 @@ export function createDotMemory(options: DotMemoryOptions) {
                     await store.memoryChanged(dotId, now())
                     await store.staleConversation(dotId)
                 }
-                return gone.size
+                return { forgotten: gone.size, messages: [...messages] }
             })
         },
         /** Erases all the dot remembers. The dot stays and starts again from nothing. */

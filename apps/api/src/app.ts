@@ -382,6 +382,8 @@ export interface PostdotAppOptions {
         /** The dots (ADR-118): how they reach the person, and what the server drives them with. */
         readonly dots?: {
             readonly reach?: DotReach['reach']
+            /** Where a message to a person would ring. */
+            readonly rings?: DotReach['rings']
             readonly language?: (userId: string) => Promise<string | null>
             /** Replaces the small questions to the model in tests. */
             readonly complete?: DotComplete
@@ -1795,7 +1797,7 @@ export function createApp({
     }
     const dots = assistant && startDots(assistant)
     function startDots(host: NonNullable<PostdotAppOptions['assistant']>) {
-        const { now, language, reach, complete } = host.dots ?? {}
+        const { now, language, reach, rings, complete } = host.dots ?? {}
         const work = createDotWork({
             store: createDotStore(database),
             memory: dotMemory,
@@ -1815,6 +1817,7 @@ export function createApp({
             ...(now === undefined ? {} : { now }),
             ...(language === undefined ? {} : { language }),
             ...(reach === undefined ? {} : { reach }),
+            ...(rings === undefined ? {} : { rings }),
             ...(browserSessions === undefined
                 ? {}
                 : { forgetBrowser: forgetBotBrowsers(browserSessions) }),

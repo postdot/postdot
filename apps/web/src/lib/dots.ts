@@ -4,7 +4,7 @@ import type {
     PermissionFamily,
     PermissionLevel,
 } from '@postdot/core/assistant-permissions'
-import { botsMax } from '@postdot/core/bots'
+import { botsPerPersonDefault } from '@postdot/core/bots'
 import {
     queryOptions,
     useMutation,
@@ -31,8 +31,8 @@ export const yourBotsLabel = () => {
 }
 
 /** Nobody has more: said plainly, wherever another one is asked for. */
-export const botLimitMessage = () =>
-    m.dot_limit_message({ count: formatMessageNumber(botsMax), bots: botWords().bots })
+export const botLimitMessage = (most = botsPerPersonDefault) =>
+    m.dot_limit_message({ count: formatMessageNumber(most), bots: botWords().bots })
 
 /** The dots of the signed-in person, as their routes answer (ADR-118). */
 
@@ -76,10 +76,15 @@ export interface DotList {
     readonly dots: readonly Dot[]
     /** An administrator stopped what nobody started. */
     readonly stopped: boolean
+    /** The most bots one person may have here. */
+    readonly most: number
+    /** Among the names that were asked about, those nobody here has. */
+    readonly free?: readonly string[]
 }
 
 export type DotCauseKind =
     | 'wake'
+    | 'reminder'
     | 'comment'
     | 'published'
     | 'failed'
@@ -92,7 +97,16 @@ export interface DotLine {
     readonly kind: 'said' | 'card' | 'did' | 'notice'
     readonly author: 'person' | 'dot' | 'postdot'
     readonly text: string
-    readonly cause: { readonly kind: DotCauseKind; readonly what: string } | null
+    readonly cause: {
+        readonly kind: DotCauseKind
+        readonly what: string
+        /** When a reminder was due. */
+        readonly at?: number
+    } | null
+    /** Which notice of Postdot it is. */
+    readonly notice?: string
+    /** What the bot keeps in its memory from this message. */
+    readonly kept?: readonly string[]
     /** What an action was about. */
     readonly about?: string | null
     /** Something drawn in the conversation; null when it can no longer be. */
@@ -119,6 +133,8 @@ export interface DotCard {
     }[]
     /** Names what the card shows: the answer is about exactly that. */
     readonly seen: string
+    /** Its draft left with the refusal, and can be taken back. */
+    readonly kept: boolean
 }
 
 export interface DotEntry {
@@ -160,6 +176,8 @@ export interface DotWaking {
         readonly weekday: number | null
         readonly why: string
         readonly nextAt: number
+        /** They asked for it: a reminder. */
+        readonly asked: boolean
     }[]
     readonly watches: readonly {
         readonly id: string
@@ -350,6 +368,17 @@ export function mergeOlder(known: DotConversation, page: LinesPage): DotConversa
 }
 
 export const dotLinesKey = (id: string) => ['dot-lines', id] as const
+
+/** Whether a message of the person got no word back: only what was kept of it says it was heard. */
+export function wentSilent(lines: readonly DotLine[], index: number): boolean {
+    if (lines[index]?.author !== 'person') return false
+    const next = lines.slice(index + 1).find(line => line.kind !== 'did')
+    // What the bot writes by itself later answers nothing; a message right after shares its answer.
+    return (
+        next === undefined ||
+        (next.author === 'person' ? wentSilent(lines, lines.indexOf(next)) : next.cause !== null)
+    )
+}
 
 /** The day a line was said on, for whoever reads. */
 export function dayOf(at: number): string {

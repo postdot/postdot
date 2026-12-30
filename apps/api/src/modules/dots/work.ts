@@ -328,6 +328,21 @@ export function createDotWork(options: {
         }
     }
 
+    /** Reads what they have just written, without waiting for a quiet moment; whether it kept some. */
+    async function learnNow(dotId: string): Promise<boolean> {
+        const until = now() + 5 * 60_000
+        if (!(await store.claim(dotId, now(), until))) return false
+        try {
+            const { outcomes } = await learn(dotId)
+            return outcomes.some(item => item.outcome.kept)
+        } catch {
+            // It is read again later with the rest, where a failure is counted.
+            return false
+        } finally {
+            await store.release(dotId, until, 0)
+        }
+    }
+
     const mayTidy = (entry: DotEntryRecord, at: number) =>
         entry.source === 'message' &&
         entry.disputedAt === null &&
@@ -415,6 +430,7 @@ export function createDotWork(options: {
         keep: (dotId: string, asked: string) => learn(dotId, asked),
         tidy,
         /** A short question to the small effort, within the same budget. Null without a model. */
+        learnNow,
         judge: (dot: DotRecord, system: string, input: object) => ask(dot, system, input),
 
         /** Puts back what a tidying replaced, as it was. */
@@ -548,6 +564,9 @@ export function createDotScheduler(options: {
     /** What is due, what happened and what waits, looked at more often than the memory. */
     readonly look?: () => Promise<void>
     readonly lookEveryMs?: number
+    /** What was promised for a time: looked at often, and never behind anything else. */
+    readonly promises?: () => Promise<void>
+    readonly promisesEveryMs?: number
     readonly memory: Pick<DotMemory, 'prune'>
     readonly onError: (error: unknown) => void
     readonly intervalMs?: number
@@ -555,6 +574,8 @@ export function createDotScheduler(options: {
     let timer: ReturnType<typeof setInterval> | undefined
     let looking: ReturnType<typeof setInterval> | undefined
     let look: Promise<void> | undefined
+    let promising: ReturnType<typeof setInterval> | undefined
+    let promised: Promise<void> | undefined
     let running: Promise<void> | undefined
     let prunedAt = 0
     async function run() {
@@ -590,12 +611,22 @@ export function createDotScheduler(options: {
                     })
             }, options.lookEveryMs ?? 15_000)
             looking.unref()
+            promising = setInterval(() => {
+                promised ??= options
+                    .promises?.()
+                    .catch(options.onError)
+                    .finally(() => {
+                        promised = undefined
+                    })
+            }, options.promisesEveryMs ?? 5_000)
+            promising.unref()
         },
         async stop() {
             clearInterval(timer)
             clearInterval(looking)
+            clearInterval(promising)
             timer = undefined
-            await Promise.all([running, look])
+            await Promise.all([running, look, promised])
         },
     }
 }
