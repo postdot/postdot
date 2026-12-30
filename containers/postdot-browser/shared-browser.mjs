@@ -1,9 +1,9 @@
-// cspell:ignore NEWUSER infobars framenavigated indexeddb
+// cspell:ignore NEWUSER infobars framenavigated indexeddb leveldb
 import { spawn } from 'node:child_process'
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
 import { once } from 'node:events'
 import { existsSync } from 'node:fs'
-import { mkdir, mkdtemp, open as openFile, readFile, rename, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, open as openFile, readdir, readFile, rename, rm } from 'node:fs/promises'
 import { setTimeout as delay } from 'node:timers/promises'
 
 import { errorReasonForLog, logError, logInfo, sessionRef } from './log.mjs'
@@ -43,6 +43,11 @@ import {
 
 export const defaultMaxStorageStateBytes = 16 * 1024 * 1024
 export const defaultIdleShutdownMs = 60_000
+export const defaultLegacyImportMaxOrigins = 300
+export const defaultLegacyImportTimeoutMs = 25_000
+export const defaultLegacyImportConcurrency = 4
+const maxLocalStorageScanFileBytes = 4 * 1024 * 1024
+const maxLocalStorageScanTotalBytes = 32 * 1024 * 1024
 const stateHeaderBytes = 28
 const maxStartupStderrBytes = 8192
 
@@ -221,6 +226,120 @@ async function loadPlaywrightChromium() {
     throw new Error('Playwright chromium driver is not installed')
 }
 
+function normalizeHttpOrigin(raw) {
+    if (typeof raw !== 'string' || !raw) return null
+    try {
+        const parsed = new URL(raw)
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null
+        if (!parsed.hostname) return null
+        return parsed.origin
+    } catch {
+        return null
+    }
+}
+
+function parseIndexedDbDirOrigin(dirName) {
+    const match = /^(https?)_(.+)_(\d+)\.indexeddb\.leveldb$/i.exec(dirName)
+    if (!match) return null
+    const scheme = match[1].toLowerCase()
+    const host = match[2]
+    const port = match[3]
+    const isDefaultPort =
+        port === '0' ||
+        (scheme === 'http' && port === '80') ||
+        (scheme === 'https' && port === '443')
+    return normalizeHttpOrigin(
+        isDefaultPort ? `${scheme}://${host}` : `${scheme}://${host}:${port}`
+    )
+}
+
+/**
+ * Discovers distinct http/https origins stored in a restored Chromium profile
+ * directory by inspecting IndexedDB directory names, Local Storage LevelDB
+ * files, and cookie domains (as a complement). Bounded and deduplicated.
+ */
+export async function discoverLegacyProfileOrigins(
+    dataDir,
+    cookies = [],
+    { maxOrigins = defaultLegacyImportMaxOrigins } = {}
+) {
+    const origins = new Set()
+    let truncatedByCap = false
+    const addOrigin = candidate => {
+        const normalized = normalizeHttpOrigin(candidate)
+        if (!normalized || origins.has(normalized)) return
+        if (origins.size >= maxOrigins) {
+            truncatedByCap = true
+            return
+        }
+        origins.add(normalized)
+    }
+
+    const profileRoots = [`${dataDir}/Default`, dataDir].filter(
+        (root, index, list) => list.indexOf(root) === index && existsSync(root)
+    )
+
+    // 1. IndexedDB directories: <scheme>_<host>_<port>.indexeddb.leveldb
+    for (const root of profileRoots) {
+        const idbDir = `${root}/IndexedDB`
+        const entries = (await readdir(idbDir).catch(() => [])).sort()
+        for (const name of entries) {
+            const origin = parseIndexedDbDirOrigin(name)
+            if (origin) addOrigin(origin)
+        }
+    }
+
+    // 2. Local Storage LevelDB files (*.ldb, *.log)
+    let scannedBytes = 0
+    const originPattern = /https?:\/\/(?:\[[0-9a-fA-F:]+\]|[a-zA-Z0-9.-]+)(?::\d{1,5})?/g
+    for (const root of profileRoots) {
+        const lsDir = `${root}/Local Storage/leveldb`
+        const entries = (await readdir(lsDir).catch(() => [])).sort()
+        for (const name of entries) {
+            if (!name.endsWith('.ldb') && !name.endsWith('.log')) continue
+            if (scannedBytes >= maxLocalStorageScanTotalBytes) break
+            const filePath = `${lsDir}/${name}`
+            let handle
+            try {
+                handle = await openFile(filePath, 'r')
+                const stat = await handle.stat()
+                const toRead = Math.min(
+                    stat.size,
+                    maxLocalStorageScanFileBytes,
+                    maxLocalStorageScanTotalBytes - scannedBytes
+                )
+                if (toRead <= 0) continue
+                const buf = Buffer.allocUnsafe(toRead)
+                const { bytesRead } = await handle.read(buf, 0, toRead, 0)
+                scannedBytes += bytesRead
+                const text = buf.subarray(0, bytesRead).toString('latin1')
+                originPattern.lastIndex = 0
+                let match
+                while ((match = originPattern.exec(text)) !== null) {
+                    addOrigin(match[0])
+                }
+            } catch {
+                // Skip unreadable LevelDB file.
+            } finally {
+                await handle?.close().catch(() => {})
+            }
+        }
+    }
+
+    // 3. Cookies complement: https://<host> for each cookie domain
+    for (const cookie of cookies) {
+        const rawDomain = typeof cookie?.domain === 'string' ? cookie.domain.trim() : ''
+        const host = rawDomain.replace(/^\.+/, '')
+        if (!host) continue
+        addOrigin(`https://${host}`)
+    }
+
+    return {
+        origins: [...origins],
+        truncatedByCap,
+    }
+}
+
 export async function importLegacyArchiveToStorageState({
     id,
     key,
@@ -229,13 +348,18 @@ export async function importLegacyArchiveToStorageState({
     runRoot = '/run/chromium',
     maxStateBytes = defaultMaxStorageStateBytes,
     maxArchiveBytes = defaultMaxArchiveBytes,
+    maxOrigins = defaultLegacyImportMaxOrigins,
+    importTimeoutMs = defaultLegacyImportTimeoutMs,
+    concurrency = defaultLegacyImportConcurrency,
     executablePath = process.env.POSTDOT_BROWSER_LEGACY_EXECUTABLE || '/usr/bin/chromium',
     allowUnsandboxed = isUnsandboxedAllowed(),
     proxyServer = 'http://127.0.0.1:3128',
 }) {
+    const startedAt = Date.now()
     const directory = await mkdtemp(`${runRoot}/import-`)
     let child
     let browser
+    let browserCdp
     try {
         await mkdir(`${directory}/data`, { mode: 0o700 })
         await restoreProfileArchive({
@@ -312,10 +436,68 @@ export async function importLegacyArchiveToStorageState({
 
         const chromium = await loadPlaywrightChromium()
         browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`)
+        browserCdp = await browser.newBrowserCDPSession().catch(() => null)
         const context = browser.contexts()[0]
         if (!context) {
             throw new Error('Legacy Chromium archive import found no default context')
         }
+
+        // Discover origins from IndexedDB dirs, Local Storage LevelDB, and cookies.
+        const existingCookies = await context.cookies().catch(() => [])
+        const { origins: discoveredOrigins, truncatedByCap } = await discoverLegacyProfileOrigins(
+            `${directory}/data`,
+            existingCookies,
+            { maxOrigins }
+        )
+
+        // Fulfill every request locally with an empty HTML document so nothing
+        // leaves for the network, no site scripts run, and Service Workers are
+        // bypassed.
+        await context.route('**/*', route =>
+            route.fulfill({
+                status: 200,
+                contentType: 'text/html; charset=utf-8',
+                body: '<!doctype html><html><body></body></html>',
+            })
+        )
+
+        const deadline = Date.now() + importTimeoutMs
+        let cursor = 0
+        let visitedOrigins = 0
+        let skippedOrigins = 0
+        const workerCount = Math.min(Math.max(1, concurrency), discoveredOrigins.length)
+        const workers = Array.from({ length: workerCount }, async () => {
+            const page = await context.newPage()
+            let pageCdp
+            try {
+                pageCdp = await context.newCDPSession(page)
+                await pageCdp
+                    .send('Network.setBypassServiceWorker', { bypass: true })
+                    .catch(() => {})
+            } catch {}
+            try {
+                while (cursor < discoveredOrigins.length) {
+                    const remainingMs = deadline - Date.now()
+                    if (remainingMs <= 0) break
+                    const origin = discoveredOrigins[cursor++]
+                    try {
+                        await page.goto(`${origin}/`, {
+                            waitUntil: 'domcontentloaded',
+                            timeout: Math.min(3_000, remainingMs),
+                        })
+                        visitedOrigins += 1
+                    } catch {
+                        skippedOrigins += 1
+                    }
+                }
+            } finally {
+                await pageCdp?.detach().catch(() => {})
+                await page.close().catch(() => {})
+            }
+        })
+        await Promise.all(workers)
+
+        const missingOrigins = discoveredOrigins.length - (visitedOrigins + skippedOrigins)
         const state = await captureAndSaveStorageState({
             id,
             key,
@@ -327,17 +509,25 @@ export async function importLegacyArchiveToStorageState({
             session: sessionRef(id),
             cookies: state?.cookies?.length ?? 0,
             origins: state?.origins?.length ?? 0,
+            discoveredOrigins: discoveredOrigins.length,
+            visitedOrigins,
+            skippedOrigins,
+            missingOrigins,
+            truncatedByCap,
+            durationMs: Date.now() - startedAt,
         })
+        await browserCdp?.send('Browser.close').catch(() => {})
         await browser.close().catch(() => {})
         try {
             if (child.pid) process.kill(-child.pid, 'SIGTERM')
         } catch {}
         await Promise.race([exit, delay(2000)])
         try {
-            if (child.pid && child.exitCode === null) process.kill(-child.pid, 'SIGKILL')
+            if (child.pid) process.kill(-child.pid, 'SIGKILL')
         } catch {}
         return state
     } catch (error) {
+        await browserCdp?.send('Browser.close').catch(() => {})
         await browser?.close().catch(() => {})
         try {
             if (child?.pid) process.kill(-child.pid, 'SIGKILL')
@@ -510,6 +700,11 @@ export function createSharedBrowserHost(options = {}) {
     let openingCount = 0
     let stopping = false
     const contexts = new Map()
+    // When the shared browser dies (e.g. SIGKILL), Playwright can emit
+    // `context.on('close')` a few milliseconds before `browser.on('disconnected')`
+    // or `child.once('exit')`. Keep unexpected closes briefly so
+    // `onUnexpectedExit` always recovers every affected profile.
+    const recentlyClosed = new Map()
 
     function cancelIdleShutdown() {
         if (idleTimer) {
@@ -584,12 +779,22 @@ export function createSharedBrowserHost(options = {}) {
                 cancelIdleShutdown()
                 if (stopping) return
 
-                // Snapshot every active context's last known tabs before clearing.
-                const crashed = []
+                // Snapshot every active context's last known tabs before clearing,
+                // plus any context whose unexpected `close` fired just ahead of
+                // the browser disconnect during a crash.
+                const crashedById = new Map()
+                const cutoff = Date.now() - 1_000
+                for (const [id, recent] of recentlyClosed.entries()) {
+                    if (recent.closedAt >= cutoff) {
+                        crashedById.set(id, { id, snapshot: recent.snapshot })
+                    }
+                }
+                recentlyClosed.clear()
                 for (const [id, entry] of contexts.entries()) {
                     entry.markDead()
-                    crashed.push({ id, snapshot: entry.lastSnapshot })
+                    crashedById.set(id, { id, snapshot: entry.lastSnapshot })
                 }
+                const crashed = [...crashedById.values()]
                 contexts.clear()
                 logError('browser.shared.crashed', { affectedProfiles: crashed.length })
                 void rm(holder.directory, { recursive: true, force: true }).catch(() => {})
@@ -805,7 +1010,17 @@ export function createSharedBrowserHost(options = {}) {
                     clearTimeout(checkpointTimer)
                     checkpointTimer = null
                 }
-                if (!closing && !closed) onExit?.()
+                if (!closing && !closed) {
+                    recentlyClosed.set(id, { snapshot: lastSnapshot, closedAt: Date.now() })
+                    // Defer onExit briefly so a browser-wide crash (where
+                    // context 'close' fires a few ms before 'disconnected')
+                    // hands recovery to onUnexpectedExit instead of evicting
+                    // the profile key first.
+                    const timer = setTimeout(() => {
+                        if (!host.dead && !stopping) onExit?.()
+                    }, 30)
+                    timer.unref?.()
+                }
                 scheduleIdleShutdownIfEmpty()
             })
 

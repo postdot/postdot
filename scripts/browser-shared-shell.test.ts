@@ -1,4 +1,4 @@
-// cspell:ignore framenavigated
+// cspell:ignore framenavigated indexeddb leveldb
 import { afterEach, describe, expect, test } from 'bun:test'
 import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
@@ -19,6 +19,7 @@ import {
     buildHeadlessShellArgs,
     captureAndSaveStorageState,
     createSharedBrowserHost,
+    discoverLegacyProfileOrigins,
     legacyArchivePath,
     resolveBrowserMode,
     restoreEncryptedStorageState,
@@ -1424,4 +1425,209 @@ describe.skipIf(!realShellPath)('shared mode with real chromium-headless-shell',
         expect(await page2.textContent('#cookie')).toContain('postdot_sid=session-carol')
         await pCarolReopened.close({ save: false })
     }, 30_000)
+
+    test('imports cookie, localStorage on one origin, and IndexedDB on another from a closed legacy archive with zero network requests', async () => {
+        let origin1Hits = 0
+        let origin2Hits = 0
+
+        const makeOriginServer = (onHit: () => void) =>
+            createServer((req, res) => {
+                onHit()
+                const url = new URL(req.url ?? '/', 'http://127.0.0.1')
+                if (url.pathname === '/set-cookie-and-ls') {
+                    res.writeHead(200, {
+                        'content-type': 'text/html',
+                        'set-cookie': 'legacy_cookie=origin1-token; Path=/; Max-Age=3600',
+                    })
+                    res.end(`<!doctype html><html><body><script>
+                        localStorage.setItem('ls_auth', 'origin1-ls-secret');
+                        document.body.dataset.ready = '1';
+                    </script></body></html>`)
+                    return
+                }
+                if (url.pathname === '/set-idb') {
+                    res.writeHead(200, { 'content-type': 'text/html' })
+                    res.end(`<!doctype html><html><body><script>
+                        const req = indexedDB.open('legacy_db', 1);
+                        req.onupgradeneeded = () => req.result.createObjectStore('kv');
+                        req.onsuccess = () => {
+                            const tx = req.result.transaction('kv', 'readwrite');
+                            tx.objectStore('kv').put('origin2-idb-secret', 'token');
+                            tx.oncomplete = () => { document.body.dataset.ready = '1'; };
+                        };
+                    </script></body></html>`)
+                    return
+                }
+                if (url.pathname === '/read') {
+                    const cookieHeader = req.headers.cookie ?? ''
+                    res.writeHead(200, { 'content-type': 'text/html' })
+                    res.end(`<!doctype html><html><body>
+                        <div id="cookie">${cookieHeader}</div>
+                        <div id="ls"></div>
+                        <div id="idb"></div>
+                        <script>
+                            document.getElementById('ls').textContent = localStorage.getItem('ls_auth') || '';
+                            const req = indexedDB.open('legacy_db', 1);
+                            req.onupgradeneeded = () => req.result.createObjectStore('kv');
+                            req.onsuccess = () => {
+                                const tx = req.result.transaction('kv', 'readonly');
+                                const g = tx.objectStore('kv').get('token');
+                                g.onsuccess = () => {
+                                    document.getElementById('idb').textContent = g.result || '';
+                                    document.body.dataset.ready = '1';
+                                };
+                            };
+                        </script>
+                    </body></html>`)
+                    return
+                }
+                res.writeHead(200, { 'content-type': 'text/html' })
+                res.end('<!doctype html><html><body>ok</body></html>')
+            })
+
+        const server1 = makeOriginServer(() => {
+            origin1Hits += 1
+        })
+        const server2 = makeOriginServer(() => {
+            origin2Hits += 1
+        })
+        await new Promise<void>(resolve => server1.listen(0, '127.0.0.1', () => resolve()))
+        await new Promise<void>(resolve => server2.listen(0, '127.0.0.1', () => resolve()))
+        closers.push(() => new Promise<void>(resolve => server1.close(() => resolve())))
+        closers.push(() => new Promise<void>(resolve => server2.close(() => resolve())))
+
+        const origin1 = `http://127.0.0.1:${(server1.address() as AddressInfo).port}`
+        const origin2 = `http://127.0.0.1:${(server2.address() as AddressInfo).port}`
+
+        const profilesDir = await mkdtemp(join(tmpdir(), 'postdot-real-import-profiles-'))
+        const runRoot = await mkdtemp(join(tmpdir(), 'postdot-real-import-run-'))
+        closers.push(() => rm(profilesDir, { recursive: true, force: true }))
+        closers.push(() => rm(runRoot, { recursive: true, force: true }))
+
+        // Build a real persistent legacy profile with cookie + localStorage on origin1 and IndexedDB on origin2,
+        // then navigate back to about:blank so NEITHER origin is open in any tab when archived.
+        const legacyDir = await mkdtemp(join(runRoot, 'seed-legacy-'))
+        await mkdir(`${legacyDir}/data`, { mode: 0o700 })
+        const legacyChild = spawn(
+            realShellPath!,
+            buildHeadlessShellArgs(legacyDir, {
+                allowUnsandboxed: true,
+                useFullChromium: false,
+                proxyServer: '',
+            }),
+            { env: { HOME: legacyDir, PATH: '/usr/bin:/bin' }, detached: true, stdio: 'ignore' }
+        )
+        const legacyExit = once(legacyChild, 'exit')
+        let legacyPort = ''
+        for (let i = 0; i < 100; i++) {
+            const ep = await readFile(`${legacyDir}/data/DevToolsActivePort`, 'utf8').catch(
+                () => ''
+            )
+            legacyPort = ep.split('\n')[0] ?? ''
+            if (legacyPort) break
+            await new Promise(resolve => setTimeout(resolve, 50))
+        }
+        const { chromium } = await import('@playwright/test')
+        const legacyBrowser = await chromium.connectOverCDP(`http://127.0.0.1:${legacyPort}`)
+        const legacyCtx = legacyBrowser.contexts()[0]!
+        const legacyPage = legacyCtx.pages()[0] ?? (await legacyCtx.newPage())
+        await legacyPage.goto(`${origin1}/set-cookie-and-ls`)
+        await legacyPage.waitForSelector('body[data-ready="1"]', { state: 'attached' })
+        await legacyPage.goto(`${origin2}/set-idb`)
+        await legacyPage.waitForSelector('body[data-ready="1"]', { state: 'attached' })
+        await legacyPage.goto('about:blank')
+
+        const legacyCdp = await legacyBrowser.newBrowserCDPSession()
+        await legacyCdp.send('Browser.close').catch(() => {})
+        await legacyBrowser.close().catch(() => {})
+        await Promise.race([legacyExit, new Promise(r => setTimeout(r, 3000))])
+        try {
+            if (legacyChild.pid) process.kill(-legacyChild.pid, 'SIGKILL')
+        } catch {}
+
+        const id = '4'.repeat(64)
+        const key = randomBytes(32)
+        const archivePath = legacyArchivePath(profilesDir, id)
+        await saveProfileArchive({
+            id,
+            key,
+            dataDir: `${legacyDir}/data`,
+            archivePath,
+        })
+        await rm(legacyDir, { recursive: true, force: true })
+
+        // Reset server hit counters BEFORE opening in shared mode: import must make ZERO network requests.
+        origin1Hits = 0
+        origin2Hits = 0
+
+        const sharedHost = createSharedBrowserHost({
+            profilesDir,
+            runRoot,
+            executable: { path: realShellPath!, useFullChromium: false },
+            legacyExecutablePath: realShellPath!,
+            allowUnsandboxed: true,
+            proxyServer: '',
+            idleShutdownMs: 60_000,
+        })
+        closers.push(() => sharedHost.stop())
+
+        const profile = await sharedHost.openProfile(id, key, 0)
+        // Zero requests hit either local server during the offline archive import.
+        expect(origin1Hits).toBe(0)
+        expect(origin2Hits).toBe(0)
+        expect(existsSync(archivePath)).toBe(true)
+        expect(existsSync(storageStatePath(profilesDir, id))).toBe(true)
+
+        // Verify cookie + localStorage on origin1 and IndexedDB on origin2 all survived.
+        const page = await profile.getPage()
+        await page.goto(`${origin1}/read`)
+        await page.waitForSelector('body[data-ready="1"]', { state: 'attached' })
+        expect(await page.textContent('#cookie')).toContain('legacy_cookie=origin1-token')
+        expect(await page.textContent('#ls')).toBe('origin1-ls-secret')
+
+        await page.goto(`${origin2}/read`)
+        await page.waitForSelector('body[data-ready="1"]', { state: 'attached' })
+        expect(await page.textContent('#idb')).toBe('origin2-idb-secret')
+
+        await profile.close({ save: false })
+    }, 30_000)
+
+    test('discoverLegacyProfileOrigins parses IndexedDB dirs, Local Storage leveldb, and cookies with cap', async () => {
+        const dir = await mkdtemp(join(tmpdir(), 'postdot-discover-origins-'))
+        closers.push(() => rm(dir, { recursive: true, force: true }))
+
+        await mkdir(join(dir, 'Default', 'IndexedDB', 'https_app.example_0.indexeddb.leveldb'), {
+            recursive: true,
+        })
+        await mkdir(join(dir, 'Default', 'IndexedDB', 'http_127.0.0.1_41234.indexeddb.leveldb'), {
+            recursive: true,
+        })
+        await mkdir(join(dir, 'Default', 'IndexedDB', 'chrome-extension_abc_0.indexeddb.leveldb'), {
+            recursive: true,
+        })
+        await mkdir(join(dir, 'Default', 'Local Storage', 'leveldb'), { recursive: true })
+        await writeFile(
+            join(dir, 'Default', 'Local Storage', 'leveldb', '000003.log'),
+            'META:https://ls.example\x00_https://app.example\x00_http://127.0.0.1:41234\x00_ftp://ignored.example'
+        )
+
+        const full = await discoverLegacyProfileOrigins(
+            dir,
+            [{ domain: '.cookie.example' }, { domain: 'app.example' }],
+            { maxOrigins: 10 }
+        )
+        expect(full.truncatedByCap).toBe(false)
+        expect(full.origins).toEqual([
+            'http://127.0.0.1:41234',
+            'https://app.example',
+            'https://ls.example',
+            'https://cookie.example',
+        ])
+
+        const capped = await discoverLegacyProfileOrigins(dir, [{ domain: 'cookie.example' }], {
+            maxOrigins: 2,
+        })
+        expect(capped.truncatedByCap).toBe(true)
+        expect(capped.origins).toHaveLength(2)
+    })
 })
