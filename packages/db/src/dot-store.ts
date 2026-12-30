@@ -46,6 +46,8 @@ export interface DotRecord {
     readonly conversationId: string | null
     /** The last line that was there before this transcript started. */
     readonly conversationFrom: number
+    /** Something it holds was erased: it must not be read again. */
+    readonly conversationStale: boolean
     readonly lastLineId: number
     /** The last line a turn took in. */
     readonly heardLineId: number
@@ -171,7 +173,11 @@ export type DotPatch = Partial<
     >
 >
 
-type DotRow = Omit<DotRecord, 'projectIds' | 'allProjects' | 'learning' | 'channels'> & {
+type DotRow = Omit<
+    DotRecord,
+    'projectIds' | 'allProjects' | 'learning' | 'channels' | 'conversationStale'
+> & {
+    readonly conversationStale: number
     readonly channels: string | null
     readonly allProjects: number
     readonly learning: number
@@ -189,7 +195,7 @@ const dotColumns = `id, user_id as "userId", name, face, state, all_projects as 
     learning_failures as "learningFailures", event_sequence as "eventSequence",
     memory_changed_at as "memoryChangedAt", tidied_at as "tidiedAt",
     manner, reasoning_level as "reasoningLevel", conversation_id as "conversationId",
-    conversation_from as "conversationFrom", last_line_id as "lastLineId",
+    conversation_from as "conversationFrom", conversation_stale as "conversationStale", last_line_id as "lastLineId",
     heard_line_id as "heardLineId", answered_at as "answeredAt", turn_id as "turnId",
     turn_until as "turnUntil", time_zone as "timeZone", quiet_from as "quietFrom",
     quiet_to as "quietTo", channels, monthly_tokens as "monthlyTokens",
@@ -243,6 +249,7 @@ export function createDotStore({ sql }: DatabaseHandle) {
             ...row,
             allProjects: Number(row.allProjects) === 1,
             learning: Number(row.learning) === 1,
+            conversationStale: Number(row.conversationStale) === 1,
             channels: row.channels === null ? null : termsOf(row.channels),
             projectIds: (await projects.all(row.id)).map(item => item.projectId),
         }

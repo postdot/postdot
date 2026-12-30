@@ -414,6 +414,8 @@ export function createDotWork(options: {
          */
         keep: (dotId: string, asked: string) => learn(dotId, asked),
         tidy,
+        /** A short question to the small effort, within the same budget. Null without a model. */
+        judge: (dot: DotRecord, system: string, input: object) => ask(dot, system, input),
 
         /** Puts back what a tidying replaced, as it was. */
         async undoTidy(userId: string, dotId: string, entryId: string): Promise<boolean> {
@@ -543,11 +545,16 @@ export type DotWork = ReturnType<typeof createDotWork>
 /** Runs the passes. A dot is claimed before its work, so any number of servers may run this. */
 export function createDotScheduler(options: {
     readonly work: DotWork
+    /** What is due, what happened and what waits, looked at more often than the memory. */
+    readonly look?: () => Promise<void>
+    readonly lookEveryMs?: number
     readonly memory: Pick<DotMemory, 'prune'>
     readonly onError: (error: unknown) => void
     readonly intervalMs?: number
 }) {
     let timer: ReturnType<typeof setInterval> | undefined
+    let looking: ReturnType<typeof setInterval> | undefined
+    let look: Promise<void> | undefined
     let running: Promise<void> | undefined
     let prunedAt = 0
     async function run() {
@@ -574,11 +581,21 @@ export function createDotScheduler(options: {
             if (timer !== undefined) return
             timer = setInterval(() => void wake(), options.intervalMs ?? 60_000)
             timer.unref()
+            looking = setInterval(() => {
+                look ??= options
+                    .look?.()
+                    .catch(options.onError)
+                    .finally(() => {
+                        look = undefined
+                    })
+            }, options.lookEveryMs ?? 15_000)
+            looking.unref()
         },
         async stop() {
             clearInterval(timer)
+            clearInterval(looking)
             timer = undefined
-            await running
+            await Promise.all([running, look])
         },
     }
 }

@@ -38,11 +38,12 @@ interface Asked {
     readonly made: string
     readonly choices: Partial<Record<PermissionFamily, PermissionChoice>>
     readonly unattended: boolean
+    readonly standing: boolean
 }
 
 const specs = new Map(assistantAllTools.map(tool => [tool.name, tool]))
 const decide = (change: Partial<Asked>) => {
-    const { level, tool, said, snapshot, choices, unattended, ...work }: Asked = {
+    const { level, tool, said, snapshot, choices, unattended, standing, ...work }: Asked = {
         level: 'all',
         tool: 'schedule_publications',
         said: 'Plan this for tomorrow at 10:00',
@@ -52,6 +53,7 @@ const decide = (change: Partial<Asked>) => {
         made: '',
         choices: {},
         unattended: false,
+        standing: false,
         ...change,
     }
     return decideAction({
@@ -62,6 +64,7 @@ const decide = (change: Partial<Asked>) => {
         level: async () => level,
         choice: async family => choices[family] ?? null,
         unattended,
+        standing,
         look: async () => ({ snapshot, ...work }),
         now: () => now,
     })
@@ -217,6 +220,18 @@ test('once something from outside was read, a permission needs the words of the 
     const choices = { reply: 'alone' as const }
     expect(await alone({ ...quiet, ...reply, choices })).toBe(false)
     expect(await alone({ ...quiet, ...reply, choices, said: 'Reply to the comments' })).toBe(true)
+})
+
+test('a dot told to reply answers strangers, and nothing they write widens anything else', async () => {
+    const dot = { level: null, standing: true, said: '', everReadOutside: true, readOutside: true }
+    const all = { write: 'alone', plan: 'alone', publish: 'alone', reply: 'alone' } as const
+    const reply = { ...dot, tool: 'reply_to_comment' }
+    expect(await alone({ ...reply, choices: all })).toBe(true)
+    expect(await alone(reply)).toBe(false)
+    expect(await alone({ ...reply, choices: { reply: 'ask' } })).toBe(false)
+    expect(await alone({ ...reply, choices: all, standing: false })).toBe(false)
+    for (const tool of ['schedule_publications', 'retry_failed', 'edit_draft'])
+        expect(await alone({ ...dot, tool, choices: all })).toBe(false)
 })
 
 test('in the panel, its level holds until the person chooses for the project', async () => {

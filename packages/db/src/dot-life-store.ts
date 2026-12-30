@@ -178,6 +178,10 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
         Number((await sql.statement<never, Value[]>(query).run(...values)).changes)
     const change = <T>(operation: () => Promise<T>) => sql.transaction(operation, 'immediate')
 
+    /** Not known to the dot yet: what a watch brings, it brings once. */
+    const unknown = (id: string, dot: number) =>
+        `not exists (select 1 from dot_happenings known where known.dot_id = ?${dot} and known.id = ${id})`
+
     async function addLine(line: Omit<DotLineRecord, 'id'>): Promise<number | null> {
         return change(async () => {
             const row = await one<{ id: number }>(
@@ -440,7 +444,8 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                         )
                     )?.id ?? null
                 await run(
-                    'update dots set conversation_id = ?2, conversation_from = ?3 where id = ?1',
+                    `update dots set conversation_id = ?2, conversation_from = ?3, conversation_stale = 0
+                     where id = ?1`,
                     dotId,
                     id,
                     from
@@ -456,6 +461,45 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                     conversationId
                 )
             )?.id ?? null,
+        /** Every transcript a dot holds. */
+        conversations: async (): Promise<ReadonlySet<string>> =>
+            new Set(
+                (
+                    await all<{ id: string }>(
+                        'select conversation_id as id from dots where conversation_id is not null'
+                    )
+                ).map(row => row.id)
+            ),
+        /** Transcripts with something that was erased since, while no turn needs them. */
+        staleConversations: () =>
+            all<{ id: string; userId: string; conversationId: string; lastLineId: number }>(
+                `select id, user_id as "userId", conversation_id as "conversationId",
+                    last_line_id as "lastLineId"
+                 from dots where conversation_stale = 1 and conversation_id is not null
+                    and turn_id is null limit 50`
+            ),
+        /** Whether a turn whose lines are after this one read words from outside. */
+        outsideSince: async (dotId: string, lineId: number): Promise<boolean> =>
+            (await one<{ found: number }>(
+                `select 1 as found from dot_turns where dot_id = ?1 and outside = 1
+                    and started_at >= coalesce((select min(said_at) from dot_lines
+                        where dot_id = ?1 and id > ?2), 0) limit 1`,
+                dotId,
+                lineId
+            )) !== null,
+        /** When the turn before this one started. */
+        previousTurn: async (dotId: string, turnId: string): Promise<number> =>
+            Number(
+                (
+                    await one<{ at: number | null }>(
+                        'select max(started_at) as at from dot_turns where dot_id = ?1 and id <> ?2',
+                        dotId,
+                        turnId
+                    )
+                )?.at ?? 0
+            ),
+        dropOldHappenings: (before: number) =>
+            run('delete from dot_happenings where happened_at < ?1', before),
         ceilingTold: (dotId: string, at: number) =>
             run('update dots set ceiling_told_at = ?2 where id = ?1', dotId, at),
 
@@ -580,6 +624,15 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                     dotId
                 )
             ).map(decodeCard),
+        answeredCards: async (dotId: string, since: number): Promise<DotCardRecord[]> =>
+            (
+                await all<CardRow>(
+                    `select ${cardColumns} from dot_cards where dot_id = ?1 and decided_at > ?2
+                        and state in ('done', 'failed', 'refused') order by decided_at limit 20`,
+                    dotId,
+                    since
+                )
+            ).map(decodeCard),
         /** Answers a card once: false when it no longer waits. */
         decideCard: async (
             dotId: string,
@@ -663,7 +716,7 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
             ),
 
         /** Comments left under the posts of a project since a moment, the project's own aside. */
-        comments: (projectId: string, since: number) =>
+        comments: (dotId: string, projectId: string, since: number) =>
             all<{
                 id: string
                 publicationId: string
@@ -682,9 +735,11 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                     and not exists (select 1 from publication_comment_replies r
                         where r.project_id = c.project_id and r.publication_id = c.publication_id
                             and (r.parent_uri = c.comment_uri or r.external_id = c.comment_uri))
+                    and ${unknown("'comment:' || c.publication_id || ':' || c.comment_uri", 3)}
                  order by c.published_at limit 50`,
                 projectId,
-                since
+                since,
+                dotId
             ),
         /** Whether somebody answered a comment from Postdot. */
         replied: async (publicationId: string, commentId: string): Promise<boolean> =>
@@ -694,14 +749,16 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                 publicationId,
                 commentId
             )) !== null,
-        articles: (projectId: string, feedId: string | null, since: number) =>
+        articles: (dotId: string, projectId: string, feedId: string | null, since: number) =>
             all<{ id: string; title: string; summary: string | null; link: string; at: number }>(
                 `select id, title, summary, link, seen_at as at from project_feed_items
                  where project_id = ?1 and seen_at > ?2 and (cast(?3 as text) is null or feed_id = ?3)
+                    and ${unknown("'article:' || project_feed_items.id", 4)}
                  order by seen_at limit 50`,
                 projectId,
                 since,
-                feedId
+                feedId,
+                dotId
             ),
         feeds: (projectId: string) =>
             all<{ id: string; title: string | null; url: string }>(
@@ -709,28 +766,36 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                 projectId
             ),
         /** Publications of a project that went out, or did not, since a moment. */
-        outcomes: (projectId: string, kind: 'published' | 'failed', since: number) =>
+        outcomes: (dotId: string, projectId: string, kind: 'published' | 'failed', since: number) =>
             all<{ publicationId: string; at: number }>(
-                `select entity_id as "publicationId", max(created_at) as at from audit_events
-                 where project_id = ?1 and created_at > ?2 and action in (${(kind === 'failed'
-                     ? failures
-                     : successes
-                 )
-                     .map(action => `'${action}'`)
-                     .join(', ')})
-                 group by entity_id order by max(created_at) limit 50`,
+                `select "publicationId", at from (
+                    select entity_id as "publicationId", max(created_at) as at from audit_events
+                    where project_id = ?1 and created_at > ?2 and action in (${(kind === 'failed'
+                        ? failures
+                        : successes
+                    )
+                        .map(action => `'${action}'`)
+                        .join(', ')})
+                    group by entity_id
+                 ) as latest
+                 where ${unknown(`'${kind}:' || "publicationId" || ':' || cast(at as text)`, 3)}
+                 order by at limit 50`,
                 projectId,
-                since
+                since,
+                dotId
             ),
         /** Posts that have been public for long enough to look at what came of them. */
-        ripe: (projectId: string, since: number, until: number) =>
+        ripe: (dotId: string, projectId: string, since: number, until: number) =>
             all<{ publicationId: string; at: number }>(
                 `select id as "publicationId", published_at as at from publications
                  where project_id = ?1 and state = 'published' and published_at > ?2
-                    and published_at <= ?3 order by published_at limit 50`,
+                    and published_at <= ?3
+                    and ${unknown("'results:' || publications.id", 4)}
+                 order by published_at limit 50`,
                 projectId,
                 since,
-                until
+                until,
+                dotId
             ),
         /** The last known number of each kind for a publication. */
         numbers: (publicationId: string) =>
@@ -768,6 +833,16 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                 at: Number(row.at),
                 text: summarizeSourceExcerpt(parseSourceContent(content), 600) || title,
             }))
+        },
+        /** The whole text of the post of a publication, for the card that offers it. */
+        async fullText(publicationId: string): Promise<string | null> {
+            const row = await one<{ content: string }>(
+                `select posts.source_content as content from publications p
+                 join posts on posts.project_id = p.project_id and posts.id = p.post_id
+                 where p.id = ?1`,
+                publicationId
+            )
+            return row === null ? null : (parseSourceContent(row.content).body?.text ?? '')
         },
         publication: async (publicationId: string) => {
             const row = await one<{

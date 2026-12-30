@@ -194,6 +194,7 @@ async function createFixture(
     const notifications = createNotificationStore(database, { now: () => now + 1_000 })
     const personalTestSender: PersonalNotificationSender = {
         deliver: async () => ({ type: 'published' }),
+        sendMessage: async () => ({ type: 'published' }),
         sendDigestPreview: async () => ({
             projectId: 'project-digest',
             projectName: 'Digest project',

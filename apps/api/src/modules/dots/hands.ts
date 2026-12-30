@@ -1,0 +1,271 @@
+import { createHash } from 'node:crypto'
+
+import type { AssistantApprovalSnapshot } from '@postdot/core'
+import { defaultPermissions, type PermissionFamily } from '@postdot/core/assistant-permissions'
+import {
+    createAssistantPermissionStore,
+    dotPermissionHolder,
+    type AssistantPermissionStore,
+    type DatabaseHandle,
+    type DotLifeStore,
+    type DotRecord,
+    type DotTurnRecord,
+} from '@postdot/db'
+
+import { decideAction } from '../assistant/action-decision'
+import { resolveAssistantToolProject } from '../assistant/assistant-tools'
+import type { Companion, CompanionDecision } from '../assistant/companion'
+import { isRecord, type AssistantApi } from '../assistant/tool-support'
+import type { DotMemory } from './memory'
+
+/**
+ * What a dot may do: the tools of the Assistant, for its own projects, decided by the same
+ * evaluator with the permissions the person gave to this dot. What needs the person becomes a card
+ * that waits outside the turn.
+ */
+
+/** Tools that draw something in the Assistant, or reach beyond the projects of the dot. */
+const elsewhere: ReadonlySet<string> = new Set([
+    'list_projects',
+    'list_clients',
+    'create_client',
+    'rename_client',
+    'delete_client',
+    'assign_client',
+    'list_channel_health',
+    'read_workspace_analytics',
+    'list_notifications',
+    'mark_notifications_read',
+    'read_reference',
+    'mark_published',
+    'create_review_link',
+    'revoke_review_link',
+    'list_review_links',
+    'approve_publication_request',
+    'reject_publication_request',
+])
+export const offers = (tool: string) => !tool.startsWith('show_') && !elsewhere.has(tool)
+
+/** Cards that may wait at once after turns the person did not start. */
+export const waitingCardsMax = 3
+
+export const dotPermissions = (
+    database: DatabaseHandle,
+    dotId: string,
+    now?: () => number
+): AssistantPermissionStore =>
+    createAssistantPermissionStore(database, now, dotPermissionHolder(dotId))
+
+/** The API of the person, as if only the projects of the dot existed. */
+export function withinProjects(
+    api: AssistantApi,
+    open: () => Promise<ReadonlyMap<string, string>>
+): AssistantApi {
+    const outside = {
+        status: 404,
+        body: { error: { code: 'not_found', message: 'This is not one of your projects.' } },
+    }
+    return {
+        now: api.now,
+        async call(method, path, body, acknowledgement) {
+            const url = new URL(path, 'http://postdot')
+            const projects = await open()
+            if (url.pathname === '/api/projects' && method === 'GET') {
+                const response = await api.call(method, path)
+                const listed = isRecord(response.body) ? response.body.projects : undefined
+                return {
+                    status: response.status,
+                    body: {
+                        projects: (Array.isArray(listed) ? listed : []).filter(
+                            item => isRecord(item) && projects.has(String(item.id))
+                        ),
+                    },
+                }
+            }
+            if (url.pathname === '/api/search' && method === 'GET') {
+                const wanted = url.searchParams.get('projectId')
+                if (wanted !== null && !projects.has(wanted)) return outside
+                const response = await api.call(method, path)
+                const results = isRecord(response.body) ? response.body.results : undefined
+                return {
+                    status: response.status,
+                    body: {
+                        results: (Array.isArray(results) ? results : []).filter(
+                            item => isRecord(item) && projects.has(String(item.projectId))
+                        ),
+                    },
+                }
+            }
+            const id = /^\/api\/projects\/([^/]+)(?:\/|$)/.exec(url.pathname)?.[1]
+            return id !== undefined && projects.has(decodeURIComponent(id))
+                ? api.call(method, path, body, acknowledgement)
+                : outside
+        },
+    }
+}
+
+/** Every text in a value, for a check that must miss none. */
+export function textsOf(value: unknown): string {
+    if (typeof value === 'string') return value
+    if (Array.isArray(value)) return value.map(textsOf).join('\n')
+    return isRecord(value) ? Object.values(value).map(textsOf).join('\n') : ''
+}
+
+/** What the publications of an action say, as they would leave: the post and its version. */
+async function publicTexts(
+    api: AssistantApi,
+    snapshot: AssistantApprovalSnapshot
+): Promise<string> {
+    const texts: string[] = []
+    for (const { id } of snapshot.targets) {
+        if (id === '' || id === 'new') continue
+        const { status, body } = await api.call(
+            'GET',
+            `/api/projects/${encodeURIComponent(snapshot.project.id)}/publications/${encodeURIComponent(id)}/editor`
+        )
+        const editor = status === 200 && isRecord(body) ? body.editor : undefined
+        if (!isRecord(editor)) continue
+        if (isRecord(editor.post))
+            texts.push(textsOf([editor.post.title, editor.post.sourceContent]))
+        if (isRecord(editor.draft)) texts.push(textsOf(editor.draft.content))
+    }
+    return texts.join('\n')
+}
+
+export function createDotHands(options: {
+    readonly database: DatabaseHandle
+    readonly life: DotLifeStore
+    readonly memory: DotMemory
+    readonly now: () => number
+    /** What the person wrote for this turn, newest first. */
+    readonly said: (dot: DotRecord, turn: DotTurnRecord) => Promise<string>
+    /** Whether words from outside are still in what the model reads. */
+    readonly outsideInView: (dot: DotRecord) => Promise<boolean>
+    readonly onCard: (dot: DotRecord, cardId: string) => Promise<void>
+    /** The switch that stops everything nobody started (ADR-105). */
+    readonly stopped: () => Promise<boolean>
+}) {
+    const { life, memory, now } = options
+
+    /** The first private word an action would let out. */
+    async function leak(dotId: string, text: string): Promise<string | null> {
+        const [found] = await memory.privateLeaks(dotId, text)
+        return found === undefined
+            ? null
+            : `Not done: “${found.term}” is private, they asked that it never be public. Say it another way, without it and without a hint of it.`
+    }
+
+    async function askWithCard(
+        dot: DotRecord,
+        turn: DotTurnRecord,
+        call: Parameters<Companion['before']>[0],
+        snapshot: AssistantApprovalSnapshot,
+        remember: PermissionFamily | undefined
+    ): Promise<CompanionDecision> {
+        const waiting = await life.waitingCards(dot.id)
+        const target = snapshot.targets[0]?.id
+        const same = waiting.filter(
+            card =>
+                target !== undefined &&
+                target !== 'new' &&
+                card.tool === call.name &&
+                (card.snapshot as unknown as AssistantApprovalSnapshot).targets[0]?.id === target
+        )
+        const alone = turn.kind === 'wake' || turn.kind === 'event'
+        if (alone && waiting.length - same.length >= waitingCardsMax)
+            return {
+                kind: 'refuse',
+                why: `Not done: ${waitingCardsMax} cards already wait for their answer. Another one now would only pile up.`,
+            }
+        // One turn, one call, one card: a restart finds the one it made.
+        const id = createHash('sha256').update(`${turn.id}:${call.id}`).digest('hex').slice(0, 32)
+        if ((await life.card(dot.id, id)) === null) {
+            // The newest one on the same post is the one that counts.
+            for (const card of same)
+                await life.decideCard(dot.id, card.id, 'withdrawn', null, now())
+            await life.addCard({
+                id,
+                dotId: dot.id,
+                projectId: snapshot.project.id,
+                turnId: turn.id,
+                tool: call.name,
+                arguments: { ...call.arguments, project: snapshot.project.id },
+                snapshot: snapshot as unknown as Record<string, unknown>,
+                remember: remember ?? null,
+                createdAt: now(),
+            })
+            await options.onCard(dot, id)
+        }
+        return {
+            kind: 'answer',
+            text: `Not done yet: a card with the exact content now waits for them in the conversation. It stays as long as needed, and you will know what they answer. ${
+                alone
+                    ? 'If they should hear about it now, tell them why in a few words. '
+                    : 'Say why in a few words. '
+            }Do not repeat what the card shows, and do not call this again for the same thing.`,
+        }
+    }
+
+    const before =
+        (dotId: string): Companion['before'] =>
+        async (call, tool, api, look) => {
+            const dot = await memory.requireDot(dotId)
+            const turn = dot.turnId === null ? null : await life.turn(dot.turnId)
+            if (turn === null) return { kind: 'refuse', why: 'Not done: this turn is over.' }
+            const alone = turn.kind === 'wake' || turn.kind === 'event'
+            if (alone && (dot.state === 'paused' || (await options.stopped())))
+                return { kind: 'refuse', why: 'Not done: you were paused. Stop here.' }
+            // A search or an address carries words out as surely as a post.
+            if (tool.write || call.name.startsWith('web_')) {
+                const why = await leak(dotId, textsOf(call.arguments))
+                if (why !== null) return { kind: 'refuse', why }
+            }
+            if (!tool.write) return { kind: 'run' }
+            const project = await resolveAssistantToolProject(api, call.arguments.project)
+            const permissions = await dotPermissions(options.database, dotId, now).read(
+                dot.userId,
+                project.id
+            )
+            const said = alone ? '' : await options.said(dot, turn)
+            const decision = await decideAction({
+                tool: call.name,
+                free: !tool.approval,
+                crossProject: false,
+                said,
+                unattended: false,
+                standing: true,
+                level: async () => null,
+                choice: async family => permissions[family]?.choice ?? null,
+                look: async () => {
+                    const work = await look.work()
+                    return {
+                        snapshot: await look.capture(project),
+                        made: work.made,
+                        readOutside: work.readOutside || turn.outside,
+                        everReadOutside:
+                            work.everReadOutside ||
+                            turn.outside ||
+                            (await options.outsideInView(dot)),
+                    }
+                },
+                now,
+            })
+            if (decision.snapshot !== undefined) {
+                const why = await leak(dotId, await publicTexts(api, decision.snapshot))
+                if (why !== null) return { kind: 'refuse', why }
+            }
+            if (decision.kind === 'ask')
+                return askWithCard(dot, turn, call, decision.snapshot, decision.remember)
+            return {
+                kind: 'run',
+                projectId: project.id,
+                ...(decision.snapshot === undefined ? {} : { snapshot: decision.snapshot }),
+                ...(decision.permission === undefined ||
+                defaultPermissions[decision.permission] === 'alone'
+                    ? {}
+                    : { permission: decision.permission }),
+            }
+        }
+
+    return { before, leak, publicTexts }
+}

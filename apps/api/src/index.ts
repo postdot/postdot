@@ -29,6 +29,7 @@ import {
     createAssistantConnectionsStore,
     createAssistantDueStore,
     createAssistantUsageStore,
+    createDotLifeStore,
     createDotStore,
     createMediaGenerationStore,
     createAssistantMemoryStore,
@@ -124,8 +125,8 @@ import { createBackupService } from './modules/backups/service'
 import { serveRestoreInProgress } from './modules/backups/waiting'
 import { createDemoService } from './modules/demo/demo-service'
 import { createSafeProblemRecorder } from './modules/diagnostics/problem-recorder'
-import { createDotMemory } from './modules/dots/memory'
-import { createDotScheduler, createDotWork } from './modules/dots/work'
+import { createDotReach, type DotReach } from './modules/dots/reach'
+import { createDotScheduler } from './modules/dots/work'
 import { createPostdotAuthEmailDelivery } from './modules/email/delivery'
 import { createEmailSettingsService } from './modules/email/settings'
 import { createProjectExportRuntime } from './modules/exports/export-runtime'
@@ -599,25 +600,13 @@ export async function assembleProductionApp(
         enabled: () => assistantSettings.current() !== undefined,
         onError: () => console.error('[postdot-assistant] automation runtime error'),
     })
-    // What the dots remember (ADR-117) is kept up to date between their conversations.
+    // The dots (ADR-117, ADR-118): their memory is kept up to date between their conversations,
+    // and somebody looks at what is due and what happened.
     const dotStore = createDotStore(database)
-    const dotLifecycle = createResourceLifecycleStore(database)
-    const dotMemory = createDotMemory({
-        store: dotStore,
-        access,
-        projectActive: async projectId => (await dotLifecycle.projectState(projectId)) === 'active',
-        allowed: () => assistantSettings.memory().enabled,
-    })
-    const dotScheduler = createDotScheduler({
-        memory: dotMemory,
-        work: createDotWork({
-            store: dotStore,
-            memory: dotMemory,
-            settings: { current: () => assistantSettings.current() },
-            usage: createAssistantUsageStore(database),
-        }),
-        onError: () => console.error('[postdot-dots] memory runtime error'),
-    })
+    const dotLife = createDotLifeStore(database)
+    const onDotError = () => console.error('[postdot-dots] runtime error')
+    let dotReach: DotReach | undefined
+    let dotScheduler: ReturnType<typeof createDotScheduler> | undefined
     let assistantLeadership: AssistantLeadership | undefined
     const assistantCipher = createSecretCipher({
         domain: 'postdot.installation-assistant',
@@ -778,6 +767,13 @@ export async function assembleProductionApp(
         webOrigin: config.web.origin,
         privateDestinations: config.network.privateDestinations,
         pushDevices: pushDeviceStore,
+    })
+    dotReach = createDotReach({
+        store: dotStore,
+        life: dotLife,
+        notifications: personalNotificationStore,
+        sender: personalSender,
+        onError: onDotError,
     })
     personalRuntime = createPersonalNotificationRuntime({
         store: personalNotificationStore,
@@ -1363,7 +1359,7 @@ export async function assembleProductionApp(
         await assistantBrowser?.flushTabs?.().catch(() => {})
         await assistantDueRuntime.stop()
         await automationScheduler.stop()
-        await dotScheduler.stop()
+        await dotScheduler?.stop()
         await assistantLeadership?.stop()
         await assistantRuntime?.close()
         await Promise.all([worker.stop(), ...postPublishSchedulers.map(check => check.stop())])
@@ -1590,6 +1586,21 @@ export async function assembleProductionApp(
                   }),
             onRuntime: runtime => {
                 assistantRuntime = runtime
+            },
+            dots: {
+                reach: async (dot, lineId, at) => dotReach?.reach(dot, lineId, at),
+                language: userId => personalNotificationStore.resolveUserLanguage(userId),
+                onReady: ({ life, work, memory }) => {
+                    dotScheduler = createDotScheduler({
+                        memory,
+                        work,
+                        look: async () => {
+                            await life.pass()
+                            await dotReach?.pass()
+                        },
+                        onError: onDotError,
+                    })
+                },
             },
             onError: () => console.error('[postdot-assistant] conversation runtime error'),
         },
@@ -1825,7 +1836,7 @@ async function startServerWithRuntimeLock(
             .catch(error => console.error('[postdot-demo] reaper start failed', error))
         assembled.assistantDueRuntime.start()
         assembled.automationScheduler.start()
-        assembled.dotScheduler.start()
+        assembled.dotScheduler?.start()
         void assembled.backups
             .start()
             .catch(error => console.error('[postdot-backup] schedule start failed', error))

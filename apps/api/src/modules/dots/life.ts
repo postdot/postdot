@@ -1,0 +1,1548 @@
+import { randomUUID } from 'node:crypto'
+
+import {
+    formatAssistantLocalTime,
+    type AssistantApprovalSnapshot,
+    type ProjectGuideline,
+} from '@postdot/core'
+import type { PermissionFamily } from '@postdot/core/assistant-permissions'
+import {
+    createDotLifeStore,
+    createDotStore,
+    type AssistantUsageStore,
+    type DatabaseHandle,
+    type DotCardRecord,
+    type DotHappeningRecord,
+    type DotLineRecord,
+    type DotRecord,
+    type DotTurnRecord,
+    type DotWatchKind,
+} from '@postdot/db'
+
+import { nextAutomationRunAt } from '../assistant/automation-schedule'
+import type {
+    Companion,
+    CompanionHost,
+    CompanionTool,
+    CompanionTurnResult,
+} from '../assistant/companion'
+import { projectGuidelineSection } from '../assistant/guideline-prompt'
+import { untrustedData } from '../assistant/prompt'
+import {
+    AssistantBusyError,
+    AssistantRuntimeUnavailableError,
+    AssistantStoppingError,
+    type AssistantRuntime,
+} from '../assistant/runtime'
+import type { AssistantActiveConfig } from '../assistant/settings'
+import { AssistantToolError, isRecord } from '../assistant/tool-support'
+import { AssistantBudgetError, checkAssistantBudget } from '../assistant/usage'
+import { shortEntryId } from './context'
+import { guideText, guideTopics, openGuideDescription } from './guides'
+import { createDotHands, dotPermissions, offers, textsOf, withinProjects } from './hands'
+import { DotError, type DotMemory } from './memory'
+import {
+    askedInstructions,
+    doubtInstructions,
+    isQuiet,
+    lookAgain,
+    readVerdict,
+} from './second-look'
+import { plain, sharedParts, shorten } from './text'
+import {
+    addWatch,
+    nextTime,
+    readClock,
+    saveWakeup,
+    wakingLines,
+    watchKinds,
+    weekdays,
+    type WakeupInput,
+    type WatchInput,
+} from './waking'
+import { dotModel, type DotWork } from './work'
+
+/**
+ * The life of a dot (ADR-118): one conversation that never ends, and turns. A turn starts because
+ * the person wrote, because a moment it chose came, or because something it watches happened. One
+ * turn at a time; what arrives meanwhile waits and is taken together by the next one.
+ */
+
+const minute = 60_000
+const hour = 60 * minute
+const day = 24 * hour
+
+/** Turns nobody started, in one day, and how far apart. */
+export const ownTurnsPerDay = 24
+export const ownTurnsGap = 10 * minute
+/** A turn is held this long at a time: a server that stops lets go of it by itself. */
+const hold = 90_000
+const attemptsMax = 3
+/** What the model still reads of the conversation when its transcript is renewed. */
+const linesKept = 12
+/** The transcript is renewed after so many lines, or when a request grows past so many tokens. */
+const linesMax = 36
+const tokensMax = 30_000
+/** How far back what is public may have to stay true. */
+const publicReach = 120 * day
+const happeningReach = 14 * day
+
+export type DotChange = 'lines' | 'turn' | 'dot'
+
+/** What the person is shown above a message they did not ask for. */
+export interface DotCause {
+    readonly kind: DotHappeningRecord['kind']
+    readonly what: string
+}
+
+export interface DotLifeOptions {
+    readonly database: DatabaseHandle
+    readonly memory: DotMemory
+    readonly work: Pick<DotWork, 'keep' | 'judge'>
+    readonly usage: AssistantUsageStore
+    readonly settings: { current(): AssistantActiveConfig | undefined }
+    readonly runtime: () => AssistantRuntime | undefined
+    readonly guidelines?: {
+        effective(userId: string, projectId: string): Promise<readonly ProjectGuideline[]>
+        channels(
+            projectId: string
+        ): Promise<readonly { readonly id: string; readonly name: string }[]>
+    }
+    /** The language the person reads Postdot in. */
+    readonly language?: (userId: string) => Promise<string | null>
+    /** Takes a message to the channels of the person, from a moment on. */
+    readonly reach?: (dot: DotRecord, lineId: number, at: number) => Promise<void>
+    readonly now?: () => number
+    readonly createId?: () => string
+    readonly onError?: (error: unknown) => void
+}
+
+export function createDotLife(options: DotLifeOptions) {
+    const { memory, work, usage, settings } = options
+    const store = createDotStore(options.database)
+    const life = createDotLifeStore(options.database)
+    const now = options.now ?? Date.now
+    const createId = options.createId ?? randomUUID
+    const report = (error: unknown) => options.onError?.(error)
+
+    const listeners = new Set<(userId: string, dotId: string, change: DotChange) => void>()
+    const changed = (dot: Pick<DotRecord, 'userId' | 'id'>, change: DotChange) => {
+        for (const listener of listeners) listener(dot.userId, dot.id, change)
+    }
+    /** Turns this server is running. */
+    const running = new Map<string, Promise<void>>()
+    /** Looks under way at what waits for one dot. */
+    const waking = new Set<Promise<unknown>>()
+    /** What each dot's model reads, fixed for the length of a turn. */
+    const prompts = new Map<string, { stable: string; earlier: string; known: string }>()
+
+    const isOwn = (turn: Pick<DotTurnRecord, 'kind'>) =>
+        turn.kind === 'wake' || turn.kind === 'event'
+
+    async function zoneOf(dot: DotRecord, projects?: ReadonlyMap<string, string>) {
+        return dot.timeZone ?? (await memory.zone(projects ?? (await memory.openProjects(dot))))
+    }
+
+    /** Adds a line to the conversation, and to what the dot can find again when it was said. */
+    async function addLine(
+        dot: DotRecord,
+        line: Partial<DotLineRecord> & Pick<DotLineRecord, 'kind' | 'author' | 'text'>
+    ): Promise<number | null> {
+        const id = await store.change(dot.id, async () => {
+            const added = await life.addLine({
+                cause: null,
+                projectId: null,
+                turnId: null,
+                cardId: null,
+                callId: null,
+                saidAt: now(),
+                ...line,
+                dotId: dot.id,
+            })
+            if (added !== null && line.kind === 'said' && line.author !== 'postdot')
+                await memory.say(dot.id, {
+                    id: added,
+                    author: line.author,
+                    projectId: line.projectId ?? null,
+                    text: line.text,
+                    saidAt: line.saidAt ?? now(),
+                })
+            return added
+        })
+        if (id !== null) changed(dot, 'lines')
+        return id
+    }
+
+    const hands = createDotHands({
+        database: options.database,
+        life,
+        memory,
+        now,
+        said: async (dot, turn) =>
+            (await life.linesAfter(dot.id, 0))
+                .filter(
+                    line =>
+                        line.author === 'person' &&
+                        line.id > dot.heardLineId &&
+                        line.id <= turn.heardLineId
+                )
+                .map(line => line.text)
+                .reverse()
+                .join('\n'),
+        outsideInView: dot => life.outsideSince(dot.id, dot.conversationFrom - linesKept),
+        stopped: async () => (await usage.readBudgetSettings()).automationsPaused,
+        async onCard(dot, cardId) {
+            const card = (await life.card(dot.id, cardId))!
+            await addLine(dot, {
+                kind: 'card',
+                author: 'dot',
+                text: '',
+                cardId,
+                projectId: card.projectId,
+                turnId: card.turnId,
+                callId: `card:${cardId}`,
+                cause: await causeOf(dot.id, card.turnId),
+            })
+        },
+    })
+
+    async function causeOf(dotId: string, turnId: string | null): Promise<string | null> {
+        const turn = turnId === null ? null : await life.turn(turnId)
+        if (turn === null || !isOwn(turn)) return null
+        const [first] = (await life.turnHappenings(dotId, turn.id)).toSorted(
+            // What happened says more than the moment it was looked at.
+            (a, b) => Number(a.kind === 'wake') - Number(b.kind === 'wake')
+        )
+        return first === undefined
+            ? null
+            : JSON.stringify({ kind: first.kind, what: first.subject } satisfies DotCause)
+    }
+
+    // ---------------------------------------------------------------- the tools of a dot
+
+    async function tell(dotId: string, args: Record<string, unknown>, callId: string) {
+        const dot = await memory.requireDot(dotId)
+        const turn = dot.turnId === null ? null : await life.turn(dot.turnId)
+        if (turn === null) throw new AssistantToolError('This turn is over.')
+        if (!isOwn(turn))
+            throw new AssistantToolError(
+                'They are here and read your text: write it as your answer, without this tool.'
+            )
+        const text = String(args.text ?? '').trim()
+        if (text === '' || text.length > 2_000)
+            throw new AssistantToolError('Write a message of up to 2,000 characters.')
+        const recent = await life.linesBefore(dotId, Number.MAX_SAFE_INTEGER, 60)
+        const mine = recent.filter(line => line.author === 'dot' && line.kind === 'said').reverse()
+        if (mine.some(line => line.turnId === turn.id && line.callId === callId)) return 'Sent.'
+        if (mine.some(line => line.turnId === turn.id))
+            throw new AssistantToolError(
+                'You already told them something in this turn. One message is enough: the rest can wait.'
+            )
+        const about = (await life.turnHappenings(dotId, turn.id)).filter(
+            item => item.kind !== 'wake'
+        )
+        const settled = new Set<string>()
+        for (const item of about) if (await isSettled(item)) settled.add(item.id)
+        const waiting = await life.waitingHappenings(dotId)
+        const entries = await memory.live(dotId)
+        const timeZone = await zoneOf(dot)
+        const wanted =
+            typeof args.asked === 'string'
+                ? entries.find(
+                      item => shortEntryId(item.id) === args.asked && item.source !== 'event'
+                  )
+                : undefined
+        const asked =
+            wanted !== undefined &&
+            ((await judge(dot, askedInstructions, { message: text, said: wanted.statement }))
+                ?.send ??
+                true)
+        const at = now()
+        const verdict = lookAgain({
+            text,
+            now: at,
+            timeZone,
+            said: mine.filter(line => line.saidAt > at - 30 * day),
+            unanswered: await life.unanswered(dotId),
+            theyWrote: (await life.unheard(dotId)).some(line => line.id > turn.heardLineId),
+            about,
+            settled,
+            newer: about.some(item =>
+                waiting.some(other => other.kind === item.kind && other.subject === item.subject)
+            ),
+            asked,
+            away: awayNow(entries),
+        })
+        if (verdict.send === false) throw new AssistantToolError(verdict.why)
+        if (verdict.send === 'doubt') {
+            const second = await judge(dot, doubtInstructions, {
+                message: text,
+                doubt: verdict.doubt,
+            })
+            if (second?.send === false)
+                throw new AssistantToolError(
+                    `This can wait${second.why === '' ? '' : `: ${plain(second.why)}`}. Silence is fine.`
+                )
+        }
+        const lineId = await addLine(dot, {
+            kind: 'said',
+            author: 'dot',
+            text,
+            turnId: turn.id,
+            callId,
+            cause: (await causeOf(dotId, turn.id)) ?? JSON.stringify({ kind: 'wake', what: '' }),
+        })
+        if (lineId !== null)
+            await options.reach?.(dot, lineId, asked ? at : quietEnd(dot, at, timeZone))
+        return 'Sent.'
+    }
+
+    /** An absence, or a wish for peace, that is not over. */
+    const awayNow = (
+        entries: readonly {
+            readonly kind: string
+            readonly statement: string
+            readonly expiresAt: number | null
+            readonly source: string
+        }[]
+    ): string | null =>
+        entries.find(
+            item =>
+                item.source !== 'event' &&
+                item.expiresAt !== null &&
+                item.expiresAt > now() &&
+                item.expiresAt < now() + 60 * day &&
+                item.kind !== 'promise'
+        )?.statement ?? null
+
+    /** When a message may ring: now, or once the quiet hours are over. */
+    function quietEnd(dot: DotRecord, at: number, timeZone: string): number {
+        const local = readClock(formatAssistantLocalTime(at, timeZone).slice(-5))
+        return local === null || !isQuiet(local, dot.quietFrom, dot.quietTo)
+            ? at
+            : nextAutomationRunAt(
+                  {
+                      daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
+                      hour: Math.floor(dot.quietTo! / 60),
+                      minute: dot.quietTo! % 60,
+                      timeZone,
+                  },
+                  at
+              )
+    }
+
+    /** A short question to a small effort; null when nobody can answer it now. */
+    async function judge(dot: DotRecord, system: string, input: object) {
+        try {
+            return readVerdict((await work.judge(dot, system, input)) ?? '')
+        } catch (error) {
+            if (!(error instanceof AssistantBudgetError)) report(error)
+            return null
+        }
+    }
+
+    async function isSettled(item: DotHappeningRecord): Promise<boolean> {
+        const [, publicationId, ...rest] = item.id.split(':')
+        if (publicationId === undefined) return false
+        if (item.kind === 'comment') return life.replied(publicationId, rest.join(':'))
+        if (item.kind === 'failed') {
+            const state = (await life.publication(publicationId))?.state
+            return state !== 'failed' && state !== 'ambiguous'
+        }
+        return false
+    }
+
+    async function projectNamed(dot: DotRecord, wanted: unknown): Promise<string | null> {
+        if (wanted === undefined || wanted === null || wanted === '') return null
+        const open = await memory.openProjects(dot)
+        const text = String(wanted).trim().toLowerCase()
+        const found = [...open].find(
+            ([id, name]) => id.toLowerCase() === text || name.toLowerCase() === text
+        )
+        if (found === undefined)
+            throw new AssistantToolError(
+                `No project ${String(wanted)}. Yours: ${[...open.values()].join(', ') || 'none'}.`
+            )
+        return found[0]
+    }
+
+    async function watch(dot: DotRecord, args: Record<string, unknown>) {
+        const kind = watchKinds.find(item => item === args.for)
+        if (kind === undefined)
+            throw new AssistantToolError(`Watch one of: ${watchKinds.join(', ')}.`)
+        const projectId = await projectNamed(dot, args.project)
+        let feedId: string | null = null
+        if (kind === 'article') {
+            const projects =
+                projectId === null ? [...(await memory.openProjects(dot)).keys()] : [projectId]
+            const feeds = (await Promise.all(projects.map(id => life.feeds(id)))).flat()
+            if (feeds.length === 0)
+                throw new AssistantToolError(
+                    'No site is followed in this project yet. They can add one in the project, under Feeds.'
+                )
+            if (typeof args.feed === 'string') {
+                const text = args.feed.toLowerCase()
+                feedId =
+                    feeds.find(
+                        feed =>
+                            feed.id === args.feed ||
+                            feed.url.toLowerCase().includes(text) ||
+                            feed.title?.toLowerCase().includes(text)
+                    )?.id ?? null
+                if (feedId === null)
+                    throw new AssistantToolError(
+                        `No such site. Followed: ${feeds.map(feed => plain(feed.title ?? feed.url)).join(', ')}.`
+                    )
+            }
+        }
+        await addWatch(
+            life,
+            dot.id,
+            {
+                kind,
+                projectId,
+                feedId,
+                afterHours: typeof args.after_hours === 'number' ? args.after_hours : null,
+                why: String(args.why ?? ''),
+            },
+            { now: now(), createId }
+        )
+        changed(dot, 'dot')
+        return 'You will be woken when it happens.'
+    }
+
+    const object = (properties: Record<string, unknown>, required: readonly string[]) => ({
+        type: 'object',
+        properties,
+        required: [...required],
+        additionalProperties: false,
+    })
+    const string = (description: string) => ({ type: 'string', description })
+
+    function toolsOf(dotId: string): CompanionTool[] {
+        return [
+            {
+                name: 'tell',
+                description:
+                    'Send them a message when they are not here. Only for something they would thank you for: a decision only they can take, something they can use, something that would cost them. Postdot looks again before it leaves and may refuse.',
+                parameters: object(
+                    {
+                        text: string(
+                            'What they read, in their language: short, complete on its own.'
+                        ),
+                        asked: string(
+                            'Only when they said they want to hear about this: the id between brackets of what you know that says so.'
+                        ),
+                    },
+                    ['text']
+                ),
+                run: (args, callId) => tell(dotId, args, callId),
+            },
+            {
+                name: 'set_wakeup',
+                description:
+                    'Choose a moment to look again. With id, changes one you already have; what wakes you is listed above.',
+                parameters: object(
+                    {
+                        rhythm: { type: 'string', enum: ['once', 'daily', 'weekly'] },
+                        at: string('YYYY-MM-DD HH:MM for once, HH:MM for daily and weekly.'),
+                        weekday: { type: 'string', enum: [...weekdays] },
+                        why: string('What you will look at, in one sentence, in their language.'),
+                        id: string('The wake-up to change.'),
+                    },
+                    ['rhythm', 'at', 'why']
+                ),
+                async run(args) {
+                    const dot = await memory.requireDot(dotId)
+                    const timeZone = await zoneOf(dot)
+                    const saved = await saveWakeup(life, dotId, args as unknown as WakeupInput, {
+                        now: now(),
+                        timeZone,
+                        createId,
+                    })
+                    changed(dot, 'dot')
+                    return `Set. Next: ${formatAssistantLocalTime(saved.nextAt, timeZone)}.`
+                },
+            },
+            {
+                name: 'watch',
+                description:
+                    'Be woken when something happens: a comment, a post that went out (published) or could not (failed), the results of each post some hours later, an article of a followed site.',
+                parameters: object(
+                    {
+                        for: { type: 'string', enum: [...watchKinds] },
+                        project: string('One project; all of yours when left out.'),
+                        after_hours: {
+                            type: 'integer',
+                            description: 'For results. Defaults to 72.',
+                        },
+                        feed: string(
+                            'For article: the site, by name or address; all when left out.'
+                        ),
+                        why: string('Why it matters, in one sentence, in their language.'),
+                    },
+                    ['for', 'why']
+                ),
+                run: async args => watch(await memory.requireDot(dotId), args),
+            },
+            {
+                name: 'stop_waking',
+                description: 'Stop a wake-up or a watch.',
+                parameters: object({ id: string('Its id, listed above.') }, ['id']),
+                async run(args) {
+                    const wanted = String(args.id)
+                    const found = [
+                        ...(await life.wakeups(dotId)),
+                        ...(await life.watches(dotId)),
+                    ].find(item => item.id === wanted || shortEntryId(item.id) === wanted)
+                    if (found === undefined)
+                        throw new AssistantToolError(`Nothing has the id ${wanted}.`)
+                    await life.removeWaking(dotId, found.id)
+                    changed(await memory.requireDot(dotId), 'dot')
+                    return 'Stopped.'
+                },
+            },
+            {
+                name: 'remember',
+                description:
+                    'Keep something they just said, at once. Postdot reads their messages by itself a little later: use this only when they ask you to remember, or when it must stay private from now on.',
+                parameters: object({ what: string('What to keep, in one sentence.') }, ['what']),
+                async run(args) {
+                    const { outcomes } = await work.keep(dotId, String(args.what ?? ''))
+                    if (outcomes.some(item => item.outcome.kept)) return 'Kept.'
+                    throw new AssistantToolError(
+                        'nothing was kept, because their own words do not say it, or say something Postdot never keeps.'
+                    )
+                },
+            },
+            {
+                name: 'recall',
+                description:
+                    'Look for something in the whole past: what they said, what you said, what happened. What matters for this turn is already above.',
+                parameters: object(
+                    { about: string('Words, names or a date, as they would have written them.') },
+                    ['about']
+                ),
+                async run(args) {
+                    const { recalled } = await memory.context(dotId, {
+                        subject: String(args.about ?? ''),
+                    })
+                    return recalled === '' ? 'Nothing about this.' : recalled
+                },
+            },
+            {
+                name: 'set_direction',
+                description:
+                    'Write down who a project is for and what they hope, as you understand it, while they have not said it themselves.',
+                parameters: object(
+                    {
+                        project: string('The project.'),
+                        direction: string('One or two sentences.'),
+                    },
+                    ['project', 'direction']
+                ),
+                async run(args) {
+                    const dot = await memory.requireDot(dotId)
+                    const projectId = await projectNamed(dot, args.project)
+                    if (projectId === null) throw new AssistantToolError('Name the project.')
+                    if (!(await memory.proposeDirection(dotId, projectId, String(args.direction))))
+                        throw new AssistantToolError(
+                            'they already said it in their own words, and those stand.'
+                        )
+                    return 'Written.'
+                },
+            },
+            {
+                name: 'open_guide',
+                description: openGuideDescription,
+                parameters: object({ topic: { type: 'string', enum: [...guideTopics] } }, [
+                    'topic',
+                ]),
+                async run(args) {
+                    const text = guideText(args.topic)
+                    if (text === undefined)
+                        throw new AssistantToolError(`Open one of: ${guideTopics.join(', ')}.`)
+                    return text
+                },
+            },
+        ]
+    }
+
+    // ---------------------------------------------------------------- what the model reads
+
+    const quote = (text: string, length: number) => `“${shorten(plain(text), length)}”`
+
+    async function cardSummary(card: DotCardRecord): Promise<string> {
+        const snapshot = card.snapshot as unknown as AssistantApprovalSnapshot
+        const target = snapshot.targets[0]
+        const text =
+            snapshot.draftExcerpt ??
+            (target === undefined || target.id === 'new'
+                ? undefined
+                : (await life.publication(target.id))?.text) ??
+            target?.title ??
+            snapshot.post?.title ??
+            ''
+        return `${card.tool}${target?.channelName ? ` on ${plain(target.channelName)}` : ''}${text === '' ? '' : ` ${quote(text, 160)}`}`
+    }
+
+    async function lineText(
+        dot: DotRecord,
+        line: DotLineRecord,
+        timeZone: string
+    ): Promise<string> {
+        const at = formatAssistantLocalTime(line.saidAt, timeZone)
+        const card = line.cardId === null ? null : await life.card(dot.id, line.cardId)
+        if (line.kind === 'card')
+            return card === null
+                ? ''
+                : `${at} you showed a card: ${await cardSummary(card)} (${card.state})`
+        if (line.kind === 'did')
+            return `${at} you did: ${line.text}${line.cause === null ? '' : ` ${quote(line.cause, 80)}`}`
+        if (line.kind === 'notice') return ''
+        if (line.author === 'person')
+            return `${at} they wrote${card === null ? '' : `, refusing your card (${await cardSummary(card)})`}: ${plain(line.text)}`
+        const cause = readCause(line.cause)
+        return `${at} you wrote${cause === null ? '' : ` by yourself (${cause.kind}${cause.what === '' ? '' : `, ${plain(cause.what)}`})`}: ${plain(line.text)}`
+    }
+
+    async function earlierLines(dot: DotRecord): Promise<DotLineRecord[]> {
+        return life.linesBefore(dot.id, dot.conversationFrom + 1, linesKept)
+    }
+
+    async function prepare(dot: DotRecord, subject: string): Promise<string> {
+        const projects = await memory.openProjects(dot)
+        const timeZone = await zoneOf(dot, projects)
+        const earlier = await earlierLines(dot)
+        const context = await memory.context(dot.id, {
+            subject,
+            visibleFrom: earlier[0]?.id ?? dot.conversationFrom + 1,
+        })
+        const said: string[] = []
+        for (const line of earlier) said.push(await lineText(dot, line, timeZone))
+        const guidelines: string[] = []
+        for (const projectId of [...projects.keys()].slice(0, 5)) {
+            const entries = (await options.guidelines?.effective(dot.userId, projectId)) ?? []
+            const section =
+                entries.length === 0
+                    ? undefined
+                    : projectGuidelineSection(
+                          projectId,
+                          entries,
+                          await options.guidelines!.channels(projectId)
+                      )
+            if (section !== undefined)
+                guidelines.push(
+                    `Guidelines for what ${plain(projects.get(projectId)!)} publishes\n${section}`
+                )
+        }
+        prompts.set(dot.id, {
+            stable: context.stable,
+            earlier: said.every(line => line === '')
+                ? ''
+                : `The conversation until now, its last lines\n${said.filter(line => line !== '').join('\n')}`,
+            known: [
+                context.known,
+                ...guidelines,
+                wakingLines(
+                    await life.wakeups(dot.id),
+                    await life.watches(dot.id),
+                    projects,
+                    timeZone
+                ),
+            ]
+                .filter(part => part !== '')
+                .join('\n\n'),
+        })
+        return context.recalled
+    }
+
+    const outsideText = (item: DotHappeningRecord) =>
+        item.outside === null ? '' : `\n  ${untrustedData(item.kind, item.outside)}`
+
+    /** Posts the public reads, or will, that speak of what this turn is about. */
+    async function publicPosts(
+        projects: ReadonlyMap<string, string>,
+        subject: string,
+        timeZone: string
+    ): Promise<string> {
+        const found = []
+        for (const projectId of projects.keys())
+            for (const post of await life.publicPosts(projectId, now() - publicReach)) {
+                const shared = sharedParts(subject, post.text)
+                if (shared >= 2) found.push({ post, shared })
+            }
+        if (found.length === 0) return ''
+        const lines = found
+            .sort((a, b) => b.shared - a.shared || b.post.at - a.post.at)
+            .slice(0, 5)
+            .map(
+                ({ post }) =>
+                    `- ${post.state === 'published' ? 'public since' : 'planned for'} ${formatAssistantLocalTime(post.at, timeZone)} on ${plain(post.channelName)} (publication ${post.publicationId}): ${quote(post.text, 400)}`
+            )
+        return `Your posts on this subject. What they say must stay true\n${lines.join('\n')}`
+    }
+
+    /** What a new dot reads of a project before it says a word. */
+    async function digest(projectId: string, name: string, timeZone: string): Promise<string> {
+        const posts = await life.publicPosts(projectId, now() - 365 * day)
+        const published = posts.filter(post => post.state === 'published')
+        const lines: string[] = []
+        for (const post of published.slice(0, 12)) {
+            const numbers = (await life.numbers(post.publicationId))
+                .filter(item => Number(item.value) > 0)
+                .slice(0, 6)
+                .map(item => `${item.name} ${Number(item.value)}`)
+            lines.push(
+                `- ${formatAssistantLocalTime(post.at, timeZone)}, ${plain(post.channelName)}: ${quote(post.text, 260)}${numbers.length === 0 ? '' : ` (${numbers.join(', ')})`}`
+            )
+        }
+        const planned = posts
+            .filter(post => post.state !== 'published')
+            .slice(0, 5)
+            .map(
+                post =>
+                    `- ${formatAssistantLocalTime(post.at, timeZone)}, ${plain(post.channelName)}: ${quote(post.text, 160)}`
+            )
+        const comments = (await life.comments('', projectId, now() - 60 * day)).slice(-8)
+        const channels = (await options.guidelines?.channels(projectId)) ?? []
+        return [
+            `Project ${plain(name)}`,
+            `Channels: ${channels.map(item => plain(item.name)).join(', ') || 'none yet'}`,
+            lines.length === 0
+                ? 'Published: nothing yet.'
+                : `Published, newest first\n${lines.join('\n')}`,
+            planned.length === 0 ? '' : `Planned\n${planned.join('\n')}`,
+            comments.length === 0
+                ? ''
+                : `Comments without an answer\n${untrustedData('comments', comments.map(item => `${item.author ?? 'someone'}: ${item.text}`).join('\n'))}`,
+        ]
+            .filter(part => part !== '')
+            .join('\n')
+    }
+
+    async function turnText(
+        dot: DotRecord,
+        turn: DotTurnRecord,
+        lines: readonly DotLineRecord[],
+        happenings: readonly DotHappeningRecord[]
+    ): Promise<string> {
+        const projects = await memory.openProjects(dot)
+        const timeZone = await zoneOf(dot, projects)
+        const subject = [
+            ...lines.map(line => line.text),
+            ...happenings.map(item => `${item.body} ${item.outside ?? ''}`),
+        ].join('\n')
+        const recalled = await prepare(dot, subject)
+        const at = now()
+        const weekday = new Date(at).toLocaleDateString('en-US', { weekday: 'long', timeZone })
+        const parts = [`; ${weekday} ${formatAssistantLocalTime(at, timeZone)}, ${timeZone}]`]
+        if (turn.kind === 'first') {
+            const language = await options.language?.(dot.userId)
+            for (const [id, name] of [...projects].slice(0, 4))
+                parts.push(await digest(id, name, timeZone))
+            parts.push(
+                `They have just created you, and they are here. Write your first message: hello and your name, then one thing you understood from what you read above that nobody told you and that they may not have seen, then the one question whose answer would help you most. A few short sentences. No list of what you can do, no choice of answers.${
+                    projects.size === 0
+                        ? ' There is no project to read yet: a short hello and one question.'
+                        : ' When there is nothing to understand yet, say hello and ask one question.'
+                }${language == null ? '' : ` They read Postdot in “${language}”: write in that language, unless their posts are clearly in another.`}`
+            )
+        }
+        if (recalled !== '') parts.push(recalled)
+        const answered = await life.answeredCards(dot.id, await life.previousTurn(dot.id, turn.id))
+        if (answered.length > 0) {
+            const told: string[] = []
+            for (const card of answered)
+                told.push(
+                    `- ${card.state === 'refused' ? 'refused' : card.state === 'done' ? 'accepted and done' : 'accepted, but not done'}: ${await cardSummary(card)}`
+                )
+            parts.push(`Your cards they answered since your last turn\n${told.join('\n')}`)
+        }
+        const things = happenings.filter(item => item.kind !== 'first')
+        if (things.length > 0)
+            parts.push(
+                `Why you are here\n${things
+                    .map(
+                        item =>
+                            `- ${formatAssistantLocalTime(item.happenedAt, timeZone)} ${item.body}${outsideText(item)}`
+                    )
+                    .join('\n')}`
+            )
+        const posts = await publicPosts(projects, subject, timeZone)
+        if (posts !== '') parts.push(posts)
+        if (lines.length > 0) {
+            const written: string[] = []
+            for (const line of lines) written.push(await lineText(dot, line, timeZone))
+            parts.push(written.join('\n'))
+        }
+        if (isOwn(turn))
+            parts.push(
+                'They are not here. Nobody reads your text: only tell reaches them, and silence is a good end.'
+            )
+        return parts.join('\n\n')
+    }
+
+    // ---------------------------------------------------------------- turns
+
+    const monthStart = (at: number) => {
+        const date = new Date(at)
+        return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1)
+    }
+
+    /** Whether a turn nobody started may run now. */
+    async function mayWork(dot: DotRecord): Promise<boolean> {
+        const at = now()
+        if (dot.state !== 'active') return false
+        const lately = await life.ownTurns(dot.id, at - day)
+        if (lately.count >= ownTurnsPerDay) return false
+        if (lately.last !== null && lately.last + ownTurnsGap > at) return false
+        if (dot.monthlyTokens !== null) {
+            const start = monthStart(at)
+            if ((await life.ownTurns(dot.id, start)).tokens >= dot.monthlyTokens) {
+                if (dot.ceilingToldAt < start) {
+                    await life.ceilingTold(dot.id, at)
+                    const line = await addLine(dot, {
+                        kind: 'notice',
+                        author: 'postdot',
+                        text: 'ceiling',
+                    })
+                    if (line !== null)
+                        await options.reach?.(dot, line, quietEnd(dot, at, await zoneOf(dot)))
+                }
+                return false
+            }
+        }
+        try {
+            await checkAssistantBudget(usage, dot.userId, { source: 'automation', now: at })
+        } catch (error) {
+            if (error instanceof AssistantBudgetError) return false
+            throw error
+        }
+        return true
+    }
+
+    /** Starts a turn on everything that waits; false when there is nothing to do now. */
+    async function begin(dotId: string): Promise<boolean> {
+        if (running.has(dotId) || options.runtime()?.enabled() !== true) return false
+        const dot = await store.read(dotId)
+        if (dot === null || dot.turnId !== null || modelOf(dot) === undefined) return false
+        const lines = await life.unheard(dotId)
+        const happenings =
+            dot.state === 'active' || lines.length > 0 ? await life.waitingHappenings(dotId) : []
+        if (lines.length === 0 && happenings.length === 0) return false
+        const kind = happenings.some(item => item.kind === 'first')
+            ? 'first'
+            : lines.length > 0
+              ? 'person'
+              : happenings.every(item => item.kind === 'wake')
+                ? 'wake'
+                : 'event'
+        if (isOwn({ kind }) && !(await mayWork(dot))) return false
+        const turn: DotTurnRecord = {
+            id: createId(),
+            dotId,
+            kind,
+            state: 'running',
+            heardLineId: lines.at(-1)?.id ?? dot.heardLineId,
+            conversationId: null,
+            outside: happenings.some(item => item.outside !== null),
+            attempts: 1,
+            tokens: 0,
+            startedAt: now(),
+            endedAt: null,
+        }
+        const started = await life.startTurn({
+            ...turn,
+            happeningIds: happenings.map(item => item.id),
+            until: now() + hold,
+        })
+        if (started) drive(turn)
+        return started
+    }
+
+    function drive(turn: DotTurnRecord) {
+        const work = carry(turn)
+            .catch(error => {
+                report(error)
+                return false
+            })
+            .then(ended => {
+                running.delete(turn.dotId)
+                // What they wrote meanwhile does not wait for the next look.
+                if (ended) void wake(turn.dotId)
+            })
+        running.set(turn.dotId, work)
+    }
+
+    /** Carries a turn to its end; false when it did not come to one. */
+    async function carry(turn: DotTurnRecord): Promise<boolean> {
+        const runtime = options.runtime()
+        const dot = await store.read(turn.dotId)
+        if (dot === null || runtime === undefined) return false
+        const beat = setInterval(
+            () => void life.holdTurn(turn.dotId, turn.id, now() + hold).catch(report),
+            hold / 3
+        )
+        beat.unref?.()
+        let result: CompanionTurnResult | null = null
+        try {
+            const lines = (await life.linesAfter(dot.id, dot.heardLineId)).filter(
+                line => line.author === 'person' && line.id <= turn.heardLineId
+            )
+            const current = await transcript(dot, turn, lines[0]?.id)
+            changed(dot, 'turn')
+            const text = await turnText(
+                current,
+                turn,
+                lines,
+                await life.turnHappenings(dot.id, turn.id)
+            )
+            result = await runtime.companionTurn({
+                userId: dot.userId,
+                conversationId: current.conversationId!,
+                turnId: turn.id,
+                text,
+                attended: !isOwn(turn),
+            })
+        } catch (error) {
+            if (
+                error instanceof AssistantStoppingError ||
+                error instanceof AssistantRuntimeUnavailableError
+            ) {
+                // This server is leaving, or its settings changed: whoever looks next goes on.
+                await life.holdTurn(turn.dotId, turn.id, now())
+                return false
+            }
+            if (error instanceof AssistantBusyError) {
+                await life.endTurn(turn, 'failed', 0, now(), true)
+                return false
+            }
+            if (!(error instanceof AssistantBudgetError)) report(error)
+        } finally {
+            clearInterval(beat)
+        }
+        await finish(turn, result)
+        return true
+    }
+
+    /** The transcript of the model for this turn: the one it has, or a new one that starts here. */
+    async function transcript(
+        dot: DotRecord,
+        turn: DotTurnRecord,
+        firstLine: number | undefined
+    ): Promise<DotRecord> {
+        // A turn that resumes stays where it was, whatever happened to the conversation since.
+        if (turn.conversationId !== null && turn.conversationId === dot.conversationId) return dot
+        const old = dot.conversationId
+        const from = (firstLine ?? dot.lastLineId + 1) - 1
+        if (
+            old !== null &&
+            !dot.conversationStale &&
+            dot.lastLineId - dot.conversationFrom < linesMax
+        ) {
+            await life.turnConversation(turn.id, old)
+            return dot
+        }
+        const id = `dot-${randomUUID()}`
+        await life.renewConversation(dot.id, id, from)
+        await life.turnConversation(turn.id, id)
+        if (old !== null) await options.runtime()?.companionForget(dot.userId, old).catch(report)
+        return memory.requireDot(dot.id)
+    }
+
+    async function finish(turn: DotTurnRecord, result: CompanionTurnResult | null): Promise<void> {
+        const dot = await store.read(turn.dotId)
+        if (dot === null) return
+        const stopped = result?.reason?.startsWith('aborted') === true
+        const text = result?.text.trim() ?? ''
+        if (!isOwn(turn)) {
+            if (text !== '')
+                await addLine(dot, {
+                    kind: 'said',
+                    author: 'dot',
+                    text,
+                    turnId: turn.id,
+                    callId: 'answer',
+                })
+            else if (!stopped && result?.status !== 'done')
+                await addLine(dot, {
+                    kind: 'notice',
+                    author: 'postdot',
+                    text: 'failed',
+                    turnId: turn.id,
+                    callId: 'answer',
+                })
+        }
+        await life.endTurn(
+            turn,
+            stopped ? 'stopped' : result?.status === 'done' ? 'done' : 'failed',
+            result?.usage.totalTokens ?? 0,
+            now()
+        )
+        if ((result?.contextTokens ?? 0) > tokensMax) await store.staleConversation(dot.id)
+        changed(dot, 'turn')
+    }
+
+    /** Takes back the turns a server left behind: they go on where they stopped. */
+    async function recover(): Promise<void> {
+        for (const turn of await life.abandonedTurns(now())) {
+            if (running.has(turn.dotId)) continue
+            if (!(await life.takeTurn(turn.dotId, turn.id, now(), now() + hold))) continue
+            const dot = await memory.requireDot(turn.dotId)
+            if (turn.attempts >= attemptsMax || (isOwn(turn) && dot.state === 'paused'))
+                await finish(turn, null)
+            else drive({ ...turn, attempts: turn.attempts + 1 })
+        }
+        // Nobody knows whether the action of such a card happened: it is said, never tried again.
+        for (const card of await life.interruptedCards(now() - 5 * minute)) {
+            await life.settleCard(card.id, 'failed', 'interrupted')
+            await cardFailed(card, 'Postdot stopped in the middle: check whether it happened.')
+        }
+    }
+
+    // ---------------------------------------------------------------- what wakes it
+
+    async function dueWakeups(): Promise<void> {
+        for (const item of await life.dueWakeups(now())) {
+            const dot = await store.read(item.dotId)
+            if (dot === null) continue
+            const timeZone = await zoneOf(dot)
+            const next = item.rhythm === 'once' ? null : nextTime(item, now(), timeZone)
+            if (!(await life.passWakeup(item.id, item.nextAt, next))) continue
+            const late = now() - item.nextAt > hour
+            await life.happened(dot.id, {
+                id: `wake:${item.id}:${item.nextAt}`,
+                kind: 'wake',
+                projectId: null,
+                subject: item.why,
+                body: `The moment you chose came: ${quote(item.why, 200)}.${late ? ` It was due on ${formatAssistantLocalTime(item.nextAt, timeZone)}, when Postdot was not running.` : ''}`,
+                outside: null,
+                happenedAt: item.nextAt,
+            })
+        }
+    }
+
+    async function lookAround(): Promise<void> {
+        for (const dotId of await life.watchingDots()) {
+            const dot = await store.read(dotId)
+            if (dot === null) continue
+            const projects = await memory.openProjects(dot)
+            for (const item of await life.watches(dotId))
+                for (const [projectId, name] of projects)
+                    if (item.projectId === null || item.projectId === projectId)
+                        for (const happening of await happeningsOf(
+                            dotId,
+                            item.kind,
+                            projectId,
+                            name,
+                            Math.max(item.seenFrom, now() - happeningReach),
+                            item
+                        ))
+                            await life.happened(dotId, happening)
+        }
+    }
+
+    async function happeningsOf(
+        dotId: string,
+        kind: DotWatchKind,
+        projectId: string,
+        project: string,
+        since: number,
+        watchOf: { readonly feedId: string | null; readonly afterHours: number | null }
+    ): Promise<DotHappeningRecord[]> {
+        const name = plain(project)
+        const base = { kind, projectId } as const
+        switch (kind) {
+            case 'comment':
+                return (await life.comments(dotId, projectId, since)).map(item => ({
+                    ...base,
+                    id: `comment:${item.publicationId}:${item.id}`,
+                    subject: name,
+                    body: `A new comment in ${name}, on ${plain(item.channelName)} (publication ${item.publicationId}, comment ${item.id}).`,
+                    outside: `${item.author ?? 'someone'}: ${item.text}`,
+                    happenedAt: Number(item.at),
+                }))
+            case 'article':
+                return (await life.articles(dotId, projectId, watchOf.feedId, since)).map(item => ({
+                    ...base,
+                    id: `article:${item.id}`,
+                    subject: shorten(plain(item.title), 120),
+                    body: `A new article in a site ${name} follows.`,
+                    outside: [item.title, item.summary ?? '', item.link]
+                        .filter(part => part !== '')
+                        .join('\n'),
+                    happenedAt: Number(item.at),
+                }))
+            case 'published':
+            case 'failed': {
+                const found: DotHappeningRecord[] = []
+                for (const item of await life.outcomes(dotId, projectId, kind, since)) {
+                    const publication = await life.publication(item.publicationId)
+                    if (publication === null) continue
+                    const what = `${quote(publication.text, 200)} on ${plain(publication.channelName)} (${name}, publication ${item.publicationId})`
+                    found.push({
+                        ...base,
+                        id: `${kind}:${item.publicationId}:${item.at}`,
+                        subject: shorten(plain(publication.text), 80),
+                        body:
+                            kind === 'published'
+                                ? `Went out: ${what}.`
+                                : `Could not go out: ${what}. ${plain(publication.error ?? '')}`,
+                        outside: null,
+                        happenedAt: Number(item.at),
+                    })
+                }
+                return found
+            }
+            case 'results': {
+                const found: DotHappeningRecord[] = []
+                const after = watchOf.afterHours! * hour
+                for (const item of await life.ripe(dotId, projectId, since, now() - after)) {
+                    const publication = await life.publication(item.publicationId)
+                    if (publication === null) continue
+                    const numbers = (await life.numbers(item.publicationId)).map(
+                        entry => `${entry.name} ${Number(entry.value)}`
+                    )
+                    found.push({
+                        ...base,
+                        id: `results:${item.publicationId}`,
+                        subject: shorten(plain(publication.text), 80),
+                        body: `${watchOf.afterHours} hours after it went out in ${name}, on ${plain(publication.channelName)}: ${quote(publication.text, 200)} (publication ${item.publicationId}). ${numbers.length === 0 ? 'No numbers are known.' : numbers.join(', ')}`,
+                        outside: null,
+                        happenedAt: Number(item.at) + after,
+                    })
+                }
+                return found
+            }
+        }
+    }
+
+    /** Looks at one dot now: someone wrote, or a card was answered. */
+    const wake = (dotId: string): Promise<unknown> => {
+        const looking = begin(dotId)
+            .catch(report)
+            .finally(() => waking.delete(looking))
+        waking.add(looking)
+        return looking
+    }
+
+    let lookedAt = 0
+    /** One look at everything: what was left, what is due, what happened, and who may work. */
+    async function pass(): Promise<void> {
+        const runtime = options.runtime()
+        // The conversations are with the server that leads; the others leave them alone.
+        if (runtime?.enabled() !== true) return
+        await recover()
+        if ((await usage.readBudgetSettings()).automationsPaused) await stopOwn()
+        await dueWakeups()
+        await lookAround()
+        for (const dotId of await life.waitingDots(now())) await wake(dotId)
+        if (now() - lookedAt >= day) {
+            lookedAt = now()
+            await life.dropOldHappenings(now() - 60 * day)
+            await runtime.companionSweep(await life.conversations())
+        }
+        for (const dot of await life.staleConversations()) {
+            await life.renewConversation(dot.id, null, dot.lastLineId)
+            await runtime.companionForget(dot.userId, dot.conversationId)
+        }
+    }
+
+    /** Stops the turns nobody started, of one dot or of all. */
+    async function stopOwn(dotId?: string): Promise<void> {
+        for (const id of dotId === undefined ? [...running.keys()] : [dotId]) {
+            const dot = await store.read(id)
+            const turn = dot?.turnId == null ? null : await life.turn(dot.turnId)
+            if (dot !== null && turn !== null && isOwn(turn)) await stopTurn(dot)
+        }
+    }
+
+    async function stopTurn(dot: DotRecord): Promise<void> {
+        if (dot.conversationId !== null && dot.turnId !== null)
+            await options.runtime()?.stop(dot.userId, dot.conversationId)
+    }
+
+    // ---------------------------------------------------------------- cards
+
+    async function cardFailed(card: DotCardRecord, why: string): Promise<void> {
+        const dot = await store.read(card.dotId)
+        if (dot === null) return
+        const summary = await cardSummary(card)
+        await life.happened(card.dotId, {
+            id: `card:${card.id}`,
+            kind: 'card',
+            projectId: card.projectId,
+            subject: shorten(summary, 120),
+            body: `They accepted your card, ${summary}, and it could not be done: ${plain(why)} Look at what changed, then propose again if it still makes sense.`,
+            outside: null,
+            happenedAt: now(),
+        })
+        changed(dot, 'lines')
+        void wake(card.dotId)
+    }
+
+    async function answerCard(
+        userId: string,
+        dotId: string,
+        cardId: string,
+        answer: { readonly allow: boolean; readonly reason?: string; readonly remember?: boolean }
+    ): Promise<DotCardRecord> {
+        const dot = await memory.read(userId, dotId)
+        const card = await life.card(dotId, cardId)
+        const gone = () => new DotError('dot_card', 'This card no longer waits for an answer.')
+        if (card === null) throw gone()
+        const at = now()
+        const summary = await cardSummary(card)
+        const snapshot = card.snapshot as unknown as AssistantApprovalSnapshot
+        const recorded = {
+            id: `card:${card.id}`,
+            at,
+            projectId: card.projectId,
+            subject: `card:${card.id}`,
+            what: card.tool.replaceAll('_', ' '),
+            text: summary.replace(/^\S+\s*/, ''),
+        }
+        if (!answer.allow) {
+            const reason = answer.reason?.trim() ?? ''
+            if (!(await life.decideCard(dotId, cardId, 'refused', reason || null, at))) throw gone()
+            await life.answered(dotId, at)
+            await memory.record(dotId, {
+                ...recorded,
+                type: 'card_refused',
+                ...(reason === '' ? {} : { reason }),
+            })
+            changed(dot, 'lines')
+            // Their reason is something they said: the dot answers it, and learns from it.
+            if (reason !== '')
+                await write(userId, dotId, reason, { cardId, projectId: card.projectId })
+            return (await life.card(dotId, cardId))!
+        }
+        const runtime = options.runtime()
+        if (runtime === undefined) throw new AssistantRuntimeUnavailableError()
+        if (!(await memory.openProjects(dot)).has(card.projectId))
+            throw new DotError('dot_project', 'This project is no longer open to this dot.')
+        if (!(await life.decideCard(dotId, cardId, 'running', null, at))) throw gone()
+        await life.answered(dotId, at)
+        try {
+            const result = await runtime.companionAct(
+                userId,
+                {
+                    ...scopeOf(dotId),
+                    // It may have become private since the card was made.
+                    async check(api) {
+                        const texts = await hands.publicTexts(api, snapshot)
+                        const why = await hands.leak(dotId, `${textsOf(card.arguments)}\n${texts}`)
+                        if (why !== null) throw new AssistantToolError(why)
+                    },
+                },
+                card.tool,
+                card.arguments,
+                snapshot
+            )
+            await life.settleCard(cardId, 'done', result.slice(0, 1_000))
+            await memory.record(dotId, { ...recorded, type: 'card_accepted' })
+            if (answer.remember === true && card.remember !== null)
+                await setPermissions(userId, dotId, card.projectId, { [card.remember]: 'alone' })
+        } catch (error) {
+            if (!(error instanceof AssistantToolError)) report(error)
+            const why =
+                error instanceof AssistantToolError
+                    ? error.message
+                    : 'Postdot could not complete this action.'
+            await life.settleCard(cardId, 'failed', why.slice(0, 1_000))
+            await cardFailed(card, why)
+        }
+        changed(dot, 'lines')
+        return (await life.card(dotId, cardId))!
+    }
+
+    const scopeOf = (dotId: string): Pick<Companion, 'within'> => ({
+        within: api =>
+            withinProjects(api, async () => memory.openProjects(await memory.requireDot(dotId))),
+    })
+
+    // ---------------------------------------------------------------- the person
+
+    async function write(
+        userId: string,
+        dotId: string,
+        text: string,
+        about: { readonly cardId?: string; readonly projectId?: string | null } = {}
+    ): Promise<number> {
+        const dot = await memory.read(userId, dotId)
+        const said = text.trim()
+        if (said === '' || said.length > 8_000)
+            throw new DotError('dot_invalid', 'Write a message of up to 8,000 characters.')
+        // Nothing is written that cannot be answered this month.
+        await checkAssistantBudget(usage, userId, { source: 'chat', now: now() })
+        const id = await addLine(dot, {
+            kind: 'said',
+            author: 'person',
+            text: said,
+            cardId: about.cardId ?? null,
+            projectId: about.projectId ?? null,
+        })
+        void wake(dotId)
+        return id!
+    }
+
+    async function setPermissions(
+        userId: string,
+        dotId: string,
+        projectId: string,
+        choices: Partial<Record<PermissionFamily, 'ask' | 'alone' | null>>
+    ): Promise<void> {
+        const dot = await memory.read(userId, dotId)
+        if (!(await memory.openProjects(dot)).has(projectId))
+            throw new DotError('dot_project', 'This project is not open to this dot.')
+        const permissions = dotPermissions(options.database, dotId, now)
+        const before = await permissions.read(userId, projectId)
+        await permissions.choose(userId, projectId, choices)
+        for (const [family, choice] of Object.entries(choices) as [
+            PermissionFamily,
+            string | null,
+        ][]) {
+            const was = before[family]?.choice ?? null
+            if (choice === was || (choice !== 'alone' && was !== 'alone')) continue
+            await memory.record(dotId, {
+                id: `permission:${projectId}:${family}:${now()}`,
+                at: now(),
+                projectId,
+                subject: `permission:${projectId}:${family}`,
+                type: choice === 'alone' ? 'permission_given' : 'permission_withdrawn',
+                family,
+            })
+        }
+        changed(dot, 'dot')
+    }
+
+    const modelOf = (dot: DotRecord) => {
+        const active = settings.current()
+        return active === undefined ? undefined : dotModel(dot, active, 'conversation')
+    }
+
+    const companions: CompanionHost = {
+        async of(userId, conversationId) {
+            const dotId = await life.ofConversation(userId, conversationId)
+            const dot = dotId === null ? null : await store.read(dotId)
+            const model = dot === null ? undefined : modelOf(dot)
+            if (dot === null || model === undefined) return null
+            return {
+                connectionId: model.connectionId ?? '',
+                model: model.model,
+                reasoningLevel: dot.reasoningLevel,
+                tools: toolsOf(dot.id),
+                offers,
+                ...scopeOf(dot.id),
+                before: hands.before(dot.id),
+                async section(name) {
+                    if (!prompts.has(dot.id)) await prepare(await memory.requireDot(dot.id), '')
+                    return prompts.get(dot.id)![name]
+                },
+                async did(call, snapshot) {
+                    const current = await memory.requireDot(dot.id)
+                    await addLine(current, {
+                        kind: 'did',
+                        author: 'dot',
+                        text: call.name,
+                        cause:
+                            snapshot?.targets[0]?.title ??
+                            (typeof call.arguments.title === 'string'
+                                ? call.arguments.title
+                                : null),
+                        projectId: snapshot?.project.id ?? null,
+                        turnId: current.turnId,
+                        callId: `did:${call.id}`,
+                    })
+                },
+            }
+        },
+    }
+
+    return {
+        companions,
+        pass,
+        wake,
+        write,
+        answerCard,
+        setPermissions,
+        /** Waits for the turns this server is running. */
+        async settled(): Promise<void> {
+            while (waking.size + running.size > 0)
+                await Promise.all([...waking, ...running.values()])
+        },
+
+        async create(
+            userId: string,
+            input: Parameters<DotMemory['create']>[1],
+            settings: Parameters<DotMemory['update']>[2] = {}
+        ): Promise<DotRecord> {
+            const { id } = await memory.create(userId, input)
+            const dot = await memory.update(userId, id, settings)
+            for (const kind of ['comment', 'failed'] as const)
+                await life.addWatch(dot.id, {
+                    id: createId(),
+                    kind,
+                    projectId: null,
+                    feedId: null,
+                    afterHours: null,
+                    why: '',
+                    seenFrom: now(),
+                    createdAt: now(),
+                })
+            await life.happened(dot.id, {
+                id: 'first',
+                kind: 'first',
+                projectId: null,
+                subject: '',
+                body: '',
+                outside: null,
+                happenedAt: now(),
+            })
+            void wake(dot.id)
+            return memory.requireDot(dot.id)
+        },
+        /** Its model or its way of thinking changed: the transcript opens again with them. */
+        async renewed(dot: DotRecord): Promise<void> {
+            if (dot.turnId === null) await store.staleConversation(dot.id)
+            changed(dot, 'dot')
+        },
+        async pause(userId: string, dotId: string): Promise<void> {
+            const dot = await memory.update(userId, dotId, { state: 'paused' })
+            await life.dropHappenings(dotId)
+            await stopOwn(dotId)
+            changed(dot, 'dot')
+        },
+        /** Goes on from now: what happened during the pause is not news. */
+        async resume(userId: string, dotId: string): Promise<void> {
+            const dot = await memory.read(userId, dotId)
+            const timeZone = await zoneOf(dot)
+            await life.watchFrom(dotId, now())
+            for (const item of await life.wakeups(dotId))
+                if (item.nextAt <= now() && item.rhythm !== 'once')
+                    await life.passWakeup(item.id, item.nextAt, nextTime(item, now(), timeZone))
+            changed(await memory.update(userId, dotId, { state: 'active' }), 'dot')
+        },
+        async stop(userId: string, dotId: string): Promise<void> {
+            await stopTurn(await memory.read(userId, dotId))
+        },
+        async remove(userId: string, dotId: string): Promise<void> {
+            const dot = await memory.read(userId, dotId)
+            await stopTurn(dot).catch(report)
+            await memory.remove(userId, dotId)
+            prompts.delete(dotId)
+            if (dot.conversationId !== null)
+                await options.runtime()?.companionForget(userId, dot.conversationId).catch(report)
+            changed(dot, 'dot')
+        },
+        /** Erases a message, its searchable copy and what the model was working with. */
+        async erase(userId: string, dotId: string, lineId: number): Promise<boolean> {
+            const dot = await memory.read(userId, dotId)
+            const line = await life.line(dotId, lineId)
+            if (line === null) return false
+            if (line.cardId !== null && line.kind === 'card')
+                await life.decideCard(dotId, line.cardId, 'withdrawn', null, now())
+            await store.change(dotId, async () => {
+                await life.removeLine(dotId, lineId)
+                await store.removeMessage(dotId, lineId)
+                await store.staleConversation(dotId)
+            })
+            prompts.delete(dotId)
+            changed(dot, 'lines')
+            return true
+        },
+        /** The conversation, a page at a time, newest page first. */
+        async lines(userId: string, dotId: string, before?: number, limit = 50) {
+            await memory.read(userId, dotId)
+            const lines = await life.linesBefore(dotId, before ?? Number.MAX_SAFE_INTEGER, limit)
+            const ids = [...new Set(lines.flatMap(line => line.cardId ?? []))]
+            const cards = (await life.cards(dotId, ids)).sort(
+                (a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)
+            )
+            return { lines, cards: await Promise.all(cards.map(cardView)) }
+        },
+        async waking(userId: string, dotId: string) {
+            const dot = await memory.read(userId, dotId)
+            return {
+                timeZone: await zoneOf(dot),
+                wakeups: await life.wakeups(dotId),
+                watches: await life.watches(dotId),
+            }
+        },
+        async setWakeup(
+            userId: string,
+            dotId: string,
+            input: WakeupInput & { readonly id?: string | undefined }
+        ) {
+            const dot = await memory.read(userId, dotId)
+            const saved = await saveWakeup(life, dotId, input, {
+                now: now(),
+                timeZone: await zoneOf(dot),
+                createId,
+            })
+            changed(dot, 'dot')
+            return saved
+        },
+        async addWatch(userId: string, dotId: string, input: WatchInput) {
+            const dot = await memory.read(userId, dotId)
+            if (input.projectId !== null && !(await memory.openProjects(dot)).has(input.projectId))
+                throw new DotError('dot_project', 'This project is not open to this dot.')
+            const watch = await addWatch(life, dotId, input, { now: now(), createId })
+            changed(dot, 'dot')
+            return watch
+        },
+        async removeWaking(userId: string, dotId: string, id: string): Promise<boolean> {
+            const dot = await memory.read(userId, dotId)
+            const removed = await life.removeWaking(dotId, id)
+            if (removed) changed(dot, 'dot')
+            return removed
+        },
+        async permissions(userId: string, dotId: string) {
+            const dot = await memory.read(userId, dotId)
+            const permissions = dotPermissions(options.database, dotId, now)
+            return Promise.all(
+                [...(await memory.openProjects(dot))].map(async ([projectId, name]) => ({
+                    projectId,
+                    name,
+                    choices: await permissions.read(userId, projectId),
+                }))
+            )
+        },
+        /** What it used by itself this month. */
+        async spent(dotId: string) {
+            return (await life.ownTurns(dotId, monthStart(now()))).tokens
+        },
+        turnOf: async (dot: DotRecord) =>
+            dot.turnId === null ? null : await life.turn(dot.turnId),
+        listen(listener: (userId: string, dotId: string, change: DotChange) => void) {
+            listeners.add(listener)
+            return () => void listeners.delete(listener)
+        },
+        changed,
+    }
+
+    async function cardView(card: DotCardRecord) {
+        const snapshot = card.snapshot as unknown as AssistantApprovalSnapshot
+        const texts: { id: string; text: string }[] = []
+        for (const target of snapshot.targets) {
+            const text = await life.fullText(target.id)
+            if (text !== null) texts.push({ id: target.id, text })
+        }
+        return { ...card, texts }
+    }
+}
+
+export function readCause(value: string | null): DotCause | null {
+    if (value === null) return null
+    try {
+        const parsed: unknown = JSON.parse(value)
+        return isRecord(parsed) && typeof parsed.kind === 'string'
+            ? { kind: parsed.kind as DotCause['kind'], what: String(parsed.what ?? '') }
+            : null
+    } catch {
+        return null
+    }
+}
+
+export type DotLife = ReturnType<typeof createDotLife>

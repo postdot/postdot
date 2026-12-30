@@ -217,7 +217,11 @@ import {
     createDiagnosticsReportService,
     type DiagnosticsReportService,
 } from './modules/diagnostics/report'
+import { createDotLife, type DotLife } from './modules/dots/life'
 import { createDotMemory, type DotMemory } from './modules/dots/memory'
+import type { DotReach } from './modules/dots/reach'
+import { createDotRoutes } from './modules/dots/routes'
+import { createDotWork, type DotComplete, type DotWork } from './modules/dots/work'
 import type { EmailSettingsService } from './modules/email/settings'
 import { createStudioFrames, studioPersonReader } from './modules/extension/studio-frame'
 import type { GifSearchClient } from './modules/gif/routes'
@@ -374,6 +378,19 @@ export interface PostdotAppOptions {
             readonly onLeadership: (leadership: AssistantLeadership) => void
         }
         readonly onRuntime?: (runtime: AssistantRuntime) => void
+        /** The dots (ADR-118): how they reach the person, and what the server drives them with. */
+        readonly dots?: {
+            readonly reach?: DotReach['reach']
+            readonly language?: (userId: string) => Promise<string | null>
+            /** Replaces the small questions to the model in tests. */
+            readonly complete?: DotComplete
+            readonly now?: () => number
+            readonly onReady?: (dots: {
+                readonly life: DotLife
+                readonly work: DotWork
+                readonly memory: DotMemory
+            }) => void
+        }
         readonly onError?: (error: unknown) => void
     }
     readonly media?: MediaAssetStore
@@ -1615,6 +1632,7 @@ export function createApp({
         store: createDotStore(database),
         access: assistantAccess,
         projectActive: async projectId => (await lifecycle.projectState(projectId)) === 'active',
+        ...(assistant?.dots?.now === undefined ? {} : { now: assistant.dots.now }),
         ...(assistantSettingsService === undefined
             ? {}
             : { allowed: () => assistantSettingsService.memory().enabled }),
@@ -1681,6 +1699,7 @@ export function createApp({
             search: assistantSearch,
             settings: settings.settings,
             credentials: assistantCredentials!,
+            ...(dots === undefined ? {} : { companions: dots.life.companions }),
             due: createAssistantDueStore(database, manualStoreOptions?.now),
             canPublishDue,
             ...(settings.instanceId === undefined ? {} : { instanceId: settings.instanceId }),
@@ -1741,6 +1760,34 @@ export function createApp({
                 settings.onError?.(error)
             },
         })
+    }
+
+    const dots = assistant && startDots(assistant)
+    function startDots(host: NonNullable<PostdotAppOptions['assistant']>) {
+        const { now, language, reach, complete } = host.dots ?? {}
+        const work = createDotWork({
+            store: createDotStore(database),
+            memory: dotMemory,
+            settings: host.settings,
+            usage: assistantUsageStore,
+            ...(now === undefined ? {} : { now }),
+            ...(complete === undefined ? {} : { complete }),
+        })
+        const life = createDotLife({
+            database,
+            memory: dotMemory,
+            work,
+            usage: assistantUsageStore,
+            settings: host.settings,
+            runtime: () => leadership?.current() ?? localAssistant,
+            guidelines,
+            ...(now === undefined ? {} : { now }),
+            ...(language === undefined ? {} : { language }),
+            ...(reach === undefined ? {} : { reach }),
+            onError: error => host.onError?.(error),
+        })
+        host.dots?.onReady?.({ life, work, memory: dotMemory })
+        return { life, work }
     }
 
     const configured = () => assistant?.settings.current() !== undefined
@@ -2044,6 +2091,22 @@ export function createApp({
                     ? {}
                     : { transcription: assistant.transcription }),
             })
+        )
+        .use(
+            dots === undefined || assistant === undefined
+                ? new Elysia()
+                : createDotRoutes({
+                      auth,
+                      ...dots,
+                      memory: dotMemory,
+                      runtime: () => leadership?.current() ?? localAssistant,
+                      settings: assistant.settings,
+                      ...(assistant.dots?.language === undefined
+                          ? {}
+                          : { language: assistant.dots.language }),
+                      requiresTwoFactorSetup: userId =>
+                          assistantSecuritySettings.requiresTwoFactorSetup(userId),
+                  })
         )
         .use(
             createAssistantPermissionRoutes({

@@ -48,7 +48,7 @@ const eventBatch = 500
 
 export class DotError extends Error {
     constructor(
-        readonly code: 'dot_missing' | 'dot_invalid' | 'dot_project',
+        readonly code: 'dot_missing' | 'dot_invalid' | 'dot_project' | 'dot_card',
         message: string
     ) {
         super(message)
@@ -735,6 +735,14 @@ export function createDotMemory(options: DotMemoryOptions) {
                 )
         },
 
+        /** What is true now in the projects it may open. */
+        async live(dotId: string): Promise<readonly DotEntryRecord[]> {
+            const open = await openProjects(await requireDot(dotId))
+            return (await store.liveEntries(dotId)).filter(
+                entry =>
+                    isLive(entry, now()) && (entry.projectId === null || open.has(entry.projectId))
+            )
+        },
         /** Everything the dot remembers, closed entries included, with where each comes from. */
         async entries(userId: string, dotId: string): Promise<DotEntryView[]> {
             const dot = await own(userId, dotId)

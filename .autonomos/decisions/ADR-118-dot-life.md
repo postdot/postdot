@@ -1,0 +1,99 @@
+# ADR-118: How a dot lives
+
+- Status: proposed
+- Scope: `apps/api/src/modules/dots`, `apps/api/src/modules/assistant/companion.ts`, migration 0115
+- Provenance: owner request, 2026-12-30; an accelerated trial with small models
+- Related decisions: [ADR-117](ADR-117-dot-memory.md), [ADR-104](ADR-104-assistant-in-studio.md),
+  [ADR-105](ADR-105-assistant-scope-and-prompt-injection-defence.md),
+  [ADR-097](ADR-097-selectable-storage-profiles.md)
+
+## Context
+
+A dot carries the communication of a person's projects for months. It needs one conversation that
+does not end, moments of its own, a way to reach the person, and hands. The Assistant already has an
+engine, tools, an evaluator of actions, a budget and a stop. This record says what a dot shares with
+it and what is its own. Nothing changes for the Assistant.
+
+## Decision
+
+### 1. One conversation, kept apart from what the model reads
+
+The conversation is a table in the main database: every message, card, action and notice, a page at
+a time. The person reads all of it and can erase any line. What the model works with is a separate
+transcript in the Assistant's engine, disposable: it is renewed after 36 lines, when a request grows
+past 30,000 tokens, and whenever something it holds was erased. A new one starts with the last 12
+lines. Memory and recall carry the rest. No model writes a summary.
+
+### 2. Turns
+
+A turn starts because the dot was just created, because the person wrote, because a moment it chose
+came, or because something it watches happened. One turn at a time for each dot: it is claimed in
+the database with everything that waits, and what arrives meanwhile goes to the next one. The
+server that holds the Assistant's conversations runs them. A turn whose server stopped goes on
+where it was; after three attempts it ends and says so.
+
+### 3. What wakes it
+
+The dot sets its own wake-ups (once, daily, weekly) and watches (a comment, a post that went out or
+could not, the results of a post after some hours, an article of a followed site), each with a
+reason the person can read. It starts with two watches: comments, and posts that could not go out.
+Limits: 10 wake-ups, 15 watches, 24 turns of its own a day, ten minutes apart. A moment that came
+while the server was off comes once, late, and says so.
+
+### 4. Silence is a normal end
+
+When the person did not start the turn, nothing the model writes reaches them, except through one
+tool, once a turn. The message is looked at again first. Without a model: did they write meanwhile,
+was it dealt with, was it said already, does something newer wait, have they left messages
+unanswered. Each unanswered message makes the next one wait longer: 20 hours, 3 days, 7 days,
+14 days. When a doubt remains, a small effort answers one short question. What the person said they
+want to hear about passes these checks and the quiet hours.
+
+### 5. Reaching the person
+
+A message appears in the conversation at once. It also goes to the personal channels where the
+person lets some alert through, or to those they chose for this dot, once the quiet hours are over
+(21:00 to 8:00 until they change them, in their time zone). It does not ring when they have written
+or answered a card since. Each delivery leaves at most once, except when a channel says it is busy.
+
+### 6. What it may do
+
+It has the tools of the Assistant, behind an API that knows only its own projects. The same
+evaluator decides, with permissions given to this dot, project by project. One rule differs: a dot
+that was given the leave to reply may answer a comment nobody asked it to answer. Words from outside
+widen nothing else: once some are in view, only what the person asked for goes without a card.
+
+A card does not hold the turn. It is stored with what it showed and waits as long as needed. When
+the person accepts, the action runs on exactly that, or stops and says what changed. A newer card on
+the same post takes the place of the older one, and three cards at most wait after turns nobody
+started.
+
+A private word stops a draft, a card, a publication, a reply and a web search, and is looked for
+again when a card is accepted.
+
+### 7. What was said in public stays true
+
+A turn receives the posts of its projects, public or planned, that share words with what the turn
+is about. It gets the material, not a scenario.
+
+### 8. Stopping, pausing, erasing
+
+A pause stops the turn under way, the wake-ups and the watches, and forgets what waited; a paused
+dot still answers. What happened during the pause is not news afterwards. The stop for automations
+of the installation (ADR-105) covers every turn nobody started. Removing a dot erases its
+conversation, memory, cards and permissions.
+
+### 9. Cost
+
+Everything counts in the person's Assistant budget. What a dot does by itself also has a monthly
+ceiling of its own, 2 million tokens until the person changes it. When it is reached the dot says so
+once, stops its own turns until the next month, and still answers.
+
+## Consequences
+
+- The model forgets the details of its work between two transcripts: tool results are not kept.
+- Comments are known when Postdot has read them from the network, not before.
+- A dot works only while the Assistant is configured and the server that leads is running.
+- Similarity between two messages is measured on words. The same thing said otherwise can pass the
+  first look and is left to the small effort, when a doubt was raised at all.
+- Dots are for a signed-in person. Keys, the CLI and MCP do not reach them.

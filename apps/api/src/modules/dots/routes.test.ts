@@ -1,0 +1,174 @@
+import { afterEach, beforeEach, expect, test } from 'bun:test'
+
+import { openDotWorld, type DotWorld } from './life-fixture'
+
+const root = '/api/assistant/dots'
+let world: DotWorld
+let garden: { id: string; channel: string }
+let id: string
+
+const call = (method: string, path: string, body?: unknown, cookie = world.ada.cookie) =>
+    world.server.request(cookie, method, `${root}${path}`, body)
+
+beforeEach(async () => {
+    world = await openDotWorld()
+    garden = await world.project('Rainfall')
+    const made = await call('POST', '', {
+        name: 'Jo',
+        face: 'moss',
+        projects: [garden.id],
+        manner: 'Short sentences',
+        quiet: null,
+    })
+    expect(made.status).toBe(201)
+    id = made.body.id
+    await world.server.life.settled()
+})
+afterEach(() => world.close())
+
+test('the person makes a dot, writes to it, reads the conversation and erases a message', async () => {
+    expect((await call('GET', `/${id}`)).body).toMatchObject({
+        name: 'Jo',
+        state: 'active',
+        manner: 'Short sentences',
+        quiet: null,
+        timeZone: 'Europe/Paris',
+        learns: true,
+    })
+    world.mind = () => 'Noted.'
+    const { body: written } = await call('POST', `/${id}/messages`, { text: 'No hashtags' })
+    await world.server.life.settled()
+    expect(world.seen.at(-1)!.system).toContain('Short sentences')
+    const { body: page } = await call('GET', `/${id}/lines?limit=2`)
+    expect(page.lines).toMatchObject([
+        { id: written.lineId, author: 'person', text: 'No hashtags' },
+        { author: 'dot', text: 'Noted.', cause: null },
+    ])
+    const { body: older } = await call('GET', `/${id}/lines?before=${written.lineId}`)
+    expect(older.lines).toHaveLength(1)
+    expect((await call('DELETE', `/${id}/lines/${written.lineId}`)).status).toBe(200)
+    expect((await call('GET', `/${id}/lines`)).body.lines).toHaveLength(2)
+})
+
+test('nobody else reaches it, nor a key, nor its conversation through the Assistant', async () => {
+    const eve = await world.signUp('Eve')
+    for (const [method, path, body] of [
+        ['GET', `/${id}`],
+        ['GET', `/${id}/lines`],
+        ['GET', `/${id}/memory`],
+        ['GET', `/${id}/stream`],
+        ['PATCH', `/${id}`, { name: 'Mine' }],
+        ['POST', `/${id}/messages`, { text: 'Hello' }],
+        ['POST', `/${id}/pause`],
+        ['PUT', `/${id}/permissions/${garden.id}`, { level: 'alone' }],
+        ['DELETE', `/${id}`],
+    ] as const)
+        expect((await call(method, path, body, eve.cookie)).status).toBe(404)
+    const { conversationId } = await world.server.memory.requireDot(id)
+    const through = await world.server.request(
+        world.ada.cookie,
+        'POST',
+        `/api/assistant/messages?conversationId=${conversationId}`,
+        { text: 'Hello' }
+    )
+    expect(through.status).toBe(404)
+    expect(
+        (await world.server.request(world.ada.cookie, 'GET', '/api/assistant/conversations')).body
+            .conversations
+    ).toEqual([])
+    const response = await world.server.app.handle(
+        new Request(`http://localhost:3000${root}`, { headers: { authorization: 'Bearer x' } })
+    )
+    expect(response.status).toBe(401)
+})
+
+test('wake-ups, watches, permissions and memory are the person’s to change', async () => {
+    const made = await call('POST', `/${id}/wakeups`, {
+        rhythm: 'weekly',
+        at: '18:00',
+        weekday: 'sunday',
+        why: 'Read the week again',
+    })
+    await call('PUT', `/${id}/wakeups/${made.body.id}`, {
+        rhythm: 'daily',
+        at: '09:00',
+        why: 'Look',
+    })
+    await call('POST', `/${id}/watches`, { kind: 'results', afterHours: 24, why: 'Learn' })
+    const { body: waking } = await call('GET', `/${id}/waking`)
+    expect(waking.wakeups).toMatchObject([{ rhythm: 'daily', minute: 540, why: 'Look' }])
+    expect(waking.watches.map((item: { kind: string }) => item.kind).sort()).toEqual([
+        'comment',
+        'failed',
+        'results',
+    ])
+    await call('DELETE', `/${id}/waking/${made.body.id}`)
+    expect((await call('GET', `/${id}/waking`)).body.wakeups).toEqual([])
+
+    await call('PUT', `/${id}/permissions/${garden.id}`, { level: 'alone' })
+    await call('PUT', `/${id}/permissions/${garden.id}`, { families: { publish: 'ask' } })
+    const [project] = (await call('GET', `/${id}/permissions`)).body.projects
+    expect(project.level).toBeNull()
+    expect(
+        Object.fromEntries(
+            project.families.map((item: { family: string; choice: string }) => [
+                item.family,
+                item.choice,
+            ])
+        )
+    ).toMatchObject({ plan: 'alone', publish: 'ask', delete: 'ask' })
+
+    await call('PUT', `/${id}/directions/${garden.id}`, { statement: 'For gardeners' })
+    expect((await call('GET', `/${id}/memory`)).body.directions).toMatchObject([
+        { statement: 'For gardeners', author: 'person' },
+    ])
+    expect((await call('GET', `/${id}/memory/export`)).body.dot.name).toBe('Jo')
+    expect((await call('DELETE', `/${id}/memory`)).status).toBe(200)
+    expect((await call('GET', `/${id}/memory`)).body.directions).toEqual([])
+})
+
+test('what is not possible is refused with a reason, and changes nothing', async () => {
+    for (const body of [
+        { name: '' },
+        { projects: ['elsewhere'] },
+        { model: 'unknown' },
+        { timeZone: 'Mars/Olympus' },
+        { quiet: { from: 1_300, to: 9_999 } },
+        { manner: 'x'.repeat(1_001) },
+        { monthlyTokens: -1 },
+    ]) {
+        const response = await call('PATCH', `/${id}`, body)
+        expect(response.status).toBeGreaterThanOrEqual(400)
+        expect(response.status).toBeLessThan(500)
+        expect(response.body.error.message.length).toBeGreaterThan(5)
+    }
+    expect((await call('GET', `/${id}`)).body).toMatchObject({ name: 'Jo', projects: [garden.id] })
+})
+
+test('the stream says what changed and carries the answer being written', async () => {
+    const response = await world.server.app.handle(
+        new Request(`http://localhost:3000${root}/${id}/stream`, {
+            headers: { cookie: world.ada.cookie },
+        })
+    )
+    const reader = response.body!.getReader()
+    const decoder = new TextDecoder()
+    let read = ''
+    const until = async (text: string) => {
+        while (!read.includes(text)) {
+            const { value, done } = await reader.read()
+            if (done) throw new Error(`Ended before ${text}: ${read}`)
+            read += decoder.decode(value)
+        }
+    }
+    await until('"change":"dot"')
+    const held = Promise.withResolvers<string>()
+    world.mind = () => held.promise
+    await call('POST', `/${id}/messages`, { text: 'Hello' })
+    await until('"running":true')
+    held.resolve('A gardener would like this.')
+    await until('"change":"lines"')
+    await world.server.life.settled()
+    await until('"running":false')
+    await reader.cancel()
+})

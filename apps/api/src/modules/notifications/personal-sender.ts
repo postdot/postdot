@@ -70,6 +70,18 @@ export interface PersonalNotificationSender {
         channel: string,
         input?: { readonly projectId?: string }
     ): Promise<WeeklyDigestPreview>
+    /** Sends a message that is no event of a project, such as the one of a dot (ADR-118). */
+    sendMessage(
+        userId: string,
+        channel: string,
+        message: {
+            readonly title: string
+            readonly body: string
+            readonly urlPath: string
+            readonly kind: string
+            readonly eventId: string
+        }
+    ): Promise<ExternalEffectOutcome>
     /** Rotates the installation push signing key at the relay (ADR-115 L4). */
     rotateMobileInstallationIdentity(): Promise<boolean>
     sendTest(
@@ -193,7 +205,52 @@ export function createPersonalNotificationSender(
         return result
     }
 
+    const devicesOf = (userId: string) => ({
+        resolvePushDevices: async () =>
+            options.pushDevices === undefined
+                ? []
+                : (await options.pushDevices.listDevices(userId)).map(device => ({
+                      deviceId: device.id,
+                      platform: device.platform,
+                      deviceToken: device.deviceToken,
+                      publicKey: device.publicKey,
+                  })),
+        invalidatePushDevice: async (deviceId: string) => {
+            await options.pushDevices?.deleteDevice(deviceId)
+        },
+        touchPushDevice: async (deviceId: string) => {
+            await options.pushDevices?.touchDevice(deviceId)
+        },
+    })
+
     return {
+        async sendMessage(userId, channelId, { urlPath, ...message }) {
+            const adapter = adapters.get(channelId)
+            const target = await store.resolveChannelTarget(userId, channelId)
+            if (adapter === undefined || target === null)
+                return {
+                    type: 'permanent_failure',
+                    effectOccurred: false,
+                    errorMessage: `The channel ${channelId} is not set up`,
+                }
+            const language = await store.resolveUserLanguage(userId)
+            const locale = weeklyDigestLocale(language)
+            return adapter.send({
+                configuration: target.configuration,
+                secret: target.secret,
+                message: {
+                    ...message,
+                    actionLabel: personalNotificationActionLabel(language),
+                    url: new URL(urlPath, options.webOrigin).toString(),
+                    severity: 'warning',
+                    lang: weeklyDigestIntlLocale(locale),
+                    dir: rtlLocales.has(locale) ? 'rtl' : 'ltr',
+                },
+                resolveEmail: () => store.resolveAccountEmail(userId),
+                http,
+                ...devicesOf(userId),
+            })
+        },
         async deliver(delivery) {
             const digest = delivery.context.digest ?? null
             const allowed =
@@ -261,21 +318,7 @@ export function createPersonalNotificationSender(
                 resolveEmail: () =>
                     store.resolveRecipientEmail(delivery.userId, delivery.projectId),
                 http,
-                resolvePushDevices: async () =>
-                    options.pushDevices === undefined
-                        ? []
-                        : (await options.pushDevices.listDevices(delivery.userId)).map(device => ({
-                              deviceId: device.id,
-                              platform: device.platform,
-                              deviceToken: device.deviceToken,
-                              publicKey: device.publicKey,
-                          })),
-                invalidatePushDevice: async deviceId => {
-                    await options.pushDevices?.deleteDevice(deviceId)
-                },
-                touchPushDevice: async deviceId => {
-                    await options.pushDevices?.touchDevice(deviceId)
-                },
+                ...devicesOf(delivery.userId),
             })
         },
         async sendTest(userId, channelId, override) {
@@ -329,21 +372,7 @@ export function createPersonalNotificationSender(
                 },
                 resolveEmail: () => store.resolveAccountEmail(userId),
                 http,
-                resolvePushDevices: async () =>
-                    options.pushDevices === undefined
-                        ? []
-                        : (await options.pushDevices.listDevices(userId)).map(device => ({
-                              deviceId: device.id,
-                              platform: device.platform,
-                              deviceToken: device.deviceToken,
-                              publicKey: device.publicKey,
-                          })),
-                invalidatePushDevice: async deviceId => {
-                    await options.pushDevices?.deleteDevice(deviceId)
-                },
-                touchPushDevice: async deviceId => {
-                    await options.pushDevices?.touchDevice(deviceId)
-                },
+                ...devicesOf(userId),
             })
             if (outcome.type !== 'published') {
                 const hint = adapter.testHint === undefined ? '' : ` ${adapter.testHint}`
@@ -416,21 +445,7 @@ export function createPersonalNotificationSender(
                 }),
                 resolveEmail: () => store.resolveAccountEmail(userId),
                 http,
-                resolvePushDevices: async () =>
-                    options.pushDevices === undefined
-                        ? []
-                        : (await options.pushDevices.listDevices(userId)).map(device => ({
-                              deviceId: device.id,
-                              platform: device.platform,
-                              deviceToken: device.deviceToken,
-                              publicKey: device.publicKey,
-                          })),
-                invalidatePushDevice: async deviceId => {
-                    await options.pushDevices?.deleteDevice(deviceId)
-                },
-                touchPushDevice: async deviceId => {
-                    await options.pushDevices?.touchDevice(deviceId)
-                },
+                ...devicesOf(userId),
             })
             if (outcome.type !== 'published') {
                 const hint = adapter.testHint === undefined ? '' : ` ${adapter.testHint}`

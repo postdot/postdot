@@ -167,6 +167,11 @@ export interface ActionFacts {
     choice(family: PermissionFamily): Promise<PermissionChoice | null>
     /** Nobody wrote the request: a scheduled run. No permission applies. */
     readonly unattended: boolean
+    /**
+     * The leave was given to somebody lasting, for what they do by themselves: a dot told to reply
+     * answers what strangers write, which is what the leave is about. It covers replies alone.
+     */
+    readonly standing?: boolean
     /** What the action touches, looked up only when the answer depends on it. */
     look(): Promise<ConversationWork & { readonly snapshot: AssistantApprovalSnapshot }>
     now(): number
@@ -222,7 +227,9 @@ export async function decideAction(facts: ActionFacts): Promise<ActionDecision> 
     if ((choice ?? (inPanel ? 'ask' : defaultPermissions[family])) === 'alone') {
         // What was read from outside may ask for things too. Then the words of the person decide.
         const outside = work.everReadOutside || readSomething(action)
-        if (!outside || personAsked(action)) return { kind: 'run', snapshot, permission: family }
+        const leave = facts.standing === true && family === 'reply' && choice === 'alone'
+        if (!outside || leave || personAsked(action))
+            return { kind: 'run', snapshot, permission: family }
         return { kind: 'ask', snapshot }
     }
     return { kind: 'ask', snapshot, ...(canRemember(family) ? { remember: family } : {}) }
