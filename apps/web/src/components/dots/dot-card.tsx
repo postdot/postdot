@@ -389,7 +389,7 @@ export function DotCardView({
                     {past ? (
                         <Button
                             size="lg"
-                            className="flex-1"
+                            className="flex-auto"
                             disabled={pending}
                             onClick={() =>
                                 void answer({
@@ -402,7 +402,7 @@ export function DotCardView({
                     ) : (
                         <Button
                             size="lg"
-                            className="flex-1"
+                            className="flex-auto"
                             disabled={pending}
                             onClick={() => void answer({ allow: true, seen: card.seen })}>
                             {accept}
@@ -412,7 +412,7 @@ export function DotCardView({
                         <Button
                             size="lg"
                             variant="secondary"
-                            className="flex-1"
+                            className="flex-auto"
                             onClick={onSeePage}>
                             {m.dot_page_show_button()}
                         </Button>
@@ -426,7 +426,7 @@ export function DotCardView({
                             className={buttonVariants({
                                 variant: 'secondary',
                                 size: 'lg',
-                                className: 'flex-1',
+                                className: 'flex-auto',
                             })}>
                             {m.common_edit()}
                         </Link>
@@ -434,7 +434,7 @@ export function DotCardView({
                     <Button
                         size="lg"
                         variant="secondary"
-                        className="flex-1"
+                        className="flex-auto"
                         disabled={pending}
                         onClick={() => setRefusing(true)}>
                         {m.assistant_decline()}

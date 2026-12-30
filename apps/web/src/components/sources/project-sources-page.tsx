@@ -488,7 +488,7 @@ function AddSource({
                     inputMode="url"
                     spellCheck={false}
                     dir={typed === '' ? undefined : 'ltr'}
-                    className="h-12 bg-surface-raised pe-32 pointer-coarse:h-14"
+                    className="h-12 bg-surface-raised pe-24 page-sm:pe-32 placeholder:text-ellipsis pointer-coarse:h-14"
                     value={typed}
                     onChange={event => {
                         setTyped(event.target.value)
