@@ -1,6 +1,7 @@
 import type { Project } from '@postdot/client'
 import { useEffect, useState } from 'react'
 import { FlatList, Linking, Pressable, RefreshControl, Text, View } from 'react-native'
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { useBots } from '../components/bots/use-bots'
@@ -134,56 +135,58 @@ export function ProjectSourceScreen({
                     )}
                 </View>
             ) : (
-                <FlatList
-                    data={documents}
-                    keyExtractor={({ id }) => id}
-                    contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 48 }}
-                    keyboardShouldPersistTaps="handled"
-                    refreshControl={
-                        <RefreshControl
-                            refreshing={list.isRefreshing}
-                            onRefresh={() => void refresh()}
-                            tintColor={theme.action}
-                        />
-                    }
-                    ListHeaderComponent={
-                        <View style={{ gap: 14, paddingBottom: 8 }}>
-                            <View style={{ paddingHorizontal: 4 }}>
-                                {sourcePlace(source, say) === source.name ? null : (
-                                    <Quiet>{sourcePlace(source, say)}</Quiet>
-                                )}
-                                <SourceStateLine source={source} timeZone={project.timeZone} />
-                            </View>
-                            {hasBots ? (
-                                <Ours
-                                    source={source}
-                                    canManage={canManage}
-                                    onChange={ours => actions.setOurs(source, ours)}
-                                />
-                            ) : null}
-                            {source.kind === 'note' && detail.data !== undefined ? (
-                                <Note
-                                    key={detail.data.text}
-                                    text={detail.data.text ?? ''}
-                                    canManage={canManage}
-                                    onSave={text => actions.write(source, text)}
-                                />
-                            ) : null}
-                            {documents.length === 0 ? null : (
-                                <View style={{ paddingHorizontal: 4, paddingTop: 6 }}>
-                                    <Quiet strong>{sourceSize(source, say) ?? ''}</Quiet>
+                <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+                    <FlatList
+                        data={documents}
+                        keyExtractor={({ id }) => id}
+                        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 48 }}
+                        keyboardShouldPersistTaps="handled"
+                        refreshControl={
+                            <RefreshControl
+                                refreshing={list.isRefreshing}
+                                onRefresh={() => void refresh()}
+                                tintColor={theme.action}
+                            />
+                        }
+                        ListHeaderComponent={
+                            <View style={{ gap: 14, paddingBottom: 8 }}>
+                                <View style={{ paddingHorizontal: 4 }}>
+                                    {sourcePlace(source, say) === source.name ? null : (
+                                        <Quiet>{sourcePlace(source, say)}</Quiet>
+                                    )}
+                                    <SourceStateLine source={source} timeZone={project.timeZone} />
                                 </View>
-                            )}
-                        </View>
-                    }
-                    renderItem={({ item, index }) => (
-                        <DocumentRow
-                            document={item}
-                            first={index === 0}
-                            last={index === documents.length - 1}
-                        />
-                    )}
-                />
+                                {hasBots ? (
+                                    <Ours
+                                        source={source}
+                                        canManage={canManage}
+                                        onChange={ours => actions.setOurs(source, ours)}
+                                    />
+                                ) : null}
+                                {source.kind === 'note' && detail.data !== undefined ? (
+                                    <Note
+                                        key={detail.data.text}
+                                        text={detail.data.text ?? ''}
+                                        canManage={canManage}
+                                        onSave={text => actions.write(source, text)}
+                                    />
+                                ) : null}
+                                {documents.length === 0 ? null : (
+                                    <View style={{ paddingHorizontal: 4, paddingTop: 6 }}>
+                                        <Quiet strong>{sourceSize(source, say) ?? ''}</Quiet>
+                                    </View>
+                                )}
+                            </View>
+                        }
+                        renderItem={({ item, index }) => (
+                            <DocumentRow
+                                document={item}
+                                first={index === 0}
+                                last={index === documents.length - 1}
+                            />
+                        )}
+                    />
+                </KeyboardAvoidingView>
             )}
         </SafeAreaView>
     )

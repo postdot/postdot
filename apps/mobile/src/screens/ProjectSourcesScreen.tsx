@@ -4,6 +4,7 @@ import { File } from 'expo-file-system'
 import { useRouter } from 'expo-router'
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Pressable, RefreshControl, Text, TextInput, View } from 'react-native'
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
 
 import { SolarIcon, type IconName } from '../components/Icon'
 import { Page } from '../components/PageState'
@@ -71,71 +72,73 @@ export function ProjectSourcesScreen({
                         .map(({ source }) => ({ source, gone: true })),
                 ].sort((a, b) => a.source.createdAt - b.source.createdAt)
                 return (
-                    <PageScroll
-                        keyboardShouldPersistTaps="handled"
-                        contentContainerStyle={{ padding: 16, paddingBottom: 48, gap: 14 }}
-                        refreshControl={
-                            <RefreshControl
-                                refreshing={query.isRefreshing}
-                                onRefresh={() => void refresh()}
-                                tintColor={theme.action}
-                            />
-                        }>
-                        <View style={{ gap: 4 }}>
-                            <Text
-                                accessibilityRole="header"
-                                style={{
-                                    color: theme.ink,
-                                    fontFamily: fontFor(600, locale),
-                                    fontSize: 17,
-                                    lineHeight: 24,
-                                }}>
-                                {say('source_heading_title')}
-                            </Text>
-                            <Muted>
-                                {[
-                                    say('source_description', {
-                                        bots: botWords(say).bots,
-                                        project: project.name,
-                                    }),
-                                    ...(sources.some(({ address }) => address !== null)
-                                        ? [say('source_daily_note')]
-                                        : []),
-                                ].join(' ')}
-                            </Muted>
-                        </View>
-                        {canManage ? (
-                            <AddAddress
-                                website={(project as Identity).websiteUrl ?? null}
-                                empty={rows.length === 0}
-                                onAdd={actions.add}
-                            />
-                        ) : null}
-                        {rows.length > 0 ? (
-                            <Raised>
-                                {rows.map(({ source, gone }) =>
-                                    gone ? (
-                                        <GoneRow
-                                            key={source.id}
-                                            name={source.name}
-                                            onUndo={() => void actions.restore(source)}
-                                        />
-                                    ) : (
-                                        <SourceRow
-                                            key={source.id}
-                                            project={project}
-                                            source={source}
-                                            canManage={canManage}
-                                            onRead={() => void actions.read(source)}
-                                        />
-                                    )
-                                )}
-                            </Raised>
-                        ) : canManage ? null : (
-                            <Muted>{say('source_empty_message')}</Muted>
-                        )}
-                        {canManage ? <AddWords onAdd={actions.add} /> : null}
-                    </PageScroll>
+                    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+                        <PageScroll
+                            keyboardShouldPersistTaps="handled"
+                            contentContainerStyle={{ padding: 16, paddingBottom: 48, gap: 14 }}
+                            refreshControl={
+                                <RefreshControl
+                                    refreshing={query.isRefreshing}
+                                    onRefresh={() => void refresh()}
+                                    tintColor={theme.action}
+                                />
+                            }>
+                            <View style={{ gap: 4 }}>
+                                <Text
+                                    accessibilityRole="header"
+                                    style={{
+                                        color: theme.ink,
+                                        fontFamily: fontFor(600, locale),
+                                        fontSize: 17,
+                                        lineHeight: 24,
+                                    }}>
+                                    {say('source_heading_title')}
+                                </Text>
+                                <Muted>
+                                    {[
+                                        say('source_description', {
+                                            bots: botWords(say).bots,
+                                            project: project.name,
+                                        }),
+                                        ...(sources.some(({ address }) => address !== null)
+                                            ? [say('source_daily_note')]
+                                            : []),
+                                    ].join(' ')}
+                                </Muted>
+                            </View>
+                            {canManage ? (
+                                <AddAddress
+                                    website={(project as Identity).websiteUrl ?? null}
+                                    empty={rows.length === 0}
+                                    onAdd={actions.add}
+                                />
+                            ) : null}
+                            {rows.length > 0 ? (
+                                <Raised>
+                                    {rows.map(({ source, gone }) =>
+                                        gone ? (
+                                            <GoneRow
+                                                key={source.id}
+                                                name={source.name}
+                                                onUndo={() => void actions.restore(source)}
+                                            />
+                                        ) : (
+                                            <SourceRow
+                                                key={source.id}
+                                                project={project}
+                                                source={source}
+                                                canManage={canManage}
+                                                onRead={() => void actions.read(source)}
+                                            />
+                                        )
+                                    )}
+                                </Raised>
+                            ) : canManage ? null : (
+                                <Muted>{say('source_empty_message')}</Muted>
+                            )}
+                            {canManage ? <AddWords onAdd={actions.add} /> : null}
+                        </PageScroll>
+                    </KeyboardAvoidingView>
                 )
             }}
         </Page>
