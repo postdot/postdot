@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react'
 import { Text, TextInput, View } from 'react-native'
 
 import { isAuthenticationError, setPublicationRecurrence } from '../lib/api'
+import { formatRecurrenceDateTime } from '../lib/dates'
+import { formatList } from '../lib/list-format'
 import {
     recurrenceDraftFor,
     recurrenceIsDirty,
@@ -204,27 +206,21 @@ export function RecurrencePanel({
                         fontFamily: fontFor(400, locale),
                         fontSize: 13,
                     }}>
-                    {`${t('publication_recurrence_next_label')} ${nextRecurrenceInstants({
-                        cadence: recurrence.cadence,
-                        maxRuns: recurrence.maxRuns,
-                        endsAt: recurrence.endsAt,
-                        runCount: recurrence.runCount,
-                        timeZone: projectTimeZone,
-                        anchorAt: publication.scheduledAt,
-                        afterAt: publication.scheduledAt,
-                        count: 3,
-                    })
-                        .map(instant =>
-                            new Intl.DateTimeFormat(locale, {
-                                weekday: 'short',
-                                month: 'short',
-                                day: 'numeric',
-                                hour: 'numeric',
-                                minute: '2-digit',
-                                timeZone: projectTimeZone,
-                            }).format(instant)
+                    {`${t('publication_recurrence_next_label')} ${formatList(
+                        locale,
+                        nextRecurrenceInstants({
+                            cadence: recurrence.cadence,
+                            maxRuns: recurrence.maxRuns,
+                            endsAt: recurrence.endsAt,
+                            runCount: recurrence.runCount,
+                            timeZone: projectTimeZone,
+                            anchorAt: publication.scheduledAt,
+                            afterAt: publication.scheduledAt,
+                            count: 3,
+                        }).map(instant =>
+                            formatRecurrenceDateTime(locale, instant, projectTimeZone)
                         )
-                        .join(', ')}`}
+                    )}`}
                 </Text>
             ) : null}
 
