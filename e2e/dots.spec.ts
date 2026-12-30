@@ -225,7 +225,7 @@ test('a dot is created, speaks first, brings a post, remembers, pauses and goes'
             .getByRole('dialog')
             .getByRole('button', { name: named(en.dot_remove_button) })
             .click()
-        await expect(page).toHaveURL(/\/dashboard\/dots\/new$/u)
+        await expect(page).toHaveURL(/\/dashboard\/bots\/new$/u)
         const left = await page.request.get('/api/assistant/dots')
         expect(((await left.json()) as { dots: unknown[] }).dots).toEqual([])
     } finally {
