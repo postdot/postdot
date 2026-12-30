@@ -55,6 +55,24 @@ export function parseConversationFrame(frame: string): Frame | null {
     }
 }
 
+/** One frame as it is: what it is called, and what it carries. Null for a comment or a cut one. */
+export function readServerEvent(
+    frame: string
+): { readonly event: string; readonly data: unknown } | null {
+    let event = ''
+    const data: string[] = []
+    for (const line of frame.split('\n')) {
+        if (line.startsWith('event:')) event = line.slice(6).trim()
+        else if (line.startsWith('data:')) data.push(line.slice(5).trim())
+    }
+    if (event === '') return null
+    try {
+        return { event, data: data.length === 0 ? null : (JSON.parse(data.join('\n')) as unknown) }
+    } catch {
+        return null
+    }
+}
+
 /** Split a streaming text buffer into complete frames, keeping the tail. */
 export function takeSharedEventFrames(buffer: string): {
     readonly frames: readonly string[]

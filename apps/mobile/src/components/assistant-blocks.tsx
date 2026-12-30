@@ -1,3 +1,4 @@
+import * as Clipboard from 'expo-clipboard'
 import { Image } from 'expo-image'
 import { useCallback, useState } from 'react'
 import { Linking, Pressable, Text, View } from 'react-native'
@@ -28,10 +29,13 @@ import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
 import { fontFor, RADIUS } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
+import { BotReady } from './bots/BotProposal'
+import { LibraryPictures } from './bots/LibraryPictures'
 import { ChannelAvatar } from './brand/ChannelAvatar'
 import { providerLabel } from './brand/provider-brand-marks'
 import { SolarIcon } from './Icon'
 import { ActionButton } from './primitives/ActionButton'
+import { showToast } from './Toast'
 import { LoadingRow } from './ui'
 
 const stateKeys: Record<string, MessageKey> = {
@@ -133,6 +137,21 @@ function AssistantBlockView({
             return <ImageDesignBlock block={block} onOpen={onOpenDesign} />
         case 'notification-inbox':
             return <NotificationInboxBlock block={block} />
+        case 'media-picture':
+        case 'media-asset':
+            return (
+                <LibraryPictures
+                    projectId={block.projectId}
+                    ids={[block.mediaAssetId]}
+                    label={block.kind === 'media-picture' ? block.name : block.prompt}
+                />
+            )
+        case 'media-generation-job':
+            return <GenerationBlock block={block} />
+        case 'comment':
+            return <CommentBlock block={block} />
+        case 'bot':
+            return <BotReady id={block.dotId} fallback={block} />
     }
 }
 
@@ -359,6 +378,121 @@ function SavedBlock({
     )
 }
 
+/** A picture or a video being made: what was asked for, until it is in the library. */
+function GenerationBlock({
+    block,
+}: {
+    readonly block: Extract<AssistantBlock, { kind: 'media-generation-job' }>
+}) {
+    const { say, theme, locale } = useApp()
+    return (
+        <BlockCard>
+            <Text style={{ color: theme.muted, fontFamily: fontFor(500, locale), fontSize: 13 }}>
+                {say('assistant_action_generate_video_label')}
+            </Text>
+            <Text
+                numberOfLines={4}
+                style={{
+                    color: theme.ink,
+                    fontFamily: fontFor(400, locale),
+                    fontSize: 14,
+                    lineHeight: 21,
+                    ...contentTextStyle(block.prompt),
+                }}>
+                {block.prompt}
+            </Text>
+        </BlockCard>
+    )
+}
+
+/**
+ * A public comment. When Postdot cannot answer it, the reply that was prepared stands under it: one
+ * press copies the text, the other opens the place where it goes.
+ */
+function CommentBlock({ block }: { readonly block: Extract<AssistantBlock, { kind: 'comment' }> }) {
+    const { say, theme, locale } = useApp()
+    const { author, channelName, publishedAt, text, reply, url } = block
+    const words = (content: string) => ({
+        color: theme.ink,
+        fontFamily: fontFor(400, locale),
+        fontSize: 15,
+        lineHeight: 23,
+        ...contentTextStyle(content),
+    })
+    const about = formatList(locale, [channelName, formatDateTime(locale, publishedAt)])
+    return (
+        <BlockCard>
+            <View>
+                <Text
+                    numberOfLines={1}
+                    style={{
+                        color: theme.ink,
+                        fontFamily: fontFor(600, locale),
+                        fontSize: 14,
+                        lineHeight: 20,
+                        ...contentTextStyle(author),
+                    }}>
+                    {author}
+                </Text>
+                <Text
+                    numberOfLines={1}
+                    style={{
+                        color: theme.muted,
+                        fontFamily: fontFor(400, locale),
+                        fontSize: 13,
+                        lineHeight: 19,
+                        ...contentTextStyle(about),
+                    }}>
+                    {about}
+                </Text>
+            </View>
+            <Text selectable style={words(text)}>
+                {text}
+            </Text>
+            {reply === undefined ? null : (
+                <View
+                    style={{
+                        marginStart: 14,
+                        paddingHorizontal: 12,
+                        paddingVertical: 10,
+                        borderRadius: RADIUS,
+                        backgroundColor: theme.recessed,
+                    }}>
+                    <Text selectable style={words(reply)}>
+                        {reply}
+                    </Text>
+                </View>
+            )}
+            {reply === undefined && url === undefined ? null : (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 }}>
+                    {reply === undefined ? null : (
+                        <ActionButton
+                            icon="copy"
+                            label={say('dot_comment_copy_button')}
+                            style={{ flexGrow: 1 }}
+                            onPress={() =>
+                                void Clipboard.setStringAsync(reply).then(() =>
+                                    showToast(say('two_factor_copied'))
+                                )
+                            }
+                        />
+                    )}
+                    {url === undefined ? null : (
+                        <ActionButton
+                            variant="secondary"
+                            label={say('dot_comment_open_site_button', {
+                                site: sourceHost(url).replace(/^www\./u, ''),
+                            })}
+                            style={{ flexGrow: 1 }}
+                            onPress={() => void Linking.openURL(url).catch(() => undefined)}
+                        />
+                    )}
+                </View>
+            )}
+        </BlockCard>
+    )
+}
+
 function PostPreviewBlock({
     block,
     onOpenPost,
@@ -408,16 +542,21 @@ function PostPreviewBlock({
                 </Text>
                 {excerpt.length > 0 ? (
                     <Text
-                        numberOfLines={3}
+                        numberOfLines={8}
                         style={{
-                            color: theme.muted,
+                            color: editor.post.title?.trim() ? theme.muted : theme.ink,
                             fontFamily: fontFor(400, locale),
-                            fontSize: 13,
+                            fontSize: 14,
+                            lineHeight: 21,
                             ...contentTextStyle(excerpt),
                         }}>
                         {excerpt}
                     </Text>
                 ) : null}
+                <LibraryPictures
+                    projectId={projectId}
+                    ids={(editor.post.sourceContent.media ?? []).map(({ assetId }) => assetId)}
+                />
                 <Text
                     numberOfLines={1}
                     style={{

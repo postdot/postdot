@@ -1,9 +1,11 @@
-import type { AssistantApprovalSnapshot, AssistantBlock } from '@postdot/core'
-import type {
-    PermissionChoice,
-    PermissionFamily,
-    PermissionLevel,
-} from '@postdot/core/assistant-permissions'
+import {
+    linesPerPage,
+    type DotLinesPage,
+    type DotList,
+    type DotMemory,
+    type DotPermissions,
+    type DotWaking,
+} from '@postdot/core/bot-conversation'
 import { botsPerPersonDefault } from '@postdot/core/bots'
 import {
     queryOptions,
@@ -19,6 +21,8 @@ import { createDateTimeFormatter } from '@/lib/format'
 import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
+export * from '@postdot/core/bot-conversation'
+
 /** What a dot is called on screen. One message holds the word, alone and for several. */
 export function botWords(): { readonly bot: string; readonly bots: string } {
     const [bot = '', bots = bot] = m.dot_word_label().split(/[,،]\s*/u)
@@ -33,172 +37,6 @@ export const yourBotsLabel = () => {
 /** Nobody has more: said plainly, wherever another one is asked for. */
 export const botLimitMessage = (most = botsPerPersonDefault) =>
     m.dot_limit_message({ count: formatMessageNumber(most), bots: botWords().bots })
-
-/** The dots of the signed-in person, as their routes answer (ADR-118). */
-
-export interface Dot {
-    readonly id: string
-    readonly name: string
-    readonly face: string
-    readonly state: 'active' | 'paused'
-    readonly projects: 'all' | readonly string[]
-    readonly manner: string | null
-    /** What it takes care of; null when it carries the whole communication. */
-    readonly purpose: string | null
-    readonly learning: boolean
-    /** Whether it learns now: an administrator may have switched memory off. */
-    readonly learns: boolean
-    readonly connectionId: string | null
-    readonly model: string | null
-    readonly reasoningLevel: string | null
-    readonly timeZone: string
-    readonly quiet: { readonly from: number; readonly to: number } | null
-    readonly monthlyTokens: number | null
-    readonly spentTokens: number
-    readonly seenLineId: number
-    readonly unread: {
-        readonly count: number
-        readonly lineId: number
-        readonly at: number
-        readonly text: string
-    } | null
-    readonly waitingCards: number
-    readonly working: {
-        readonly kind: 'first' | 'person' | 'wake' | 'event'
-        readonly startedAt: number
-    } | null
-    /** The session of its browser, and the project it is using it for right now. */
-    readonly browser: { readonly session: string; readonly projectId: string | null }
-    readonly createdAt: number
-}
-
-export interface DotList {
-    readonly dots: readonly Dot[]
-    /** An administrator stopped what nobody started. */
-    readonly stopped: boolean
-    /** The most bots one person may have here. */
-    readonly most: number
-    /** Among the names that were asked about, those nobody here has. */
-    readonly free?: readonly string[]
-}
-
-export type DotCauseKind =
-    | 'wake'
-    | 'reminder'
-    | 'comment'
-    | 'published'
-    | 'failed'
-    | 'results'
-    | 'article'
-    | 'card'
-
-export interface DotLine {
-    readonly id: number
-    readonly kind: 'said' | 'card' | 'did' | 'notice'
-    readonly author: 'person' | 'dot' | 'postdot'
-    readonly text: string
-    readonly cause: {
-        readonly kind: DotCauseKind
-        readonly what: string
-        /** When a reminder was due. */
-        readonly at?: number
-    } | null
-    /** Which notice of Postdot it is. */
-    readonly notice?: string
-    /** What the bot keeps in its memory from this message. */
-    readonly kept?: readonly string[]
-    /** What an action was about. */
-    readonly about?: string | null
-    /** Something drawn in the conversation; null when it can no longer be. */
-    readonly block?: AssistantBlock | null
-    readonly projectId: string | null
-    readonly cardId: string | null
-    readonly saidAt: number
-}
-
-export interface DotCard {
-    readonly id: string
-    readonly projectId: string
-    readonly tool: string
-    readonly snapshot: AssistantApprovalSnapshot
-    readonly remember: PermissionFamily | null
-    readonly state: 'waiting' | 'running' | 'done' | 'failed' | 'refused' | 'withdrawn'
-    /** What came of it: for a bot, the one that was created. */
-    readonly answer: string | null
-    readonly texts: readonly {
-        readonly id: string
-        readonly text: string
-        readonly thread: readonly string[]
-        readonly media: readonly string[]
-    }[]
-    /** Names what the card shows: the answer is about exactly that. */
-    readonly seen: string
-    /** Its draft left with the refusal, and can be taken back. */
-    readonly kept: boolean
-}
-
-export interface DotEntry {
-    readonly id: string
-    readonly projectId: string | null
-    readonly projectName: string | null
-    readonly open: boolean
-    readonly statement: string
-    readonly private: boolean
-    readonly since: number
-    readonly source: 'message' | 'event' | 'person'
-    readonly messageId: number | null
-    readonly messageAt: number | null
-    readonly quote: string | null
-    readonly onRefusal: boolean
-    readonly disputedAt: number | null
-    readonly closedAt: number | null
-    readonly createdAt: number
-}
-
-export interface DotMemory {
-    readonly learns: boolean
-    readonly directions: readonly {
-        readonly projectId: string
-        readonly statement: string
-        readonly author: 'person' | 'message' | 'dot'
-        readonly messageId: number | null
-        readonly updatedAt: number
-    }[]
-    readonly entries: readonly DotEntry[]
-}
-
-export interface DotWaking {
-    readonly timeZone: string
-    readonly wakeups: readonly {
-        readonly id: string
-        readonly rhythm: 'once' | 'daily' | 'weekly'
-        readonly minute: number
-        readonly weekday: number | null
-        readonly why: string
-        readonly nextAt: number
-        /** They asked for it: a reminder. */
-        readonly asked: boolean
-    }[]
-    readonly watches: readonly {
-        readonly id: string
-        readonly kind: 'comment' | 'published' | 'failed' | 'results' | 'article'
-        readonly projectId: string | null
-        readonly afterHours: number | null
-        readonly why: string
-    }[]
-}
-
-export interface DotPermissions {
-    readonly projects: readonly {
-        readonly projectId: string
-        readonly name: string
-        readonly level: PermissionLevel | null
-        readonly families: readonly {
-            readonly family: PermissionFamily
-            readonly choice: PermissionChoice
-        }[]
-    }[]
-}
 
 export class DotRequestError extends Error {
     constructor(
@@ -317,68 +155,13 @@ export function useDotChange(id: string) {
     })
 }
 
-export interface DotConversation {
-    readonly lines: readonly DotLine[]
-    readonly cards: ReadonlyMap<string, DotCard>
-    /** The first line of the conversation is here. */
-    readonly complete: boolean
-}
-
-interface LinesPage {
-    readonly lines: readonly DotLine[]
-    readonly cards: readonly DotCard[]
-}
-export const linesPerPage = 40
-
 export const readLines = (id: string, before?: number, signal?: AbortSignal) =>
-    dotRequest<LinesPage>(
+    dotRequest<DotLinesPage>(
         `${address(id)}/lines?limit=${linesPerPage}${before === undefined ? '' : `&before=${before}`}`,
         signal === undefined ? {} : { signal }
     )
 
-const withCards = (known: ReadonlyMap<string, DotCard>, cards: readonly DotCard[]) =>
-    new Map([...known, ...cards.map(card => [card.id, card] as const)])
-
-/** The newest page takes the place of what was known of the same lines; older ones stay. */
-export function mergeNewest(known: DotConversation | undefined, page: LinesPage): DotConversation {
-    const first = page.lines[0]?.id
-    const whole = page.lines.length < linesPerPage
-    const older = known?.lines.filter(line => first !== undefined && line.id < first) ?? []
-    // Too much was said since: what is between is not known, so older lines are read again.
-    const touches =
-        known !== undefined && first !== undefined && (known.lines.at(-1)?.id ?? 0) >= first
-    if (whole || !touches)
-        return { lines: page.lines, cards: withCards(new Map(), page.cards), complete: whole }
-    return {
-        lines: [...older, ...page.lines],
-        cards: withCards(known.cards, page.cards),
-        complete: known.complete,
-    }
-}
-
-export function mergeOlder(known: DotConversation, page: LinesPage): DotConversation {
-    const first = known.lines[0]?.id ?? Infinity
-    return {
-        lines: [...page.lines.filter(line => line.id < first), ...known.lines],
-        cards: withCards(new Map(page.cards.map(card => [card.id, card])), [
-            ...known.cards.values(),
-        ]),
-        complete: page.lines.length < linesPerPage,
-    }
-}
-
 export const dotLinesKey = (id: string) => ['dot-lines', id] as const
-
-/** Whether a message of the person got no word back: only what was kept of it says it was heard. */
-export function wentSilent(lines: readonly DotLine[], index: number): boolean {
-    if (lines[index]?.author !== 'person') return false
-    const next = lines.slice(index + 1).find(line => line.kind !== 'did')
-    // What the bot writes by itself later answers nothing; a message right after shares its answer.
-    return (
-        next === undefined ||
-        (next.author === 'person' ? wentSilent(lines, lines.indexOf(next)) : next.cause !== null)
-    )
-}
 
 /** The day a line was said on, for whoever reads. */
 export function dayOf(at: number): string {

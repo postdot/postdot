@@ -1817,25 +1817,23 @@ export async function sharedJson(
         readonly body?: unknown
         /** For the routes that refuse a cookie without one. */
         readonly withOrigin?: boolean
+        readonly signal?: AbortSignal
     },
     timeoutMs: number = REQUEST_TIMEOUT_MS
 ): Promise<unknown> {
-    const response = await fetchWithTimeout(
-        fetch,
-        `${connection.serverUrl}${path}`,
-        {
-            method: init.method,
-            credentials: 'omit',
-            redirect: 'error',
-            headers: {
-                ...authHeaders(connection.credentials),
-                ...(init.withOrigin === true ? originOf(connection.serverUrl) : {}),
-                ...(init.body === undefined ? {} : { 'content-type': 'application/json' }),
-            },
-            ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
+    const send = reachability.watch(createTimedFetcher(fetch, timeoutMs))
+    const response = await send(`${connection.serverUrl}${path}`, {
+        method: init.method,
+        credentials: 'omit',
+        redirect: 'error',
+        headers: {
+            ...authHeaders(connection.credentials),
+            ...(init.withOrigin === true ? originOf(connection.serverUrl) : {}),
+            ...(init.body === undefined ? {} : { 'content-type': 'application/json' }),
         },
-        timeoutMs
-    )
+        ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
+        ...(init.signal === undefined ? {} : { signal: init.signal }),
+    })
     const body = await readJsonBody(response)
     if (!response.ok) {
         releaseBodyDeadline(response)

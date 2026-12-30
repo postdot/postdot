@@ -19,6 +19,8 @@ export interface PersonalNotificationMessage {
     readonly kind?: string
     /** Source event id for stable collapse ids; `test` for test sends. */
     readonly eventId?: string
+    /** The face of the bot that speaks, for a phone to draw it. */
+    readonly face?: string
     /**
      * The weekly digest, already rendered in the recipient's language. Email lays it out as
      * HTML plus plain text; every other channel sends `body`, the compact text.

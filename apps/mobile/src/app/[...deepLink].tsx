@@ -1,4 +1,4 @@
-import { Redirect, usePathname } from 'expo-router'
+import { Redirect, useLocalSearchParams, usePathname } from 'expo-router'
 import { useEffect } from 'react'
 
 import { useApp } from '../lib/state'
@@ -13,9 +13,11 @@ import { useApp } from '../lib/state'
  */
 export default function DeepLinkCatchAll() {
     const pathname = usePathname()
+    const { line } = useLocalSearchParams<{ line?: string }>()
     const { captureDeepLink } = useApp()
     useEffect(() => {
-        if (pathname !== '') captureDeepLink(pathname)
-    }, [pathname, captureDeepLink])
+        if (pathname === '') return
+        captureDeepLink(line === undefined ? pathname : `${pathname}?line=${line}`)
+    }, [pathname, line, captureDeepLink])
     return <Redirect href="/" />
 }

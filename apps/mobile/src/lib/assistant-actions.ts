@@ -1,4 +1,5 @@
-import type { StudioMessageKey } from './studio-messages'
+import { botWords } from './bot-words'
+import type { Say, StudioMessageKey } from './studio-messages'
 import { studioKey } from './studio-messages'
 
 /** What the assistant looks up and does, in the words of Studio. */
@@ -117,7 +118,9 @@ const names: Readonly<Record<string, StudioMessageKey>> = {
  */
 export const approvalActionKey = (tool: string): StudioMessageKey | null => names[tool] ?? null
 
-export function actionName(tool: string, say: (key: StudioMessageKey) => string): string {
+export function actionName(tool: string, say: Say): string {
+    if (tool === 'create_bot')
+        return say('assistant_action_create_bot_label', { bot: botWords(say).bot })
     const key = names[tool]
     return key === undefined ? tool : say(key)
 }

@@ -42,7 +42,7 @@ import { AssistantUserMessage } from '@/components/assistant-message-parts'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { AssistantPaneControls } from '@/components/assistant-workspace-controls'
 import { FaceOf } from '@/components/dot-face'
-import { DotCardView, type DotCardAnswer } from '@/components/dots/dot-card'
+import { DotCardView } from '@/components/dots/dot-card'
 import { DotComposer } from '@/components/dots/dot-composer'
 import { RemoveDot } from '@/components/dots/dot-remove'
 import { useDotConversation, useOnline } from '@/components/dots/use-dot-conversation'
@@ -61,11 +61,14 @@ import {
     DotRequestError,
     dotsKey,
     newBotLabel,
+    sameCause,
+    shownLines,
     useDotChange,
     useDotsClient,
     useDots,
     wentSilent,
     type Dot,
+    type DotCardAnswer,
     type DotCauseKind,
     type DotConversation,
     type DotLine,
@@ -208,17 +211,6 @@ function Cause({
     )
 }
 
-/** Steps that lead to a card say nothing the card does not show. */
-function shownLines(lines: readonly DotLine[]): readonly DotLine[] {
-    return lines.filter((line, index) => {
-        if (line.kind !== 'did' || line.block) return true
-        // What it wanted to show is gone, or could not be read.
-        if (line.block === null || line.text.startsWith('show_')) return false
-        const next = lines.slice(index + 1).find(item => item.kind !== 'did' || item.block)
-        return next?.kind !== 'card'
-    })
-}
-
 interface Place {
     readonly line: string
     readonly top: number
@@ -235,9 +227,6 @@ function placeIn(element: HTMLElement, fromEnd: number): Place {
     }
     return { line: '', top: 0, fromEnd }
 }
-
-const sameCause = (left: DotLine['cause'], right: DotLine['cause']) =>
-    left?.kind === right?.kind && left?.what === right?.what && left?.at === right?.at
 
 function Conversation({
     dot,

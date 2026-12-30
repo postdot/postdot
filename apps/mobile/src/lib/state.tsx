@@ -632,9 +632,18 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
                 projectId: route.projectId,
                 publicationId: route.publicationId,
             })
-        } else if (route.name === 'notification-settings') {
+        } else if (route.name === 'bot' || route.name === 'notification-settings') {
             try {
-                router.push('/notification-settings')
+                if (route.name === 'notification-settings') router.push('/notification-settings')
+                else
+                    // Never twice the same conversation, one over the other.
+                    router.navigate({
+                        pathname: '/bots/[botId]',
+                        params: {
+                            botId: route.botId,
+                            ...(route.lineId === null ? {} : { line: String(route.lineId) }),
+                        },
+                    })
             } catch {
                 // Navigation is not mounted yet; the default screen is up.
             }

@@ -87,6 +87,23 @@ class PostdotPushModule : Module() {
 
         AsyncFunction("eraseDeviceKeys") {
             PushPrefs.erase(context)
+            BotNotifications.keepOnly(context, emptyList())
+        }
+
+        // How the bots are drawn, and which ones there are: the service has no JavaScript.
+        AsyncFunction("keepBots") { looks: String, bots: List<String> ->
+            BotNotifications.keepLooks(context, looks)
+            BotNotifications.keepOnly(context, bots)
+        }
+
+        /** The bot whose conversation is on the screen: what it says there rings nowhere. */
+        Function("readBot") { bot: String? ->
+            BotNotifications.reading = bot
+            if (bot != null) BotNotifications.clear(context, bot)
+        }
+
+        OnActivityEntersBackground {
+            BotNotifications.reading = null
         }
     }
 

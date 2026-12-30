@@ -4,6 +4,7 @@ import { channelImageSource, channelImageUrl } from '../../lib/api'
 import { formatLocaleNumber } from '../../lib/dates'
 import { useApp } from '../../lib/state'
 import { fontFor, RADIUS } from '../../lib/theme'
+import { BotFace } from '../bots/BotFace'
 import { ChannelAvatar } from '../brand/ChannelAvatar'
 import { ProjectMark } from '../brand/ProjectMark'
 import { ProviderLogo } from '../brand/ProviderLogo'
@@ -23,6 +24,8 @@ export function MenuMark({
     const { connection, theme } = useApp()
     const { kind, of } = picture
     const more = of as { readonly profileId?: string; readonly hue?: number | null }
+    if (kind === 'bot')
+        return <BotFace bot={{ ...of, face: (of as { face?: string }).face ?? '' }} size={size} />
     if (kind === 'person')
         return (
             <ChannelAvatar

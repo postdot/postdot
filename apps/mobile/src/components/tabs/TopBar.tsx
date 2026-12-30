@@ -2,22 +2,101 @@ import { useRouter } from 'expo-router'
 import { Pressable, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { botCalls, newBotLabel, yourBotsLabel } from '../../lib/bots'
+import { formatList } from '../../lib/list-format'
 import { attentionCount, projectMenuGroups, readProjectsHome } from '../../lib/project-overviews'
 import { queryKeys } from '../../lib/query-cache'
 import { useApp } from '../../lib/state'
 import { contentTextStyle } from '../../lib/text-direction'
 import { circle, fontFor, RADIUS } from '../../lib/theme'
 import { useCachedQuery } from '../../lib/use-query'
+import { CallMark } from '../bots/BotList'
+import { openBot } from '../bots/open-bot'
+import { useBots } from '../bots/use-bots'
 import { ProjectMark } from '../brand/ProjectMark'
 import { SolarIcon } from '../Icon'
 import { OfflineBanner } from '../OfflineBanner'
 import { Menu } from '../primitives/Menu'
-import { placePicture, type MenuItem } from '../primitives/menu-types'
+import { botPicture, placePicture, type MenuItem } from '../primitives/menu-types'
 import { Edge } from './Edge'
 import { currentProject } from './tabs-logic'
 import { useNotices } from './use-notices'
 
 const HIT = 48
+
+/**
+ * The Assistant, one tap away. Somebody who has bots finds them beside it, by their faces, with
+ * how much waits at each.
+ */
+function TalkKey() {
+    const router = useRouter()
+    const { say, t, theme, locale } = useApp()
+    const bots = useBots().data?.dots ?? []
+    const calls = bots.some(botCalls)
+    const face = (
+        <>
+            <SolarIcon name="bot" color={theme.ink} size={22} />
+            {calls ? (
+                <View style={{ position: 'absolute', top: 10, end: 9 }}>
+                    <CallMark />
+                </View>
+            ) : null}
+        </>
+    )
+    const box = {
+        width: HIT,
+        height: HIT,
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderRadius: RADIUS,
+    } as const
+    if (bots.length === 0)
+        return (
+            <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('assistant_title')}
+                onPress={() => router.push('/assistant')}
+                hitSlop={4}
+                style={({ pressed }) => ({ ...box, opacity: pressed ? 0.6 : 1 })}>
+                {face}
+            </Pressable>
+        )
+    return (
+        <Menu
+            label={formatList(locale, [
+                t('assistant_title'),
+                calls ? say('dot_state_unread_label') : yourBotsLabel(say),
+            ])}
+            style={box}
+            groups={[
+                [
+                    {
+                        id: 'assistant',
+                        icon: 'bot',
+                        label: t('assistant_title'),
+                        onPress: () => router.push('/assistant'),
+                    },
+                    ...bots.map(bot => ({
+                        id: bot.id,
+                        label: bot.name,
+                        picture: botPicture(bot),
+                        count: (bot.unread?.count ?? 0) + bot.waitingCards,
+                        onPress: () => openBot(router, bot),
+                    })),
+                ],
+                [
+                    {
+                        id: 'new',
+                        icon: 'plus',
+                        label: newBotLabel(say),
+                        onPress: () => router.push('/bots/new'),
+                    },
+                ],
+            ]}>
+            {face}
+        </Menu>
+    )
+}
 
 /**
  * The shell header, kept quiet: the project's name, which opens the choice of
@@ -29,7 +108,8 @@ export function TopBar({ onSearch }: { readonly onSearch: () => void }) {
     const { locale, say, t, theme, projects, projectId, connection, client, setProjectId } =
         useApp()
     const insets = useSafeAreaInsets()
-    const unread = useNotices().data?.unreadCount ?? 0
+    const calling = (useBots().data?.dots ?? []).filter(botCalls).length
+    const unread = (useNotices().data?.unreadCount ?? 0) + calling
     const current = currentProject(projects, projectId)
     // The page of all projects is also where one is made.
     const canSwitch = projects.length > 0
@@ -188,21 +268,7 @@ export function TopBar({ onSearch }: { readonly onSearch: () => void }) {
                             </View>
                         )}
                     </Pressable>
-                    <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={t('assistant_title')}
-                        onPress={() => router.push('/assistant')}
-                        hitSlop={4}
-                        style={({ pressed }) => ({
-                            width: HIT,
-                            height: HIT,
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            borderRadius: RADIUS,
-                            opacity: pressed ? 0.6 : 1,
-                        })}>
-                        <SolarIcon name="bot" color={theme.ink} size={22} />
-                    </Pressable>
+                    <TalkKey />
                 </View>
                 <OfflineBanner />
                 <Edge side="bottom" />

@@ -13,11 +13,14 @@ export function Markdown({
     text,
     size = 16,
     discord = false,
+    selectable = true,
 }: {
     readonly text: string
     readonly size?: number
     /** Discord's own formatting, which has no titles or lists. */
     readonly discord?: boolean
+    /** False where holding the words opens a menu. */
+    readonly selectable?: boolean
 }) {
     const blocks = useMemo(
         (): readonly MarkdownBlock[] =>
@@ -27,7 +30,7 @@ export function Markdown({
     return (
         <View style={{ gap: 10 }}>
             {blocks.map((block, index) => (
-                <Block key={index} block={block} size={size} />
+                <Block key={index} block={block} size={size} selectable={selectable} />
             ))}
         </View>
     )
@@ -37,10 +40,12 @@ function Words({
     content,
     weight = 400,
     size,
+    selectable,
 }: {
     readonly content: readonly Inline[]
     readonly weight?: 400 | 600
     readonly size: number
+    readonly selectable: boolean
 }) {
     const { theme, locale, connection } = useApp()
     const open = (href: string) => {
@@ -50,7 +55,7 @@ function Words({
     }
     return (
         <Text
-            selectable
+            selectable={selectable}
             style={{
                 flexShrink: 1,
                 color: theme.ink,
@@ -98,13 +103,28 @@ function Words({
     )
 }
 
-function Block({ block, size }: { readonly block: MarkdownBlock; readonly size: number }) {
+function Block({
+    block,
+    size,
+    selectable,
+}: {
+    readonly block: MarkdownBlock
+    readonly size: number
+    readonly selectable: boolean
+}) {
     const { theme, locale } = useApp()
     switch (block.kind) {
         case 'paragraph':
-            return <Words content={block.content} size={size} />
+            return <Words content={block.content} size={size} selectable={selectable} />
         case 'heading':
-            return <Words content={block.content} weight={600} size={size + 1} />
+            return (
+                <Words
+                    content={block.content}
+                    weight={600}
+                    size={size + 1}
+                    selectable={selectable}
+                />
+            )
         case 'quote':
             return (
                 <View style={{ flexDirection: 'row', gap: 12 }}>
@@ -115,7 +135,7 @@ function Block({ block, size }: { readonly block: MarkdownBlock; readonly size: 
                             backgroundColor: theme.selected,
                         }}
                     />
-                    <Words content={block.content} size={size} />
+                    <Words content={block.content} size={size} selectable={selectable} />
                 </View>
             )
         case 'item':
@@ -131,7 +151,7 @@ function Block({ block, size }: { readonly block: MarkdownBlock; readonly size: 
                         }}>
                         {block.mark === null ? '•' : `${block.mark}.`}
                     </Text>
-                    <Words content={block.content} size={size} />
+                    <Words content={block.content} size={size} selectable={selectable} />
                 </View>
             )
         case 'code':
@@ -141,7 +161,7 @@ function Block({ block, size }: { readonly block: MarkdownBlock; readonly size: 
                     style={{ borderRadius: RADIUS, backgroundColor: theme.recessed }}
                     contentContainerStyle={{ padding: 12 }}>
                     <Text
-                        selectable
+                        selectable={selectable}
                         style={{
                             color: theme.ink,
                             fontFamily: 'monospace',
@@ -174,6 +194,7 @@ function Block({ block, size }: { readonly block: MarkdownBlock; readonly size: 
                                             content={cell}
                                             weight={index === 0 ? 600 : 400}
                                             size={14}
+                                            selectable={selectable}
                                         />
                                     </View>
                                 ))}

@@ -17,6 +17,7 @@
         "./assistant-gestures": "./src/assistant-gestures.ts",
         "./assistant-models": "./src/assistant-models.ts",
         "./bots": "./src/bots.ts",
+        "./bot-conversation": "./src/bot-conversation.ts",
         "./assistant-settings-forms": "./src/assistant-settings-forms.ts",
         "./extension-panel": "./src/extension-panel.ts",
         "./channel-rules": "./src/channel-rules/index.ts",

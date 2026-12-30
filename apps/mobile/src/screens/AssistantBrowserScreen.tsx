@@ -90,10 +90,13 @@ function BarKey({
 export function AssistantBrowserScreen({
     projectId,
     conversationId,
+    session,
     onClose,
 }: {
     readonly projectId: string
     readonly conversationId: string | null
+    /** The browser of a bot, in place of the Assistant's. */
+    readonly session?: string | undefined
     readonly onClose: () => void
 }) {
     const { say, t, theme, locale, rtl, client, connection, projects } = useApp()
@@ -106,11 +109,12 @@ export function AssistantBrowserScreen({
                 connection: connection!,
                 projectId,
                 conversationId,
+                session,
                 locale,
                 onFrame: show,
             }),
         // The language of the app does not change under this screen, and a new socket would.
-        [connection, projectId, conversationId, show]
+        [connection, projectId, conversationId, session, show]
     )
     const now = useSyncExternalStore(view.subscribe, view.snapshot)
     const busy = useBrowserBusy() && conversationId !== null
@@ -343,64 +347,69 @@ export function AssistantBrowserScreen({
                         }}
                     />
                 </View>
-                <Menu
-                    label={say('browser_tab_list_label')}
-                    disabled={closed || !reachable}
-                    groups={[
-                        tabs.map(tab => ({
-                            id: String(tab.ordinal),
-                            label: title(tab),
-                            selected: tab.ordinal === active?.ordinal,
-                            ...(now.unseen.has(tab.ordinal) ? { count: 1 } : {}),
-                            onPress: () => void view.activate(tab),
-                        })),
-                        [
-                            {
-                                id: 'new',
-                                label: say('browser_new_tab'),
-                                icon: 'plus' as const,
-                                onPress: () =>
-                                    void view.newTab().then(() => address.current?.focus()),
-                            },
-                            ...(active === undefined
-                                ? []
-                                : [
-                                      {
-                                          id: 'close',
-                                          label: say('browser_close_tab', { title: title(active) }),
-                                          icon: 'close' as const,
-                                          onPress: () => void view.closeTab(active),
-                                      },
-                                  ]),
-                        ],
-                    ].filter(group => group.length > 0)}
-                    style={{
-                        width: KEY,
-                        height: KEY,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                    }}>
-                    <View
+                {session !== undefined ? null : (
+                    <Menu
+                        label={say('browser_tab_list_label')}
+                        disabled={closed || !reachable}
+                        groups={[
+                            tabs.map(tab => ({
+                                id: String(tab.ordinal),
+                                label: title(tab),
+                                selected: tab.ordinal === active?.ordinal,
+                                ...(now.unseen.has(tab.ordinal) ? { count: 1 } : {}),
+                                onPress: () => void view.activate(tab),
+                            })),
+                            [
+                                {
+                                    id: 'new',
+                                    label: say('browser_new_tab'),
+                                    icon: 'plus' as const,
+                                    onPress: () =>
+                                        void view.newTab().then(() => address.current?.focus()),
+                                },
+                                ...(active === undefined
+                                    ? []
+                                    : [
+                                          {
+                                              id: 'close',
+                                              label: say('browser_close_tab', {
+                                                  title: title(active),
+                                              }),
+                                              icon: 'close' as const,
+                                              onPress: () => void view.closeTab(active),
+                                          },
+                                      ]),
+                            ],
+                        ].filter(group => group.length > 0)}
                         style={{
-                            minWidth: 26,
-                            height: 26,
-                            paddingHorizontal: 4,
+                            width: KEY,
+                            height: KEY,
                             alignItems: 'center',
                             justifyContent: 'center',
-                            borderRadius: RADIUS,
-                            backgroundColor: now.unseen.size > 0 ? theme.highlight : theme.selected,
                         }}>
-                        <Text
+                        <View
                             style={{
-                                color: now.unseen.size > 0 ? theme.highlightInk : theme.ink,
-                                fontFamily: fontFor(600, locale),
-                                fontSize: 13,
+                                minWidth: 26,
+                                height: 26,
+                                paddingHorizontal: 4,
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                borderRadius: RADIUS,
+                                backgroundColor:
+                                    now.unseen.size > 0 ? theme.highlight : theme.selected,
                             }}>
-                            {formatLocaleNumber(locale, tabs.length)}
-                        </Text>
-                    </View>
-                </Menu>
-                {membership.data?.role === 'owner' && !closed ? (
+                            <Text
+                                style={{
+                                    color: now.unseen.size > 0 ? theme.highlightInk : theme.ink,
+                                    fontFamily: fontFor(600, locale),
+                                    fontSize: 13,
+                                }}>
+                                {formatLocaleNumber(locale, tabs.length)}
+                            </Text>
+                        </View>
+                    </Menu>
+                )}
+                {(session !== undefined || membership.data?.role === 'owner') && !closed ? (
                     <Menu
                         label={say('browser_options')}
                         groups={[

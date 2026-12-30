@@ -24,11 +24,15 @@ import {
     type FoundConversation,
     type HistoryPart,
 } from '../../lib/assistant-chat'
+import { newBotLabel } from '../../lib/bots'
 import { queryCache, queryKeys } from '../../lib/query-cache'
 import { useApp } from '../../lib/state'
 import { studioKey, type StudioMessageKey } from '../../lib/studio-messages'
 import { contentTextStyle } from '../../lib/text-direction'
 import { circle, fontFor, RADIUS } from '../../lib/theme'
+import { BotRow, TalkRow } from '../bots/BotList'
+import { openBot } from '../bots/open-bot'
+import { useBots } from '../bots/use-bots'
 import { SolarIcon, type IconName } from '../Icon'
 import { ActionButton } from '../primitives/ActionButton'
 import { Menu } from '../primitives/Menu'
@@ -342,6 +346,39 @@ export function HistoryDrawer({
         />
     )
 
+    const list = useBots().data
+    // The image editor shows the drawer beside a design: a bot would take the person away from it.
+    const talks =
+        list == null || inside ? null : (
+            <View style={{ paddingTop: 4, paddingBottom: 6 }}>
+                <TalkRow
+                    label={t('assistant_title')}
+                    selected
+                    mark={<SolarIcon name="bot" color={theme.ink} size={24} />}
+                    onPress={onClose}
+                />
+                {list.dots.map(bot => (
+                    <BotRow
+                        key={bot.id}
+                        bot={bot}
+                        onPress={() => {
+                            onClose()
+                            openBot(router, bot)
+                        }}
+                    />
+                ))}
+                <TalkRow
+                    label={newBotLabel(say)}
+                    quiet
+                    mark={<SolarIcon name="plus" color={theme.muted} size={22} />}
+                    onPress={() => {
+                        onClose()
+                        router.push('/bots/new')
+                    }}
+                />
+            </View>
+        )
+
     const content = (
         <View
             accessibilityViewIsModal={visible}
@@ -384,6 +421,7 @@ export function HistoryDrawer({
                     <LoadingRow label={t('common_loading')} />
                 ) : (
                     <>
+                        {talks}
                         {conversations.length === 0 ? note(t('assistant_empty_title')) : null}
                         {shared === undefined || shared.length === 0 ? null : (
                             <View style={{ paddingTop: 14 }}>

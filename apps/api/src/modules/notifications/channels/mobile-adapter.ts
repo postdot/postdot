@@ -196,6 +196,7 @@ export function createMobileChannelAdapter(input: {
                 url: message.url,
                 severity: message.severity,
                 kind: message.kind ?? 'unknown',
+                ...(message.face === undefined ? {} : { face: message.face }),
             }
             // Encryption that fits the one decoded-byte cap, shrinking the
             // body if an unusually long URL still overflows a bucket, so

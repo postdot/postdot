@@ -53,6 +53,8 @@ import {
 import { familyLabels } from '@/lib/assistant-permissions'
 import { formatClockTime, formatViewerDateTime } from '@/lib/date-time'
 import {
+    dotAmountOf,
+    dotAmounts,
     dotMemoryQuery,
     dotPermissionsQuery,
     dotRequest,
@@ -62,6 +64,7 @@ import {
     useDotsClient,
     useDots,
     type Dot,
+    type DotAmount,
     type DotEntry,
     type DotMemory,
     type DotPermissions,
@@ -826,25 +829,12 @@ function Permissions({
     )
 }
 
-/** What a dot may do by itself in a month, in words; the numbers stay behind. */
-const amounts = [
-    { key: 'little', tokens: 600_000, label: m.dot_monthly_little_label },
-    { key: 'normal', tokens: 2_000_000, label: m.dot_monthly_normal_label },
-    { key: 'much', tokens: 6_000_000, label: m.dot_monthly_much_label },
-    { key: 'free', tokens: null, label: m.dot_monthly_free_label },
-] as const
-
-const amountOf = (tokens: number | null) =>
-    tokens === null
-        ? 'free'
-        : amounts.reduce<(typeof amounts)[number]>(
-              (best, item) =>
-                  item.tokens !== null &&
-                  Math.abs(item.tokens - tokens) < Math.abs((best.tokens ?? Infinity) - tokens)
-                      ? item
-                      : best,
-              amounts[0]
-          ).key
+const amountLabels: Readonly<Record<DotAmount, () => string>> = {
+    little: m.dot_monthly_little_label,
+    normal: m.dot_monthly_normal_label,
+    much: m.dot_monthly_much_label,
+    free: m.dot_monthly_free_label,
+}
 
 const minutesOf = (time: string) => {
     const [hours, minutes] = time.split(':').map(Number)
@@ -982,25 +972,23 @@ function Settings({ dot, change }: { readonly dot: Dot; readonly change: Change 
                     }
                     control={
                         <Select
-                            value={amountOf(dot.monthlyTokens)}
+                            value={dotAmountOf(dot.monthlyTokens)}
                             disabled={change.isPending}
                             onValueChange={key => {
-                                const amount = amounts.find(item => item.key === key)
+                                const amount = dotAmounts.find(item => item.key === key)
                                 if (amount !== undefined) save({ monthlyTokens: amount.tokens })
                             }}>
                             <SelectTrigger
                                 aria-label={m.dot_monthly_label()}
                                 className="min-w-32 justify-between">
                                 <SelectValue>
-                                    {(key: string) =>
-                                        amounts.find(item => item.key === key)?.label()
-                                    }
+                                    {(key: string) => amountLabels[key as DotAmount]()}
                                 </SelectValue>
                             </SelectTrigger>
                             <SelectContent align="end">
-                                {amounts.map(({ key, label }) => (
+                                {dotAmounts.map(({ key }) => (
                                     <SelectItem key={key} value={key}>
-                                        {label()}
+                                        {amountLabels[key]()}
                                     </SelectItem>
                                 ))}
                             </SelectContent>

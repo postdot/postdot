@@ -80,6 +80,7 @@ export interface PersonalNotificationSender {
             readonly urlPath: string
             readonly kind: string
             readonly eventId: string
+            readonly face?: string
         }
     ): Promise<ExternalEffectOutcome>
     /** Rotates the installation push signing key at the relay (ADR-115 L4). */

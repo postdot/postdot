@@ -65,6 +65,7 @@ export function createDotReach(options: {
                     urlPath: dotPath(dot.id, line.id),
                     kind: 'dot_message',
                     eventId: `${dot.id}:${line.id}`,
+                    face: dot.face,
                 })
                 .catch((error: unknown) => {
                     options.onError?.(error)

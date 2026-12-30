@@ -27,6 +27,10 @@ export interface NativePushBridge {
     eraseDeviceKeys(): Promise<void>
     /** iOS: authorization + registerForRemoteNotifications. Android 13+: POST_NOTIFICATIONS request. */
     requestPushRegistration?: () => Promise<void>
+    /** How the bots are drawn and which ones there are, for what they say while the app sleeps. */
+    keepBots?: (looks: string, bots: readonly string[]) => Promise<void>
+    /** The bot whose conversation is on the screen, or null: what it says there does not ring. */
+    readBot?: (bot: string | null) => void
 }
 
 interface NativeModuleLike {
@@ -38,6 +42,8 @@ interface NativeModuleLike {
     getPushToken(): Promise<string | null>
     eraseDeviceKeys(): Promise<void>
     requestPushRegistration?: () => Promise<void>
+    keepBots?: (looks: string, bots: readonly string[]) => Promise<void>
+    readBot?: (bot: string | null) => void
 }
 
 export function loadNativePushBridge(
@@ -58,6 +64,11 @@ export function loadNativePushBridge(
                 native.requestPushRegistration === undefined
                     ? undefined
                     : () => native.requestPushRegistration!(),
+            keepBots:
+                native.keepBots === undefined
+                    ? undefined
+                    : (looks, bots) => native.keepBots!(looks, bots),
+            readBot: native.readBot === undefined ? undefined : bot => native.readBot!(bot),
         }
     } catch {
         return null

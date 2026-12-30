@@ -1,4 +1,3 @@
-import type { BotChoice } from '@postdot/core/bots'
 import { Button, buttonVariants } from '@postdot/ui/components/button'
 import {
     DropdownMenu,
@@ -20,20 +19,19 @@ import { assistantActionLabel } from '@/lib/assistant-action-labels'
 import { assistantProjectPath } from '@/lib/assistant-block-navigation'
 import { permissionScope } from '@/lib/assistant-permissions'
 import { formatProjectDateTime } from '@/lib/date-time'
-import { botLimitMessage, comingDay, useDots, type Dot, type DotCard } from '@/lib/dots'
+import {
+    botLimitMessage,
+    comingDay,
+    useDots,
+    versionsOf,
+    type Dot,
+    type DotCard,
+    type DotCardAnswer,
+    type DotCardTarget,
+} from '@/lib/dots'
 import { useLanguage } from '@/lib/i18n'
 import { withFixedSpaces } from '@/lib/typography'
 import * as m from '@/paraglide/messages.js'
-
-/** What the person decides on a card. */
-export interface DotCardAnswer {
-    readonly allow: boolean
-    readonly reason?: string
-    readonly remember?: boolean
-    readonly seen?: string
-    /** The bot as it is on the card, with what they changed. */
-    readonly bot?: BotChoice
-}
 
 /** The bot a card created, under the name it has now. */
 function NewBot({
@@ -72,23 +70,6 @@ function titleOf(card: DotCard, locale: string): string | null {
           })
 }
 
-type Target = DotCard['snapshot']['targets'][number]
-type Shown = DotCard['texts'][number]
-
-/** One text for the channels that receive the same one. */
-function versionsOf(card: DotCard) {
-    const versions = new Map<string, { readonly shown: Shown; readonly targets: Target[] }>()
-    for (const target of card.snapshot.targets) {
-        const shown = card.texts.find(item => item.id === target.id)
-        if (shown === undefined) continue
-        const key = JSON.stringify([shown.text, shown.thread, shown.media])
-        const known = versions.get(key)
-        if (known === undefined) versions.set(key, { shown, targets: [target] })
-        else known.targets.push(target)
-    }
-    return [...versions.entries()]
-}
-
 function Pictures({
     projectId,
     media,
@@ -118,7 +99,13 @@ function Pictures({
     )
 }
 
-function ChannelLine({ target, when }: { readonly target: Target; readonly when: string | null }) {
+function ChannelLine({
+    target,
+    when,
+}: {
+    readonly target: DotCardTarget
+    readonly when: string | null
+}) {
     return (
         <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] text-muted-foreground">
             {target.channelId === undefined ? null : (
@@ -220,7 +207,7 @@ export function DotCardView({
     const versions = versionsOf(card)
     const said = outcome(card, dot)
     const waits = card.state === 'waiting'
-    const timeOf = (target: Target) => snapshot.scheduledAt ?? target.scheduledAt ?? null
+    const timeOf = (target: DotCardTarget) => snapshot.scheduledAt ?? target.scheduledAt ?? null
     const planned = snapshot.scheduledAt ?? null
     const past = waits && planned !== null && planned < Date.now()
     const action = plainly[card.tool]

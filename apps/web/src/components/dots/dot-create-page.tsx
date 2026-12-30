@@ -17,9 +17,11 @@ import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { readDashboardScope } from '@/lib/dashboard-scope'
 import {
     botLimitMessage,
+    botNames,
     dotRequest,
     dotsKey,
     newBotLabel,
+    proposedBotName,
     useDots,
     useDotsClient,
     type Dot,
@@ -252,18 +254,6 @@ export function BotIdentityFields({
     )
 }
 
-/** The short list of names of the language. */
-const nameList = () =>
-    m
-        .dot_names_label()
-        .split(/[,،、]/u)
-        .map(name => name.trim())
-/** A name no bot has yet, nor anybody who appears in the projects. */
-function proposedName(taken: readonly string[], free: readonly string[] | undefined): string {
-    const names = free === undefined || free.length === 0 ? nameList() : free
-    return names.find(name => !taken.includes(name)) ?? names[0]!
-}
-
 /** A face, a name, its projects, and one button: the rest is said in the conversation. */
 export function DotCreatePage() {
     useLanguage()
@@ -287,7 +277,7 @@ export function DotCreatePage() {
     const [purpose, setPurpose] = useState('')
     const most = list.data?.most ?? botsPerPersonDefault
     const full = dots.length >= most
-    const wanted = nameList().join(',')
+    const wanted = botNames(m.dot_names_label()).join(',')
     const free = useQuery(
         {
             queryKey: ['dot-names', wanted],
@@ -310,7 +300,8 @@ export function DotCreatePage() {
         dotFaces[dots.length % dotFaces.length]!
     const name =
         chosenName ??
-        proposedName(
+        proposedBotName(
+            m.dot_names_label(),
             dots.map(dot => dot.name),
             free
         )

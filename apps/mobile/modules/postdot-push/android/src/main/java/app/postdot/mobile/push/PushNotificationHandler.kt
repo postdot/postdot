@@ -44,18 +44,23 @@ import org.json.JSONObject
 object PushNotificationHandler {
     // App accent (light theme, `apps/mobile/src/lib/theme.ts`); tints the
     // notification's action area and expanded-header background.
-    private const val POSTDOT_ACCENT = 0xFF2457D6.toInt()
+    const val POSTDOT_ACCENT = 0xFF2457D6.toInt()
 
     private data class Plaintext(
         val title: String,
         val body: String,
         val url: String,
+        val kind: String,
+        val face: String?,
     )
 
     /** Returns true when a visible notification was posted. */
     fun handle(context: Context, envelope: String): Boolean {
         val plaintext = decrypt(context, envelope) ?: return false
-        showNotification(context, plaintext)
+        val bot = if (plaintext.kind == "dot_message") BotNotifications.botOf(plaintext.url) else null
+        // The person is reading that conversation: the message is on the screen already.
+        if (bot != null && bot == BotNotifications.reading) return false
+        showNotification(context, plaintext, bot)
         return true
     }
 
@@ -88,6 +93,8 @@ object PushNotificationHandler {
                 title = json.getString("title"),
                 body = json.getString("body"),
                 url = json.getString("url"),
+                kind = json.optString("kind"),
+                face = json.optString("face").ifEmpty { null },
             )
         } catch (error: Exception) {
             null
@@ -113,7 +120,7 @@ object PushNotificationHandler {
         return base64Url(spki)
     }
 
-    private fun showNotification(context: Context, plaintext: Plaintext) {
+    private fun showNotification(context: Context, plaintext: Plaintext, bot: String?) {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val channelId = "postdot-alerts"
         manager.createNotificationChannel(
@@ -137,6 +144,11 @@ object PushNotificationHandler {
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+        if (bot != null) {
+            val message = BotNotifications.Message(bot, plaintext.title, plaintext.body, plaintext.face)
+            BotNotifications.show(context, manager, channelId, message, intent, pending)
+            return
+        }
         val notification = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_stat_postdot)
             .setColor(POSTDOT_ACCENT)

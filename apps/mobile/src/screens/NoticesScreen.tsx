@@ -1,12 +1,18 @@
+import { useRouter } from 'expo-router'
 import { useMemo, useState } from 'react'
 import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native'
 
+import { BotFace } from '../components/bots/BotFace'
+import { TalkRow } from '../components/bots/BotList'
+import { openBot } from '../components/bots/open-bot'
+import { useBots } from '../components/bots/use-bots'
 import { SolarIcon } from '../components/Icon'
 import { Page } from '../components/PageState'
 import { useNotices } from '../components/tabs/use-notices'
 import { showToast } from '../components/Toast'
 import { EmptyState } from '../components/ui'
 import { isAuthenticationError } from '../lib/api'
+import { botCalls, yourBotsLabel } from '../lib/bots'
 import { formatDateTime } from '../lib/dates'
 import { formatList } from '../lib/list-format'
 import { groupNotices, noticeWord, type NoticeGroup } from '../lib/notices'
@@ -19,7 +25,9 @@ import { circle, fontFor } from '../lib/theme'
 /** What happened while the person was away, across their projects. */
 export function NoticesScreen({ onClose }: { readonly onClose: () => void }) {
     const { say, t, theme, client, expireSession, openPublication } = useApp()
+    const router = useRouter()
     const query = useNotices()
+    const calling = (useBots().data?.dots ?? []).filter(botCalls)
     const [busy, setBusy] = useState(false)
     const groups = useMemo(() => groupNotices(query.data?.notifications ?? []), [query.data])
     const unread = groups.flatMap(({ members }) =>
@@ -77,8 +85,36 @@ export function NoticesScreen({ onClose }: { readonly onClose: () => void }) {
                             tintColor={theme.action}
                         />
                     }
+                    ListHeaderComponent={
+                        calling.length === 0 ? (
+                            <></>
+                        ) : (
+                            <View
+                                accessibilityLabel={yourBotsLabel(say)}
+                                style={{ paddingHorizontal: 4, paddingBottom: 8 }}>
+                                {calling.map(bot => (
+                                    <TalkRow
+                                        key={bot.id}
+                                        label={
+                                            bot.unread !== null && bot.unread.text !== ''
+                                                ? say('dot_bell_wrote_label', { name: bot.name })
+                                                : say('dot_bell_waits_label', { name: bot.name })
+                                        }
+                                        detail={bot.unread?.text || null}
+                                        mark={<BotFace bot={bot} size={28} />}
+                                        calls
+                                        onPress={() => openBot(router, bot)}
+                                    />
+                                ))}
+                            </View>
+                        )
+                    }
                     ListEmptyComponent={
-                        <EmptyState icon="bell" title={say('notifications_empty')} />
+                        calling.length > 0 ? (
+                            <></>
+                        ) : (
+                            <EmptyState icon="bell" title={say('notifications_empty')} />
+                        )
                     }
                     renderItem={({ item }) => (
                         <NoticeRow
