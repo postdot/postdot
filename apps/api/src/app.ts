@@ -33,6 +33,7 @@ import {
     createMediaGenerationStore,
     createAssistantMemoryStore,
     createProjectGuidelineStore,
+    createProjectSourceStore,
     createProjectChannelSetStore,
     createImageDesignStore,
     createLinksPageStore,
@@ -1733,6 +1734,13 @@ export function createApp({
             browserReadiness,
             lentTabs,
             guidelines,
+            sources: {
+                store: createProjectSourceStore(database),
+                canAccessProject: (userId, projectId) =>
+                    assistantAccess.canAccessProject(projectId, userId, 'viewer'),
+                shellEnabled: () =>
+                    isLabsFeatureEnabled(resolvedLabsSettings, 'assistant-source-shell'),
+            },
             permissions: assistantPermissions,
             ...(media === undefined
                 ? {}

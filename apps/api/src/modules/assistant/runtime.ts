@@ -55,6 +55,7 @@ import type {
     AssistantPermissionStore,
     AssistantSearchStore,
     AssistantUsageStore,
+    ProjectSourceStore,
 } from '@postdot/db'
 
 import { createBotTool, createBotToolName, readBotChoice } from '../dots/bots'
@@ -63,6 +64,14 @@ import {
     structureAcknowledgementHeader,
     structuredTextHeader,
 } from '../projects/structure-warnings'
+import {
+    exploreSourcesPromptSection,
+    exploreSourcesToolDeclaration,
+    projectSourcesContextSection,
+    projectSourcesPromptSection,
+    projectSourceToolDeclarations,
+    runProjectSourceTool,
+} from '../sources/source-tools'
 import {
     decideAction,
     decideOnPage,
@@ -249,6 +258,12 @@ export interface AssistantRuntimeOptions {
     readonly permissions?: Pick<AssistantPermissionStore, 'read' | 'allow'>
     /** Web search and page reading (SPEC-019): offered only while its Labs switch is on. */
     readonly web?: AssistantWebAccess
+    /** Project sources: read-only search/read tools, plus optional shell behind Labs switch. */
+    readonly sources?: {
+        readonly store: ProjectSourceStore
+        readonly canAccessProject: (userId: string, projectId: string) => Promise<boolean>
+        readonly shellEnabled: () => Promise<boolean>
+    }
     /** Image generation (Track A1): offered only while its Labs switch is on; every call parks for approval. */
     readonly images?: AssistantImageAccess
     /** Video generation (Track A3): same Labs switch; every call parks for approval and queues a runner job. */
@@ -527,6 +542,8 @@ function companionHands(has: {
     readonly web: boolean
     readonly images: boolean
     readonly videos: boolean
+    readonly sources: boolean
+    readonly sourceShell: boolean
 }): string {
     const missing = [
         has.web ? '' : 'searching the web (Settings, Assistant, Web search)',
@@ -544,6 +561,8 @@ function companionHands(has: {
     ].filter(item => item !== '')
     return [
         has.web ? webToolsPromptSection : '',
+        has.sources ? projectSourcesPromptSection : '',
+        has.sources && has.sourceShell ? exploreSourcesPromptSection : '',
         has.browser === 'connected'
             ? `${assistantBrowserPrompt} The browser is yours alone, and they can watch it beside this conversation. What you type there leaves Postdot. Pressing what sends something takes a card.`
             : '',
@@ -1153,6 +1172,79 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                           },
                       })
                   )
+        const sourcesAccess = options.sources
+        let sourceShellTools = (await sourcesAccess?.shellEnabled()) ?? false
+        const sourceToolDefinitions =
+            sourcesAccess === undefined
+                ? []
+                : projectSourceToolDeclarations.map(tool =>
+                      lib.durable.defineTool({
+                          name: tool.name,
+                          description: tool.description,
+                          parameters: tool.parameters as unknown as Record<string, unknown>,
+                          async execute(
+                              args: Record<string, unknown>
+                          ): Promise<ToolExecutionResult> {
+                              try {
+                                  const result = await runProjectSourceTool(tool.name, args, {
+                                      store: sourcesAccess.store,
+                                      canAccessProject: projectId =>
+                                          sourcesAccess.canAccessProject(userId, projectId),
+                                      defaultProjectId: memoryContext.projectId,
+                                      shellEnabled: sourcesAccess.shellEnabled,
+                                  })
+                                  return {
+                                      output: [{ type: 'text' as const, text: result.text }],
+                                      ...(result.isError ? { isError: true } : {}),
+                                  }
+                              } catch (error) {
+                                  report(error)
+                                  return toolText(
+                                      'Not done: Postdot could not read the project sources.'
+                                  )
+                              }
+                          },
+                      })
+                  )
+        const exploreSourceToolDefinition =
+            sourcesAccess === undefined
+                ? []
+                : [
+                      lib.durable.defineTool({
+                          name: exploreSourcesToolDeclaration.name,
+                          description: exploreSourcesToolDeclaration.description,
+                          parameters: exploreSourcesToolDeclaration.parameters as unknown as Record<
+                              string,
+                              unknown
+                          >,
+                          async execute(
+                              args: Record<string, unknown>
+                          ): Promise<ToolExecutionResult> {
+                              try {
+                                  const result = await runProjectSourceTool(
+                                      exploreSourcesToolDeclaration.name,
+                                      args,
+                                      {
+                                          store: sourcesAccess.store,
+                                          canAccessProject: projectId =>
+                                              sourcesAccess.canAccessProject(userId, projectId),
+                                          defaultProjectId: memoryContext.projectId,
+                                          shellEnabled: sourcesAccess.shellEnabled,
+                                      }
+                                  )
+                                  return {
+                                      output: [{ type: 'text' as const, text: result.text }],
+                                      ...(result.isError ? { isError: true } : {}),
+                                  }
+                              } catch (error) {
+                                  report(error)
+                                  return toolText(
+                                      'Not done: Postdot could not run the source shell.'
+                                  )
+                              }
+                          },
+                      }),
+                  ]
         // Image generation (Track A1): like the web tools it exists only while its Labs
         // switch is on, but unlike them it writes and spends, so the approvals extension
         // parks every call (`generateImageToolSpec` in `byName` above) and this execute
@@ -3509,6 +3601,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                 web: webTools,
                                 images: imageTools,
                                 videos: videoTools,
+                                sources: sourcesAccess !== undefined,
+                                sourceShell: sourceShellTools,
                             }),
                         { tag: false }
                     ),
@@ -3590,6 +3684,38 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                               { tag: false }
                           ),
                       ]),
+                ...(sourcesAccess === undefined
+                    ? []
+                    : [
+                          lib.durable.section(
+                              'postdot-project-sources',
+                              async () => {
+                                  const projectId = memoryContext.projectId
+                                  if (projectId === null) return undefined
+                                  try {
+                                      if (
+                                          !(await sourcesAccess.canAccessProject(userId, projectId))
+                                      )
+                                          return undefined
+                                      const list = await sourcesAccess.store.list(projectId)
+                                      if (list.length === 0) return undefined
+                                      const header = projectSourcesContextSection(projectId, list)
+                                      if (header === undefined) return undefined
+                                      return [
+                                          projectSourcesPromptSection,
+                                          sourceShellTools ? exploreSourcesPromptSection : '',
+                                          header,
+                                      ]
+                                          .filter(part => part !== '')
+                                          .join('\n')
+                                  } catch (error) {
+                                      report(error)
+                                      return undefined
+                                  }
+                              },
+                              { tag: false }
+                          ),
+                      ]),
                 // Last, because its words follow the browser service: ahead of the rules, a
                 // restart of that service would rewrite the start of every cached prompt.
                 lib.durable.section(
@@ -3626,6 +3752,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                         openTools,
                         ...(browserToolsEnabled ? browserTools : []),
                         ...(webTools ? webToolDefinitions : []),
+                        ...sourceToolDefinitions,
+                        ...(sourceShellTools ? exploreSourceToolDefinition : []),
                         ...(imageTools ? imageToolDefinitions : []),
                         ...(videoTools ? videoToolDefinitions : []),
                     ],
@@ -3642,6 +3770,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                         tool => memoryTools || tool.name === guidelineToolName
                     ),
                     ...(webTools ? webToolDefinitions : []),
+                    ...sourceToolDefinitions,
+                    ...(sourceShellTools ? exploreSourceToolDefinition : []),
                     ...(due ? [] : imageTools ? imageToolDefinitions : []),
                     ...(due ? [] : videoTools ? videoToolDefinitions : []),
                     ...botToolDefinitions,
@@ -3651,6 +3781,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         async function refreshMemoryTools() {
             const enabled = await canOfferMemoryTools()
             const webEnabled = (await web?.current()) !== undefined
+            const nextSourceShell = (await sourcesAccess?.shellEnabled()) ?? false
             const imagesEnabled =
                 (await images?.current({ connectionId, chatModel: model })) ?? false
             const videosEnabled =
@@ -3661,6 +3792,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 nextLentTab === lentTabState &&
                 enabled === memoryTools &&
                 webEnabled === webTools &&
+                nextSourceShell === sourceShellTools &&
                 imagesEnabled === imageTools &&
                 videosEnabled === videoTools &&
                 nextBrowserAvailability === browserAvailability
@@ -3668,6 +3800,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 return
             memoryTools = enabled
             webTools = webEnabled
+            sourceShellTools = nextSourceShell
             imageTools = imagesEnabled
             videoTools = videosEnabled
             browserAvailability = nextBrowserAvailability

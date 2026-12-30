@@ -25,6 +25,7 @@ import {
     createDotLifeStore,
     createDotStore,
     createManualStore,
+    createProjectSourceStore,
     createMediaGenerationStore,
     dotBrowserSession,
     type AssistantUsageStore,
@@ -56,6 +57,7 @@ import {
 import type { AssistantActiveConfig } from '../assistant/settings'
 import { AssistantToolError, isRecord } from '../assistant/tool-support'
 import { AssistantBudgetError, checkAssistantBudget } from '../assistant/usage'
+import { projectSourcesContextSection } from '../sources/source-tools'
 import { acceptedBot, createBotTool, proposeBot, type BotAuthor } from './bots'
 import { seenMark, shortEntryId } from './context'
 import { asksForDashes, usesDashes, withoutDashes } from './dashes'
@@ -149,6 +151,7 @@ export function createDotLife(options: DotLifeOptions) {
     const store = createDotStore(options.database)
     const life = createDotLifeStore(options.database)
     const manual = createManualStore(options.database)
+    const sourceStore = createProjectSourceStore(options.database)
     const compiler = new ChannelProfileCompiler()
     const now = options.now ?? Date.now
     const createId = options.createId ?? randomUUID
@@ -767,6 +770,7 @@ export function createDotLife(options: DotLifeOptions) {
         const said: string[] = []
         for (const line of earlier) said.push(await lineText(dot, line, timeZone))
         const guidelines: string[] = []
+        const sources: string[] = []
         for (const projectId of [...projects.keys()].slice(0, 5)) {
             const entries = (await options.guidelines?.effective(dot.userId, projectId)) ?? []
             const section =
@@ -781,6 +785,10 @@ export function createDotLife(options: DotLifeOptions) {
                 guidelines.push(
                     `Guidelines for what ${plain(projects.get(projectId)!)} publishes\n${section}`
                 )
+            const projectSources = await sourceStore.list(projectId)
+            const sourceSection = projectSourcesContextSection(projectId, projectSources)
+            if (sourceSection !== undefined)
+                sources.push(`Sources of ${plain(projects.get(projectId)!)}\n${sourceSection}`)
         }
         prompts.set(dot.id, {
             stable: context.stable,
@@ -790,6 +798,7 @@ export function createDotLife(options: DotLifeOptions) {
             known: [
                 context.known,
                 ...guidelines,
+                ...sources,
                 wakingLines(
                     await life.wakeups(dot.id),
                     await life.watches(dot.id),
