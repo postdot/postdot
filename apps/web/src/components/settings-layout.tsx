@@ -277,12 +277,12 @@ export function SettingsLinkRow({
             {external ? (
                 <ArrowRightUpIcon
                     aria-hidden="true"
-                    className="size-4 shrink-0 text-muted-foreground"
+                    className="size-4 shrink-0 text-muted-foreground rtl:-scale-x-100"
                 />
             ) : (
                 <AltArrowRightIcon
                     aria-hidden="true"
-                    className="size-4 shrink-0 text-muted-foreground"
+                    className="size-4 shrink-0 text-muted-foreground rtl:-scale-x-100"
                 />
             )}
         </a>

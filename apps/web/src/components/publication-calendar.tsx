@@ -1340,7 +1340,7 @@ function EventCalendarToolbar({
                     onClick={prev}
                     size="icon-sm"
                     variant="ghost">
-                    <AltArrowLeftIcon aria-hidden="true" />
+                    <AltArrowLeftIcon aria-hidden="true" className="rtl:-scale-x-100" />
                 </IconButton>
                 <Button
                     aria-keyshortcuts="T"
@@ -1357,7 +1357,7 @@ function EventCalendarToolbar({
                     onClick={next}
                     size="icon-sm"
                     variant="ghost">
-                    <AltArrowRightIcon aria-hidden="true" />
+                    <AltArrowRightIcon aria-hidden="true" className="rtl:-scale-x-100" />
                 </IconButton>
             </div>
             <Popover
@@ -1393,7 +1393,7 @@ function EventCalendarToolbar({
                             onClick={() => setJumpYear(stepperYear - 1)}
                             size="icon-sm"
                             variant="ghost">
-                            <AltArrowLeftIcon aria-hidden="true" />
+                            <AltArrowLeftIcon aria-hidden="true" className="rtl:-scale-x-100" />
                         </IconButton>
                         <input
                             aria-label={settings.i18n.labels.goToDate}
@@ -1411,7 +1411,7 @@ function EventCalendarToolbar({
                             onClick={() => setJumpYear(stepperYear + 1)}
                             size="icon-sm"
                             variant="ghost">
-                            <AltArrowRightIcon aria-hidden="true" />
+                            <AltArrowRightIcon aria-hidden="true" className="rtl:-scale-x-100" />
                         </IconButton>
                     </div>
                     <div className="mt-2 grid grid-cols-3 gap-1">
