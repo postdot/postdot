@@ -70,7 +70,7 @@ On sign-in the app generates a P-256 key pair, stores the private key in
 device secure storage, and registers `{ platform, device token, public
 key }` with its own Postdot server (user-scoped API, below). The server
 encrypts each notification (`title`, `body`, deep link URL, severity, event
-kind) to that public key and hands only ciphertext to the relay.
+kind, and the face of the bot that speaks) to that public key and hands only ciphertext to the relay.
 
 The format follows RFC 8291 (Web Push encryption) in shape, using only
 primitives WebCrypto provides everywhere Postdot runs:

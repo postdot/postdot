@@ -87,6 +87,10 @@ person lets some alert through, or to those they chose for this dot, once the qu
 (21:00 to 8:00 until they change them, in their time zone). It does not ring when they have written
 or answered a card since. Each delivery leaves at most once, except when a channel says it is busy.
 
+A registered phone rings without any other alert: its person said yes to notifications on it. The
+message carries the face of the dot, encrypted with the rest, and the phone draws it: a person who
+writes, not an alert of an app. The phone keeps silent for the conversation on its screen.
+
 ### 6. What it may do
 
 It has the tools of the Assistant, behind an API that knows only its own projects. The same

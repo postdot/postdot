@@ -1,4 +1,8 @@
-import { displayAssistantReferences } from '@postdot/core'
+import {
+    assistantReferenceToken,
+    displayAssistantReferences,
+    splitAssistantMessageParts,
+} from '@postdot/core'
 import type { Dot, DotCauseKind } from '@postdot/core/bot-conversation'
 import * as Clipboard from 'expo-clipboard'
 import { useRouter } from 'expo-router'
@@ -18,6 +22,7 @@ import { SolarIcon, type IconName } from '../Icon'
 import { Menu } from '../primitives/Menu'
 import type { MenuItem } from '../primitives/menu-types'
 import { showToast } from '../Toast'
+import { LibraryPictures } from './LibraryPictures'
 
 const CAUSES: Readonly<Record<DotCauseKind, IconName>> = {
     wake: 'clock',
@@ -54,28 +59,55 @@ export function Aside({ icon, children }: { readonly icon: IconName; readonly ch
     )
 }
 
-/** What the person wrote. */
-export function OwnWords({ text }: { readonly text: string }) {
+/** What the person wrote, with the pictures they sent above their words. */
+export function OwnWords({ message }: { readonly message: string }) {
     const { theme, locale } = useApp()
+    const parts = splitAssistantMessageParts(message)
+    const pictures = parts.flatMap(part =>
+        part.type === 'reference' && part.reference.kind === 'media' ? [part.reference] : []
+    )
+    const text = displayAssistantReferences(
+        parts
+            .map(part =>
+                part.type === 'text'
+                    ? part.text
+                    : part.reference.kind === 'media'
+                      ? ''
+                      : assistantReferenceToken(part.reference)
+            )
+            .join('')
+    ).trim()
     return (
-        <View
-            style={{
-                paddingHorizontal: 14,
-                paddingVertical: 10,
-                borderRadius: RADIUS,
-                borderCurve: 'continuous',
-                backgroundColor: theme.recessed,
-            }}>
-            <Text
-                style={{
-                    color: theme.ink,
-                    fontFamily: fontFor(400, locale),
-                    fontSize: 16,
-                    lineHeight: 23,
-                    ...contentTextStyle(text),
-                }}>
-                {text}
-            </Text>
+        <View style={{ alignItems: 'flex-end', gap: 6 }}>
+            {pictures.length === 0 ? null : (
+                <View style={{ width: pictures.length === 1 ? 200 : 260, maxWidth: '100%' }}>
+                    <LibraryPictures
+                        projectId={pictures[0]!.projectId}
+                        ids={pictures.map(({ id }) => id)}
+                    />
+                </View>
+            )}
+            {text === '' ? null : (
+                <View
+                    style={{
+                        paddingHorizontal: 14,
+                        paddingVertical: 10,
+                        borderRadius: RADIUS,
+                        borderCurve: 'continuous',
+                        backgroundColor: theme.recessed,
+                    }}>
+                    <Text
+                        style={{
+                            color: theme.ink,
+                            fontFamily: fontFor(400, locale),
+                            fontSize: 16,
+                            lineHeight: 23,
+                            ...contentTextStyle(text),
+                        }}>
+                        {text}
+                    </Text>
+                </View>
+            )}
         </View>
     )
 }
@@ -204,7 +236,11 @@ export const ConversationLine = memo(function ConversationLine({
                         label: say('common_clear'),
                         onPress: () => onErase(line.id),
                     }}>
-                    {mine ? <OwnWords text={text} /> : <Markdown text={text} selectable={false} />}
+                    {mine ? (
+                        <OwnWords message={line.text} />
+                    ) : (
+                        <Markdown text={text} selectable={false} />
+                    )}
                 </HeldMessage>
             </View>
         )

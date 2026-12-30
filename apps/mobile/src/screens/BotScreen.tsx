@@ -413,7 +413,7 @@ function Conversation({
             style={{ ...COLUMN, gap: 14, paddingHorizontal: 16, paddingTop: 7, paddingBottom: 20 }}>
             {asked !== null && !heard ? (
                 <View style={{ alignSelf: 'flex-end', maxWidth: '86%' }}>
-                    <OwnWords text={displayAssistantReferences(asked.text)} />
+                    <OwnWords message={asked.text} />
                 </View>
             ) : null}
             {waiting.map(({ id, text, at, refused }) => (
@@ -437,7 +437,7 @@ function Conversation({
                             onPress: () => void botOutbox.drop(id),
                         }}>
                         <View style={{ opacity: 0.6 }}>
-                            <OwnWords text={displayAssistantReferences(text)} />
+                            <OwnWords message={text} />
                         </View>
                     </HeldMessage>
                     <Aside icon={refused === true ? 'alert' : 'clock'}>
