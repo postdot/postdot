@@ -43,6 +43,11 @@ services:
             POSTDOT_BROWSER_CONTROL_INTERFACE: control0
             POSTDOT_BROWSER_BLOCKED_ORIGINS: ${POSTDOT_BROWSER_BLOCKED_ORIGINS:-${BETTER_AUTH_URL:-},${POSTDOT_WEB_ORIGIN:-}}
             POSTDOT_BROWSER_ALLOW_UNSANDBOXED: ${POSTDOT_BROWSER_ALLOW_UNSANDBOXED:-false}
+            # shared (default): one chromium-headless-shell process with an isolated BrowserContext per person.
+            # Trade-off: one process for everybody means a flaw in the browser itself reaches all people on
+            # the installation; set POSTDOT_BROWSER_MODE=isolated (one Chromium process per person) when
+            # people on the same installation do not trust each other.
+            POSTDOT_BROWSER_MODE: ${POSTDOT_BROWSER_MODE:-shared}
             POSTDOT_BROWSER_LOCALE: ${POSTDOT_BROWSER_LOCALE:-}
             POSTDOT_BROWSER_TIME_ZONE: ${POSTDOT_BROWSER_TIME_ZONE:-}
         # Entrypoint uses these capabilities only to apply firewall rules and drop to UIDs 65000/65100.
