@@ -507,3 +507,46 @@ it('refuses compressed images whose canvas exceeds the decoder pixel budget', as
         code: 'identity_image_format',
     })
 })
+
+it('records project.renamed even when the renaming manager has no direct project actor row', async () => {
+    const { database } = await openTestDatabase()
+    try {
+        await seedOwner(database, 'owner-1')
+        const accessStore = createAccessStore(database)
+        await accessStore.claimFirstAccount({ userId: 'owner-1' })
+        const workspace = (await accessStore.getDefaultWorkspace())!
+        const manualStore = createManualStore(database)
+        const { project } = await manualStore.createProject({
+            name: 'Editorial',
+            workspaceId: workspace.id,
+            subjectId: 'owner-1',
+            displayName: 'Owner',
+        })
+        const store = createIdentityImageStore(database)
+
+        const renamed = await store.rename({
+            kind: 'project',
+            id: project.id,
+            name: 'Brand Studio',
+            userId: 'workspace-admin-2',
+            authorize: async () => true,
+        })
+        expect(renamed).toBe(true)
+
+        const events = await database.sql
+            .statement<{ action: string; metadataJson: string | null }, [string]>(
+                `select action, metadata_json as metadataJson
+                 from audit_events
+                 where project_id = ?1 and action = 'project.renamed'`
+            )
+            .all(project.id)
+        expect(events).toHaveLength(1)
+        expect(JSON.parse(events[0]!.metadataJson ?? '{}')).toMatchObject({
+            from: 'Editorial',
+            to: 'Brand Studio',
+            actorSubjectId: 'workspace-admin-2',
+        })
+    } finally {
+        await closeTestDatabase(database)
+    }
+})
