@@ -1,4 +1,4 @@
-// cspell:ignore Léa Rappelle dans appeler d’appeler
+// cspell:ignore Léa Rappelle dans appeler d’appeler Réglages
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 
 import { openDotWorld, type DotWorld, type Reply, type Seen } from './life-fixture'
@@ -79,7 +79,7 @@ describe('a reminder they asked for', () => {
         const wants: unknown[] = []
         world.small = async ({ system, user }) => {
             if (system.includes('A reminder is a promise')) wants.push(JSON.parse(user))
-            return { text: '{"send":false}' }
+            return { text: '{"cancel":false}' }
         }
         for (const attempt of [
             calls('stop_waking', { id }, '[seen]'),
@@ -101,7 +101,7 @@ describe('a reminder they asked for', () => {
     test('goes when they ask, or when they remove it', async () => {
         await ask()
         const [reminder] = await reminders()
-        world.small = async () => ({ text: '{"send":true}' })
+        world.small = async () => ({ text: '{"cancel":true}' })
         world.mind = calls('stop_waking', { id: reminder!.id }, 'Gone.')
         await say('Never mind the reminder')
         expect(await reminders()).toEqual([])
@@ -368,6 +368,23 @@ describe('being heard', () => {
             { kind: 'notice', text: 'stopped' },
         ])
         expect((await last()).turnId).not.toBeNull()
+    })
+
+    test('it speaks of Studio in the language they read it in', async () => {
+        const write = (language: string) =>
+            world.server.request(
+                world.ada.cookie,
+                'POST',
+                `/api/assistant/dots/${dotId}/messages`,
+                { text: 'Where do I add a model?', language }
+            )
+        await write('fr')
+        await world.server.life.settled()
+        expect(world.seen.at(-1)!.system).toContain('Settings is “Réglages”')
+        // What Postdot does not speak changes nothing.
+        expect((await write('xx')).status).toBe(200)
+        await world.server.life.settled()
+        expect((await world.store.read(dotId))!.language).toBe('fr')
     })
 
     test('a time it copied from a tool reads as people say it', async () => {

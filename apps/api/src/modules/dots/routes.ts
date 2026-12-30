@@ -47,7 +47,7 @@ import { pictureFace, readCause, type DotLife } from './life'
 import { DotError, type DotMemory } from './memory'
 import { plain, shorten } from './text'
 import { watchKinds, type WakeupInput } from './waking'
-import { dotNotice } from './words'
+import { dotNotice, dotNoticeLocales } from './words'
 import type { DotWork } from './work'
 
 /**
@@ -117,6 +117,10 @@ function readProjects(value: unknown): 'all' | readonly string[] {
     return value as string[]
 }
 
+/** The language of the screen it was sent from, when Postdot knows it. */
+const readLanguage = ({ language }: Body): { readonly language?: string } =>
+    typeof language === 'string' && dotNoticeLocales.includes(language) ? { language } : {}
+
 function botChoice(value: unknown): BotChoice {
     const choice = readBotChoice(value)
     if (choice === undefined)
@@ -182,7 +186,7 @@ export function createDotRoutes(options: DotRoutesOptions) {
     async function view(dot: DotRecord) {
         const turn = await life.turnOf(dot)
         const waiting = await life.waitingForThem(dot.id)
-        const locale = (await options.language?.(dot.userId)) ?? null
+        const locale = (await options.language?.(dot.userId)) ?? dot.language
         return {
             id: dot.id,
             name: dot.name,
@@ -402,7 +406,7 @@ export function createDotRoutes(options: DotRoutesOptions) {
                         face: face ?? '',
                         projects: projects ?? 'all',
                     },
-                    rest,
+                    { ...rest, ...readLanguage(body) },
                     level
                 )
                 return Response.json(await view(dot), { status: 201 })
@@ -509,8 +513,8 @@ export function createDotRoutes(options: DotRoutesOptions) {
                         : whole(Number(before), 1, Number.MAX_SAFE_INTEGER, 'a line'),
                     whole(Number(query.get('limit') ?? 50), 1, 100, 'a limit')
                 )
-                const { name } = await memory.read(userId, params.id)
-                const locale = (await options.language?.(userId)) ?? null
+                const { name, language } = await memory.read(userId, params.id)
+                const locale = (await options.language?.(userId)) ?? language
                 const taught = await life.taught(params.id)
                 return {
                     lines: lines.map(line => lineView(line, name, locale, taught)),
@@ -519,13 +523,14 @@ export function createDotRoutes(options: DotRoutesOptions) {
             })
         )
         .post(`${one}/messages`, hidden, ({ request, params }) =>
-            guarded(request, async userId => ({
-                lineId: await life.write(
-                    userId,
-                    params.id,
-                    text((await readBody(request)).text, 'a message')
-                ),
-            }))
+            guarded(request, async userId => {
+                const body = await readBody(request)
+                return {
+                    lineId: await life.write(userId, params.id, text(body.text, 'a message'), {
+                        ...readLanguage(body),
+                    }),
+                }
+            })
         )
         .delete(`${one}/lines/:line`, hidden, ({ request, params }) =>
             guarded(request, async userId => {

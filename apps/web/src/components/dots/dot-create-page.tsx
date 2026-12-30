@@ -28,6 +28,7 @@ import {
 import { useLanguage } from '@/lib/i18n'
 import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
+import { getLocale } from '@/paraglide/runtime.js'
 
 /** The projects shown before the person asks for all of them. */
 const projectsShown = 6
@@ -327,6 +328,7 @@ export function DotCreatePage() {
                     face,
                     projects: taking,
                     level,
+                    language: getLocale(),
                     purpose: purpose.trim() === '' ? null : purpose.trim(),
                 },
             })

@@ -221,9 +221,9 @@ export async function saveReminder(
 
 export const cancelInstructions = `A person asked a companion to remind them of something. You receive JSON: reminder, what they are to be reminded of, and said, what they have just written. Do they ask for this reminder to be cancelled, or moved to another time?
 
-A reminder is a promise. Leaving, being away, wanting peace or no messages, changing the subject or being busy does not cancel it. Only a request about the reminder itself does, or their saying that the thing is already done.
+A reminder is a promise. Leaving, being away, being busy, changing the subject, wanting peace or asking not to be written to does not cancel it. A request about the reminder itself does (cancel it, forget it, another time), and so does their saying that the thing to do is already done.
 
-Answer with one JSON object only: {"send":true|false,"why":"a few words"}. send is true when they ask for it.`
+Answer with one JSON object only: {"cancel":true|false,"why":"a few words"}. cancel is true when the reminder must go or move.`
 
 export interface WatchInput {
     readonly kind: DotWatchKind

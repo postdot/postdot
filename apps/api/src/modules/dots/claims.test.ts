@@ -9,6 +9,7 @@ describe('an answer that says too much', () => {
     test.each([
         'Décalé à samedi matin, au moment où les gens passent à l’atelier.',
         'Remis à samedi matin.',
+        'Retour à samedi 9 h, comme la première fois.',
         'C’est planifié pour samedi.',
         'Moved to Saturday morning.',
         'Done, it’s scheduled for Saturday.',

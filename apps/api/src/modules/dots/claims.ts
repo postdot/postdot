@@ -39,7 +39,7 @@ const done: readonly (readonly [says: RegExp, unless: RegExp])[] = [
         /\b(?:card|accept|approve|approval|draft|once|if|when|waiting|will)\b/iu,
     ],
     [
-        /^(?:(?:ok|oui|voilà|parfait|d['’]accord|c['’]est bon)[,!: ]+)*(?:c['’]est (?:bien )?|(?:il|elle|le post|la publication|tout|ça) est (?:bien |maintenant )?|(?:ils|elles|les posts|les deux) sont (?:bien |maintenant )?|(?:je l['’]ai|je les ai|j['’]ai (?:tout )?) ?(?:bien )?)?(?:re)?(?:(?:planifi|programm|décal|déplac|report|avanc|publi|post|envoy|cal)ée?s?|(?:re)?mise?s? (?:à|au|pour)|partie?s?)(?!\p{L})/iu,
+        /^(?:(?:ok|oui|voilà|parfait|d['’]accord|c['’]est bon)[,!: ]+)*(?:c['’]est (?:bien )?|(?:il|elle|le post|la publication|tout|ça) est (?:bien |maintenant )?|(?:ils|elles|les posts|les deux) sont (?:bien |maintenant )?|(?:je l['’]ai|je les ai|j['’]ai (?:tout )?) ?(?:bien )?)?(?:re)?(?:(?:planifi|programm|décal|déplac|report|avanc|publi|post|envoy|cal)ée?s?|(?:re)?mise?s? (?:à|au|pour)|partie?s?|retour (?:à|au))(?!\p{L})/iu,
         /carte|accept|valid|brouillon|attend|propos|\bsi\b|dès que|quand|une fois|pas encore|n['’]est/iu,
     ],
     [

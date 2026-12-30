@@ -41,6 +41,8 @@ export interface DotRecord {
     readonly tidiedAt: number
     /** The person's own words about how the dot should be. */
     readonly manner: string | null
+    /** The language they read Studio in, when their account names none. */
+    readonly language: string | null
     /** What it takes care of, in one sentence; null when it carries the whole communication. */
     readonly purpose: string | null
     readonly reasoningLevel: string | null
@@ -180,6 +182,7 @@ export type DotPatch = Partial<
         | 'memoryConnectionId'
         | 'memoryModel'
         | 'manner'
+        | 'language'
         | 'purpose'
         | 'reasoningLevel'
         | 'timeZone'
@@ -211,7 +214,7 @@ const dotColumns = `id, user_id as "userId", name, face, state, all_projects as 
     last_message_at as "lastMessageAt", learned_message_id as "learnedMessageId",
     learning_failures as "learningFailures", event_sequence as "eventSequence",
     memory_changed_at as "memoryChangedAt", tidied_at as "tidiedAt",
-    manner, purpose, reasoning_level as "reasoningLevel", conversation_id as "conversationId",
+    manner, language, purpose, reasoning_level as "reasoningLevel", conversation_id as "conversationId",
     conversation_from as "conversationFrom", conversation_stale as "conversationStale", last_line_id as "lastLineId",
     heard_line_id as "heardLineId", answered_at as "answeredAt",
     read_line_id as "readLineId", turn_id as "turnId",
@@ -527,6 +530,7 @@ export function createDotStore({ sql }: DatabaseHandle) {
                 memoryConnectionId: 'memory_connection_id',
                 memoryModel: 'memory_model',
                 manner: 'manner',
+                language: 'language',
                 purpose: 'purpose',
                 reasoningLevel: 'reasoning_level',
                 timeZone: 'time_zone',

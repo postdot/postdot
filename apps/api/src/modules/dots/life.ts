@@ -210,6 +210,10 @@ export function createDotLife(options: DotLifeOptions) {
     const isOwn = (turn: Pick<DotTurnRecord, 'kind'>) =>
         turn.kind === 'wake' || turn.kind === 'event'
 
+    /** The language they chose, or the one they were reading Studio in. */
+    const languageOf = async (dot: DotRecord): Promise<string | null> =>
+        (await options.language?.(dot.userId)) ?? dot.language
+
     async function zoneOf(dot: DotRecord, projects?: ReadonlyMap<string, string>) {
         return dot.timeZone ?? (await memory.zone(projects ?? (await memory.openProjects(dot))))
     }
@@ -329,7 +333,7 @@ export function createDotLife(options: DotLifeOptions) {
 
     /** What it writes to the person: times as people say them, no long dash nobody types in a chat. */
     async function voiceOf(dot: DotRecord): Promise<(text: string) => string> {
-        const locale = (await options.language?.(dot.userId)) ?? null
+        const locale = await languageOf(dot)
         const timeZone = await zoneOf(dot)
         const at = now()
         const dashes = asksForDashes(dot.manner)
@@ -465,9 +469,9 @@ export function createDotLife(options: DotLifeOptions) {
     }
 
     /** A short question to a small effort; null when nobody can answer it now. */
-    async function judge(dot: DotRecord, system: string, input: object) {
+    async function judge(dot: DotRecord, system: string, input: object, asked?: string) {
         try {
-            return readVerdict((await work.judge(dot, system, input)) ?? '')
+            return readVerdict((await work.judge(dot, system, input)) ?? '', asked)
         } catch (error) {
             if (!(error instanceof AssistantBudgetError)) report(error)
             return null
@@ -551,7 +555,7 @@ export function createDotLife(options: DotLifeOptions) {
         const verdict =
             said === ''
                 ? null
-                : await judge(dot, cancelInstructions, { reminder: reminder.why, said })
+                : await judge(dot, cancelInstructions, { reminder: reminder.why, said }, 'cancel')
         if (verdict?.send !== true)
             throw new AssistantToolError(
                 'they asked for this reminder, and did not ask to change it. It stays, whatever else they said: being away or wanting peace does not cancel it. They can remove it on your page.'
@@ -937,7 +941,7 @@ export function createDotLife(options: DotLifeOptions) {
                     projects,
                     timeZone
                 ),
-                screenWords((await options.language?.(dot.userId)) ?? null),
+                screenWords(await languageOf(dot)),
             ]
                 .filter(part => part !== '')
                 .join('\n\n'),
@@ -1038,7 +1042,7 @@ export function createDotLife(options: DotLifeOptions) {
         const because = happenings.find(item => item.kind === 'first')?.body ?? ''
         const parts = [`; ${weekday} ${formatAssistantLocalTime(at, timeZone)}, ${timeZone}]`]
         if (turn.kind === 'first') {
-            const language = await options.language?.(dot.userId)
+            const language = await languageOf(dot)
             for (const [id, name] of [...projects].slice(0, 4))
                 parts.push(await digest(id, name, timeZone))
             if (because !== '') parts.push(because)
@@ -1720,7 +1724,8 @@ export function createDotLife(options: DotLifeOptions) {
         snapshot: AssistantApprovalSnapshot,
         choice: BotChoice | undefined,
         said: string,
-        author: BotAuthor
+        author: BotAuthor,
+        language: string | null = null
     ): Promise<DotRecord> {
         const bot = acceptedBot(snapshot, choice)
         const projects =
@@ -1735,7 +1740,7 @@ export function createDotLife(options: DotLifeOptions) {
         return create(
             userId,
             { name: bot.name, face: bot.face, projects },
-            { purpose: bot.purpose === '' ? null : bot.purpose },
+            { purpose: bot.purpose === '' ? null : bot.purpose, language },
             level,
             `${author.name === null ? 'The Assistant of Postdot' : `${plain(author.name)}, another bot of theirs,`} proposed you in a conversation, and they accepted.${
                 said.trim() === '' ? '' : ` What they had asked for: ${quote(said, 400)}`
@@ -1859,7 +1864,8 @@ export function createDotLife(options: DotLifeOptions) {
                     snapshot,
                     bot,
                     String(card.arguments.said ?? ''),
-                    author
+                    author,
+                    dot.language
                 )
                 await life.settleCard(cardId, 'done', made.id)
             } catch (error) {
@@ -2018,9 +2024,15 @@ export function createDotLife(options: DotLifeOptions) {
         userId: string,
         dotId: string,
         text: string,
-        about: { readonly cardId?: string; readonly projectId?: string | null } = {}
+        about: {
+            readonly cardId?: string
+            readonly projectId?: string | null
+            readonly language?: string
+        } = {}
     ): Promise<number> {
         const dot = await memory.read(userId, dotId)
+        if (about.language !== undefined && about.language !== dot.language)
+            await memory.update(userId, dotId, { language: about.language })
         const said = text.trim()
         if (said === '' || said.length > 8_000)
             throw new DotError('dot_invalid', 'Write a message of up to 8,000 characters.')

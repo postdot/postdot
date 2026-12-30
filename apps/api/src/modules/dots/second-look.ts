@@ -98,12 +98,14 @@ export const askedInstructions = `You receive JSON: message, which a companion w
 Answer with one JSON object only: {"send":true|false,"why":"a few words"}. send is true when they asked for it.`
 
 export function readVerdict(
-    answer: string
+    answer: string,
+    /** The word of the question that is answered yes or no. */
+    asked = 'send'
 ): { readonly send: boolean; readonly why: string } | null {
     const found = /\{[\s\S]*\}/.exec(answer)?.[0]
     if (found === undefined) return null
     try {
-        const { send, why } = JSON.parse(found) as { send?: unknown; why?: unknown }
+        const { [asked]: send, why } = JSON.parse(found) as Record<string, unknown>
         return typeof send === 'boolean' ? { send, why: typeof why === 'string' ? why : '' } : null
     } catch {
         return null

@@ -51,7 +51,7 @@ export function createDotReach(options: {
                 await life.settleDelivery(item, 'read')
                 continue
             }
-            const locale = await notifications.resolveUserLanguage(dot.userId)
+            const locale = (await notifications.resolveUserLanguage(dot.userId)) ?? dot.language
             const text =
                 line.kind === 'notice'
                     ? dotNotice(line.text, dot.name, locale)
