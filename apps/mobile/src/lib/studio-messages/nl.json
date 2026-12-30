@@ -1077,6 +1077,15 @@
     "channels_empty_title": "Geen kanalen in dit project",
     "channels_used_by": "Gebruikt door {projects}",
     "channels_used_by_count": "Gebruikt door {count} projecten",
+    "chart_days_message": {
+        "by": "count",
+        "forms": {
+            "one": "Op {count} dag, sinds {day}.",
+            "other": "Op {count} dagen, sinds {day}."
+        }
+    },
+    "chart_most_message": "De meeste: {count}, {day}.",
+    "chart_one_day_message": "Allemaal op één dag: {day}.",
     "clients_add": "Klant toevoegen",
     "clients_color_automatic": "Automatisch",
     "clients_color_label": "Kleur",
@@ -1231,6 +1240,7 @@
     "delivery_engagement_title": "Betrokkenheid",
     "delivery_failed": "Mislukt",
     "delivery_period": "Leveringsperiode",
+    "delivery_period_days": "Laatste {days} dagen",
     "delivery_range": "{from} - {to}",
     "delivery_retired_destination": "Verwijderd kanaal",
     "delivery_retries": "Nieuwe pogingen gepland",
@@ -3061,6 +3071,7 @@
     "queue_no_published_description": "Gepubliceerd werk blijft hier, nieuwste eerst, zodat je het kunt controleren of ongedaan maken.",
     "queue_no_published_title": "Nog niets gepubliceerd",
     "queue_planned_tab": "Voorgenomen",
+    "queue_publications": "Publicaties",
     "queue_reschedule": "Opnieuw plannen",
     "queue_reschedule_submit": "Planning toepassen",
     "queue_reschedule_title": {
@@ -3078,6 +3089,9 @@
         }
     },
     "queue_scheduled": "Gepland",
+    "queue_section_today": "Vandaag",
+    "queue_section_tomorrow": "Morgen",
+    "queue_section_yesterday": "Gisteren",
     "queue_select_all_visible": "Alles zichtbaar selecteren",
     "queue_selected_items": {
         "by": "count",
@@ -3346,6 +3360,89 @@
     "smtp_title": "E-maillevering",
     "smtp_username": "Gebruikersnaam (optioneel)",
     "sort_label": "Sorteren op",
+    "source_address_label": "Adres van een site of een repository",
+    "source_bot_empty_message": "Nog niets voor {project}. Voeg de website of de repository toe.",
+    "source_bot_title": "Wat hij leest",
+    "source_card_elsewhere_message": "{name} vraagt het door iets dat elders te lezen was: een pagina, een reactie.",
+    "source_card_issues_message": "{name} vraagt het na het lezen van issues van {source}. Iedereen kan er een schrijven.",
+    "source_card_message": "{name} vraagt het door wat er in {source} te lezen was.",
+    "source_card_ours_message": "{source} is van jullie: {name} vraagt het daarom niet meer.",
+    "source_count": {
+        "by": "count",
+        "forms": {
+            "one": "{count} bron",
+            "other": "{count} bronnen"
+        }
+    },
+    "source_daily_note": "Elke dag opnieuw gelezen.",
+    "source_description": "De Assistent en de {bots} van {project} zoeken hier hun antwoorden.",
+    "source_empty_message": "Nog geen bron.",
+    "source_erased_message": "Het kan niet meer worden teruggehaald.",
+    "source_error_address_message": "Dit is niet het adres van een site of een repository.",
+    "source_error_exists_message": "Dit adres staat al in de lijst.",
+    "source_error_file_message": "Dit bestand staat niet meer in de bibliotheek.",
+    "source_error_large_message": "Te groot om te lezen.",
+    "source_error_limit_message": "Dit project heeft alle bronnen die het kan hebben.",
+    "source_error_missing_message": "Er is geen pagina op dit adres.",
+    "source_error_private_message": "Postdot leest alleen openbare adressen.",
+    "source_error_refused_message": "De site laat Postdot niet lezen.",
+    "source_error_repository_message": "Niet gevonden of privé. Postdot leest alleen openbare repository’s.",
+    "source_error_unknown_message": "Postdot kon het niet lezen.",
+    "source_error_unreachable_message": "De site antwoordt niet.",
+    "source_error_unsupported_message": "Er is hier geen tekst om te lezen.",
+    "source_file_count": {
+        "by": "count",
+        "forms": {
+            "one": "{count} bestand",
+            "other": "{count} bestanden"
+        }
+    },
+    "source_file_label": "Een bestand",
+    "source_first_reading_message": "Eerste keer lezen, ongeveer een minuut",
+    "source_heading_title": "Wat Postdot kan lezen",
+    "source_issues_label": "Open issues",
+    "source_known_title": "Wat Postdot over {project} weet",
+    "source_next_try_label": "Volgende poging: {when}",
+    "source_note_hint": "Waarop de antwoorden kunnen steunen",
+    "source_note_label": "Een notitie",
+    "source_old_copy_message": "De vorige kopie dient nog.",
+    "source_one_page_label": "Alleen deze pagina",
+    "source_open_repository_button": "Repository openen",
+    "source_open_site_button": "Site openen",
+    "source_ours_description": "Jullie schrijven alles wat erin staat. Een {bot} op ‘{level}’ kan het lezen en dan publiceren zonder je te vragen.",
+    "source_ours_issues_hint": "Na het lezen van een issue vraagt de {bot} het altijd: iedereen kan er een schrijven.",
+    "source_ours_label": "Het is van ons",
+    "source_ours_off_hint": "Uit: na het lezen vraagt de {bot} het je voordat hij publiceert.",
+    "source_ours_repository_description": "Jullie schrijven alles, behalve de issues. Een {bot} op ‘{level}’ kan het lezen en dan publiceren zonder je te vragen.",
+    "source_page_count": {
+        "by": "count",
+        "forms": {
+            "one": "{count} pagina",
+            "other": "{count} pagina’s"
+        }
+    },
+    "source_partial_message": "Deels gelezen: te groot om helemaal te lezen.",
+    "source_partial_project_message": "Deels gelezen: de bronnen van dit project hebben hun grens bereikt.",
+    "source_partial_repository_message": "Deels gelezen, de documentatie eerst: te groot om helemaal te lezen.",
+    "source_project_site_label": "De website van dit project",
+    "source_read_again_button": "Opnieuw lezen",
+    "source_read_count": {
+        "by": "count",
+        "forms": {
+            "one": "{count} pagina gelezen",
+            "other": "{count} pagina’s gelezen"
+        }
+    },
+    "source_read_label": "Laatst gelezen: {when}",
+    "source_reading_message": "Wordt opnieuw gelezen. Tot dan dient de vorige kopie.",
+    "source_releases_label": "Versies",
+    "source_removed_message": "{name} is verwijderd.",
+    "source_repository_label": "Een repository op {service}",
+    "source_repository_note": "De documentatie, de code, de versies en de issues",
+    "source_searching_label": "Zoekt in de bronnen van {project}",
+    "source_site_label": "Een website",
+    "source_tab": "Bronnen",
+    "source_whole_site_label": "De hele site",
     "sso_auto_create": "Accounts automatisch aanmaken",
     "sso_auto_create_description": "Iedereen die je aanbieder toelaat, krijgt een account in de standaardwerkruimte.",
     "sso_callback_url": "Omleidings-URL",

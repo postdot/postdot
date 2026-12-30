@@ -1,5 +1,6 @@
 import {
     assistantLivePhase,
+    looksInSources,
     type PanelState,
     type TranscriptRow,
 } from '@postdot/core/assistant-conversation'
@@ -114,16 +115,25 @@ export function ReasoningStep({
 }
 
 /** One thing the assistant did, or is doing. */
-export function ToolStep({ row }: { readonly row: ToolRow }) {
+export function ToolStep({
+    row,
+    project,
+}: {
+    readonly row: ToolRow
+    /** The project it works in, when there is one. */
+    readonly project?: string | undefined
+}) {
     const { say, theme, locale } = useApp()
     const { call, count, status } = row
     const action = actionName(call.name, say)
     const reads = isLookupTool(call.name)
     const running = status === 'running'
     const text = running
-        ? reads
-            ? say('assistant_using', { action })
-            : say('assistant_doing', { action })
+        ? looksInSources(call.name) && project !== undefined
+            ? say('source_searching_label', { project })
+            : reads
+              ? say('assistant_using', { action })
+              : say('assistant_doing', { action })
         : reads
           ? say('assistant_used', { action })
           : say('assistant_did', { action })

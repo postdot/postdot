@@ -1077,6 +1077,15 @@
     "channels_empty_title": "इस प्रोजेक्ट में कोई चैनल नहीं",
     "channels_used_by": "{projects} द्वारा इस्तेमाल",
     "channels_used_by_count": "{count} प्रोजेक्ट द्वारा इस्तेमाल",
+    "chart_days_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count} दिन में, {day} से।",
+            "other": "{count} दिनों में, {day} से।"
+        }
+    },
+    "chart_most_message": "सबसे ज़्यादा: {count}, {day}।",
+    "chart_one_day_message": "सभी एक ही दिन: {day}।",
     "clients_add": "ग्राहक जोड़ें",
     "clients_color_automatic": "स्वचालित",
     "clients_color_label": "रंग",
@@ -1231,6 +1240,7 @@
     "delivery_engagement_title": "सहभागिता",
     "delivery_failed": "विफल",
     "delivery_period": "डिलीवरी अवधि",
+    "delivery_period_days": "पिछले {days} दिन",
     "delivery_range": "{from} - {to}",
     "delivery_retired_destination": "हटाया चैनल",
     "delivery_retries": "पुनःप्रयास शेड्यूल किए",
@@ -3061,6 +3071,7 @@
     "queue_no_published_description": "प्रकाशित काम यहाँ रहता है, नया पहले, ताकि आप जाँच या पूर्ववत कर सकें।",
     "queue_no_published_title": "अभी कुछ प्रकाशित नहीं",
     "queue_planned_tab": "पुष्टि लंबित",
+    "queue_publications": "पब्लिकेशन",
     "queue_reschedule": "समय बदलें",
     "queue_reschedule_submit": "शेड्यूल लागू करें",
     "queue_reschedule_title": {
@@ -3078,6 +3089,9 @@
         }
     },
     "queue_scheduled": "शेड्यूल किए गए",
+    "queue_section_today": "आज",
+    "queue_section_tomorrow": "कल",
+    "queue_section_yesterday": "बीता कल",
     "queue_select_all_visible": "दिख रहे सभी चुनें",
     "queue_selected_items": {
         "by": "count",
@@ -3346,6 +3360,89 @@
     "smtp_title": "ईमेल डिलीवरी",
     "smtp_username": "उपयोगकर्ता नाम (वैकल्पिक)",
     "sort_label": "इसके अनुसार क्रम",
+    "source_address_label": "साइट या रिपॉज़िटरी का पता",
+    "source_bot_empty_message": "{project} के लिए अभी कुछ नहीं। इसकी वेबसाइट या रिपॉज़िटरी जोड़ें।",
+    "source_bot_title": "यह क्या पढ़ता है",
+    "source_card_elsewhere_message": "{name} कहीं और पढ़ी बातों के कारण पूछ रहा है: कोई पेज या टिप्पणी।",
+    "source_card_issues_message": "{source} के इश्यू पढ़ने के कारण {name} पूछ रहा है। इन्हें कोई भी लिख सकता है।",
+    "source_card_message": "{source} में पढ़ी बातों के कारण {name} पूछ रहा है।",
+    "source_card_ours_message": "{source} आपका है: {name} अब इस कारण नहीं पूछता।",
+    "source_count": {
+        "by": "count",
+        "forms": {
+            "one": "{count} स्रोत",
+            "other": "{count} स्रोत"
+        }
+    },
+    "source_daily_note": "हर दिन फिर पढ़ा जाता है।",
+    "source_description": "सहायक और {project} के {bots} यहीं अपने जवाब खोजते हैं।",
+    "source_empty_message": "अभी कोई स्रोत नहीं।",
+    "source_erased_message": "इसे अब वापस नहीं लाया जा सकता।",
+    "source_error_address_message": "यह किसी साइट या रिपॉज़िटरी का पता नहीं है।",
+    "source_error_exists_message": "यह पता पहले से सूची में है।",
+    "source_error_file_message": "यह फ़ाइल अब लाइब्रेरी में नहीं है।",
+    "source_error_large_message": "पढ़ने के लिए बहुत बड़ा है।",
+    "source_error_limit_message": "इस प्रोजेक्ट के स्रोत सीमा तक पहुँच गए हैं।",
+    "source_error_missing_message": "इस पते पर कोई पेज नहीं है।",
+    "source_error_private_message": "Postdot केवल सार्वजनिक पते पढ़ता है।",
+    "source_error_refused_message": "साइट Postdot को पढ़ने नहीं देती।",
+    "source_error_repository_message": "नहीं मिली या निजी है। Postdot केवल सार्वजनिक रिपॉज़िटरी पढ़ता है।",
+    "source_error_unknown_message": "Postdot इसे नहीं पढ़ सका।",
+    "source_error_unreachable_message": "साइट जवाब नहीं दे रही।",
+    "source_error_unsupported_message": "यहाँ पढ़ने के लिए कोई टेक्स्ट नहीं है।",
+    "source_file_count": {
+        "by": "count",
+        "forms": {
+            "one": "{count} फ़ाइल",
+            "other": "{count} फ़ाइलें"
+        }
+    },
+    "source_file_label": "फ़ाइल",
+    "source_first_reading_message": "पहली बार पढ़ रहा है, लगभग एक मिनट",
+    "source_heading_title": "Postdot क्या पढ़ सकता है",
+    "source_issues_label": "खुले इश्यू",
+    "source_known_title": "Postdot {project} के बारे में क्या जानता है",
+    "source_next_try_label": "अगली कोशिश: {when}",
+    "source_note_hint": "जवाब किन बातों पर आधारित हो सकते हैं",
+    "source_note_label": "नोट",
+    "source_old_copy_message": "पिछली कॉपी अब भी काम आती है।",
+    "source_one_page_label": "केवल यह पेज",
+    "source_open_repository_button": "रिपॉज़िटरी खोलें",
+    "source_open_site_button": "साइट खोलें",
+    "source_ours_description": "इसमें सब कुछ आप लिखते हैं। “{level}” पर सेट {bot} इसे पढ़कर आपसे पूछे बिना प्रकाशित कर सकता है।",
+    "source_ours_issues_hint": "इश्यू पढ़ने के बाद {bot} हमेशा पूछता है: इसे कोई भी लिख सकता है।",
+    "source_ours_label": "यह हमारा है",
+    "source_ours_off_hint": "बंद: इसे पढ़ने के बाद {bot} प्रकाशित करने से पहले आपसे पूछता है।",
+    "source_ours_repository_description": "इश्यू को छोड़कर सब कुछ आप लिखते हैं। “{level}” पर सेट {bot} इसे पढ़कर आपसे पूछे बिना प्रकाशित कर सकता है।",
+    "source_page_count": {
+        "by": "count",
+        "forms": {
+            "one": "{count} पेज",
+            "other": "{count} पेज"
+        }
+    },
+    "source_partial_message": "कुछ हिस्सा पढ़ा गया: पूरा पढ़ने के लिए बहुत बड़ा है।",
+    "source_partial_project_message": "कुछ हिस्सा पढ़ा गया: इस प्रोजेक्ट के स्रोत सीमा तक पहुँच गए।",
+    "source_partial_repository_message": "पहले दस्तावेज़, कुछ हिस्सा पढ़ा गया: पूरा पढ़ने के लिए बहुत बड़ा है।",
+    "source_project_site_label": "इस प्रोजेक्ट की वेबसाइट",
+    "source_read_again_button": "फिर पढ़ें",
+    "source_read_count": {
+        "by": "count",
+        "forms": {
+            "one": "{count} पेज पढ़ा",
+            "other": "{count} पेज पढ़े"
+        }
+    },
+    "source_read_label": "पिछली बार पढ़ा: {when}",
+    "source_reading_message": "फिर पढ़ा जा रहा है। तब तक पिछली कॉपी काम आती है।",
+    "source_releases_label": "रिलीज़",
+    "source_removed_message": "{name} हटाया गया।",
+    "source_repository_label": "{service} रिपॉज़िटरी",
+    "source_repository_note": "दस्तावेज़, कोड, रिलीज़ और इश्यू",
+    "source_searching_label": "{project} के स्रोतों में खोज रहा है",
+    "source_site_label": "वेबसाइट",
+    "source_tab": "स्रोत",
+    "source_whole_site_label": "पूरी साइट",
     "sso_auto_create": "खाते अपने आप बनाएँ",
     "sso_auto_create_description": "आपका प्रदाता जिसे भी अंदर आने देता है, उसे डिफ़ॉल्ट वर्कस्पेस में खाता मिलता है।",
     "sso_callback_url": "रीडायरेक्ट URL",

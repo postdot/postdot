@@ -1077,6 +1077,15 @@
     "channels_empty_title": "Bu projede kanal yok",
     "channels_used_by": "{projects} tarafından kullanılıyor",
     "channels_used_by_count": "{count} proje tarafından kullanılıyor",
+    "chart_days_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count} günde, ilk gün: {day}.",
+            "other": "{count} günde, ilk gün: {day}."
+        }
+    },
+    "chart_most_message": "En çok: {count}, {day}.",
+    "chart_one_day_message": "Hepsi aynı gün: {day}.",
     "clients_add": "Müşteri ekle",
     "clients_color_automatic": "Otomatik",
     "clients_color_label": "Renk",
@@ -1231,6 +1240,7 @@
     "delivery_engagement_title": "Etkileşim",
     "delivery_failed": "Başarısız",
     "delivery_period": "Teslimat dönemi",
+    "delivery_period_days": "Son {days} gün",
     "delivery_range": "{from} - {to}",
     "delivery_retired_destination": "Kaldırılan kanal",
     "delivery_retries": "Yeniden denemeler planlandı",
@@ -3061,6 +3071,7 @@
     "queue_no_published_description": "Yayınlanan iş burada, en yenisi başta kalır, böylece kontrol edebilir veya geri alabilirsiniz.",
     "queue_no_published_title": "Henüz hiçbir şey yayınlanmadı",
     "queue_planned_tab": "Onay bekleyenler",
+    "queue_publications": "Yayınlar",
     "queue_reschedule": "Yeniden zamanla",
     "queue_reschedule_submit": "Zamanlamayı uygula",
     "queue_reschedule_title": {
@@ -3078,6 +3089,9 @@
         }
     },
     "queue_scheduled": "Zamanlandı",
+    "queue_section_today": "Bugün",
+    "queue_section_tomorrow": "Yarın",
+    "queue_section_yesterday": "Dün",
     "queue_select_all_visible": "Görünenlerin tümünü seç",
     "queue_selected_items": {
         "by": "count",
@@ -3346,6 +3360,89 @@
     "smtp_title": "E-posta gönderimi",
     "smtp_username": "Kullanıcı adı (isteğe bağlı)",
     "sort_label": "Sıralama ölçütü",
+    "source_address_label": "Bir sitenin veya deponun adresi",
+    "source_bot_empty_message": "{project} için henüz bir şey yok. Web sitesini veya deposunu ekleyin.",
+    "source_bot_title": "Okudukları",
+    "source_card_elsewhere_message": "{name}, başka yerde okudukları nedeniyle soruyor: bir sayfa, bir yorum.",
+    "source_card_issues_message": "{name}, {source} kayıtlarını okuduğu için soruyor. Herkes kayıt yazabilir.",
+    "source_card_message": "{name}, {source} içinde okudukları nedeniyle soruyor.",
+    "source_card_ours_message": "{source} sizin: {name} artık bu nedenle sormuyor.",
+    "source_count": {
+        "by": "count",
+        "forms": {
+            "one": "{count} kaynak",
+            "other": "{count} kaynak"
+        }
+    },
+    "source_daily_note": "Her gün yeniden okunur.",
+    "source_description": "Asistan ve {project} projesindeki {bots} yanıtlarını burada arar.",
+    "source_empty_message": "Henüz kaynak yok.",
+    "source_erased_message": "Artık geri alınamaz.",
+    "source_error_address_message": "Bu, bir sitenin veya deponun adresi değil.",
+    "source_error_exists_message": "Bu adres zaten listede.",
+    "source_error_file_message": "Bu dosya artık kitaplıkta değil.",
+    "source_error_large_message": "Okunamayacak kadar büyük.",
+    "source_error_limit_message": "Bu projenin kaynakları sınıra ulaştı.",
+    "source_error_missing_message": "Bu adreste sayfa yok.",
+    "source_error_private_message": "Postdot yalnızca herkese açık adresleri okur.",
+    "source_error_refused_message": "Site, Postdot’un okumasına izin vermiyor.",
+    "source_error_repository_message": "Bulunamadı veya gizli. Postdot yalnızca herkese açık depoları okur.",
+    "source_error_unknown_message": "Postdot bunu okuyamadı.",
+    "source_error_unreachable_message": "Site yanıt vermiyor.",
+    "source_error_unsupported_message": "Burada okunacak metin yok.",
+    "source_file_count": {
+        "by": "count",
+        "forms": {
+            "one": "{count} dosya",
+            "other": "{count} dosya"
+        }
+    },
+    "source_file_label": "Dosya",
+    "source_first_reading_message": "İlk okuma, yaklaşık bir dakika",
+    "source_heading_title": "Postdot’un okuyabildikleri",
+    "source_issues_label": "Açık kayıtlar",
+    "source_known_title": "Postdot’un {project} hakkında bildikleri",
+    "source_next_try_label": "Sonraki deneme: {when}",
+    "source_note_hint": "Yanıtların dayanabileceği bilgiler",
+    "source_note_label": "Not",
+    "source_old_copy_message": "Önceki kopya hâlâ kullanılıyor.",
+    "source_one_page_label": "Yalnızca bu sayfa",
+    "source_open_repository_button": "Depoyu aç",
+    "source_open_site_button": "Siteyi aç",
+    "source_ours_description": "İçindeki her şeyi siz yazıyorsunuz. “{level}” ayarlı bir {bot} bunu okuyup size sormadan yayınlayabilir.",
+    "source_ours_issues_hint": "Bir kayıt okuyan {bot} her zaman sorar: herkes kayıt yazabilir.",
+    "source_ours_label": "Bu bizim",
+    "source_ours_off_hint": "Kapalı: {bot} bunu okuduktan sonra yayınlamadan önce size sorar.",
+    "source_ours_repository_description": "Kayıtlar dışında her şeyi siz yazıyorsunuz. “{level}” ayarlı bir {bot} bunu okuyup size sormadan yayınlayabilir.",
+    "source_page_count": {
+        "by": "count",
+        "forms": {
+            "one": "{count} sayfa",
+            "other": "{count} sayfa"
+        }
+    },
+    "source_partial_message": "Kısmen okundu: tamamı okunamayacak kadar büyük.",
+    "source_partial_project_message": "Kısmen okundu: bu projenin kaynakları sınıra ulaştı.",
+    "source_partial_repository_message": "Önce belgeler olmak üzere kısmen okundu: tamamı okunamayacak kadar büyük.",
+    "source_project_site_label": "Bu projenin web sitesi",
+    "source_read_again_button": "Yeniden oku",
+    "source_read_count": {
+        "by": "count",
+        "forms": {
+            "one": "{count} sayfa okundu",
+            "other": "{count} sayfa okundu"
+        }
+    },
+    "source_read_label": "Son okuma: {when}",
+    "source_reading_message": "Yeniden okunuyor. Bu sırada önceki kopya kullanılıyor.",
+    "source_releases_label": "Sürümler",
+    "source_removed_message": "{name} kaldırıldı.",
+    "source_repository_label": "{service} deposu",
+    "source_repository_note": "Belgeler, kod, sürümler ve kayıtlar",
+    "source_searching_label": "{project} kaynaklarında aranıyor",
+    "source_site_label": "Web sitesi",
+    "source_tab": "Kaynaklar",
+    "source_whole_site_label": "Sitenin tamamı",
     "sso_auto_create": "Hesapları otomatik oluştur",
     "sso_auto_create_description": "Sağlayıcınızın kabul ettiği herkes varsayılan çalışma alanında bir hesap alır.",
     "sso_callback_url": "Yönlendirme URL’si",

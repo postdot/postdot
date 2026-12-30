@@ -1077,6 +1077,15 @@
     "channels_empty_title": "Dự án này chưa có kênh",
     "channels_used_by": "Được dùng bởi {projects}",
     "channels_used_by_count": "Được {count} dự án dùng",
+    "chart_days_message": {
+        "by": "count",
+        "forms": {
+            "one": "Trong {count} ngày, từ {day}.",
+            "other": "Trong {count} ngày, từ {day}."
+        }
+    },
+    "chart_most_message": "Nhiều nhất: {count}, {day}.",
+    "chart_one_day_message": "Tất cả trong một ngày: {day}.",
     "clients_add": "Thêm khách hàng",
     "clients_color_automatic": "Tự động",
     "clients_color_label": "Màu",
@@ -1231,6 +1240,7 @@
     "delivery_engagement_title": "Tương tác",
     "delivery_failed": "Thất bại",
     "delivery_period": "Khoảng thời gian gửi",
+    "delivery_period_days": "{days} ngày qua",
     "delivery_range": "{from} - {to}",
     "delivery_retired_destination": "Kênh đã gỡ",
     "delivery_retries": "Đã lên lịch thử lại",
@@ -3061,6 +3071,7 @@
     "queue_no_published_description": "Bài đã đăng ở lại đây, mới nhất trước, để bạn kiểm tra hoặc hoàn tác.",
     "queue_no_published_title": "Chưa đăng gì",
     "queue_planned_tab": "Đã dự kiến",
+    "queue_publications": "Bản đăng",
     "queue_reschedule": "Đổi lịch",
     "queue_reschedule_submit": "Áp dụng lịch",
     "queue_reschedule_title": {
@@ -3078,6 +3089,9 @@
         }
     },
     "queue_scheduled": "Đã lên lịch",
+    "queue_section_today": "Hôm nay",
+    "queue_section_tomorrow": "Ngày mai",
+    "queue_section_yesterday": "Hôm qua",
     "queue_select_all_visible": "Chọn tất cả đang hiển thị",
     "queue_selected_items": {
         "by": "count",
@@ -3346,6 +3360,89 @@
     "smtp_title": "Gửi email",
     "smtp_username": "Tên người dùng (không bắt buộc)",
     "sort_label": "Sắp xếp theo",
+    "source_address_label": "Địa chỉ trang web hoặc kho mã",
+    "source_bot_empty_message": "Chưa có gì cho {project}. Hãy thêm trang web hoặc kho mã.",
+    "source_bot_title": "Những gì bot đọc",
+    "source_card_elsewhere_message": "{name} hỏi vì nội dung đã đọc ở nơi khác: một trang, một bình luận.",
+    "source_card_issues_message": "{name} hỏi vì đã đọc issue của {source}. Ai cũng có thể viết issue.",
+    "source_card_message": "{name} hỏi vì nội dung đã đọc trong {source}.",
+    "source_card_ours_message": "{source} là của bạn: {name} không còn hỏi vì lý do này.",
+    "source_count": {
+        "by": "count",
+        "forms": {
+            "one": "{count} nguồn",
+            "other": "{count} nguồn"
+        }
+    },
+    "source_daily_note": "Đọc lại mỗi ngày.",
+    "source_description": "Trợ lý và {bots} của {project} tìm câu trả lời ở đây.",
+    "source_empty_message": "Chưa có nguồn nào.",
+    "source_erased_message": "Không thể lấy lại nữa.",
+    "source_error_address_message": "Đây không phải địa chỉ của trang web hay kho mã.",
+    "source_error_exists_message": "Địa chỉ này đã có trong danh sách.",
+    "source_error_file_message": "Tệp này không còn trong thư viện.",
+    "source_error_large_message": "Quá lớn để đọc.",
+    "source_error_limit_message": "Các nguồn của dự án này đã đạt giới hạn.",
+    "source_error_missing_message": "Không có trang nào ở địa chỉ này.",
+    "source_error_private_message": "Postdot chỉ đọc địa chỉ công khai.",
+    "source_error_refused_message": "Trang web không cho Postdot đọc.",
+    "source_error_repository_message": "Không tìm thấy hoặc riêng tư. Postdot chỉ đọc kho mã công khai.",
+    "source_error_unknown_message": "Postdot không đọc được.",
+    "source_error_unreachable_message": "Trang web không phản hồi.",
+    "source_error_unsupported_message": "Không có văn bản nào để đọc ở đây.",
+    "source_file_count": {
+        "by": "count",
+        "forms": {
+            "one": "{count} tệp",
+            "other": "{count} tệp"
+        }
+    },
+    "source_file_label": "Tệp",
+    "source_first_reading_message": "Đọc lần đầu, khoảng một phút",
+    "source_heading_title": "Những gì Postdot có thể đọc",
+    "source_issues_label": "Issue đang mở",
+    "source_known_title": "Những gì Postdot biết về {project}",
+    "source_next_try_label": "Lần thử tiếp theo: {when}",
+    "source_note_hint": "Điều mà câu trả lời có thể dựa vào",
+    "source_note_label": "Ghi chú",
+    "source_old_copy_message": "Bản sao trước vẫn được dùng.",
+    "source_one_page_label": "Chỉ trang này",
+    "source_open_repository_button": "Mở kho mã",
+    "source_open_site_button": "Mở trang web",
+    "source_ours_description": "Bạn viết mọi thứ trong đó. {bot} đặt ở “{level}” có thể đọc rồi đăng mà không hỏi bạn.",
+    "source_ours_issues_hint": "Nếu đã đọc một issue, {bot} luôn hỏi: ai cũng có thể viết issue.",
+    "source_ours_label": "Của chúng tôi",
+    "source_ours_off_hint": "Đang tắt: sau khi đọc, {bot} hỏi bạn trước khi đăng.",
+    "source_ours_repository_description": "Bạn viết mọi thứ trong đó, trừ issue. {bot} đặt ở “{level}” có thể đọc rồi đăng mà không hỏi bạn.",
+    "source_page_count": {
+        "by": "count",
+        "forms": {
+            "one": "{count} trang",
+            "other": "{count} trang"
+        }
+    },
+    "source_partial_message": "Đã đọc một phần: quá lớn để đọc hết.",
+    "source_partial_project_message": "Đã đọc một phần: các nguồn của dự án này đã đạt giới hạn.",
+    "source_partial_repository_message": "Đã đọc một phần, tài liệu trước: quá lớn để đọc hết.",
+    "source_project_site_label": "Trang web của dự án này",
+    "source_read_again_button": "Đọc lại",
+    "source_read_count": {
+        "by": "count",
+        "forms": {
+            "one": "Đã đọc {count} trang",
+            "other": "Đã đọc {count} trang"
+        }
+    },
+    "source_read_label": "Lần đọc gần nhất: {when}",
+    "source_reading_message": "Đang đọc lại. Trong lúc đó, bản sao trước vẫn được dùng.",
+    "source_releases_label": "Bản phát hành",
+    "source_removed_message": "Đã gỡ {name}.",
+    "source_repository_label": "Kho mã {service}",
+    "source_repository_note": "Tài liệu, mã nguồn, bản phát hành và issue",
+    "source_searching_label": "Đang tìm trong nguồn của {project}",
+    "source_site_label": "Trang web",
+    "source_tab": "Nguồn",
+    "source_whole_site_label": "Toàn bộ trang web",
     "sso_auto_create": "Tự tạo tài khoản",
     "sso_auto_create_description": "Bất kỳ ai được nhà cung cấp cho vào đều có tài khoản trong không gian làm việc mặc định.",
     "sso_callback_url": "URL chuyển hướng",

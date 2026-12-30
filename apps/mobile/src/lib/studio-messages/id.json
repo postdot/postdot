@@ -1077,6 +1077,15 @@
     "channels_empty_title": "Belum ada kanal di proyek ini",
     "channels_used_by": "Dipakai oleh {projects}",
     "channels_used_by_count": "Dipakai {count} proyek",
+    "chart_days_message": {
+        "by": "count",
+        "forms": {
+            "one": "Dalam {count} hari, sejak {day}.",
+            "other": "Dalam {count} hari, sejak {day}."
+        }
+    },
+    "chart_most_message": "Terbanyak: {count}, {day}.",
+    "chart_one_day_message": "Semua pada hari yang sama: {day}.",
     "clients_add": "Tambahkan klien",
     "clients_color_automatic": "Otomatis",
     "clients_color_label": "Warna",
@@ -1231,6 +1240,7 @@
     "delivery_engagement_title": "Interaksi",
     "delivery_failed": "Gagal",
     "delivery_period": "Periode pengiriman",
+    "delivery_period_days": "{days} hari terakhir",
     "delivery_range": "{from} - {to}",
     "delivery_retired_destination": "Kanal yang dihapus",
     "delivery_retries": "Percobaan ulang terjadwal",
@@ -3061,6 +3071,7 @@
     "queue_no_published_description": "Postingan yang dipublikasikan tetap di sini, terbaru dulu, jadi Anda bisa memeriksa atau mengurungkannya.",
     "queue_no_published_title": "Belum ada yang dipublikasikan",
     "queue_planned_tab": "Menunggu konfirmasi",
+    "queue_publications": "Publikasi",
     "queue_reschedule": "Jadwalkan ulang",
     "queue_reschedule_submit": "Terapkan jadwal",
     "queue_reschedule_title": {
@@ -3078,6 +3089,9 @@
         }
     },
     "queue_scheduled": "Dijadwalkan",
+    "queue_section_today": "Hari ini",
+    "queue_section_tomorrow": "Besok",
+    "queue_section_yesterday": "Kemarin",
     "queue_select_all_visible": "Pilih semua yang tampil",
     "queue_selected_items": {
         "by": "count",
@@ -3346,6 +3360,89 @@
     "smtp_title": "Pengiriman email",
     "smtp_username": "Nama pengguna (opsional)",
     "sort_label": "Urutkan menurut",
+    "source_address_label": "Alamat situs atau repositori",
+    "source_bot_empty_message": "Belum ada untuk {project}. Tambahkan situs web atau repositorinya.",
+    "source_bot_title": "Yang dibacanya",
+    "source_card_elsewhere_message": "{name} bertanya karena yang dibacanya di tempat lain: halaman atau komentar.",
+    "source_card_issues_message": "{name} bertanya karena membaca isu dari {source}. Siapa pun bisa menulisnya.",
+    "source_card_message": "{name} bertanya karena yang dibacanya di {source}.",
+    "source_card_ours_message": "{source} milik Anda: {name} tidak lagi bertanya karena itu.",
+    "source_count": {
+        "by": "count",
+        "forms": {
+            "one": "{count} sumber",
+            "other": "{count} sumber"
+        }
+    },
+    "source_daily_note": "Dibaca ulang setiap hari.",
+    "source_description": "Asisten dan {bots} {project} mencari jawaban di sini.",
+    "source_empty_message": "Belum ada sumber.",
+    "source_erased_message": "Tidak bisa dikembalikan lagi.",
+    "source_error_address_message": "Ini bukan alamat situs atau repositori.",
+    "source_error_exists_message": "Alamat ini sudah ada dalam daftar.",
+    "source_error_file_message": "File ini tidak ada lagi di pustaka.",
+    "source_error_large_message": "Terlalu besar untuk dibaca.",
+    "source_error_limit_message": "Sumber proyek ini sudah mencapai batas.",
+    "source_error_missing_message": "Tidak ada halaman di alamat ini.",
+    "source_error_private_message": "Postdot hanya membaca alamat publik.",
+    "source_error_refused_message": "Situs tidak mengizinkan Postdot membacanya.",
+    "source_error_repository_message": "Tidak ditemukan atau privat. Postdot hanya membaca repositori publik.",
+    "source_error_unknown_message": "Postdot tidak bisa membacanya.",
+    "source_error_unreachable_message": "Situs tidak merespons.",
+    "source_error_unsupported_message": "Tidak ada teks untuk dibaca di sini.",
+    "source_file_count": {
+        "by": "count",
+        "forms": {
+            "one": "{count} file",
+            "other": "{count} file"
+        }
+    },
+    "source_file_label": "File",
+    "source_first_reading_message": "Pembacaan pertama, sekitar satu menit",
+    "source_heading_title": "Yang bisa dibaca Postdot",
+    "source_issues_label": "Isu terbuka",
+    "source_known_title": "Yang diketahui Postdot tentang {project}",
+    "source_next_try_label": "Percobaan berikutnya: {when}",
+    "source_note_hint": "Hal yang bisa menjadi dasar jawaban",
+    "source_note_label": "Catatan",
+    "source_old_copy_message": "Salinan sebelumnya masih dipakai.",
+    "source_one_page_label": "Hanya halaman ini",
+    "source_open_repository_button": "Buka repositori",
+    "source_open_site_button": "Buka situs",
+    "source_ours_description": "Anda menulis semua isinya. {bot} dengan setelan “{level}” dapat membacanya, lalu menerbitkan tanpa bertanya.",
+    "source_ours_issues_hint": "Setelah membaca isu, {bot} selalu bertanya: siapa pun bisa menulisnya.",
+    "source_ours_label": "Ini milik kami",
+    "source_ours_off_hint": "Nonaktif: setelah membacanya, {bot} bertanya sebelum menerbitkan.",
+    "source_ours_repository_description": "Anda menulis semua isinya, kecuali isu. {bot} dengan setelan “{level}” dapat membacanya, lalu menerbitkan tanpa bertanya.",
+    "source_page_count": {
+        "by": "count",
+        "forms": {
+            "one": "{count} halaman",
+            "other": "{count} halaman"
+        }
+    },
+    "source_partial_message": "Dibaca sebagian: terlalu besar untuk dibaca seluruhnya.",
+    "source_partial_project_message": "Dibaca sebagian: sumber proyek ini sudah mencapai batas.",
+    "source_partial_repository_message": "Dibaca sebagian, dokumentasi lebih dulu: terlalu besar untuk dibaca seluruhnya.",
+    "source_project_site_label": "Situs web proyek ini",
+    "source_read_again_button": "Baca ulang",
+    "source_read_count": {
+        "by": "count",
+        "forms": {
+            "one": "{count} halaman dibaca",
+            "other": "{count} halaman dibaca"
+        }
+    },
+    "source_read_label": "Terakhir dibaca: {when}",
+    "source_reading_message": "Sedang dibaca ulang. Sementara itu, salinan sebelumnya dipakai.",
+    "source_releases_label": "Rilis",
+    "source_removed_message": "{name} dihapus.",
+    "source_repository_label": "Repositori {service}",
+    "source_repository_note": "Dokumentasi, kode, rilis, dan isu",
+    "source_searching_label": "Mencari di sumber {project}",
+    "source_site_label": "Situs web",
+    "source_tab": "Sumber",
+    "source_whole_site_label": "Seluruh situs",
     "sso_auto_create": "Buat akun otomatis",
     "sso_auto_create_description": "Siapa pun yang diizinkan penyedia Anda mendapat akun di ruang kerja bawaan.",
     "sso_callback_url": "URL pengalihan",

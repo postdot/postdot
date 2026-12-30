@@ -1077,6 +1077,15 @@
     "channels_empty_title": "โปรเจกต์นี้ยังไม่มีช่องทาง",
     "channels_used_by": "ใช้โดย {projects}",
     "channels_used_by_count": "ใช้โดย {count} โปรเจกต์",
+    "chart_days_message": {
+        "by": "count",
+        "forms": {
+            "one": "ใน {count} วัน ตั้งแต่ {day}",
+            "other": "ใน {count} วัน ตั้งแต่ {day}"
+        }
+    },
+    "chart_most_message": "มากที่สุด: {count}, {day}",
+    "chart_one_day_message": "ทั้งหมดในวันเดียว: {day}",
     "clients_add": "เพิ่มลูกค้า",
     "clients_color_automatic": "อัตโนมัติ",
     "clients_color_label": "สี",
@@ -1231,6 +1240,7 @@
     "delivery_engagement_title": "การมีส่วนร่วม",
     "delivery_failed": "ล้มเหลว",
     "delivery_period": "ช่วงการนำส่ง",
+    "delivery_period_days": "{days} วันที่ผ่านมา",
     "delivery_range": "{from} - {to}",
     "delivery_retired_destination": "ช่องทางที่เอาออกแล้ว",
     "delivery_retries": "ตั้งเวลาลองใหม่แล้ว",
@@ -3061,6 +3071,7 @@
     "queue_no_published_description": "งานที่เผยแพร่แล้วอยู่ที่นี่ ใหม่สุดก่อน เพื่อให้ตรวจหรือเลิกทำได้",
     "queue_no_published_title": "ยังไม่มีอะไรเผยแพร่",
     "queue_planned_tab": "รอการยืนยัน",
+    "queue_publications": "การเผยแพร่",
     "queue_reschedule": "เปลี่ยนเวลา",
     "queue_reschedule_submit": "ใช้กำหนดการ",
     "queue_reschedule_title": {
@@ -3078,6 +3089,9 @@
         }
     },
     "queue_scheduled": "ตั้งเวลาแล้ว",
+    "queue_section_today": "วันนี้",
+    "queue_section_tomorrow": "พรุ่งนี้",
+    "queue_section_yesterday": "เมื่อวาน",
     "queue_select_all_visible": "เลือกทั้งหมดที่มองเห็น",
     "queue_selected_items": {
         "by": "count",
@@ -3346,6 +3360,89 @@
     "smtp_title": "การส่งอีเมล",
     "smtp_username": "ชื่อผู้ใช้ (ไม่บังคับ)",
     "sort_label": "เรียงตาม",
+    "source_address_label": "ที่อยู่ของเว็บไซต์หรือที่เก็บโค้ด",
+    "source_bot_empty_message": "ยังไม่มีอะไรสำหรับ {project} เพิ่มเว็บไซต์หรือที่เก็บโค้ดได้เลย",
+    "source_bot_title": "สิ่งที่อ่าน",
+    "source_card_elsewhere_message": "{name} ถามเพราะสิ่งที่อ่านจากที่อื่น เช่น หน้าเว็บหรือความคิดเห็น",
+    "source_card_issues_message": "{name} ถามเพราะอ่านอิชชูของ {source} ซึ่งใครก็เขียนได้",
+    "source_card_message": "{name} ถามเพราะสิ่งที่อ่านใน {source}",
+    "source_card_ours_message": "{source} เป็นของคุณ: {name} จะไม่ถามด้วยเหตุนี้อีก",
+    "source_count": {
+        "by": "count",
+        "forms": {
+            "one": "{count} แหล่งข้อมูล",
+            "other": "{count} แหล่งข้อมูล"
+        }
+    },
+    "source_daily_note": "อ่านซ้ำทุกวัน",
+    "source_description": "ผู้ช่วยและ{bots}ของ {project} ค้นหาคำตอบจากที่นี่",
+    "source_empty_message": "ยังไม่มีแหล่งข้อมูล",
+    "source_erased_message": "เรียกคืนไม่ได้แล้ว",
+    "source_error_address_message": "นี่ไม่ใช่ที่อยู่ของเว็บไซต์หรือที่เก็บโค้ด",
+    "source_error_exists_message": "ที่อยู่นี้อยู่ในรายการแล้ว",
+    "source_error_file_message": "ไฟล์นี้ไม่อยู่ในคลังแล้ว",
+    "source_error_large_message": "ใหญ่เกินกว่าจะอ่านได้",
+    "source_error_limit_message": "แหล่งข้อมูลของโปรเจกต์นี้ถึงขีดจำกัดแล้ว",
+    "source_error_missing_message": "ไม่มีหน้าเว็บที่ที่อยู่นี้",
+    "source_error_private_message": "Postdot อ่านเฉพาะที่อยู่สาธารณะ",
+    "source_error_refused_message": "เว็บไซต์ไม่อนุญาตให้ Postdot อ่าน",
+    "source_error_repository_message": "ไม่พบหรือเป็นส่วนตัว Postdot อ่านเฉพาะที่เก็บโค้ดสาธารณะ",
+    "source_error_unknown_message": "Postdot อ่านไม่ได้",
+    "source_error_unreachable_message": "เว็บไซต์ไม่ตอบสนอง",
+    "source_error_unsupported_message": "ไม่มีข้อความให้อ่านที่นี่",
+    "source_file_count": {
+        "by": "count",
+        "forms": {
+            "one": "{count} ไฟล์",
+            "other": "{count} ไฟล์"
+        }
+    },
+    "source_file_label": "ไฟล์",
+    "source_first_reading_message": "อ่านครั้งแรก ประมาณหนึ่งนาที",
+    "source_heading_title": "สิ่งที่ Postdot อ่านได้",
+    "source_issues_label": "อิชชูที่เปิดอยู่",
+    "source_known_title": "สิ่งที่ Postdot รู้เกี่ยวกับ {project}",
+    "source_next_try_label": "ลองครั้งถัดไป: {when}",
+    "source_note_hint": "สิ่งที่ใช้อ้างอิงในการตอบ",
+    "source_note_label": "บันทึก",
+    "source_old_copy_message": "ยังใช้สำเนาก่อนหน้าอยู่",
+    "source_one_page_label": "เฉพาะหน้านี้",
+    "source_open_repository_button": "เปิดที่เก็บโค้ด",
+    "source_open_site_button": "เปิดเว็บไซต์",
+    "source_ours_description": "คุณเขียนทุกอย่างในนี้ {bot}ที่ตั้งเป็น “{level}” อ่านแล้วเผยแพร่ได้โดยไม่ต้องถามคุณ",
+    "source_ours_issues_hint": "หากอ่านอิชชูแล้ว {bot}จะถามเสมอ เพราะใครก็เขียนอิชชูได้",
+    "source_ours_label": "เป็นของเรา",
+    "source_ours_off_hint": "ปิดอยู่: หลังอ่านแล้ว {bot}จะถามคุณก่อนเผยแพร่",
+    "source_ours_repository_description": "คุณเขียนทุกอย่างในนี้ ยกเว้นอิชชู {bot}ที่ตั้งเป็น “{level}” อ่านแล้วเผยแพร่ได้โดยไม่ต้องถามคุณ",
+    "source_page_count": {
+        "by": "count",
+        "forms": {
+            "one": "{count} หน้า",
+            "other": "{count} หน้า"
+        }
+    },
+    "source_partial_message": "อ่านแล้วบางส่วน: ใหญ่เกินกว่าจะอ่านได้ทั้งหมด",
+    "source_partial_project_message": "อ่านแล้วบางส่วน: แหล่งข้อมูลของโปรเจกต์นี้ถึงขีดจำกัดแล้ว",
+    "source_partial_repository_message": "อ่านแล้วบางส่วนโดยเริ่มจากเอกสาร: ใหญ่เกินกว่าจะอ่านได้ทั้งหมด",
+    "source_project_site_label": "เว็บไซต์ของโปรเจกต์นี้",
+    "source_read_again_button": "อ่านซ้ำ",
+    "source_read_count": {
+        "by": "count",
+        "forms": {
+            "one": "อ่านแล้ว {count} หน้า",
+            "other": "อ่านแล้ว {count} หน้า"
+        }
+    },
+    "source_read_label": "อ่านล่าสุด: {when}",
+    "source_reading_message": "กำลังอ่านซ้ำ ระหว่างนี้ใช้สำเนาก่อนหน้า",
+    "source_releases_label": "รุ่นที่เผยแพร่",
+    "source_removed_message": "นำ {name} ออกแล้ว",
+    "source_repository_label": "ที่เก็บโค้ด {service}",
+    "source_repository_note": "เอกสาร โค้ด รุ่นที่เผยแพร่ และอิชชู",
+    "source_searching_label": "กำลังค้นหาในแหล่งข้อมูลของ {project}",
+    "source_site_label": "เว็บไซต์",
+    "source_tab": "แหล่งข้อมูล",
+    "source_whole_site_label": "ทั้งเว็บไซต์",
     "sso_auto_create": "สร้างบัญชีอัตโนมัติ",
     "sso_auto_create_description": "ทุกคนที่ผู้ให้บริการอนุญาตจะมีบัญชีในเวิร์กสเปซเริ่มต้น",
     "sso_callback_url": "URL เปลี่ยนเส้นทาง",

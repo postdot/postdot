@@ -1077,6 +1077,15 @@
     "channels_empty_title": "اس منصوبے میں کوئی چینل نہیں",
     "channels_used_by": "استعمال کنندہ: {projects}",
     "channels_used_by_count": "{count} منصوبے استعمال کرتے ہیں",
+    "chart_days_message": {
+        "by": "count",
+        "forms": {
+            "one": "{count} دن میں، {day} سے۔",
+            "other": "{count} دنوں میں، {day} سے۔"
+        }
+    },
+    "chart_most_message": "سب سے زیادہ: {count}، {day}۔",
+    "chart_one_day_message": "سب ایک ہی دن: {day}۔",
     "clients_add": "کلائنٹ شامل کریں",
     "clients_color_automatic": "خودکار",
     "clients_color_label": "رنگ",
@@ -1231,6 +1240,7 @@
     "delivery_engagement_title": "تعامل",
     "delivery_failed": "ناکام",
     "delivery_period": "ترسیل کی مدت",
+    "delivery_period_days": "گزشتہ {days} دن",
     "delivery_range": "{from} - {to}",
     "delivery_retired_destination": "ہٹایا گیا چینل",
     "delivery_retries": "دوبارہ کوششیں شیڈول",
@@ -3061,6 +3071,7 @@
     "queue_no_published_description": "شائع شدہ کام یہاں رہتا ہے، نیا پہلے، تاکہ آپ اسے دیکھ یا واپس کر سکیں۔",
     "queue_no_published_title": "ابھی کچھ شائع نہیں ہوا",
     "queue_planned_tab": "تصدیق کے منتظر",
+    "queue_publications": "اشاعتیں",
     "queue_reschedule": "دوبارہ شیڈول کریں",
     "queue_reschedule_submit": "شیڈول لاگو کریں",
     "queue_reschedule_title": {
@@ -3078,6 +3089,9 @@
         }
     },
     "queue_scheduled": "شیڈول شدہ",
+    "queue_section_today": "آج",
+    "queue_section_tomorrow": "کل",
+    "queue_section_yesterday": "گزشتہ کل",
     "queue_select_all_visible": "تمام نظر آنے والے منتخب کریں",
     "queue_selected_items": {
         "by": "count",
@@ -3346,6 +3360,89 @@
     "smtp_title": "ای میل ترسیل",
     "smtp_username": "صارف نام (اختیاری)",
     "sort_label": "ترتیب",
+    "source_address_label": "سائٹ یا ریپوزٹری کا پتہ",
+    "source_bot_empty_message": "{project} کے لیے ابھی کچھ نہیں۔ اس کی ویب سائٹ یا ریپوزٹری شامل کریں۔",
+    "source_bot_title": "یہ کیا پڑھتا ہے",
+    "source_card_elsewhere_message": "{name} کہیں اور پڑھی باتوں کی وجہ سے پوچھ رہا ہے: کوئی صفحہ یا تبصرہ۔",
+    "source_card_issues_message": "{source} کے ایشوز پڑھنے کی وجہ سے {name} پوچھ رہا ہے۔ انہیں کوئی بھی لکھ سکتا ہے۔",
+    "source_card_message": "{source} میں پڑھی باتوں کی وجہ سے {name} پوچھ رہا ہے۔",
+    "source_card_ours_message": "{source} آپ کا ہے: {name} اب اس وجہ سے نہیں پوچھتا۔",
+    "source_count": {
+        "by": "count",
+        "forms": {
+            "one": "{count} ذریعہ",
+            "other": "{count} ذرائع"
+        }
+    },
+    "source_daily_note": "ہر روز دوبارہ پڑھا جاتا ہے۔",
+    "source_description": "اسسٹنٹ اور {project} کے {bots} یہاں اپنے جواب تلاش کرتے ہیں۔",
+    "source_empty_message": "ابھی کوئی ذریعہ نہیں۔",
+    "source_erased_message": "اسے اب واپس نہیں لایا جا سکتا۔",
+    "source_error_address_message": "یہ کسی سائٹ یا ریپوزٹری کا پتہ نہیں ہے۔",
+    "source_error_exists_message": "یہ پتہ پہلے سے فہرست میں ہے۔",
+    "source_error_file_message": "یہ فائل اب لائبریری میں نہیں ہے۔",
+    "source_error_large_message": "پڑھنے کے لیے بہت بڑا ہے۔",
+    "source_error_limit_message": "اس پروجیکٹ کے ذرائع حد تک پہنچ گئے ہیں۔",
+    "source_error_missing_message": "اس پتے پر کوئی صفحہ نہیں۔",
+    "source_error_private_message": "Postdot صرف عوامی پتے پڑھتا ہے۔",
+    "source_error_refused_message": "سائٹ Postdot کو پڑھنے نہیں دیتی۔",
+    "source_error_repository_message": "نہیں ملی یا نجی ہے۔ Postdot صرف عوامی ریپوزٹریز پڑھتا ہے۔",
+    "source_error_unknown_message": "Postdot اسے نہیں پڑھ سکا۔",
+    "source_error_unreachable_message": "سائٹ جواب نہیں دے رہی۔",
+    "source_error_unsupported_message": "یہاں پڑھنے کے لیے کوئی متن نہیں۔",
+    "source_file_count": {
+        "by": "count",
+        "forms": {
+            "one": "{count} فائل",
+            "other": "{count} فائلیں"
+        }
+    },
+    "source_file_label": "فائل",
+    "source_first_reading_message": "پہلی بار پڑھا جا رہا ہے، تقریباً ایک منٹ",
+    "source_heading_title": "Postdot کیا پڑھ سکتا ہے",
+    "source_issues_label": "کھلے ایشوز",
+    "source_known_title": "Postdot {project} کے بارے میں کیا جانتا ہے",
+    "source_next_try_label": "اگلی کوشش: {when}",
+    "source_note_hint": "جواب کن باتوں پر مبنی ہو سکتے ہیں",
+    "source_note_label": "نوٹ",
+    "source_old_copy_message": "پچھلی نقل اب بھی کام آتی ہے۔",
+    "source_one_page_label": "صرف یہ صفحہ",
+    "source_open_repository_button": "ریپوزٹری کھولیں",
+    "source_open_site_button": "سائٹ کھولیں",
+    "source_ours_description": "اس میں سب کچھ آپ لکھتے ہیں۔ “{level}” پر سیٹ {bot} اسے پڑھ کر آپ سے پوچھے بغیر شائع کر سکتا ہے۔",
+    "source_ours_issues_hint": "ایشو پڑھنے کے بعد {bot} ہمیشہ پوچھتا ہے: اسے کوئی بھی لکھ سکتا ہے۔",
+    "source_ours_label": "یہ ہمارا ہے",
+    "source_ours_off_hint": "بند: اسے پڑھنے کے بعد {bot} شائع کرنے سے پہلے آپ سے پوچھتا ہے۔",
+    "source_ours_repository_description": "ایشوز کے سوا سب کچھ آپ لکھتے ہیں۔ “{level}” پر سیٹ {bot} اسے پڑھ کر آپ سے پوچھے بغیر شائع کر سکتا ہے۔",
+    "source_page_count": {
+        "by": "count",
+        "forms": {
+            "one": "{count} صفحہ",
+            "other": "{count} صفحات"
+        }
+    },
+    "source_partial_message": "کچھ حصہ پڑھا گیا: پورا پڑھنے کے لیے بہت بڑا ہے۔",
+    "source_partial_project_message": "کچھ حصہ پڑھا گیا: اس پروجیکٹ کے ذرائع حد تک پہنچ گئے۔",
+    "source_partial_repository_message": "پہلے دستاویزات، کچھ حصہ پڑھا گیا: پورا پڑھنے کے لیے بہت بڑا ہے۔",
+    "source_project_site_label": "اس پروجیکٹ کی ویب سائٹ",
+    "source_read_again_button": "دوبارہ پڑھیں",
+    "source_read_count": {
+        "by": "count",
+        "forms": {
+            "one": "{count} صفحہ پڑھا گیا",
+            "other": "{count} صفحات پڑھے گئے"
+        }
+    },
+    "source_read_label": "آخری بار پڑھا گیا: {when}",
+    "source_reading_message": "دوبارہ پڑھا جا رہا ہے۔ تب تک پچھلی نقل کام آتی ہے۔",
+    "source_releases_label": "ریلیز",
+    "source_removed_message": "{name} ہٹا دیا گیا۔",
+    "source_repository_label": "{service} ریپوزٹری",
+    "source_repository_note": "دستاویزات، کوڈ، ریلیز اور ایشوز",
+    "source_searching_label": "{project} کے ذرائع میں تلاش جاری ہے",
+    "source_site_label": "ویب سائٹ",
+    "source_tab": "ذرائع",
+    "source_whole_site_label": "پوری سائٹ",
     "sso_auto_create": "اکاؤنٹس خودکار بنائیں",
     "sso_auto_create_description": "آپ کا فراہم کنندہ جسے اندر آنے دے، اسے طے شدہ کام کی جگہ میں اکاؤنٹ مل جاتا ہے۔",
     "sso_callback_url": "ری ڈائریکٹ لنک",

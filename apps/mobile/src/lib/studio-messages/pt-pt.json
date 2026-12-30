@@ -1082,6 +1082,16 @@
     "channels_empty_title": "Este projeto não tem canais",
     "channels_used_by": "Utilizado por {projects}",
     "channels_used_by_count": "Utilizado por {count} projetos",
+    "chart_days_message": {
+        "by": "count",
+        "forms": {
+            "one": "Em {count} dia, desde {day}.",
+            "many": "Em {count} dias, desde {day}.",
+            "other": "Em {count} dias, desde {day}."
+        }
+    },
+    "chart_most_message": "O máximo: {count}, {day}.",
+    "chart_one_day_message": "Todas no mesmo dia: {day}.",
     "clients_add": "Adicionar cliente",
     "clients_color_automatic": "Automático",
     "clients_color_label": "Cor",
@@ -1239,6 +1249,7 @@
     "delivery_engagement_title": "Envolvimento",
     "delivery_failed": "Falhadas",
     "delivery_period": "Período de entrega",
+    "delivery_period_days": "Últimos {days} dias",
     "delivery_range": "{from} - {to}",
     "delivery_retired_destination": "Canal removido",
     "delivery_retries": "Novas tentativas agendadas",
@@ -3103,6 +3114,7 @@
     "queue_no_published_description": "O que foi publicado fica aqui, do mais recente para o mais antigo, para poder verificar ou desfazer.",
     "queue_no_published_title": "Ainda nada publicado",
     "queue_planned_tab": "Por confirmar",
+    "queue_publications": "Publicações",
     "queue_reschedule": "Reagendar",
     "queue_reschedule_submit": "Aplicar agendamento",
     "queue_reschedule_title": {
@@ -3122,6 +3134,9 @@
         }
     },
     "queue_scheduled": "Agendadas",
+    "queue_section_today": "Hoje",
+    "queue_section_tomorrow": "Amanhã",
+    "queue_section_yesterday": "Ontem",
     "queue_select_all_visible": "Selecionar tudo o que está visível",
     "queue_selected_items": {
         "by": "count",
@@ -3392,6 +3407,93 @@
     "smtp_title": "Envio de e-mail",
     "smtp_username": "Nome de utilizador (opcional)",
     "sort_label": "Ordenar por",
+    "source_address_label": "Endereço de um site ou de um repositório",
+    "source_bot_empty_message": "Ainda nada para {project}. Adicione o site ou o repositório.",
+    "source_bot_title": "O que lê",
+    "source_card_elsewhere_message": "{name} pergunta por causa de algo que leu noutro lado: uma página, um comentário.",
+    "source_card_issues_message": "{name} pergunta porque leu issues de {source}. Qualquer pessoa pode escrever uma.",
+    "source_card_message": "{name} pergunta por causa do que leu em {source}.",
+    "source_card_ours_message": "{source} é vosso: {name} já não pergunta por esse motivo.",
+    "source_count": {
+        "by": "count",
+        "forms": {
+            "one": "{count} fonte",
+            "many": "{count} fontes",
+            "other": "{count} fontes"
+        }
+    },
+    "source_daily_note": "Relido todos os dias.",
+    "source_description": "O Assistente e os {bots} de {project} procuram aqui as respostas.",
+    "source_empty_message": "Ainda sem fontes.",
+    "source_erased_message": "Já não é possível recuperar.",
+    "source_error_address_message": "Este não é o endereço de um site ou de um repositório.",
+    "source_error_exists_message": "Este endereço já está na lista.",
+    "source_error_file_message": "Este ficheiro já não está na biblioteca.",
+    "source_error_large_message": "É demasiado grande para ser lido.",
+    "source_error_limit_message": "Este projeto já tem todas as fontes possíveis.",
+    "source_error_missing_message": "Não há nenhuma página neste endereço.",
+    "source_error_private_message": "O Postdot só lê endereços públicos.",
+    "source_error_refused_message": "O site não deixa o Postdot lê-lo.",
+    "source_error_repository_message": "Não encontrado ou privado. O Postdot só lê repositórios públicos.",
+    "source_error_unknown_message": "O Postdot não conseguiu lê-lo.",
+    "source_error_unreachable_message": "O site não responde.",
+    "source_error_unsupported_message": "Não há aqui texto para ler.",
+    "source_file_count": {
+        "by": "count",
+        "forms": {
+            "one": "{count} ficheiro",
+            "many": "{count} ficheiros",
+            "other": "{count} ficheiros"
+        }
+    },
+    "source_file_label": "Um ficheiro",
+    "source_first_reading_message": "Primeira leitura, cerca de um minuto",
+    "source_heading_title": "O que o Postdot pode ler",
+    "source_issues_label": "Issues abertas",
+    "source_known_title": "O que o Postdot sabe sobre {project}",
+    "source_next_try_label": "Próxima tentativa: {when}",
+    "source_note_hint": "Em que se podem basear as respostas",
+    "source_note_label": "Uma nota",
+    "source_old_copy_message": "A cópia anterior ainda serve.",
+    "source_one_page_label": "Só esta página",
+    "source_open_repository_button": "Abrir o repositório",
+    "source_open_site_button": "Abrir o site",
+    "source_ours_description": "Escrevem tudo o que lá está. Um {bot} em «{level}» pode lê-lo e depois publicar sem lhe perguntar.",
+    "source_ours_issues_hint": "Se leu uma issue, o {bot} pergunta sempre: qualquer pessoa pode escrever uma.",
+    "source_ours_label": "É nosso",
+    "source_ours_off_hint": "Desativado: depois de o ler, o {bot} pergunta-lhe antes de publicar.",
+    "source_ours_repository_description": "Escrevem tudo o que lá está, exceto as issues. Um {bot} em «{level}» pode lê-lo e depois publicar sem lhe perguntar.",
+    "source_page_count": {
+        "by": "count",
+        "forms": {
+            "one": "{count} página",
+            "many": "{count} páginas",
+            "other": "{count} páginas"
+        }
+    },
+    "source_partial_message": "Lido em parte: é demasiado grande para ser lido por inteiro.",
+    "source_partial_project_message": "Lido em parte: as fontes deste projeto chegaram ao limite.",
+    "source_partial_repository_message": "Lido em parte, a documentação primeiro: é demasiado grande para ser lido por inteiro.",
+    "source_project_site_label": "O site deste projeto",
+    "source_read_again_button": "Reler",
+    "source_read_count": {
+        "by": "count",
+        "forms": {
+            "one": "{count} página lida",
+            "many": "{count} páginas lidas",
+            "other": "{count} páginas lidas"
+        }
+    },
+    "source_read_label": "Última leitura: {when}",
+    "source_reading_message": "A reler. Entretanto, serve a cópia anterior.",
+    "source_releases_label": "Versões",
+    "source_removed_message": "{name} foi removido.",
+    "source_repository_label": "Um repositório do {service}",
+    "source_repository_note": "A documentação, o código, as versões e as issues",
+    "source_searching_label": "A procurar nas fontes de {project}",
+    "source_site_label": "Um site",
+    "source_tab": "Fontes",
+    "source_whole_site_label": "Todo o site",
     "sso_auto_create": "Criar contas automaticamente",
     "sso_auto_create_description": "Quem o seu fornecedor autorizar recebe uma conta no espaço de trabalho predefinido.",
     "sso_callback_url": "URL de redirecionamento",

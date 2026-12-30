@@ -17,6 +17,7 @@ import {
 } from '../lib/api'
 import { yourBotsLabel } from '../lib/bots'
 import { appearanceLabelKey, appearanceValues, languageOptions } from '../lib/pickers'
+import { readSources } from '../lib/project-sources'
 import { queryKeys } from '../lib/query-cache'
 import {
     groupSearchResults,
@@ -106,14 +107,21 @@ export function SearchOverlay({ onClose }: { readonly onClose: () => void }) {
         readInstallationAccess(connection!, signal)
     )
     const isAdministrator = access.data?.isAdmin === true
+    const sources = useCachedQuery(
+        connection === null || projectId === null
+            ? null
+            : `${queryKeys.projectSources(projectId)}:row`,
+        signal => readSources(connection!, projectId!, signal)
+    )
+    const hasSources = sources.data != null
     const places = useMemo(() => {
         if (scope !== 'all' && scope !== 'settings') return []
         if (scope === 'all' && query.trim().length === 0) return []
-        const found = findPlaces({ isAdministrator }, query, say, key =>
+        const found = findPlaces({ isAdministrator, hasSources }, query, say, key =>
             studioMessage('en', key, {}, String)
         )
         return scope === 'all' ? found.slice(0, SETTINGS_IN_ALL) : found
-    }, [scope, query, isAdministrator, say])
+    }, [scope, query, isAdministrator, hasSources, say])
 
     useEffect(() => {
         const back = BackHandler.addEventListener('hardwareBackPress', () => {

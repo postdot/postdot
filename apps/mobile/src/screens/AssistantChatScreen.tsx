@@ -27,6 +27,7 @@ import { Markdown } from '../components/assistant/Markdown'
 import { MemoryApproval, memorySnapshot } from '../components/assistant/MemoryApproval'
 import { ModelPage, ModelPick } from '../components/assistant/ModelPage'
 import { PermissionLine } from '../components/assistant/PermissionLine'
+import { SourcePages } from '../components/assistant/SourcePages'
 import { AnswerStep, LiveStep, ReasoningStep, ToolStep } from '../components/assistant/Steps'
 import { UsageKey } from '../components/assistant/Usage'
 import { useMessageDraft } from '../components/assistant/use-message-draft'
@@ -657,7 +658,16 @@ export function AssistantChatScreen({
                                             truncated={row.reasoningTruncated}
                                         />
                                     )
-                                if ('call' in row) return <ToolStep row={row} />
+                                if ('call' in row)
+                                    return (
+                                        <ToolStep
+                                            row={row}
+                                            project={
+                                                app.projects.find(({ id }) => id === app.projectId)
+                                                    ?.name
+                                            }
+                                        />
+                                    )
                                 const { entry } = row
                                 // The page beside the conversation shows it already.
                                 if (
@@ -692,6 +702,9 @@ export function AssistantChatScreen({
                                             <Markdown
                                                 text={displayAssistantReferences(entry.text)}
                                             />
+                                        )}
+                                        {row.pages === undefined ? null : (
+                                            <SourcePages pages={row.pages} />
                                         )}
                                         {entry.block ? (
                                             <AssistantBlocks
