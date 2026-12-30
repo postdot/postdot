@@ -2030,10 +2030,12 @@ export function createStreamHub(options = {}) {
                     } catch (error) {
                         // A watcher tab's resize is ignored silently: its
                         // pane size is not an error condition.
-                        if (!(
-                            error instanceof ControlConflictError &&
-                            error.code === 'LEASE_HELD_BY_OTHER'
-                        )) {
+                        if (
+                            !(
+                                error instanceof ControlConflictError &&
+                                error.code === 'LEASE_HELD_BY_OTHER'
+                            )
+                        ) {
                             throw error
                         }
                     }

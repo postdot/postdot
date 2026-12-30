@@ -3048,6 +3048,8 @@ describe('postdot-browser streaming uploads, submit policy, and download denial'
             targetLabel: 'Publish',
         })
         expect(await probe({ selector: '#title' })).toMatchObject({ wouldSubmit: false })
+        // A selector that matches nothing is told apart from a control that sends nothing.
+        expect(await probe({ selector: '#nowhere' })).toMatchObject({ missing: true })
         // Enter in the focused text field submits; in a textarea only the
         // Ctrl+Enter post shortcut does.
         activeElement = textInput

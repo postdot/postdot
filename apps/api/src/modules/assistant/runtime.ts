@@ -3004,6 +3004,10 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                       ? { key: String(key).slice(0, 80) }
                       : where
             )
+            if (seen.missing === true)
+                throw new AssistantToolError(
+                    'nothing on the page matches this selector. Read the page and use one that is there.'
+                )
             // Known to change nothing. When the page could not be looked at, the person looks.
             if (call.name !== 'browser_submit' && seen.wouldSubmit === false) return null
             // Where the page is now, which is what the card is about.

@@ -1,7 +1,7 @@
 # ADR-118: How a dot lives
 
 - Status: proposed
-- Scope: `apps/api/src/modules/dots`, `apps/api/src/modules/assistant/companion.ts`, migration 0115
+- Scope: `apps/api/src/modules/dots`, `apps/api/src/modules/assistant/companion.ts`, migrations 0115 and 0116
 - Provenance: owner request, 2026-12-30; an accelerated trial with small models
 - Related decisions: [ADR-117](ADR-117-dot-memory.md), [ADR-104](ADR-104-assistant-in-studio.md),
   [ADR-105](ADR-105-assistant-scope-and-prompt-injection-defence.md),
@@ -40,6 +40,9 @@ reason the person can read. It starts with three watches: comments, posts that c
 not go out, and articles of the sites its projects follow. In the trial, a dot left to choose did not
 watch them and missed the one event that mattered; another stopped watching to respect an
 absence. Only the person can stop these three: being woken disturbs nobody, a message does.
+What the person says it takes care of, in one sentence, narrows them: a small effort keeps those
+that serve it, and keeps all three when no answer can be read. Without that sentence, it carries the
+whole communication.
 Limits: 10 wake-ups, 15 watches, 24 turns of its own a day, ten minutes apart. A moment that came
 while the server was off comes once, late, and says so.
 
@@ -79,6 +82,22 @@ started.
 A private word stops a draft, a card, a publication, a reply and a web search, and is looked for
 again when a card is accepted.
 
+Asked to show a post, a picture, a comment or results, it draws them in the conversation with the
+blocks of the Assistant, on a line of their own. When nobody is there, nothing is drawn. A reply
+Postdot cannot post is not a dead end: the comment appears with the text under it, a button that
+copies the text and the way to the comment.
+
+Its browser is a session of its own in each project, `bot-` and its id. Only its person may watch it
+or take over, whatever roles others have in the project, and no list names it. Reading and typing go
+on during the turn; words are checked against private ones before they reach a page. What would send
+something waits on a card, like any action, without holding the turn. The page must still be the one
+the card described when the person accepts, and anything the dot does on it meanwhile takes the card
+back. Removing the dot signs it out everywhere.
+
+Pictures and videos cost money, so they ask. What was made appears in the conversation, and the dot
+goes on with it. When a tool is missing on the installation, the dot knows which, and who can add
+it: it says so once, when it is needed.
+
 ### 7. What was said in public stays true
 
 A turn receives the posts of its projects, public or planned, that share words with what the turn
@@ -113,10 +132,22 @@ over the default voice from the next message on, and the person reads and edits 
 The conversation is a page on the Assistant's side of Studio, at `/dashboard/bots`. On screen the
 word is "bot", held by one message of the catalogs; the code and the tables say dot.
 
+A page the dot leads to opens beside the conversation, as for the Assistant; on a narrow screen it
+takes the place, with the way back to the same line. The frame of Studio draws the conversation, not
+the page, so it stays when the page changes.
+
 A card shows what each channel receives now. When the person changed the text since, they agree to
 what they see: the action goes with that, as long as the posts, channels and time are the same. A
 picture nobody described, or a draft its channel would refuse, is sent back to the dot before a card
 is made. An accepted card that could not be done is explained at once: whoever accepted it is there.
+
+### 12. The bots it proposes
+
+The Assistant and the dots can propose another dot. Creating one gives an access, so it is a card at
+every level. The person reads who it would be and may change everything on the card, within what its
+author has: its projects, and never more than the drafts nobody sees. The server checks this again
+when the card is accepted, against what the author has then. A person may have five. The new dot
+writes first, and its first turn holds the words that called for it. Dots do not talk to each other.
 
 ## Consequences
 
@@ -126,3 +157,5 @@ is made. An accepted card that could not be done is explained at once: whoever a
 - Similarity between two messages is measured on words. The same thing said otherwise can pass the
   first look and is left to the small effort, when a doubt was raised at all.
 - Dots are for a signed-in person. Keys, the CLI and MCP do not reach them.
+- A clip that takes minutes is looked at with the rest, so it is told up to a minute late.
+- The browser of a dot has one page, without a strip of tabs.

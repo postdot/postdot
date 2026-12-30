@@ -318,7 +318,13 @@ function probeWouldSubmitDetail(target, arg) {
         const list = Array.isArray(target) ? target : []
         const classified = list.map(element => classifyElement(element))
         const submitIndex = classified.findIndex(result => result.wouldSubmit)
-        if (submitIndex === -1) return { ...(classified[0] ?? {}), wouldSubmit: false }
+        if (submitIndex === -1)
+            return {
+                ...(classified[0] ?? {}),
+                wouldSubmit: false,
+                // Nothing to press: a card about it would only wait to fail.
+                ...(list.length === 0 ? { missing: true } : {}),
+            }
         return {
             ...classified[submitIndex],
             wouldSubmit: true,

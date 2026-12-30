@@ -219,6 +219,14 @@ describe('its browser', () => {
         expect((await lines()).at(-1)!.text).toBe('It is sent.')
     })
 
+    test('a button that is not on the page makes no card', async () => {
+        await visit()
+        world.mind = once('browser_submit', () => ({ selector: 'nowhere', summary: 'Send' }))
+        await say('Send it')
+        expect(world.seen.at(-1)!.results[0]).toContain('nothing on the page matches')
+        expect(await cards()).toEqual([])
+    })
+
     test('a card does not press on a page that moved since', async () => {
         await visit()
         await press()

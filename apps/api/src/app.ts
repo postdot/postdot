@@ -1570,6 +1570,7 @@ export function createApp({
         createProjectBrowserAccessGate({
             access: assistantAccess,
             settings: resolvedBrowserAccessSettings,
+            botOwner: async id => (await createDotStore(database).read(id))?.userId ?? null,
         })
     const browserQueue = providedBrowserQueue ?? createBrowserSessionQueue()
     const memoryStore = createAssistantMemoryStore(database)

@@ -2,6 +2,7 @@ import { permissionLevels, type PermissionLevel } from '@postdot/core/assistant-
 import { botNameMax, botPurposeMax, botsMax } from '@postdot/core/bots'
 import { Button } from '@postdot/ui/components/button'
 import { Input } from '@postdot/ui/components/input'
+import { Textarea } from '@postdot/ui/components/textarea'
 import { ToggleGroup, ToggleGroupItem } from '@postdot/ui/components/toggle-group'
 import { GalleryAddIcon } from '@solar-icons/react/linear/gallery-add'
 import { useQueryClient } from '@tanstack/react-query'
@@ -211,7 +212,7 @@ export function BotIdentityFields({
         <>
             <Input
                 aria-label={m.dot_name_label()}
-                className="h-11 bg-surface-control text-center text-base font-medium"
+                className="h-11 bg-surface-raised text-center text-base font-medium"
                 maxLength={botNameMax}
                 required
                 value={name}
@@ -220,14 +221,21 @@ export function BotIdentityFields({
             <label htmlFor={id} className={`block ${headingClass}`}>
                 {m.dot_purpose_label()}
             </label>
-            <Input
+            <Textarea
                 id={id}
                 dir="auto"
-                className="h-11 bg-surface-control"
+                rows={1}
+                className="min-h-11 resize-none bg-surface-raised py-2.5 field-sizing-content"
                 maxLength={botPurposeMax}
                 placeholder={m.dot_purpose_hint()}
                 value={purpose}
                 onChange={event => onPurpose(event.target.value)}
+                onKeyDown={event => {
+                    // One sentence: Enter sends the form, as in the field above.
+                    if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
+                    event.preventDefault()
+                    event.currentTarget.form?.requestSubmit()
+                }}
             />
         </>
     )

@@ -1677,12 +1677,20 @@ export function BrowserPanel({
         stillFrames,
     ])
 
+    const actingLabel =
+        bot === undefined
+            ? m.assistant_browser_state_assistant()
+            : m.dot_browsing_label({ name: backTitle })
     const phaseText: Record<BrowserPhase, string> = {
         starting: m.browser_state_starting(),
         queued: m.browser_state_queued({ position: formatMessageNumber(queuePosition) }),
         'queue-cancelled': m.browser_state_queue_cancelled(),
-        'live-agent': agentActing ? m.assistant_browser_state_assistant() : m.browser_state_ready(),
-        'live-acting': m.assistant_browser_state_assistant(),
+        'live-agent': agentActing
+            ? actingLabel
+            : bot === undefined
+              ? m.browser_state_ready()
+              : backTitle,
+        'live-acting': actingLabel,
         yours: m.assistant_browser_state_taken(),
         'paused-hold': m.browser_state_paused_hold(),
         'paused-expired': m.browser_state_expired(),

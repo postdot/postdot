@@ -39,7 +39,7 @@ export const createBotTool: AssistantToolSpec = {
                 type: 'string',
                 maxLength: botPurposeMax,
                 description:
-                    'What it takes care of, in one sentence, in their language. Leave it out when it carries the whole communication.',
+                    'What it takes care of, in a few words that go on from “It takes care of”, in their language: “the comments under our posts”. Leave it out when it carries the whole communication.',
             },
             projects: {
                 type: 'array',

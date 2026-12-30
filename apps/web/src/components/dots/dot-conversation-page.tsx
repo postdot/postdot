@@ -253,6 +253,8 @@ function Conversation({
         if (element === null) return
         element.scrollTop = element.scrollHeight - element.clientHeight - fromEnd.current
     }, [oldest])
+    /** Where it was last: at the end, only moving up is leaving it. */
+    const lastTop = useRef(0)
     // The width changes when a page opens beside, and the frame is drawn again with another page:
     // the line the person was reading stays where it was.
     const width = useRef(0)
@@ -481,6 +483,13 @@ function Conversation({
                 onScroll={({ currentTarget: element }) => {
                     if (element.clientWidth === 0 || element.clientWidth !== width.current) return
                     const distance = element.scrollHeight - element.scrollTop - element.clientHeight
+                    const wentUp = element.scrollTop < lastTop.current - 1
+                    lastTop.current = element.scrollTop
+                    // A picture made the conversation longer before this was told: still at the end.
+                    if (fromEnd.current === 0 && !wentUp && distance >= 24) {
+                        element.scrollTop = element.scrollHeight
+                        return
+                    }
                     fromEnd.current = distance < 24 ? 0 : distance
                     setAway(distance > 600)
                     places.set(dot.id, placeIn(element, fromEnd.current))

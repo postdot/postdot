@@ -79,7 +79,10 @@ function openBrowser() {
             calls.push({ archive: id, action, input })
             if (action === 'open') pages.set(id, input.url!)
             if (action === 'probeSubmit')
-                return Response.json({ wouldSubmit: input.selector === 'send' })
+                return Response.json({
+                    wouldSubmit: input.selector === 'send',
+                    ...(input.selector === 'nowhere' ? { missing: true } : {}),
+                })
             return Response.json({ url: pages.get(id) ?? 'about:blank', text: 'A page' })
         },
     })
@@ -324,9 +327,7 @@ export async function openDotWorld(
             manualStore: { now },
             labsSettings,
             accountOrigins: [baseURL],
-            ...(has.browser
-                ? { browserService: browser.config, browserSessions, browserAccess }
-                : {}),
+            ...(has.browser ? { browserService: browser.config, browserSessions } : {}),
             media: createMediaAssetStore(
                 database,
                 createLocalMediaStore({
