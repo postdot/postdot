@@ -13,6 +13,15 @@ export const MEDIA_VIEWER_SHORTCUTS = {
     zoomReset: '0',
 } as const
 
+export function mediaViewerArrowKeys(rtl: boolean): {
+    readonly previous: 'ArrowLeft' | 'ArrowRight'
+    readonly next: 'ArrowLeft' | 'ArrowRight'
+} {
+    return rtl
+        ? { previous: MEDIA_VIEWER_SHORTCUTS.next, next: MEDIA_VIEWER_SHORTCUTS.previous }
+        : { previous: MEDIA_VIEWER_SHORTCUTS.previous, next: MEDIA_VIEWER_SHORTCUTS.next }
+}
+
 export function useMediaViewerKeyboard(
     enabled: boolean,
     actions: {
