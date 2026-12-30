@@ -481,3 +481,40 @@ test('a video that could not be made is told once, and its line leaves', async (
     expect(await blocks()).toEqual([])
     expect(world.seen.map(({ turn }) => turn.includes('Quota reached'))).toEqual([true])
 })
+
+describe('what its projects say about themselves', () => {
+    beforeEach(() => open())
+    const add = async () => {
+        const made = await world.server.request(
+            world.ada.cookie,
+            'POST',
+            `/api/projects/${garden.id}/sources`,
+            { kind: 'note', name: 'Rules', text: 'Children may come with their own bike.' }
+        )
+        expect(made.status).toBe(201)
+    }
+
+    test('a bot and the Assistant look there from the next message on', async () => {
+        await say('What are the rules?')
+        expect(world.seen.at(-1)!.tools).not.toContain('search_sources')
+        await add()
+        await say('And now?')
+        expect(world.seen.at(-1)!.tools).toContain('search_sources')
+
+        const ask = (method: string, path: string, body?: unknown) =>
+            world.server.request(world.ada.cookie, method, `/api/assistant${path}`, body)
+        const { id } = (await ask('POST', '/conversations')).body
+        const sent = await ask('POST', `/messages?conversationId=${id}`, {
+            text: 'May children come?',
+            projectId: garden.id,
+        })
+        expect(sent.status).toBeLessThan(300)
+        for (let i = 0; i < 100; i++) {
+            if (world.seen.some(({ turn }) => turn.includes('May children come?'))) break
+            await Bun.sleep(20)
+        }
+        const heard = world.seen.find(({ turn }) => turn.includes('May children come?'))!
+        expect(heard.tools).toContain('search_sources')
+        await settle()
+    })
+})

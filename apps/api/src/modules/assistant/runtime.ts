@@ -1172,6 +1172,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                           },
                       })
                   )
+        /** The project the conversation is in, as its last message said. */
+        const memoryContext: { projectId: string | null } = { projectId: null }
         const sourcesAccess = options.sources
         async function canAccessSourceProject(projectId: string): Promise<boolean> {
             if (sourcesAccess === undefined) return false
@@ -2441,7 +2443,6 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             )
         }
         let memoryTools = await canOfferMemoryTools()
-        const memoryContext: { projectId: string | null } = { projectId: null }
         const memoryToolDefinitions = [
             ...(memory === undefined ? [] : assistantMemoryToolDeclarations),
             ...(guidelines === undefined ? [] : [guidelineToolDeclaration]),
@@ -4692,8 +4693,9 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 throw new AssistantBusyError(
                     'This conversation is already answering. Wait for it to finish.'
                 )
-            await assistant.refreshMemoryTools()
+            // First the project: the tools offered depend on what it has.
             assistant.memoryContext.projectId = studioContextProjectId(line) ?? null
+            await assistant.refreshMemoryTools()
             assistant.takeBrowserSignedOut()
             const content = buildAssistantUserContent({
                 context: `${line}\n`,
