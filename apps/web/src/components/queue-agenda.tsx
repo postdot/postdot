@@ -117,6 +117,12 @@ const PublicationReviewLinkDialog = lazy(() =>
     }))
 )
 
+// What names the missing field knows every provider: it comes when somebody points at the chip.
+const ReviewReason = lazy(() =>
+    import('@/components/publication-review-reason').then(module => ({
+        default: module.PublicationReviewReason,
+    }))
+)
 // Same reason as the review dialog: the omission note is rare, and its text rides with it.
 const QueueGifNote = lazy(() =>
     import('@/components/queue-gif-note').then(module => ({ default: module.QueueGifNote }))
@@ -889,19 +895,34 @@ const AgendaRow = memo(
                                 // The chip carries the fact, the tooltip says why and what to do
                                 // about it: the post page opens on that channel version (QA N5).
                                 <Tooltip>
-                                    <TooltipTrigger
-                                        render={
-                                            <StatusText tone="attention" variant="chip">
-                                                <span data-publication-review-required="true">
-                                                    {m.editor_target_review_required()}
-                                                </span>
-                                            </StatusText>
-                                        }
-                                    />
+                                    {/* The chip takes no events itself: what is around it does. */}
+                                    <TooltipTrigger render={<span className="inline-flex" />}>
+                                        <StatusText tone="attention" variant="chip">
+                                            <span data-publication-review-required="true">
+                                                {m.editor_target_review_required()}
+                                            </span>
+                                        </StatusText>
+                                    </TooltipTrigger>
                                     <TooltipContent>
-                                        <span className="block">
-                                            {m.publication_review_content_rules_note()}
-                                        </span>
+                                        <Suspense
+                                            fallback={
+                                                <span className="block">
+                                                    {m.publication_review_content_rules_note()}
+                                                </span>
+                                            }>
+                                            <ReviewReason
+                                                projectId={lead.projectId}
+                                                publicationId={
+                                                    (
+                                                        item.publications.find(
+                                                            ({ draftReviewState }) =>
+                                                                draftReviewState ===
+                                                                'review_required'
+                                                        ) ?? lead
+                                                    ).id
+                                                }
+                                            />
+                                        </Suspense>
                                         <span className="mt-1 block opacity-80">
                                             {m.publication_review_open_channel_hint()}
                                         </span>

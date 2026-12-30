@@ -34,6 +34,12 @@ import {
     type AssistantMemorySnapshot,
 } from '@postdot/core'
 import { lentTabProfile, type LentTabPage } from '@postdot/core/assistant-browser'
+import {
+    defaultPermissions,
+    isPermissionFamily,
+    type PermissionFamily,
+    type PermissionNote,
+} from '@postdot/core/assistant-permissions'
 import { namesSite } from '@postdot/core/page-actions'
 import { asksToDestroy } from '@postdot/core/page-risk'
 // Type-only: erased at build time, so pi is not loaded until first use.
@@ -44,6 +50,7 @@ import type {
     AssistantDueLease,
     AssistantDueRecoverableRun,
     AssistantDueStore,
+    AssistantPermissionStore,
     AssistantSearchStore,
     AssistantUsageStore,
 } from '@postdot/db'
@@ -53,6 +60,13 @@ import {
     structureAcknowledgementHeader,
     structuredTextHeader,
 } from '../projects/structure-warnings'
+import {
+    decideAction,
+    decideOnPage,
+    makesPublications,
+    stillAllowed,
+    writtenInPanel,
+} from './action-decision'
 import { ownWords, trustedWriteProjects } from './approval-scope'
 import {
     AssistantToolError,
@@ -122,7 +136,6 @@ import {
     readAssistantMemoryUndo,
     runAssistantMemoryTool,
 } from './memory-tools'
-import { goesAlone, makesPublications, writtenInPanel } from './panel-level'
 import type { PostActionTransaction } from './post-action-transaction'
 import {
     assistantSystemPrompt,
@@ -218,6 +231,8 @@ export interface AssistantRuntimeOptions {
     /** Assistant memory (ADR-106): injected into the prompt and written through cards. */
     readonly memory?: AssistantMemoryService
     readonly guidelines?: ProjectGuidelineService
+    /** What each person lets their Assistant do without asking. Absent, every card asks. */
+    readonly permissions?: Pick<AssistantPermissionStore, 'read' | 'allow'>
     /** Web search and page reading (SPEC-019): offered only while its Labs switch is on. */
     readonly web?: AssistantWebAccess
     /** Image generation (Track A1): offered only while its Labs switch is on; every call parks for approval. */
@@ -281,6 +296,8 @@ async function loadPi() {
         // Memory cards also carry the person's edits (ADR-106 §7); other cards send `allow` only.
         schema: schema.obj({
             allow: schema.bool(),
+            // When the person answered for good: the family of the card then stops asking.
+            rememberedAt: schema.opt(schema.num()),
             statement: schema.opt(schema.str({ maxLength: 1_000 })),
             scope: schema.opt(schema.oneOf(['all_projects', 'project'])),
             remove: schema.opt(schema.arr(schema.str({ maxLength: 100 }), { maxItems: 50 })),
@@ -339,6 +356,8 @@ const toolText = (text: string) => ({
 
 const APPROVAL_SNAPSHOT_MEMO = 'postdot.approvalSnapshot'
 const MEMORY_DECISION_MEMO = 'postdot.memoryDecision'
+/** What the conversation says under the action, once it succeeded. */
+const PERMISSION_MEMO = 'postdot.permission'
 /** Every tool that can wait for a card, memory included. */
 const preferenceWriteTools = new Set([...assistantMemoryWriteToolNames, guidelineToolName])
 const approvalToolNames: ReadonlySet<string> = new Set([
@@ -1823,13 +1842,15 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             return (await lentTabs.enabled()) ? lentTabs.autonomy(userId, projectId) : null
         }
         /** What this conversation read from outside since the person last wrote, and what it made. */
-        async function panelWork(context: Pi['chord']['BACKGROUND_CONTEXT']) {
+        async function conversationWork(context: Pi['chord']['BACKGROUND_CONTEXT']) {
             let readOutside = false
+            let everReadOutside = false
             let answered = false
             const made: string[] = []
             let cursor: unknown
             for (;;) {
-                if (transcript === undefined) return { readOutside: true, made: '' }
+                if (transcript === undefined)
+                    return { readOutside: true, everReadOutside: true, made: '' }
                 const page = await transcript.entries({ order: 'descending' }, 200, cursor, context)
                 for (const entry of page.items) {
                     const text = entryUserText(entry)
@@ -1838,15 +1859,21 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                     for (const message of entry.model ?? []) {
                         if (!isRecord(message) || message.role !== 'toolResult') continue
                         const name = String(message.toolName)
-                        if (!answered && readsOutside(name)) readOutside = true
+                        if (readsOutside(name)) {
+                            everReadOutside = true
+                            if (!answered) readOutside = true
+                        }
                         if (makesPublications.has(name) && message.isError !== true)
                             made.push(JSON.stringify(message.content))
                     }
                 }
-                if (page.next === undefined) return { readOutside, made: made.join('\n') }
+                if (page.next === undefined)
+                    return { readOutside, everReadOutside, made: made.join('\n') }
                 cursor = page.next
             }
         }
+        const chosen = async (projectId: string, family: PermissionFamily) =>
+            (await options.permissions?.read(userId, projectId))?.[family]?.choice ?? null
         const lentTabProjectLost =
             'Not done: the person can no longer reach the project of this conversation.'
         const lentTabToolDefinitions = lentTabTools
@@ -2600,27 +2627,23 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                         )
                         if (seen.page !== undefined)
                             lentTabPages.set(call.id, { ...seen.page, url: seen.url })
-                        const card = { action: 'park' as const, ...readProbeTarget({ ...seen }) }
-                        if (action === 'open') {
-                            // An address made up from what a page said could carry it away.
-                            if (seen.linked !== true && !(await known(String(url)))) return card
-                            return seen.wouldSubmit === true ? card : { action: 'pass' }
-                        }
-                        if (seen.risk === 'payment')
+                        const site = action === 'open' ? String(url) : seen.origin
+                        const verdict = await decideOnPage({
+                            action,
+                            wouldSubmit: seen.wouldSubmit === true,
+                            risk: seen.risk,
+                            linked: seen.linked === true,
+                            onControl: seen.targetKind !== undefined,
+                            level: lentTabs.level(userId),
+                            known: async () => site === null || known(site),
+                            destroys: async () => asksToDestroy((await said())[0] ?? ''),
+                        })
+                        if (verdict === 'refuse')
                             return { action: 'block', message: lentTabPaymentRefused }
-                        if (
-                            seen.risk === 'destructive' &&
-                            lentTabs.level(userId) !== 'each' &&
-                            asksToDestroy((await said())[0] ?? '')
-                        ) {
-                            lentTabAsked.add(call.id)
-                            return { action: 'pass' }
-                        }
-                        // A site the person neither opened nor named was reached through a page.
-                        const writes = action !== 'click' || seen.targetKind !== undefined
-                        if (writes && seen.origin !== null && !(await known(seen.origin)))
-                            return card
-                        return seen.wouldSubmit === true ? card : { action: 'pass' }
+                        if (verdict === 'ask')
+                            return { action: 'park', ...readProbeTarget({ ...seen }) }
+                        if (verdict === 'run-destructive') lentTabAsked.add(call.id)
+                        return { action: 'pass' }
                     } catch (error) {
                         if (error instanceof LentTabError)
                             return { action: 'block', message: error.message }
@@ -2632,6 +2655,46 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                     }
                 }
             )
+        }
+
+        /** Says that an action went without a card, or saves what its card allowed from now on. */
+        async function withPermissionNote(
+            result: ToolExecutionResult,
+            api: HookApi,
+            context: Pi['chord']['BACKGROUND_CONTEXT']
+        ) {
+            const memo = await api.memo(PERMISSION_MEMO, context)
+            const pinned = await api.memo(APPROVAL_SNAPSHOT_MEMO, context)
+            if (!isRecord(memo) || !isPermissionFamily(memo.family) || !isApprovalSnapshot(pinned))
+                return undefined
+            const { family, rememberedAt } = memo
+            const { id: projectId, name } = pinned.project
+            const about = { family, project: { id: projectId, name } }
+            let note: PermissionNote = { kind: 'used', ...about }
+            if (typeof rememberedAt === 'number') {
+                try {
+                    const before = await options.permissions?.allow(
+                        userId,
+                        projectId,
+                        family,
+                        rememberedAt
+                    )
+                    // The person chose something else since: that one stays.
+                    if (before === undefined) return undefined
+                    note = { kind: 'allowed', ...about, before }
+                } catch (error) {
+                    // The action is done; the next one asks again.
+                    report(error)
+                    return undefined
+                }
+            }
+            return {
+                ...result,
+                details: {
+                    ...(isRecord(result.details) ? result.details : {}),
+                    permission: note as unknown as JsonValue,
+                } as JsonValue,
+            }
         }
 
         const approvals = lib.durable.defineExtension({
@@ -2734,11 +2797,33 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                 return {
                                     block: 'Not done: approval details were lost. Ask again.',
                                 }
+                            const { rememberedAt } = state.value
+                            if (rememberedAt !== undefined && pinned.remember !== undefined)
+                                await api.memo(
+                                    PERMISSION_MEMO,
+                                    { family: pinned.remember, rememberedAt },
+                                    context
+                                )
                             return undefined
                         }
                         const existing = await api.memo(APPROVAL_SNAPSHOT_MEMO, context)
-                        // Decided before a restart: it goes on, without a card.
-                        if (isApprovalSnapshot(existing) && 'alone' in existing) return undefined
+                        // Decided before a restart: it goes on, unless the person withdrew what
+                        // let it go.
+                        if (isApprovalSnapshot(existing) && 'alone' in existing) {
+                            const { alone, ...snapshot } = existing
+                            if (
+                                !isPermissionFamily(alone) ||
+                                stillAllowed(alone, await chosen(snapshot.project.id, alone))
+                            )
+                                return undefined
+                            await api.memo(PERMISSION_MEMO, null, context)
+                            await api.memo(
+                                APPROVAL_SNAPSHOT_MEMO,
+                                snapshot as unknown as JsonValue,
+                                context
+                            )
+                            return waitForApproval(api, lib.Approval.key(call.id))
+                        }
                         if (isApprovalSnapshot(existing))
                             return waitForApproval(api, lib.Approval.key(call.id))
                         const client = await createAssistantApi(userId)
@@ -2754,58 +2839,59 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                             const userTexts = await storedUserTexts(api, context)
                             const trusted = trustedWriteProjects(userTexts)
                             const crossProject = !trusted.has(project.id)
-                            const level = await panelLevel(userTexts[0], project.id)
-                            if (
-                                !spec.approval &&
-                                !crossProject &&
-                                level !== 'each' &&
-                                (level === null || spec.name !== 'submit_for_approval')
-                            ) {
-                                return {
-                                    arguments: {
-                                        ...call.arguments,
-                                        project: project.id,
-                                    },
-                                }
-                            }
                             const capture = () =>
                                 captureApprovalSnapshot(spec.name, call.arguments, client.api, {
                                     crossProject,
                                     project,
                                 })
-                            const snapshot =
-                                postActionTools.has(spec.name) && options.postActionTransaction
-                                    ? await options.postActionTransaction(capture)
-                                    : await capture()
-                            if (level !== null) {
-                                const work = await panelWork(context)
-                                // Read again at the last moment: the person may have changed it.
-                                const now = await panelLevel(userTexts[0], project.id)
-                                if (
-                                    now !== null &&
-                                    goesAlone({
-                                        level: now,
-                                        tool: spec.name,
-                                        said: ownWords(userTexts)[0] ?? '',
-                                        snapshot,
-                                        ...work,
-                                        now: client.api.now(),
-                                    })
-                                ) {
-                                    // Held to what was looked at here, as after a card.
+                            const decision = await decideAction({
+                                tool: spec.name,
+                                free: !spec.approval,
+                                crossProject,
+                                said: ownWords(userTexts)[0] ?? '',
+                                unattended: due !== null && due !== undefined,
+                                level: () => panelLevel(userTexts[0], project.id),
+                                choice: family => chosen(project.id, family),
+                                look: async () => ({
+                                    snapshot:
+                                        postActionTools.has(spec.name) &&
+                                        options.postActionTransaction
+                                            ? await options.postActionTransaction(capture)
+                                            : await capture(),
+                                    ...(await conversationWork(context)),
+                                }),
+                                now: () => client.api.now(),
+                            })
+                            const { snapshot } = decision
+                            if (decision.kind === 'run') {
+                                const { permission } = decision
+                                // Held to what was looked at here, as after a card.
+                                if (snapshot !== undefined)
                                     await api.memo(
                                         APPROVAL_SNAPSHOT_MEMO,
-                                        { ...snapshot, alone: true } as unknown as JsonValue,
+                                        {
+                                            ...snapshot,
+                                            alone: permission ?? true,
+                                        } as unknown as JsonValue,
                                         context
                                     )
-                                    return {
-                                        arguments: { ...call.arguments, project: project.id },
-                                    }
-                                }
+                                // What goes alone for everybody is not worth a line each time.
+                                if (
+                                    permission !== undefined &&
+                                    defaultPermissions[permission] === 'ask'
+                                )
+                                    await api.memo(PERMISSION_MEMO, { family: permission }, context)
+                                return { arguments: { ...call.arguments, project: project.id } }
                             }
                             await api.memo(
                                 APPROVAL_SNAPSHOT_MEMO,
-                                snapshot as unknown as JsonValue,
+                                {
+                                    ...snapshot,
+                                    ...(decision.remember === undefined ||
+                                    options.permissions === undefined
+                                        ? {}
+                                        : { remember: decision.remember }),
+                                } as unknown as JsonValue,
                                 context
                             )
                             return waitForApproval(api, lib.Approval.key(call.id))
@@ -2825,9 +2911,9 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                             return { block: 'Not done: Postdot could not complete this action.' }
                         }
                     },
-                    afterTool: (_call, result) => {
-                        if (result.isError !== true || result.details !== undefined)
-                            return undefined
+                    afterTool: async (_call, result, api, context) => {
+                        if (result.isError !== true) return withPermissionNote(result, api, context)
+                        if (result.details !== undefined) return undefined
                         const blocked = result.diagnostics?.find(item => item.code === 'blocked')
                         const match = blocked ? blockedEnvelopeRe.exec(blocked.message) : null
                         if (match === null) return undefined
@@ -4131,7 +4217,9 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             id: string,
             callId: string,
             allow: boolean,
-            edits: AssistantMemoryDecision = {}
+            edits: AssistantMemoryDecision = {},
+            /** The person also wants this kind of action to stop asking in the project. */
+            remember = false
         ): Promise<boolean> {
             return serialize(async () => {
                 const settings = config()
@@ -4170,7 +4258,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                               ...(edits.scope === undefined ? {} : { scope: edits.scope }),
                               ...(edits.remove === undefined ? {} : { remove: [...edits.remove] }),
                           }
-                        : { allow }
+                        : { allow, ...(allow && remember ? { rememberedAt: now() } : {}) }
                 const result = await assistant.harness.signal(
                     slot.taskId,
                     lib.Approval,

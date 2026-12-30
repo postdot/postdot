@@ -7,6 +7,7 @@ import {
     type ProjectGuidelineSnapshot,
     type AssistantBlock,
 } from '@postdot/core'
+import { readPermissionNote, type PermissionNote } from '@postdot/core/assistant-permissions'
 
 import { studioContextProjectId } from './prompt'
 import { reasoningDurationField } from './reasoning-timer'
@@ -54,6 +55,8 @@ export interface AssistantEntryView {
     readonly toolCallId?: string
     readonly isError?: boolean
     readonly block?: AssistantBlock
+    /** The permission this action went under, or that its card saved. */
+    readonly permission?: PermissionNote
     readonly choiceEntryId?: string
     /** The project open in Studio when the person sent this message. */
     readonly projectId?: string
@@ -285,12 +288,14 @@ export function renderEntry(entry: {
     if (message.role === 'toolResult') {
         const details = isRecord(message.details) ? message.details : {}
         const block = readAssistantBlock(details.block)
+        const permission = readPermissionNote(details.permission)
         const text =
             message.isError === true && typeof details.displayError === 'string'
                 ? details.displayError
                 : textOf(message.content)
         return {
             ...(block ? { block } : {}),
+            ...(permission === null ? {} : { permission }),
             id: entry.id,
             role: 'tool',
             text: text.slice(0, 400),

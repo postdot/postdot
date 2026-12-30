@@ -329,3 +329,31 @@ test('reused tool IDs keep each answer’s own result during streaming and repla
     entries.push({ id: '5', role: 'tool', toolCallId: '0', text: 'Saved' })
     expect(steps(assistantTranscriptRows(entries))).toEqual(['failed', 'done'])
 })
+
+test('a permission is said once for a request, however many times it served', () => {
+    const note = {
+        kind: 'used',
+        family: 'plan',
+        project: { id: 'p1', name: 'Bakery' },
+    } as const
+    const step = (id: string): EntryView[] => [
+        {
+            id: `${id}0`,
+            role: 'assistant',
+            text: '',
+            toolCalls: [{ id: `c${id}`, name: 'schedule_publications', arguments: {} }],
+        },
+        { id: `${id}1`, role: 'tool', text: 'Done', toolCallId: `c${id}`, permission: note },
+    ]
+    const ask = (id: string): EntryView => ({ id, role: 'user', text: 'Plan it' })
+    const rows = assistantTranscriptRows([
+        ask('1'),
+        ...step('2'),
+        ...step('3'),
+        ask('4'),
+        ...step('5'),
+    ])
+    expect(
+        rows.map(row => ('kind' in row ? row.kind : 'entry' in row ? row.entry.role : 'step'))
+    ).toEqual(['user', 'step', 'permission', 'step', 'user', 'step', 'permission'])
+})

@@ -322,3 +322,29 @@ person's own key, and all are offered with a pay-as-you-go API key only.
 - **Ids are forgiving, writes are not.** Where a tool needs a post it accepts the id of one of its
   publications or its exact title. An action on the whole post (cancel, delete) refuses both when
   the post is on several channels, and says how to reach one channel or all.
+
+## Permissions (owner's decision of 30 December 2026)
+
+A person may let the Assistant act without asking, almost entirely or entirely, and take it back at any
+time. Nobody is pushed into it. It saves a question and gives no right: role, reviews by another person,
+channels, cadence and budgets are checked as before.
+
+- A permission belongs to a person, a project and one line: write and tidy, plan and move, publish now,
+  reply to comments, delete on its own initiative, spend on generated pictures and videos. Each line asks or
+  acts alone. Changing one keeps the others.
+- Three levels set every line at once: each time, the essential (writes freely, asks for the rest), acts
+  alone. Everybody starts at the essential. Deleting and spending ask at every level: only their own line
+  changes that. Access, keys, clients, the request of somebody else and links for people outside have no line.
+- A card offers "Approve and stop asking" for the first four lines, with the line and the project under it. It
+  is saved once the action succeeded, never over a newer choice. A line in the conversation says what is now
+  allowed, with Undo, or that an action went without a card, with the way to the page.
+- `action-decision.ts` decides for Studio, the phone and the panel of the extension; they only draw. The
+  choice is read before each action, so what was taken back asks again in a conversation already open.
+- It covers what the person asks for. Once the conversation read something from outside, the words of the
+  person must ask for that kind of action too, and for this answer only a post made here or pointed at goes on.
+- It never applies to another project than those of the conversation, past the limit of a channel, to a
+  scheduled run, an automation, a shared conversation, a key, the CLI or MCP.
+- Only somebody signed in reads or changes it, for themselves (`permission-routes.ts`). The table
+  `assistant_permissions` names its holder, so that another one than the person's Assistant can come later.
+- `list_inbox_comments` and `reply_to_comment` exist in private conversations only. Automations may not use the
+  second: their "reply to comments" still means the thread of the team.

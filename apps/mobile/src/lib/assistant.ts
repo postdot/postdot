@@ -6,7 +6,8 @@
  * Shapes mirror the shared route schemas field for field.
  */
 
-import { assistantPersonToken } from '@postdot/core'
+import { assistantPersonToken, type AssistantGenerationSnapshot } from '@postdot/core'
+import { isPermissionFamily, type PermissionFamily } from '@postdot/core/assistant-permissions'
 
 import type { MessageKey } from './i18n'
 
@@ -177,6 +178,8 @@ export interface SharedApprovalView {
     readonly targets: readonly {
         readonly id: string
         readonly title: string | null
+        /** The first words of the post, under its title or in its place. */
+        readonly excerpt: string | null
         readonly channelName: string
         readonly state: string
         readonly scheduledAt: number | null
@@ -187,6 +190,25 @@ export interface SharedApprovalView {
     readonly summaryLines: readonly string[]
     readonly exceedCadence: boolean
     readonly publishedCopies: boolean
+    /** What a picture or a video would be made from. Null for any other action. */
+    readonly generation: AssistantGenerationSnapshot | null
+    /** The answer may be remembered for this kind of action, in this project. */
+    readonly remember: PermissionFamily | null
+}
+
+function readGeneration(value: unknown): AssistantGenerationSnapshot | null {
+    if (typeof value !== 'object' || value === null) return null
+    const { prompt, model, video, estimatedCost } = value as Record<string, unknown>
+    if (typeof prompt !== 'string' || prompt === '') return null
+    const { seconds, aspectRatio } = (video ?? {}) as Record<string, unknown>
+    return {
+        prompt,
+        model: typeof model === 'string' ? model : null,
+        ...(typeof seconds === 'number' && typeof aspectRatio === 'string'
+            ? { video: { seconds, aspectRatio } }
+            : {}),
+        ...(typeof estimatedCost === 'number' ? { estimatedCost } : {}),
+    }
 }
 
 /**
@@ -215,6 +237,7 @@ export function readSharedApproval(snapshot: string | null): SharedApprovalView 
     const rows: {
         id: string
         title: string | null
+        excerpt: string | null
         channelName: string
         state: string
         scheduledAt: number | null
@@ -225,7 +248,8 @@ export function readSharedApproval(snapshot: string | null): SharedApprovalView 
         if (typeof row.id !== 'string' || typeof row.channelName !== 'string') continue
         rows.push({
             id: row.id,
-            title: typeof row.title === 'string' ? row.title : null,
+            title: typeof row.title === 'string' && row.title !== '' ? row.title : null,
+            excerpt: typeof row.excerpt === 'string' && row.excerpt !== '' ? row.excerpt : null,
             channelName: row.channelName,
             state: typeof row.state === 'string' ? row.state : '',
             scheduledAt: typeof row.scheduledAt === 'number' ? row.scheduledAt : null,
@@ -258,6 +282,8 @@ export function readSharedApproval(snapshot: string | null): SharedApprovalView 
         summaryLines,
         exceedCadence: record.exceedCadence === true,
         publishedCopies: rows.some(row => row.state === 'published'),
+        generation: readGeneration(record.generation),
+        remember: isPermissionFamily(record.remember) ? record.remember : null,
     }
 }
 

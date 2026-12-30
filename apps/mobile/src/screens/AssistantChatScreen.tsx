@@ -31,6 +31,7 @@ import { HistoryDrawer } from '../components/assistant/HistoryDrawer'
 import { Markdown } from '../components/assistant/Markdown'
 import { MemoryApproval, memorySnapshot } from '../components/assistant/MemoryApproval'
 import { ModelPage, ModelPick } from '../components/assistant/ModelPage'
+import { PermissionLine } from '../components/assistant/PermissionLine'
 import { AnswerStep, LiveStep, ReasoningStep, ToolStep } from '../components/assistant/Steps'
 import { UsageKey } from '../components/assistant/Usage'
 import { useDictation } from '../components/assistant/use-dictation'
@@ -450,12 +451,17 @@ export function AssistantChatScreen({
         setStopping(false)
     }
 
-    async function decide(callId: string, allow: boolean, edits?: AssistantMemoryDecision) {
+    async function decide(
+        callId: string,
+        allow: boolean,
+        edits?: AssistantMemoryDecision,
+        remember?: boolean
+    ) {
         if (connection === null || conversationId === null || deciding !== null) return
         setDeciding(callId)
         setUndecided(null)
         try {
-            await decideAction(connection, conversationId, callId, allow, edits)
+            await decideAction(connection, conversationId, callId, allow, edits, remember)
         } catch (caught) {
             if (isAuthenticationError(caught)) void expireSession()
             else setUndecided(callId)
@@ -726,6 +732,8 @@ export function AssistantChatScreen({
                             }}
                             onContentSizeChange={followEnd}
                             renderItem={({ item: row }) => {
+                                if ('kind' in row && row.kind === 'permission')
+                                    return <PermissionLine note={row.note} />
                                 if ('kind' in row)
                                     return (
                                         <ReasoningStep
@@ -846,8 +854,13 @@ export function AssistantChatScreen({
                                                 approval={approvalCard(approval)}
                                                 deciding={deciding === callId}
                                                 failed={undecided === callId}
-                                                onDecide={decision =>
-                                                    void decide(callId, decision === 'approve')
+                                                onDecide={(decision, remember) =>
+                                                    void decide(
+                                                        callId,
+                                                        decision === 'approve',
+                                                        undefined,
+                                                        remember
+                                                    )
                                                 }
                                             />
                                         ) : (

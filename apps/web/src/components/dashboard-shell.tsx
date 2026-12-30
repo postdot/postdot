@@ -252,6 +252,7 @@ export function DashboardShell({
         activeSection === 'preferences-api-keys' ||
         activeSection === 'preferences-account' ||
         activeSection === 'preferences-assistant-memory' ||
+        activeSection === 'preferences-assistant-permissions' ||
         activeSection === 'preferences-notifications'
     const isWorkspaceSettings =
         activeSection === 'settings-workspace' || activeSection === 'settings-workspace-settings'

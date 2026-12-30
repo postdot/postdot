@@ -162,6 +162,19 @@ describe('shared approvals', () => {
         expect(view!.publishedCopies).toBe(false)
     })
 
+    it('carries what a picture or a video would be made from, and what may be remembered', () => {
+        const display = { project: { id: 'p1', name: 'Field Notes' }, targets: [] }
+        const generation = { prompt: 'A glass koi pond', model: null, estimatedCost: 0.35 }
+        const view = readSharedApproval(JSON.stringify({ display: { ...display, generation } }))
+        expect(view!.generation).toEqual(generation)
+        expect(view!.remember).toBeNull()
+        const bare = readSharedApproval(
+            JSON.stringify({ display: { ...display, remember: 'plan' } })
+        )
+        expect(bare!.generation).toBeNull()
+        expect(bare!.remember).toBe('plan')
+    })
+
     it('says which control of which site a browser action presses', () => {
         const view = readSharedApproval(
             JSON.stringify({

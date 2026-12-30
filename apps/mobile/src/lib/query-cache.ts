@@ -341,6 +341,7 @@ export const queryKeys = {
     guidelineLimits: () => 'user:guideline-limits',
     assistantMemorySettings: () => 'user:assistant-memory-settings',
     assistantMemories: () => 'user:assistant-memories',
+    assistantPermissions: (projectId: string) => `user:assistant-permissions:${projectId}`,
     assistantCatalog: (provider: string) => `user:assistant-catalog:${provider}`,
     assistantMentions: (query: string) => `user:assistant-mentions:${query}`,
     notices: () => 'user:notices',

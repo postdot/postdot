@@ -5,7 +5,7 @@
  * not recognise a request, the person gets a card, so a missing word costs one press and no more.
  */
 
-export type PersonRequest = 'publish' | 'plan' | 'repeat' | 'remove' | 'change'
+export type PersonRequest = 'publish' | 'plan' | 'repeat' | 'remove' | 'change' | 'reply'
 
 const letter = '\\p{L}\\p{M}\\p{N}'
 const whole = (words: string) => new RegExp(`(?<![${letter}])(?:${words})(?![${letter}])`, 'giu')
@@ -73,11 +73,26 @@ const verbs: Readonly<Record<PersonRequest, string>> = {
         'buat|buatkan|tambahkan|tulis|edit|ubah|ganti|persingkat|perbaiki|terjemahkan|lampirkan|gandakan|pulihkan',
         'tạo|thêm|viết|sửa|chỉnh sửa|đổi|thay|rút ngắn|dịch|đính kèm|nhân bản|khôi phục|làm',
     ].join('|'),
+    reply: [
+        'answer (?:it|this|that|him|her|them|the|all|every|each|people|to)|write back',
+        'réponds|répondez|répondre|réponds-(?:lui|leur|y)|répondez-(?:lui|leur|y)',
+        'antworte|antworten|beantworte|beantworten',
+        'responde|respóndele|respóndeles|respondan|responder|contesta|contéstale|contestar',
+        'rispondi|rispondigli|rispondile|rispondere|rispondete',
+        'responda|respondam|responde-lhe',
+        'beantwoord|beantwoorden|antwoord|antwoorden|reageer|reageren',
+        'odpowiedz|odpowiedzieć|odpisz|odpisać',
+        'ответь|ответьте|ответить|отвечай',
+        'yanıtla|yanıtlayın|cevapla|cevaplayın|cevap ver|yanıt ver',
+        'balas|balaskan|jawab|tanggapi',
+        'trả lời|phản hồi',
+    ].join('|'),
 }
 
 /** These are nouns as well, so they count only where an order can stand: first, or after a link. */
 const alsoNouns: Partial<Record<PersonRequest, string>> = {
     publish: 'post|share|envoi|publique|publica',
+    reply: 'reply|respond',
     plan: 'schedule|plan|move|programme|programa|programma|agenda|planea|verplan',
 }
 /** Where an order can stand. */
@@ -98,6 +113,7 @@ const forms: Readonly<Record<PersonRequest, RegExp>> = {
     repeat: /毎日|毎週|毎月|繰り返|매일|매주|매월|반복|每天|每周|每週|每月|重复|ทุกวัน|ทุกสัปดาห์|ทุกเดือน|हर (?:दिन|हफ़्ते|हफ्ते|महीने)|रोज़|كل (?:يوم|أسبوع|شهر)|كرر|هر (?:روز|هفته|ماه)|تکرار کن|ہر (?:روز|ہفتے|مہینے)/u,
     remove: /(?:削除|消去|キャンセル|取り消|アーカイブ)し?て(?![いるき])|消して(?![いるき])|(?:삭제|취소|제거|보관)해(?!진|졌|야)|지워|(?<![已被])(?:删除|刪除|取消|移除|归档)(?![的了])|ลบ|ยกเลิก|(?:डिलीट|रद्द) कर(?:ो|ें|िए| दो| दें)|(?:हटा|मिटा)(?:ओ|एँ|एं| दो| दें)|(?<![\p{L}\p{M}])(?:احذف|احذفه|احذفها|ألغ|ألغِ|الغ|امسح|أزل)(?![\p{L}\p{M}])|(?:پاک|حذف|لغو) کن(?:ید)?(?![\p{L}\p{M}])|(?:حذف|منسوخ|ڈیلیٹ) کر(?:و|یں| دو| دیں)|مٹا(?:ؤ| دو| دیں)/u,
     change: /(?:作成|追加|編集|変更|修正|翻訳|複製|復元|短く)して(?![いるき])|(?:書い|作っ|直し)て(?![いるき])|(?:작성|추가|수정|변경|편집|번역|복제|복원)해(?!진|졌|야)|만들어|써\s?줘|바꿔|줄여|(?<![已])(?:创建|添加|写|编辑|修改|更改|缩短|翻译|复制|恢复|替换)(?![的了])|สร้าง|เพิ่ม|เขียน|แก้ไข|เปลี่ยน|ย่อ|แปล|(?:लिख|बना|बदल|जोड़)(?:ो|ें|ओ|एँ|एं| दो| दें)|(?:संपादित|छोटा|अनुवाद) कर(?:ो|ें| दो| दें)|(?<![\p{L}\p{M}])(?:أنشئ|اكتب|أضف|عدّل|عدل|غيّر|غير هذا|اختصر|ترجم|صحح|انسخ|استبدل)(?![\p{L}\p{M}])|(?:ویرایش|اضافه|کوتاه|ترجمه|عوض|اصلاح) کن(?:ید)?(?![\p{L}\p{M}])|بنویس|بساز|(?:تبدیل|شامل|مختصر|درست) کر(?:و|یں| دو| دیں)|لکھ(?:و|یں| دو| دیں)|بنا(?:ؤ|ئیں| دو| دیں)/u,
+    reply: /(?:返信|返答|回答)して(?![いるき])|返事(?:を)?して(?![いるき])|(?:답장|답변|응답)해(?!진|졌|야)|답글\s?(?:달아|남겨)|(?<![已刚未])(?:回复|回覆|答复|答覆)(?![的了])|(?<!ที่)(?:ตอบกลับ|ตอบ)(?!แล้ว)|(?:जवाब|उत्तर) (?:दो|दें|दीजिए|दे दो|दे दें)|(?<![\p{L}\p{M}])(?:رد على|ردّ على|ردي على|أجب|أجيبي|جاوب)(?![\p{L}\p{M}])|(?:پاسخ|جواب) (?:بده|بدهید)(?![\p{L}\p{M}])|جواب (?:دو|دیں|دے دو|دے دیں)/u,
 }
 
 /** A sentence that forbids, puts off or asks about something is no order to do it. */

@@ -1109,3 +1109,9 @@ export {
     type SharedRuleRecord,
     type SharedRuleRefusal,
 } from './shared-assistant-memory-store'
+export {
+    createAssistantPermissionStore,
+    type AssistantPermissionStore,
+    type SavedPermission,
+    type SavedPermissions,
+} from './assistant-permission-store'

@@ -12,6 +12,7 @@ import { LinkMinimalisticIcon } from '@solar-icons/react/linear/link-minimalisti
 import { NotebookBookmarkIcon } from '@solar-icons/react/linear/notebook-bookmark'
 import { SettingsIcon } from '@solar-icons/react/linear/settings'
 import { SettingsMinimalisticIcon } from '@solar-icons/react/linear/settings-minimalistic'
+import { ShieldCheckIcon } from '@solar-icons/react/linear/shield-check'
 import { TagIcon } from '@solar-icons/react/linear/tag'
 import { UserIcon } from '@solar-icons/react/linear/user'
 import { UserPlusRoundedIcon } from '@solar-icons/react/linear/user-plus-rounded'
@@ -395,6 +396,15 @@ const pages: readonly PageDefinition[] = [
                 keywords: m.search_aliases_section_personal_memory,
             },
         ],
+    },
+    {
+        id: 'assistant-permissions',
+        area: 'personal',
+        icon: ShieldCheckIcon,
+        title: m.nav_preferences_assistant_permissions,
+        keywords: m.search_aliases_assistant_permissions,
+        path: globalPath('/dashboard/preferences/assistant-permissions'),
+        visible: always,
     },
     {
         id: 'notifications',

@@ -243,6 +243,13 @@ const pages: readonly PlacePage[] = [
         ],
     },
     {
+        icon: 'shield',
+        area: 'personal',
+        path: '/assistant/permissions',
+        title: studioKey('nav_preferences_assistant_permissions'),
+        keywords: [studioKey('search_aliases_assistant_permissions')],
+    },
+    {
         icon: 'bell',
         area: 'personal',
         path: '/notification-settings',

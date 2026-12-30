@@ -136,7 +136,9 @@ export function readsOutside(name: string): boolean {
         name.startsWith('tab_') ||
         name.startsWith('browser_') ||
         name.startsWith('web_') ||
-        ['read_feed_items', 'read_reference', 'list_post_comments'].includes(name)
+        ['read_feed_items', 'read_reference', 'list_post_comments', 'list_inbox_comments'].includes(
+            name
+        )
     )
 }
 

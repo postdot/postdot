@@ -1,6 +1,7 @@
 import type { AssistantApprovalSnapshot } from './assistant-approval'
 import { assistantDisplayToolNames, type AssistantBlock } from './assistant-block'
 import type { AssistantMemorySnapshot } from './assistant-memory'
+import type { PermissionNote } from './assistant-permissions'
 import type { ProjectGuidelineSnapshot } from './project-guidelines'
 
 /**
@@ -45,6 +46,7 @@ export interface EntryView {
     readonly toolCallId?: string
     readonly isError?: boolean
     readonly block?: AssistantBlock
+    readonly permission?: PermissionNote
     readonly choiceEntryId?: string
     readonly projectId?: string
 }
@@ -62,6 +64,7 @@ export type TranscriptRow =
           readonly reasoningDurationMs?: number
       }
     | { readonly call: ToolCallView; count: number; status: ToolRowStatus }
+    | { readonly kind: 'permission'; readonly id: string; readonly note: PermissionNote }
 
 function mergeToolStatus(current: ToolRowStatus, next: ToolRowStatus): ToolRowStatus {
     if (current === 'running' || next === 'running') return 'running'
@@ -131,6 +134,7 @@ export function assistantTranscriptRows(
     }
     const recovered = recoveredCalls(entries, results)
     const seenCallIds = new Set<string>()
+    const said = new Set<string>()
     const pushTool = (call: ToolCallView, status: ToolRowStatus) => {
         if (isDisplayToolName(call.name)) return
         const last = rows.at(-1)
@@ -171,6 +175,16 @@ export function assistantTranscriptRows(
                 pushTool(call, status)
             }
             if (entry.text === '') continue
+        }
+        if (entry.role === 'user') said.clear()
+        const note = entry.permission
+        const about = note && `${note.kind}:${note.family}:${note.project.id}`
+        // Said once for the request, however many times the action ran.
+        if (note !== undefined && about !== undefined && !said.has(about)) {
+            said.add(about)
+            if (entry.block) rows.push({ entry })
+            rows.push({ kind: 'permission', id: `${entry.id}:permission`, note })
+            continue
         }
         // The step shows as failed already.
         if (entry.role === 'tool' && !entry.block && (!entry.isError || isForModel(entry.text)))

@@ -178,11 +178,13 @@ export const decideAction = (
     callId: string,
     allow: boolean,
     /** What was changed on a memory before keeping it. */
-    edits: AssistantMemoryDecision = {}
+    edits: AssistantMemoryDecision = {},
+    /** Also stops asking for this kind of action in the project. */
+    remember = false
 ) =>
     sharedJson(connection, `${BASE}/approvals?conversationId=${encodeURIComponent(id)}`, {
         method: 'POST',
-        body: { callId, allow, ...edits },
+        body: { callId, allow, ...edits, ...(remember ? { remember } : {}) },
     })
 
 export const undoMemory = (

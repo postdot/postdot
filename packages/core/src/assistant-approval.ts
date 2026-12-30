@@ -5,6 +5,8 @@
  * records still match the pinned project and revisions before mutating.
  */
 
+import type { PermissionFamily } from './assistant-permissions'
+
 export interface AssistantApprovalProject {
     readonly id: string
     readonly name: string
@@ -15,6 +17,8 @@ export interface AssistantApprovalTarget {
     readonly id: string
     readonly postId?: string
     readonly title: string | null
+    /** The first words of the post, so that the person knows which one it is. */
+    readonly excerpt?: string
     readonly channelId?: string
     readonly channelName: string
     readonly channelProfileId?: string
@@ -107,6 +111,19 @@ export interface AssistantApprovalSnapshot {
      * verified against the pinned targets at execution time.
      */
     readonly summaryLines?: readonly string[]
+    /** What a picture or a video would be made from, and what it is expected to cost. */
+    readonly generation?: AssistantGenerationSnapshot
+    /** The card may also be answered for good: this family then stops asking in this project. */
+    readonly remember?: PermissionFamily
+}
+
+export interface AssistantGenerationSnapshot {
+    readonly prompt: string
+    /** Null leaves the choice to the connection. */
+    readonly model: string | null
+    readonly video?: { readonly seconds: number; readonly aspectRatio: string }
+    /** In US dollars; absent when nobody knows it beforehand. */
+    readonly estimatedCost?: number
 }
 
 // eslint-disable-next-line no-control-regex

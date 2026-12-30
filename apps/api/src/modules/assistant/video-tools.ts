@@ -44,7 +44,7 @@ const estimatedVideoCostMicrosPerSecond = 69_500
 export const generateVideoToolDeclaration = {
     name: generateVideoToolName,
     description:
-        'Queue one short AI video (3-15 seconds) for the project media library, recorded as AI-generated when it is ready. The person approves it first: generation runs in the background on the configured Google connection and spends its credits. Use it when the person asks for a new video clip; it does not attach the clip to a post.',
+        'Queue one short AI video (3-15 seconds) for the project media library, recorded as AI-generated when it is ready. Generation runs in the background on the configured Google connection and spends its credits. Use it when the person asks for a new video clip; it does not attach the clip to a post.',
     parameters: {
         type: 'object',
         properties: {

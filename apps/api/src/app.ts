@@ -19,6 +19,7 @@ import {
     createAgenticAutomationStore,
     createAssistantConversationStore,
     createAssistantDueStore,
+    createAssistantPermissionStore,
     createProjectBrowserAccessStore,
     type ProjectBrowserAccessStore,
     createAssistantSearchStore,
@@ -186,6 +187,7 @@ import {
     createAssistantMemoryService,
     type AssistantMemoryService,
 } from './modules/assistant/memory'
+import { createAssistantPermissionRoutes } from './modules/assistant/permission-routes'
 import { createPostActionTransaction } from './modules/assistant/post-action-transaction'
 import { createAssistantRelay, type AssistantRelay } from './modules/assistant/relay'
 import { createAssistantRoutes } from './modules/assistant/routes'
@@ -1547,6 +1549,7 @@ export function createApp({
         })
     const browserQueue = providedBrowserQueue ?? createBrowserSessionQueue()
     const memoryStore = createAssistantMemoryStore(database)
+    const assistantPermissions = createAssistantPermissionStore(database, manualStoreOptions?.now)
     const guidelines = createProjectGuidelineService({
         store: createProjectGuidelineStore(database),
         access: assistantAccess,
@@ -1676,6 +1679,7 @@ export function createApp({
             browserReadiness,
             lentTabs,
             guidelines,
+            permissions: assistantPermissions,
             ...(media === undefined
                 ? {}
                 : {
@@ -2024,6 +2028,17 @@ export function createApp({
                 ...(assistant?.transcription === undefined
                     ? {}
                     : { transcription: assistant.transcription }),
+            })
+        )
+        .use(
+            createAssistantPermissionRoutes({
+                auth,
+                access: assistantAccess,
+                permissions: assistantPermissions,
+                requiresTwoFactorSetup: userId =>
+                    assistantSecuritySettings.requiresTwoFactorSetup(userId),
+                inExtension: async (userId, projectId) =>
+                    (await lentTabs?.autonomy(userId, projectId)) != null,
             })
         )
         .use(

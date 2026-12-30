@@ -25,6 +25,7 @@ import {
     assistantAnalyticsMetricDescription,
     assistantAnalyticsUnavailable,
 } from '../../providers/operation-registry'
+import { commentTools, findInboxComment } from './comment-tools'
 import { designApprovalSnapshot, designTools } from './design-tools'
 import { untrustedData } from './prompt'
 import {
@@ -595,6 +596,13 @@ async function readPublicationEditor(
     return editor
 }
 
+function excerptOf(source: unknown): { excerpt?: string } {
+    const body = isRecord(source) && isRecord(source.body) ? source.body : {}
+    const words = typeof body.text === 'string' ? body.text.replace(/\s+/gu, ' ').trim() : ''
+    if (words === '') return {}
+    return { excerpt: words.length > 160 ? `${words.slice(0, 159).trimEnd()}…` : words }
+}
+
 function approvalTargetFromEditor(editor: Json, id: string): AssistantApprovalTarget {
     const publication = isRecord(editor.publication) ? editor.publication : {}
     const post = isRecord(editor.post) ? editor.post : {}
@@ -608,6 +616,7 @@ function approvalTargetFromEditor(editor: Json, id: string): AssistantApprovalTa
         channelName: String(channel.name ?? ''),
         ...(typeof channel.profileId === 'string' ? { channelProfileId: channel.profileId } : {}),
         channelImageUrl: typeof channel.imageUrl === 'string' ? channel.imageUrl : null,
+        ...excerptOf(post.sourceContent),
         state: String(publication.state ?? ''),
         scheduledAt: typeof publication.scheduledAt === 'number' ? publication.scheduledAt : null,
         draftRevision: typeof draft.revision === 'number' ? draft.revision : null,
@@ -1301,6 +1310,9 @@ async function applyDraftEdit(
     ].join('\n')
 }
 
+const modelOf = (input: Record<string, unknown>) =>
+    typeof input.model === 'string' && input.model.trim() ? input.model.trim() : null
+
 /**
  * Captures the server-side approval snapshot before parking a write tool call (ADR-105).
  * Pins the resolved project id, full target list with per-target revisions/states/times,
@@ -1708,46 +1720,45 @@ export async function captureApprovalSnapshot(
             return { project, ...cross, targets: [target] }
         }
         case 'generate_image': {
-            // Nothing to pin but the project: the card shows the exact prompt (and model)
-            // the person approves, and execution spends credits only for that parked call.
+            // Nothing to pin but the project: the card shows the prompt and the model, and
+            // execution spends credits only for that parked call.
             const prompt = requiredText(input.prompt, 'an image prompt')
-            const model =
-                typeof input.model === 'string' && input.model.trim() ? input.model.trim() : null
-            return {
-                project,
-                ...cross,
-                targets: [],
-                summaryLines: [
-                    `Image prompt: ${prompt.slice(0, 200)}`,
-                    ...(model === null ? [] : [`Image model: ${model.slice(0, 200)}`]),
-                ],
-            }
+            return { project, ...cross, targets: [], generation: { prompt, model: modelOf(input) } }
         }
         case 'generate_video': {
-            // Nothing to pin but the project: the card shows the exact prompt, clip
-            // shape and model the person approves; execution queues exactly one job.
             const prompt = requiredText(input.prompt, 'a video prompt')
-            const model =
-                typeof input.model === 'string' && input.model.trim() ? input.model.trim() : null
             const duration = typeof input.durationSeconds === 'number' ? input.durationSeconds : 5
-            const aspect =
-                typeof input.aspectRatio === 'string' && input.aspectRatio.trim()
-                    ? input.aspectRatio.trim()
-                    : '16:9'
-            // Mirrors the per-second estimate stored on the job in video-tools.ts
-            // (Omni 720p list price), shown so approval knows the spend up front.
-            const estimateSeconds =
+            const seconds =
                 Number.isInteger(duration) && duration >= 3 && duration <= 15 ? duration : 5
-            const estimatedCost = `~$${((estimateSeconds * 69_500) / 1_000_000).toFixed(2)}`
             return {
                 project,
                 ...cross,
                 targets: [],
+                generation: {
+                    prompt,
+                    model: modelOf(input),
+                    video: {
+                        seconds,
+                        aspectRatio:
+                            typeof input.aspectRatio === 'string' && input.aspectRatio.trim()
+                                ? input.aspectRatio.trim()
+                                : '16:9',
+                    },
+                    // Mirrors the per-second estimate stored on the job in video-tools.ts
+                    // (Omni 720p list price), so the person knows the spend up front.
+                    estimatedCost: (seconds * 69_500) / 1_000_000,
+                },
+            }
+        }
+        case 'reply_to_comment': {
+            const comment = await findInboxComment(api, project, input)
+            return {
+                project,
+                ...cross,
+                targets: [await readPublicationTarget(api, project, comment.publicationId)],
                 summaryLines: [
-                    `Video prompt: ${prompt.slice(0, 200)}`,
-                    `Video: ${duration} seconds, ${aspect}`,
-                    `Estimated cost: ${estimatedCost}`,
-                    ...(model === null ? [] : [`Video model: ${model.slice(0, 200)}`]),
+                    [comment.author, comment.body].filter(part => part !== '').join(': '),
+                    requiredText(input.text, 'the reply'),
                 ],
             }
         }
@@ -2438,7 +2449,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     {
         name: 'set_publication_recurrence',
         description:
-            'Set automatic repetition (evergreen) on one publication. Cadence is intervalDays (every N days, 7 to 365) or cadenceKind weekday with weekday 0 to 6 (0 is Sunday) and time HH:MM in the project time zone. maxRuns caps total occurrences; endsAt (epoch milliseconds) stops the chain after that instant. paused true holds the chain without disabling it. variants holds 2 to 5 alternative texts rotated per occurrence, ordered (default) or shuffle without repeating the previous text. Omit a field to keep the stored value, which makes pause-only calls safe. Set enabled false to stop future occurrences; the current occurrence still publishes. The person approves it first.',
+            'Set automatic repetition (evergreen) on one publication. Cadence is intervalDays (every N days, 7 to 365) or cadenceKind weekday with weekday 0 to 6 (0 is Sunday) and time HH:MM in the project time zone. maxRuns caps total occurrences; endsAt (epoch milliseconds) stops the chain after that instant. paused true holds the chain without disabling it. variants holds 2 to 5 alternative texts rotated per occurrence, ordered (default) or shuffle without repeating the previous text. Omit a field to keep the stored value, which makes pause-only calls safe. Set enabled false to stop future occurrences; the current occurrence still publishes.',
         parameters: {
             type: 'object',
             properties: {
@@ -2841,7 +2852,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     },
     {
         name: 'create_tag',
-        description: 'Create a tag in a project. Tags group posts. The person approves it first.',
+        description: 'Create a tag in a project. Tags group posts.',
         parameters: {
             type: 'object',
             properties: {
@@ -2863,8 +2874,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     },
     {
         name: 'rename_tag',
-        description:
-            'Rename a tag. Posts keep the tag under its new name. The person approves it first.',
+        description: 'Rename a tag. Posts keep the tag under its new name.',
         parameters: {
             type: 'object',
             properties: {
@@ -2893,7 +2903,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     {
         name: 'archive_tag',
         description:
-            'Archive a tag: it is no longer offered for posts, and posts keep it as history. Archived tags stay restorable in Studio. The person approves it first.',
+            'Archive a tag: it is no longer offered for posts, and posts keep it as history. Archived tags stay restorable in Studio.',
         parameters: {
             type: 'object',
             properties: {
@@ -2923,7 +2933,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     {
         name: 'assign_tags',
         description:
-            'Replace the tags of one publication with the named tags. Pass an empty list to clear them. The person approves it first.',
+            'Replace the tags of one publication with the named tags. Pass an empty list to clear them.',
         parameters: {
             type: 'object',
             properties: {
@@ -2971,7 +2981,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     {
         name: 'create_channel_set',
         description:
-            'Create a named channel set: a saved group of channels one click can select in the composer. The person approves it first.',
+            'Create a named channel set: a saved group of channels one click can select in the composer.',
         parameters: {
             type: 'object',
             properties: {
@@ -3005,8 +3015,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     },
     {
         name: 'rename_channel_set',
-        description:
-            'Rename a channel set. Its channels stay the same. The person approves it first.',
+        description: 'Rename a channel set. Its channels stay the same.',
         parameters: {
             type: 'object',
             properties: {
@@ -3039,8 +3048,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     },
     {
         name: 'delete_channel_set',
-        description:
-            'Delete a channel set. The channels themselves stay. The person approves it first.',
+        description: 'Delete a channel set. The channels themselves stay.',
         parameters: {
             type: 'object',
             properties: {
@@ -3070,7 +3078,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     {
         name: 'create_signature',
         description:
-            'Create a reusable signature: a short text block the composer can start a post with. Nothing is appended at publish time. The person approves it first.',
+            'Create a reusable signature: a short text block the composer can start a post with. Nothing is appended at publish time.',
         parameters: {
             type: 'object',
             properties: {
@@ -3099,8 +3107,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     },
     {
         name: 'edit_signature',
-        description:
-            'Edit a signature text or choose it as the default. The person approves it first.',
+        description: 'Edit a signature text or choose it as the default.',
         parameters: {
             type: 'object',
             properties: {
@@ -3145,8 +3152,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     },
     {
         name: 'delete_signature',
-        description:
-            'Delete a signature. Posts already written keep their text. The person approves it first.',
+        description: 'Delete a signature. Posts already written keep their text.',
         parameters: {
             type: 'object',
             properties: {
@@ -3179,7 +3185,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     {
         name: 'create_client',
         description:
-            'Add a client to the workspace that owns a project. Clients label the people or brands behind projects. The person approves it first.',
+            'Add a client to the workspace that owns a project. Clients label the people or brands behind projects.',
         parameters: {
             type: 'object',
             properties: {
@@ -3204,8 +3210,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     },
     {
         name: 'rename_client',
-        description:
-            'Rename a workspace client. Its projects keep it. The person approves it first.',
+        description: 'Rename a workspace client. Its projects keep it.',
         parameters: {
             type: 'object',
             properties: {
@@ -3237,8 +3242,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     },
     {
         name: 'delete_client',
-        description:
-            'Delete a workspace client. Its projects are unassigned, not deleted. The person approves it first.',
+        description: 'Delete a workspace client. Its projects are unassigned, not deleted.',
         parameters: {
             type: 'object',
             properties: {
@@ -3269,8 +3273,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     },
     {
         name: 'assign_client',
-        description:
-            'Assign a workspace client to a project, or clear it with "none". The person approves it first.',
+        description: 'Assign a workspace client to a project, or clear it with "none".',
         parameters: {
             type: 'object',
             properties: {
@@ -3456,7 +3459,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     {
         name: 'edit_draft',
         description:
-            'Change the text of a post that exists, draft or scheduled: shorten, correct, rewrite, extend. Use it too when the person comments on a draft you just made, instead of creating another. Read the current text first unless it is in this conversation. The person approves the new text on a card.',
+            'Change the text of a post that exists, draft or scheduled: shorten, correct, rewrite, extend. Use it too when the person comments on a draft you just made, instead of creating another. Read the current text first unless it is in this conversation.',
         parameters: {
             type: 'object',
             properties: {
@@ -3510,7 +3513,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     {
         name: 'attach_media',
         description:
-            'Add library media to the shared content of an existing post, after its current media. Channel versions keep their own content until the person applies the shared change on the post page. Nothing is scheduled or published. The person approves it first.',
+            'Add library media to the shared content of an existing post, after its current media. Channel versions keep their own content until the person applies the shared change on the post page. Nothing is scheduled or published.',
         parameters: {
             type: 'object',
             properties: {
@@ -3560,7 +3563,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     {
         name: 'schedule_publications',
         description:
-            'Schedule drafts, confirm planned ones, publish them now, or move scheduled publications to a new time. The person approves it first.',
+            'Schedule drafts, confirm planned ones, publish them now, or move scheduled publications to a new time.',
         parameters: {
             type: 'object',
             properties: {
@@ -3691,8 +3694,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     },
     {
         name: 'cancel_publications',
-        description:
-            'Cancel scheduled publications so they are not delivered. The person approves it first.',
+        description: 'Cancel scheduled publications so they are not delivered.',
         parameters: {
             type: 'object',
             properties: { project: projectParameter, publications: publicationsParameter },
@@ -3724,7 +3726,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     {
         name: 'restore_publications',
         description:
-            'Put cancelled publications back in drafts with their content. The former time is not kept, so schedule them again if the person wants that. The person approves it first.',
+            'Put cancelled publications back in drafts with their content. The former time is not kept, so schedule them again if the person wants that.',
         parameters: {
             type: 'object',
             properties: { project: projectParameter, publications: publicationsParameter },
@@ -3756,7 +3758,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     {
         name: 'cancel_post',
         description:
-            'Cancel every scheduled channel of a post so none of them are delivered. Drafts, published and failed channels stay as they are, and nothing is deleted. Never call unless the person asked to cancel this post. The person approves it first.',
+            'Cancel every scheduled channel of a post so none of them are delivered. Drafts, published and failed channels stay as they are, and nothing is deleted. Never call unless the person asked to cancel this post.',
         parameters: {
             type: 'object',
             properties: {
@@ -3797,7 +3799,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     {
         name: 'duplicate_post',
         description:
-            'Duplicate a post as a new unscheduled draft on its active channels, keeping the original post and its history unchanged. Use it to reuse a cancelled or published post. The person approves it first.',
+            'Duplicate a post as a new unscheduled draft on its active channels, keeping the original post and its history unchanged. Use it to reuse a cancelled or published post.',
         parameters: {
             type: 'object',
             properties: {
@@ -3848,7 +3850,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     {
         name: 'delete_post',
         description:
-            'Move a post to the trash, where it stays for the retention period before it is deleted forever. Scheduled channels are cancelled. Published copies stay on their platforms and are only removed from Postdot. Never call unless the person asked to delete this post. The person approves it first.',
+            'Move a post to the trash, where it stays for the retention period before it is deleted forever. Scheduled channels are cancelled. Published copies stay on their platforms and are only removed from Postdot. Never call unless the person asked to delete this post.',
         parameters: {
             type: 'object',
             properties: {
@@ -3904,7 +3906,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     {
         name: 'restore_post',
         description:
-            'Restore a post from the trash exactly as it was. Cancelled channels stay cancelled and nothing is rescheduled. The person approves it first.',
+            'Restore a post from the trash exactly as it was. Cancelled channels stay cancelled and nothing is rescheduled.',
         parameters: {
             type: 'object',
             properties: {
@@ -3934,7 +3936,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     {
         name: 'mark_published',
         description:
-            'Record that the person published a by-hand publication themselves, with its address if known. The person approves it first.',
+            'Record that the person published a by-hand publication themselves, with its address if known.',
         parameters: {
             type: 'object',
             properties: {
@@ -3967,8 +3969,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     },
     {
         name: 'retry_failed',
-        description:
-            'Try a failed publication again with its current text. The person approves it first.',
+        description: 'Try a failed publication again with its current text.',
         parameters: {
             type: 'object',
             properties: {
@@ -3997,7 +3998,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     },
     {
         name: 'delete_draft',
-        description: 'Delete a publication that is still a draft. The person approves it first.',
+        description: 'Delete a publication that is still a draft.',
         parameters: {
             type: 'object',
             properties: {
@@ -4201,7 +4202,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     {
         name: 'approve_publication_request',
         description:
-            'Approve another member’s publication request so it can be scheduled or dispatched. The person approves it first, and nobody approves their own request.',
+            'Approve another member’s publication request so it can be scheduled or dispatched. Nobody approves their own request.',
         parameters: {
             type: 'object',
             properties: {
@@ -4260,7 +4261,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     {
         name: 'reject_publication_request',
         description:
-            'Reject another member’s publication request, with the reason the person gave. The person approves it first.',
+            'Reject another member’s publication request, with the reason the person gave.',
         parameters: {
             type: 'object',
             properties: {
@@ -4333,7 +4334,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     {
         name: 'create_review_link',
         description:
-            'Share an unpublished post with a reviewer outside the project through an expiring link. The person approves it first.',
+            'Share an unpublished post with a reviewer outside the project through an expiring link.',
         parameters: {
             type: 'object',
             properties: {
@@ -4404,8 +4405,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     },
     {
         name: 'revoke_review_link',
-        description:
-            'Revoke a review link so it stops opening the post. The person approves it first.',
+        description: 'Revoke a review link so it stops opening the post.',
         parameters: {
             type: 'object',
             properties: {
@@ -4463,7 +4463,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     {
         name: 'set_post_campaign',
         description:
-            'Assign a post to a campaign, or unassign it with campaign "none". The campaign name feeds utm_campaign when the post publishes. Marketing tools must be on for the project. The person approves it first.',
+            'Assign a post to a campaign, or unassign it with campaign "none". The campaign name feeds utm_campaign when the post publishes. Marketing tools must be on for the project.',
         parameters: {
             type: 'object',
             properties: {
@@ -5057,6 +5057,7 @@ export const assistantAllTools: readonly AssistantToolSpec<unknown>[] = [
     ...assistantTools,
     ...assistantDisplayTools,
     ...designTools,
+    ...commentTools,
 ]
 
 export const assistantApprovalToolNames: ReadonlySet<string> = new Set(

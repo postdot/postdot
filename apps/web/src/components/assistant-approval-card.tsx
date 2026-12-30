@@ -1,4 +1,8 @@
-import { parseAssistantPublishedUrl, type AssistantApprovalTarget } from '@postdot/core'
+import {
+    parseAssistantPublishedUrl,
+    type AssistantApprovalTarget,
+    type AssistantGenerationSnapshot,
+} from '@postdot/core'
 import { lentTabProfile } from '@postdot/core/assistant-browser'
 import type { PanelState } from '@postdot/core/assistant-conversation'
 import { Button } from '@postdot/ui/components/button'
@@ -9,9 +13,12 @@ import { AssistantGesture } from '@/components/assistant-gesture'
 import { ChannelAvatar } from '@/components/identity-visuals'
 import { loadApprovalDetails } from '@/lib/assistant-approval'
 import { assistantProjectPath } from '@/lib/assistant-block-navigation'
+import { permissionScope } from '@/lib/assistant-permissions'
 import { formatProjectDateTime } from '@/lib/date-time'
+import { formatNumber } from '@/lib/format'
 import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
+import { getLocale } from '@/paraglide/runtime.js'
 
 const postActionNames = new Set(['cancel_post', 'duplicate_post', 'delete_post', 'restore_post'])
 
@@ -77,9 +84,16 @@ function ApprovalTargetRow({
             {channel ? <ChannelAvatar channel={channel} size="xs" /> : null}
             <div className="min-w-0">
                 {showTitle ? (
-                    <p>
-                        <bdi>{target.title || m.search_untitled_post()}</bdi>
-                    </p>
+                    <>
+                        <p>
+                            <bdi>{target.title || target.excerpt || m.search_untitled_post()}</bdi>
+                        </p>
+                        {target.title && target.excerpt ? (
+                            <p className="line-clamp-3 text-muted-foreground">
+                                <bdi>{target.excerpt}</bdi>
+                            </p>
+                        ) : null}
+                    </>
                 ) : null}
                 <p className="text-muted-foreground">
                     <bdi>{target.channelName}</bdi>
@@ -102,6 +116,45 @@ function ApprovalTargetRow({
     )
 }
 
+/** What would be made, by which model and for how much, as far as anybody knows. */
+function GenerationDetails({
+    generation: { prompt, model, video, estimatedCost },
+}: {
+    readonly generation: AssistantGenerationSnapshot
+}) {
+    const locale = getLocale()
+    const seconds = (value: number) =>
+        formatNumber(value, locale, { style: 'unit', unit: 'second' })
+    const dollars = (value: number) =>
+        formatNumber(value, locale, { style: 'currency', currency: 'USD' })
+    return (
+        <div className="mt-2 space-y-1 text-sm break-words">
+            <p className="whitespace-pre-wrap">
+                <bdi>{prompt}</bdi>
+            </p>
+            {video ? (
+                <p className="text-muted-foreground">
+                    {seconds(video.seconds)}
+                    {', '}
+                    <bdi>{video.aspectRatio}</bdi>
+                </p>
+            ) : null}
+            {model === null ? null : (
+                <p className="text-muted-foreground">
+                    {m.assistant_settings_model()}
+                    {': '}
+                    <bdi>{model}</bdi>
+                </p>
+            )}
+            <p className="text-muted-foreground">
+                {estimatedCost === undefined
+                    ? m.assistant_generation_cost_unknown()
+                    : m.assistant_generation_cost_label({ cost: dollars(estimatedCost) })}
+            </p>
+        </div>
+    )
+}
+
 /** Reviews one parked write from the snapshot the server pinned for it (ADR-105). */
 export function ApprovalCard({
     approval,
@@ -113,7 +166,8 @@ export function ApprovalCard({
 }: {
     readonly approval: PanelState['approvals'][number]
     readonly label: string
-    readonly onDecide?: ((allow: boolean) => void) | undefined
+    /** `remember` also stops asking for this kind of action in the project. */
+    readonly onDecide?: ((allow: boolean, remember?: boolean) => void) | undefined
     readonly renderOpen?: (href: string) => ReactNode
     readonly notice?: string
     readonly busy?: boolean
@@ -121,6 +175,10 @@ export function ApprovalCard({
     const data = loadApprovalDetails(approval)
     const snapshot = data?.snapshot
     const project = snapshot?.project
+    const remembered =
+        snapshot?.remember === undefined
+            ? undefined
+            : permissionScope(snapshot.remember, snapshot.project.name)
     const isPostAction = postActionNames.has(approval.name)
     const hasPostHeader = snapshot?.post !== undefined
     const hasPublishedCopies =
@@ -206,6 +264,7 @@ export function ApprovalCard({
                     ) : null}
                 </div>
             ) : null}
+            {snapshot?.generation ? <GenerationDetails generation={snapshot.generation} /> : null}
             {snapshot?.crossProject ? (
                 <p className="text-sm font-medium" data-approval-cross-project>
                     {m.assistant_approval_other_project()}
@@ -336,6 +395,19 @@ export function ApprovalCard({
                     ) : null}
                     {href && renderOpen ? <div className="ms-auto">{renderOpen(href)}</div> : null}
                 </div>
+            ) : null}
+            {onDecide && remembered !== undefined && data?.canApprove ? (
+                <Button
+                    data-approve-always
+                    variant="secondary"
+                    disabled={busy}
+                    onClick={() => onDecide(true, true)}
+                    className="mt-2 h-auto w-full flex-col gap-0 py-2 whitespace-normal">
+                    {m.assistant_approve_always_button()}
+                    <span className="text-xs font-normal text-muted-foreground">
+                        <bdi>{remembered}</bdi>
+                    </span>
+                </Button>
             ) : null}
         </section>
     )

@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 
 import { ChannelAvatar } from '@/components/identity-visuals'
 import { api, type PublicationEditorState } from '@/lib/api'
+import { channelValidationRefusal } from '@/lib/channel-validation-refusal'
 import { useLanguage } from '@/lib/i18n'
 import { projectQueryKeys } from '@/lib/project-query-keys'
 import * as m from '@/paraglide/messages.js'
@@ -10,8 +11,9 @@ import * as m from '@/paraglide/messages.js'
 /**
  * What "Review required" means, and what a person does about it (ADR-103 §1, QA N5).
  *
- * A channel version is marked for review once the channel's own content rules change under it:
- * it will not publish as it stands. An approval policy is the other reason the product stops a
+ * A channel version is marked for review when it does not meet the channel's content rules, as it
+ * was written or since they changed: it will not publish as it stands, and the notice says which
+ * rule stops it. An approval policy is the other reason the product stops a
  * version: somebody else has to decide. Both name the channel they are about and give the one
  * next step — open that channel version, or ask the person who can approve.
  */
@@ -53,7 +55,8 @@ export function PublicationReviewNotice({
                         <span dir="auto">{editor.channel.name}</span>
                     </span>
                     <span className="text-muted-foreground">
-                        {m.publication_review_content_rules_note()}
+                        {channelValidationRefusal(editor) ??
+                            m.publication_review_content_rules_note()}
                     </span>
                     <Link
                         className="text-link hover:underline"
