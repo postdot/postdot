@@ -664,8 +664,8 @@ export function createDotMemory(options: DotMemoryOptions) {
                     id: event.id,
                     projectId: event.projectId,
                     subject: event.subject,
-                    // A yes is news for a while; a no and a permission keep guiding the dot.
-                    ...(event.type === 'card_accepted'
+                    // A yes, or a draft taken back, is news for a while; a no and a permission keep guiding the dot.
+                    ...(event.type === 'card_accepted' || event.type === 'draft_taken_back'
                         ? { kind: 'result' as const, expiresAt: event.at + resultLifetime }
                         : { kind: 'decision' as const }),
                     statement: statementOfEvent(event),

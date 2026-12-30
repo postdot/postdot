@@ -271,6 +271,10 @@ describe('what waits on a card', () => {
             text: 'Frost tonight',
         })
         await expect(restore()).rejects.toThrow('not here any more')
+        // It knows, and schedules that one instead of writing it again beside it.
+        const { known } = await world.server.memory.context(dotId, { subject: 'frost' })
+        expect(known).toContain(`publication ${publicationId}`)
+        expect(known).not.toContain('They refused')
         expect((await view()).cards.find(item => item.id === card.id)).toMatchObject({
             kept: false,
             state: 'refused',

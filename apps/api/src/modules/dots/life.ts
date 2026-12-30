@@ -1882,7 +1882,7 @@ export function createDotLife(options: DotLifeOptions) {
                 throw error
             }
             await life.answered(dotId, at)
-            await memory.record(dotId, { ...recorded, type: 'card_accepted' })
+            await memory.record(dotId, { ...recorded, text: bot.name, type: 'card_accepted' })
             changed(dot, 'lines')
             return (await life.card(dotId, cardId))!
         }
@@ -2018,6 +2018,16 @@ export function createDotLife(options: DotLifeOptions) {
         if (first === undefined)
             throw new DotError('dot_project', 'This project is no longer open to this dot.')
         await life.keepDraft(card.id, JSON.stringify({ ...kept, taken: true } satisfies KeptDraft))
+        // Under the subject of the card, it takes the place of the refusal.
+        await memory.record(dotId, {
+            type: 'draft_taken_back',
+            id: `card:${card.id}:back`,
+            at: now(),
+            projectId: card.projectId,
+            subject: `card:${card.id}`,
+            text: kept.texts[0]?.text ?? kept.title ?? undefined,
+            publicationId: first.id,
+        })
         changed(dot, 'lines')
         return { projectId: card.projectId, publicationId: first.id }
     }
