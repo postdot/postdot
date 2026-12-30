@@ -1,0 +1,127 @@
+import { describe, expect, test } from 'bun:test'
+
+import { readSourceAddress } from './source-address'
+import { pagesOfAnswer, type SourcePage } from './source-pages'
+
+describe('readSourceAddress', () => {
+    test.each([
+        ['github.com/park/rules', 'github', 'park/rules', 'https://github.com/park/rules'],
+        [
+            'https://www.github.com/park/rules.git',
+            'github',
+            'park/rules',
+            'https://github.com/park/rules',
+        ],
+        [
+            ' http://github.com/park/rules/tree/main/docs#top ',
+            'github',
+            'park/rules',
+            'https://github.com/park/rules',
+        ],
+        [
+            'gitlab.com/group/sub/rules/-/tree/main',
+            'gitlab',
+            'group/sub/rules',
+            'https://gitlab.com/group/sub/rules',
+        ],
+    ] as const)('%s is a repository', (typed, service, name, address) => {
+        expect(readSourceAddress(typed)).toEqual({ kind: 'repository', service, name, address })
+    })
+
+    test.each([
+        ['rules.fr', 'rules.fr', null],
+        ['HTTP://Docs.Rules.fr/', 'docs.rules.fr', null],
+        ['docs.rules.fr/installer', 'docs.rules.fr', 'https://docs.rules.fr/installer'],
+        ['docs.rules.fr/?page=2#a', 'docs.rules.fr', 'https://docs.rules.fr/?page=2'],
+        // Nobody's repository: a person, and a page of GitHub itself.
+        ['github.com/park', 'github.com', 'https://github.com/park'],
+        ['github.com/features/actions', 'github.com', 'https://github.com/features/actions'],
+    ] as const)('%s is on the web', (typed, host, page) => {
+        expect(readSourceAddress(typed)).toEqual({
+            kind: 'web',
+            host,
+            site: `https://${host}/`,
+            page,
+        })
+    })
+
+    test.each([
+        '',
+        'rules',
+        'rules.',
+        'the site of rules.fr',
+        'ftp://rules.fr',
+        'https://me:secret@rules.fr',
+        'rules.fr:8443',
+        'localhost:3000',
+        'javascript:alert(1)',
+    ])('%s is not an address', typed => {
+        expect(readSourceAddress(typed)).toBeNull()
+    })
+})
+
+describe('pagesOfAnswer', () => {
+    const page = (id: string, passage: string, opened = false): SourcePage => ({
+        id,
+        projectId: 'p',
+        sourceId: 's',
+        sourceName: 'Documentation',
+        kind: 'site',
+        title: `Page ${id}`,
+        address: `https://docs.example/${id}`,
+        passage,
+        opened,
+    })
+
+    test('keeps what was opened, once, with the sentence the answer came from', () => {
+        const found = page('wind', 'The wind sensor goes in port W.')
+        const opened = page('wind', 'Read this first. The battery lasts fourteen months.', true)
+        expect(
+            pagesOfAnswer('The battery lasts fourteen months.', [
+                found,
+                page('rain', 'Rain.'),
+                opened,
+            ])
+        ).toMatchObject([{ id: 'wind', passage: 'The battery lasts fourteen months.' }])
+    })
+
+    test('keeps what the answer names when nothing was opened, and the first ones otherwise', () => {
+        const read = ['a', 'b', 'c', 'd'].map(id => page(id, `About ${id}.`))
+        expect(pagesOfAnswer('See https://docs.example/c', read).map(({ id }) => id)).toEqual(['c'])
+        expect(pagesOfAnswer('Yes.', read).map(({ id }) => id)).toEqual(['a', 'b'])
+    })
+
+    const quoted = (answer: string, passage: string) =>
+        pagesOfAnswer(answer, [page('guide', passage, true)])[0]!.passage
+
+    test('quotes the sentence that shares the rare words of the page, not its common ones', () => {
+        const passage = [
+            'Files in this directory are written by the plugin, and the plugin reads these files.',
+            'The plugin looks for files in the directory of each project.',
+            'Each directory may hold files that the plugin does not know.',
+            'An alias replaces the exports field of a package.',
+        ].join('\n')
+        expect(
+            quoted('The plugin files of a directory go through an alias before exports.', passage)
+        ).toBe('An alias replaces the exports field of a package.')
+    })
+
+    test('quotes nothing when no sentence says what the answer says', () => {
+        expect(
+            quoted(
+                'Your sensor needs a new battery.',
+                'The museum opens at nine on weekdays.\nTickets are sold at the entrance of the museum.'
+            )
+        ).toBe('')
+        expect(quoted('Buy another sensor.', 'The sensor goes in the port marked W.')).toBe('')
+    })
+
+    test('finds the sentence in languages that put no space between words', () => {
+        expect(
+            quoted(
+                '风速传感器要接在端口上。',
+                '电池可以使用十四个月，然后需要更换。每天早上请检查一次屏幕上的数字。风速传感器接在标有字母的端口上，不要接错。'
+            )
+        ).toBe('风速传感器接在标有字母的端口上，不要接错。')
+    })
+})

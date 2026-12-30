@@ -1,3 +1,6 @@
+import { readFile } from 'node:fs/promises'
+import { basename } from 'node:path'
+
 import type { Command } from 'commander'
 
 import { CliError, output, projectConnection, result, type Options } from './context'
@@ -15,6 +18,8 @@ type SourceOptions = Options & {
     address?: string
     mediaAsset?: string
     text?: string
+    off?: boolean
+    file?: string
 }
 
 export function registerSourceCommands(program: Command) {
@@ -52,19 +57,31 @@ export function registerSourceCommands(program: Command) {
         })
 
     sources
-        .command('add')
-        .description('Add a site, page, repository, file, or note source to a project.')
+        .command('add [address]')
+        .description('Add an address, a file or a note. The address says what it is.')
         .option('--project <id>', 'Project identifier (or profile default)')
-        .requiredOption('--kind <kind>', 'Source kind: site, page, repository, file, or note')
+        .option(
+            '--kind <kind>',
+            'site, page, repository, file or note (default: what the address leads to)'
+        )
         .option('--name <text>', 'Display name for the source')
         .option('--address <url>', 'Public HTTPS address (for site, page, or repository)')
+        .option('--file <path>', 'A text, Markdown, CSV or PDF file: only its text is kept')
         .option('--media-asset <id>', 'Media library asset id (for file)')
         .option('--text <text>', 'Written text (for note)')
-        .action(async (_local, command: Command) => {
+        .action(async (typed: string | undefined, _local, command: Command) => {
             const options = command.optsWithGlobals<SourceOptions>()
             const { client, projectId } = projectConnection(options)
-            const kind = options.kind
+            const kind = options.kind ?? (options.file === undefined ? undefined : 'file')
+            const address = options.address ?? typed
+            if (kind === undefined && address === undefined)
+                throw new CliError(
+                    'Give an address, a --file or a --kind note.',
+                    'invalid_input',
+                    2
+                )
             if (
+                kind !== undefined &&
                 kind !== 'site' &&
                 kind !== 'page' &&
                 kind !== 'repository' &&
@@ -79,9 +96,17 @@ export function registerSourceCommands(program: Command) {
             }
             const body = (await result(
                 client.api.projects({ projectId }).sources.post({
-                    kind,
+                    ...(kind === undefined ? {} : { kind }),
                     ...(options.name === undefined ? {} : { name: options.name }),
-                    ...(options.address === undefined ? {} : { address: options.address }),
+                    ...(address === undefined ? {} : { address }),
+                    ...(options.file === undefined
+                        ? {}
+                        : {
+                              file: {
+                                  name: basename(options.file),
+                                  base64: (await readFile(options.file)).toString('base64'),
+                              },
+                          }),
                     ...(options.mediaAsset === undefined
                         ? {}
                         : { mediaAssetId: options.mediaAsset }),
@@ -129,10 +154,11 @@ export function registerSourceCommands(program: Command) {
 
     sources
         .command('rename')
-        .description('Rename a source or update the text of a note source.')
+        .description('Rename a source, change its address or update the text of a note.')
         .option('--project <id>', 'Project identifier (or profile default)')
         .requiredOption('--source <id>', 'Source identifier')
         .option('--name <text>', 'New display name')
+        .option('--address <url>', 'New address: what was read of the old one is erased')
         .option('--text <text>', 'Updated note text (note sources only)')
         .action(async (_local, command: Command) => {
             const options = command.optsWithGlobals<SourceOptions>()
@@ -144,6 +170,7 @@ export function registerSourceCommands(program: Command) {
                     .sources({ sourceId: options.source })
                     .patch({
                         ...(options.name === undefined ? {} : { name: options.name }),
+                        ...(options.address === undefined ? {} : { address: options.address }),
                         ...(options.text === undefined ? {} : { text: options.text }),
                     })
             )) as { readonly source: { readonly id: string; readonly name: string } }
@@ -170,7 +197,7 @@ export function registerSourceCommands(program: Command) {
 
     sources
         .command('remove')
-        .description('Remove a project source and erase its reading copies.')
+        .description('Remove a source. It is erased a few seconds later, unless it is restored.')
         .option('--project <id>', 'Project identifier (or profile default)')
         .requiredOption('--source <id>', 'Source identifier')
         .action(async (_local, command: Command) => {
@@ -182,6 +209,50 @@ export function registerSourceCommands(program: Command) {
             )
             output(body, `Removed source ${options.source}.`, options)
         })
+
+    sources
+        .command('restore')
+        .description('Take back a source removed a few seconds ago.')
+        .option('--project <id>', 'Project identifier (or profile default)')
+        .requiredOption('--source <id>', 'Source identifier')
+        .action(async (_local, command: Command) => {
+            const options = command.optsWithGlobals<SourceOptions>()
+            const { client, projectId } = projectConnection(options)
+            const body = await result(
+                client.api
+                    .projects({ projectId })
+                    .sources({ sourceId: options.source! })
+                    .restore.post()
+            )
+            output(body, `Restored source ${options.source}.`, options)
+        })
+
+    sources
+        .command('ours')
+        .description(
+            'Say that your team writes everything in a source: a bot set to act alone may then read it and publish without asking.'
+        )
+        .option('--project <id>', 'Project identifier (or profile default)')
+        .requiredOption('--source <id>', 'Source identifier')
+        .option('--off', 'Take it back: bots ask again after reading it')
+        .action(async (_local, command: Command) => {
+            const options = command.optsWithGlobals<SourceOptions>()
+            const { client, projectId } = projectConnection(options)
+            const ours = options.off !== true
+            const body = await result(
+                client.api
+                    .projects({ projectId })
+                    .sources({ sourceId: options.source! })
+                    .ours.put({ ours })
+            )
+            output(
+                body,
+                ours
+                    ? `Source ${options.source} is yours.`
+                    : `Source ${options.source} is no longer marked as yours.`,
+                options
+            )
+        })
 }
 
 export const sourceCommandOperationIds = [
@@ -191,4 +262,6 @@ export const sourceCommandOperationIds = [
     'updateProjectSource',
     'refreshProjectSource',
     'deleteProjectSource',
+    'restoreProjectSource',
+    'setProjectSourceOurs',
 ] as const

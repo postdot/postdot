@@ -30,6 +30,7 @@ import {
 } from '@postdot/ui/components/select'
 import { Switch } from '@postdot/ui/components/switch'
 import { Textarea } from '@postdot/ui/components/textarea'
+import { AltArrowRightIcon } from '@solar-icons/react/linear/alt-arrow-right'
 import { ArrowLeftIcon } from '@solar-icons/react/linear/arrow-left'
 import { LockIcon } from '@solar-icons/react/linear/lock'
 import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
@@ -50,6 +51,7 @@ import {
     SettingsLoadingState,
     SettingsRow,
 } from '@/components/settings-layout'
+import { api } from '@/lib/api'
 import { familyLabels } from '@/lib/assistant-permissions'
 import { formatClockTime, formatViewerDateTime } from '@/lib/date-time'
 import {
@@ -74,6 +76,7 @@ import {
 import { createDateTimeFormatter, formatList, formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { formatMessageNumber } from '@/lib/message-number'
+import { projectQueryKeys } from '@/lib/project-query-keys'
 import * as m from '@/paraglide/messages.js'
 
 type Change = ReturnType<typeof useDotChange>
@@ -207,6 +210,15 @@ function About({ dot }: { readonly dot: Dot }) {
                     )}
                 </Loaded>
             </Section>
+            {projects.length === 0 ? null : (
+                <Section title={m.source_bot_title()}>
+                    <SettingsCard>
+                        {projects.map(project => (
+                            <SourcesRow key={project.id} project={project} />
+                        ))}
+                    </SettingsCard>
+                </Section>
+            )}
             <Section title={m.dot_memory_title()} anchor="memory">
                 <Loaded query={memory}>
                     {data => (
@@ -235,6 +247,47 @@ function About({ dot }: { readonly dot: Dot }) {
                 <Settings key={dot.id} dot={dot} change={change} />
             </Disclosure>
         </main>
+    )
+}
+
+/** What it reads in a project, which is the project's and not its own. */
+function SourcesRow({
+    project,
+}: {
+    readonly project: { readonly id: string; readonly name: string }
+}) {
+    const { locale } = useLanguage()
+    const sources = useQuery({
+        queryKey: projectQueryKeys.sources(project.id),
+        queryFn: () => api.listProjectSources(project.id),
+    }).data?.sources
+    const some = sources !== undefined && sources.length > 0
+    return (
+        <Link
+            to="/dashboard/projects/$projectId/sources"
+            params={{ projectId: project.id }}
+            className="flex items-center gap-3 px-4 py-3 outline-none hover:bg-surface-hover focus-visible:bg-surface-hover">
+            <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium break-words">
+                    <bdi>{project.name}</bdi>
+                    {some ? `, ${m.source_count({ count: sources.length })}` : null}
+                </span>
+                {sources === undefined ? null : (
+                    <span className="line-clamp-2 text-[13px] text-muted-foreground">
+                        {some
+                            ? formatList(
+                                  sources.map(source => source.name),
+                                  locale
+                              )
+                            : m.source_bot_empty_message({ project: project.name })}
+                    </span>
+                )}
+            </span>
+            <AltArrowRightIcon
+                aria-hidden="true"
+                className="size-4 shrink-0 text-muted-foreground rtl:-scale-x-100"
+            />
+        </Link>
     )
 }
 

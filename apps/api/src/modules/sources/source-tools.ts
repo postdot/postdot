@@ -1,4 +1,4 @@
-import type { ProjectSource } from '@postdot/core'
+import { sourceIssuesPath, type ProjectSource, type SourceRead } from '@postdot/core'
 import type { ProjectSourceStore } from '@postdot/db'
 
 import { untrustedData } from '../assistant/prompt'
@@ -54,6 +54,11 @@ export const projectSourceToolDeclarations = [
                     minimum: 1,
                     maximum: 15,
                     description: 'Maximum passages to return (default 8).',
+                },
+                issues: {
+                    type: 'boolean',
+                    description:
+                        'Also search the open issues of repositories, which anybody may write. Only when the question is about them.',
                 },
             },
             required: ['query'],
@@ -161,7 +166,9 @@ export function projectSourcesContextSection(
     const lines = sources.slice(0, 30).map(source => {
         const address = source.address === null ? '' : `, ${escapeContextName(source.address)}`
         const docs = `${source.documentCount} ${source.documentCount === 1 ? 'doc' : 'docs'}`
-        return `- [${source.id}] ${escapeContextName(source.name)} (${source.kind}, ${source.state}, ${docs}${address})`
+        // A name the source gave itself is somebody else's words: the address says enough.
+        const name = source.autoNamed ? '' : `${escapeContextName(source.name)} `
+        return `- [${source.id}] ${name}(${source.kind}, ${source.state}, ${docs}${address})`
     })
     return `<project_sources project="${projectId}">\n${lines.join('\n')}\n</project_sources>`
 }
@@ -179,11 +186,31 @@ export interface ProjectSourceToolContext {
     readonly signal?: AbortSignal
 }
 
+export interface ProjectSourceToolResult {
+    readonly text: string
+    readonly isError?: boolean
+    /** What it showed of the sources; absent when nobody can tell. */
+    readonly reads?: readonly SourceRead[]
+}
+
 export async function runProjectSourceTool(
     name: string,
     args: Record<string, unknown>,
     ctx: ProjectSourceToolContext
-): Promise<{ readonly text: string; readonly isError?: boolean }> {
+): Promise<ProjectSourceToolResult> {
+    // The shell may show anything: what it read is not told apart, and counts as unknown.
+    if (name === exploreSourcesToolName) return runTool(name, args, ctx)
+    const reads: SourceRead[] = []
+    const result = await runTool(name, args, ctx, reads)
+    return { ...result, reads }
+}
+
+async function runTool(
+    name: string,
+    args: Record<string, unknown>,
+    ctx: ProjectSourceToolContext,
+    reads: SourceRead[] = []
+): Promise<ProjectSourceToolResult> {
     let projectId: string | null =
         typeof args.projectId === 'string' && args.projectId.trim() !== ''
             ? args.projectId.trim()
@@ -228,18 +255,37 @@ export async function runProjectSourceTool(
                 ? args.sourceId.trim()
                 : undefined
         const limit = typeof args.limit === 'number' ? args.limit : 8
+        const within = sourceId === undefined ? {} : { sourceId }
         const hits = await ctx.store.search(projectId, query, {
-            ...(sourceId === undefined ? {} : { sourceId }),
+            ...within,
             limit,
+            ...(args.issues === true ? {} : { without: sourceIssuesPath }),
         })
         if (hits.length === 0) {
+            const inIssues =
+                args.issues !== true &&
+                (await ctx.store.search(projectId, query, { ...within, limit: 1 })).length > 0
             return {
                 text: untrustedData(
                     name,
-                    'No matching passages were found in this project’s sources.'
+                    inIssues
+                        ? 'Only open issues match. Search again with issues: true to read them.'
+                        : 'No matching passages were found in this project’s sources.'
                 ),
             }
         }
+        for (const hit of hits)
+            reads.push({
+                projectId,
+                sourceId: hit.sourceId,
+                place: hit.place,
+                documentId: hit.documentId,
+                issues: hit.path === sourceIssuesPath,
+                offset: hit.offset,
+                length: hit.length,
+                hash: hit.contentHash,
+                opened: false,
+            })
         const formatted = hits
             .map(
                 (hit, i) =>
@@ -268,6 +314,17 @@ export async function runProjectSourceTool(
                 isError: true,
             }
         }
+        reads.push({
+            projectId,
+            sourceId: doc.sourceId,
+            place: doc.place,
+            documentId: doc.documentId,
+            issues: doc.path === sourceIssuesPath,
+            offset: doc.offset,
+            length: doc.text.length,
+            hash: doc.contentHash,
+            opened: true,
+        })
         const header =
             `# ${doc.title}\n` +
             `Source: ${doc.sourceName} | Path: ${doc.path} | Address: ${doc.address}\n` +

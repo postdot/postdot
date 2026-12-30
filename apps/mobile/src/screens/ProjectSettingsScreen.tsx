@@ -26,6 +26,7 @@ import { FeedsBlock } from '../components/project/FeedsBlock'
 import { IdentityBlock } from '../components/project/IdentityBlock'
 import { LifecycleBlock } from '../components/project/LifecycleBlock'
 import { RetentionBlock } from '../components/project/RetentionBlock'
+import { SourcesBlock } from '../components/project/SourcesBlock'
 import { WebhooksBlock } from '../components/project/WebhooksBlock'
 import { showToast } from '../components/Toast'
 import { ConfirmSubject, ErrorBanner, MutedText, PickerRow, TextField } from '../components/ui'
@@ -250,6 +251,7 @@ export function ProjectSettingsScreen({ onClose }: { readonly onClose: () => voi
                                 />
                             </GroupedSection>
                         </Block>
+                        <SourcesBlock />
                         <Block note={say('guideline_description')}>
                             <GroupedSection title={say('guideline_title')}>
                                 {guidelines.map(guideline => (

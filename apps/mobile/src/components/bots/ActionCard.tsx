@@ -3,10 +3,11 @@ import {
     type Dot,
     type DotCard,
     type DotCardAnswer,
+    type DotCardReason,
     type DotCardTarget,
 } from '@postdot/core/bot-conversation'
 import { useState } from 'react'
-import { Text, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 
 import { channelImageSource, isAuthenticationError, MobileApiError } from '../../lib/api'
 import { askName } from '../../lib/ask'
@@ -103,6 +104,7 @@ export function ActionCard({
     projectName,
     onAnswer,
     onTakeBack,
+    onOurs,
     onSeePage,
 }: {
     readonly card: DotCard
@@ -112,6 +114,8 @@ export function ActionCard({
     readonly onAnswer: (answer: DotCardAnswer) => Promise<void>
     /** Puts back the draft that left with the refusal, and opens it. */
     readonly onTakeBack: () => Promise<void>
+    /** Says that everything in a source is theirs. */
+    readonly onOurs: (sourceId: string) => Promise<void>
     /** Shows the page a card is about, in the browser of the bot. */
     readonly onSeePage: (() => void) | undefined
 }) {
@@ -376,6 +380,79 @@ export function ActionCard({
                 </View>
             ) : null}
             {failure}
+            {waits
+                ? (card.because ?? []).map(reason => (
+                      <Reason
+                          key={`${reason.sourceId}:${reason.issues}`}
+                          reason={reason}
+                          name={bot.name}
+                          pending={pending}
+                          onOurs={sourceId => void send(() => onOurs(sourceId))}
+                      />
+                  ))
+                : null}
+        </View>
+    )
+}
+
+/** Why somebody who may act alone still asks, and what the person can do about it. */
+function Reason({
+    reason,
+    name,
+    pending,
+    onOurs,
+}: {
+    readonly reason: DotCardReason
+    readonly name: string
+    readonly pending: boolean
+    readonly onOurs: (sourceId: string) => void
+}) {
+    const { say, theme, locale, rtl } = useApp()
+    const { sourceId } = reason
+    const words = { name, source: reason.name }
+    return (
+        <View style={{ paddingHorizontal: 4 }}>
+            <Text
+                accessibilityLiveRegion="polite"
+                style={{
+                    // It begins with a name, which may be written the other way.
+                    writingDirection: rtl ? 'rtl' : 'ltr',
+                    color: theme.muted,
+                    fontFamily: fontFor(400, locale),
+                    fontSize: 14,
+                    lineHeight: 20,
+                }}>
+                {sourceId === null
+                    ? say('source_card_elsewhere_message', { name })
+                    : reason.issues
+                      ? say('source_card_issues_message', words)
+                      : reason.ours
+                        ? say('source_card_ours_message', words)
+                        : say('source_card_message', words)}
+            </Text>
+            {sourceId === null || !reason.canSay || reason.ours ? null : (
+                <Pressable
+                    accessibilityRole="button"
+                    disabled={pending}
+                    hitSlop={{ top: 4, bottom: 4, left: 8, right: 8 }}
+                    onPress={() => onOurs(sourceId)}
+                    style={({ pressed }) => ({
+                        alignSelf: 'flex-start',
+                        justifyContent: 'center',
+                        minHeight: 40,
+                        opacity: pressed || pending ? 0.6 : 1,
+                    })}>
+                    <Text
+                        style={{
+                            color: theme.accent,
+                            fontFamily: fontFor(500, locale),
+                            fontSize: 15,
+                            lineHeight: 21,
+                        }}>
+                        {say('source_ours_label')}
+                    </Text>
+                </Pressable>
+            )}
         </View>
     )
 }

@@ -34,6 +34,7 @@ import { LibraryPictures } from './bots/LibraryPictures'
 import { ChannelAvatar } from './brand/ChannelAvatar'
 import { providerLabel } from './brand/provider-brand-marks'
 import { SolarIcon } from './Icon'
+import { PublicationDays } from './performance/PublicationDays'
 import { ActionButton } from './primitives/ActionButton'
 import { showToast } from './Toast'
 import { LoadingRow } from './ui'
@@ -1057,7 +1058,7 @@ function ChannelListBlock({
     )
 }
 
-/** The Performance page numbers in a quiet block: counters and one bar per day. */
+/** The Performance page numbers in a quiet block: counters, and the days they fell on. */
 function AnalyticsOverviewBlock({
     block,
     onOpenPerformance,
@@ -1065,7 +1066,7 @@ function AnalyticsOverviewBlock({
     readonly block: Extract<AssistantBlock, { kind: 'analytics-overview' }>
     readonly onOpenPerformance?: () => void
 }) {
-    const { t, theme, client, locale } = useApp()
+    const { t, say, theme, client, locale } = useApp()
     const { projectId, days, channelId } = block
     const load = useCallback(
         async (signal: AbortSignal) =>
@@ -1082,113 +1083,67 @@ function AnalyticsOverviewBlock({
         return query.isLoading && query.error === null ? <BlockLoading /> : <BlockUnavailable />
     }
     const counters = analyticsBlockCounters(deliveryCounters(query.data))
-    const daily = deliveryDays(query.data)
-    const maximum = Math.max(1, ...daily.map(day => day.published))
-    const hasBars = daily.some(day => day.published || day.failed || day.ambiguous)
-    const chartHeight = 44
-    const segment = (count: number) =>
-        count > 0 ? Math.max(2, (count / maximum) * chartHeight) : 0
+    const small = {
+        color: theme.muted,
+        fontFamily: fontFor(400, locale),
+        fontSize: 14,
+        lineHeight: 20,
+    }
     return (
         <BlockCard>
             <Pressable
                 accessibilityRole={onOpenPerformance === undefined ? undefined : 'button'}
-                accessibilityLabel={t('delivery_results_heading')}
+                accessibilityLabel={say('queue_publications')}
                 disabled={onOpenPerformance === undefined}
                 onPress={onOpenPerformance}
+                hitSlop={8}
                 style={({ pressed }) => ({
                     flexDirection: 'row',
+                    flexWrap: 'wrap',
                     alignItems: 'center',
-                    gap: 4,
+                    columnGap: 6,
                     opacity: pressed ? 0.7 : 1,
                 })}>
-                <Text
-                    style={{
-                        color: theme.ink,
-                        fontFamily: fontFor(500, locale),
-                        fontSize: 13,
-                    }}>
-                    {t('delivery_results_heading')}
+                <Text style={{ ...small, color: theme.ink, fontFamily: fontFor(500, locale) }}>
+                    {say('queue_publications')}
                 </Text>
                 {onOpenPerformance !== undefined ? (
                     <SolarIcon
                         name={isRtlLocale(locale) ? 'chevronLeft' : 'chevronRight'}
-                        color={theme.muted}
+                        color={theme.ink}
                         size={14}
                     />
                 ) : null}
+                <View style={{ flexGrow: 1 }} />
+                <Text style={small}>
+                    {say('delivery_period_days', { days: formatLocaleNumber(locale, days) })}
+                </Text>
             </Pressable>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
+            <View
+                style={{
+                    flexDirection: 'row',
+                    flexWrap: 'wrap',
+                    alignItems: 'baseline',
+                    columnGap: 18,
+                    rowGap: 2,
+                }}>
                 {counters.map(counter => (
-                    <View key={counter.key} style={{ gap: 2, minWidth: 64 }}>
+                    <Text
+                        key={counter.key}
+                        style={{ ...small, color: theme.ink, fontSize: 15, lineHeight: 32 }}>
                         <Text
                             style={{
-                                color: theme.muted,
-                                fontFamily: fontFor(400, locale),
-                                fontSize: 12,
-                            }}>
-                            {t(counter.labelKey)}
-                        </Text>
-                        <Text
-                            style={{
-                                color: counter.key === 'failed' ? theme.danger : theme.ink,
                                 fontFamily: fontFor(600, locale),
-                                fontSize: 18,
+                                fontSize: 26,
                                 fontVariant: ['tabular-nums'],
                             }}>
                             {formatLocaleNumber(locale, counter.value)}
                         </Text>
-                    </View>
+                        {`  ${t(counter.labelKey)}`}
+                    </Text>
                 ))}
             </View>
-            {hasBars ? (
-                <>
-                    <View
-                        accessibilityLabel={t('delivery_daily')}
-                        style={{
-                            flexDirection: 'row',
-                            alignItems: 'flex-end',
-                            gap: 2,
-                            height: chartHeight,
-                        }}>
-                        {daily.map(day => (
-                            <View
-                                key={day.date}
-                                style={{
-                                    flex: 1,
-                                    height: chartHeight,
-                                    justifyContent: 'flex-end',
-                                }}>
-                                <View
-                                    style={{
-                                        height: segment(day.ambiguous),
-                                        backgroundColor: theme.draft,
-                                    }}
-                                />
-                                <View
-                                    style={{
-                                        height: segment(day.failed),
-                                        backgroundColor: theme.danger,
-                                    }}
-                                />
-                                <View
-                                    style={{
-                                        height: segment(day.published),
-                                        backgroundColor: theme.published,
-                                    }}
-                                />
-                            </View>
-                        ))}
-                    </View>
-                    <Text
-                        style={{
-                            color: theme.muted,
-                            fontFamily: fontFor(400, locale),
-                            fontSize: 12,
-                        }}>
-                        {t('delivery_daily')}
-                    </Text>
-                </>
-            ) : null}
+            <PublicationDays days={deliveryDays(query.data)} />
         </BlockCard>
     )
 }

@@ -1,3 +1,4 @@
+import { looksInSources, type ActivityView } from '@postdot/core/assistant-conversation'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 
@@ -15,8 +16,10 @@ interface Live {
     readonly running: boolean
     /** The answer as it is written, while the person waits for it. */
     readonly partial: string
+    /** It is looking in the sources of its projects. */
+    readonly searching: boolean
 }
-const quiet: Live = { running: false, partial: '' }
+const quiet: Live = { running: false, partial: '', searching: false }
 const retryMs = [1_000, 3_000, 10_000, 30_000]
 
 /** The conversation of a dot: what was said, and what is being written now. */
@@ -87,9 +90,17 @@ export function useDotConversation(dotId: string) {
                 const frame = JSON.parse(event.data) as {
                     running?: boolean
                     partial?: { reset: boolean; append: string }
+                    activity?: ActivityView | null
                 }
                 setLive(current => ({
                     running: frame.running ?? current.running,
+                    searching:
+                        frame.running !== false &&
+                        (frame.activity === undefined
+                            ? current.searching
+                            : (frame.activity?.tools ?? []).some(
+                                  tool => tool.status !== 'done' && looksInSources(tool.name)
+                              )),
                     partial:
                         frame.running === false
                             ? ''

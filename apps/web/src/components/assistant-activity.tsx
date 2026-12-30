@@ -139,9 +139,12 @@ export function AssistantToolRow({
     count,
     formattedCount,
     status,
+    sentence,
 }: {
     readonly name: string
     readonly label: string
+    /** Says what it does now, instead of the name of the step. */
+    readonly sentence?: string | undefined
     readonly isReadTool: boolean
     readonly count: number
     readonly formattedCount: string
@@ -153,9 +156,11 @@ export function AssistantToolRow({
         ) : null
 
     if (status === 'running') {
-        const text = isReadTool
-            ? m.assistant_using({ action: label })
-            : m.assistant_doing({ action: label })
+        const text =
+            sentence ??
+            (isReadTool
+                ? m.assistant_using({ action: label })
+                : m.assistant_doing({ action: label }))
         return (
             <motion.li layout data-assistant-tool-status="running" className={GESTURE_LINE}>
                 <AssistantGesture gesture={gestureOfTool(name, isReadTool)} />

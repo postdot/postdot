@@ -7183,5 +7183,153 @@
     "dot_comment_open_site_button": "فتح على {site}",
     "dot_new_tab_label": "في علامة تبويب جديدة",
     "assistant_budgets_bots_label": "{bots} لكل شخص",
-    "assistant_budgets_bots_note": "الحد الأقصى لكل شخص، من 1 إلى 50. ما هو موجود يبقى."
+    "assistant_budgets_bots_note": "الحد الأقصى لكل شخص، من 1 إلى 50. ما هو موجود يبقى.",
+    "source_tab": "المصادر",
+    "source_heading_title": "ما يمكن أن يقرأه Postdot",
+    "source_description": "يبحث المساعد و{bots} {project} عن إجاباتهم هنا.",
+    "source_daily_note": "تُعاد القراءة كل يوم.",
+    "source_address_label": "عنوان موقع أو مستودع",
+    "source_project_site_label": "موقع هذا المشروع",
+    "source_site_label": "موقع ويب",
+    "source_repository_label": "مستودع {service}",
+    "source_repository_note": "التوثيق والشيفرة والإصدارات والتذاكر",
+    "source_whole_site_label": "الموقع كله",
+    "source_one_page_label": "هذه الصفحة فقط",
+    "source_note_label": "ملاحظة",
+    "source_note_hint": "ما يمكن أن تستند إليه الإجابات",
+    "source_file_label": "ملف",
+    "source_first_reading_message": "القراءة الأولى، دقيقة تقريبًا",
+    "source_reading_message": "تُعاد القراءة الآن. تُستخدم النسخة السابقة في الأثناء.",
+    "source_read_label": "آخر قراءة: {when}",
+    "source_next_try_label": "المحاولة التالية: {when}",
+    "source_old_copy_message": "ما زالت النسخة السابقة مستخدمة.",
+    "source_partial_message": "قُرئ جزء منه: حجمه أكبر من أن يُقرأ كاملًا.",
+    "source_partial_repository_message": "قُرئ جزء منه، التوثيق أولًا: حجمه أكبر من أن يُقرأ كاملًا.",
+    "source_partial_project_message": "قُرئ جزء منه: بلغت مصادر هذا المشروع حدّها.",
+    "source_error_unreachable_message": "الموقع لا يستجيب.",
+    "source_error_missing_message": "لا توجد صفحة في هذا العنوان.",
+    "source_error_repository_message": "غير موجود أو خاص. لا يقرأ Postdot إلا المستودعات العامة.",
+    "source_error_refused_message": "لا يسمح الموقع لـ Postdot بقراءته.",
+    "source_error_unsupported_message": "لا يوجد نص للقراءة هنا.",
+    "source_error_large_message": "حجمه أكبر من أن يُقرأ.",
+    "source_error_private_message": "لا يقرأ Postdot إلا العناوين العامة.",
+    "source_error_file_message": "لم يعد هذا الملف في المكتبة.",
+    "source_error_unknown_message": "تعذّر على Postdot قراءته.",
+    "source_error_address_message": "هذا ليس عنوان موقع أو مستودع.",
+    "source_error_exists_message": "هذا العنوان موجود في القائمة.",
+    "source_error_limit_message": "بلغ هذا المشروع الحد الأقصى من المصادر.",
+    "source_read_again_button": "إعادة القراءة",
+    "source_open_site_button": "فتح الموقع",
+    "source_open_repository_button": "فتح المستودع",
+    "source_removed_message": "أُزيل {name}.",
+    "source_erased_message": "لم يعد التراجع ممكنًا.",
+    "source_empty_message": "لا مصادر بعد.",
+    "source_ours_label": "هذا لنا",
+    "source_ours_description": "أنتم تكتبون كل ما فيه. يمكن لـ{bot} مضبوط على «{level}» أن يقرأه ثم ينشر دون أن يسألك.",
+    "source_ours_repository_description": "أنتم تكتبون كل ما فيه ما عدا التذاكر. يمكن لـ{bot} مضبوط على «{level}» أن يقرأه ثم ينشر دون أن يسألك.",
+    "source_ours_off_hint": "معطّل: بعد قراءته يسألك ال{bot} قبل أن ينشر.",
+    "source_ours_issues_hint": "إذا قرأ ال{bot} تذكرة فإنه يسأل دائمًا: يمكن لأي شخص أن يكتبها.",
+    "source_releases_label": "الإصدارات",
+    "source_issues_label": "التذاكر المفتوحة",
+    "source_bot_title": "ما يقرأه",
+    "source_bot_empty_message": "لا شيء بعد من أجل {project}. أضف موقعه أو مستودعه.",
+    "source_card_message": "يسألك {name} بسبب ما قرأه في {source}.",
+    "source_card_issues_message": "يسألك {name} لأنه قرأ تذاكر {source}. يمكن لأي شخص أن يكتبها.",
+    "source_card_elsewhere_message": "يسألك {name} بسبب ما قرأه في مكان آخر: صفحة أو تعليق.",
+    "source_card_ours_message": "{source} لكم: لم يعد {name} يسأل لهذا السبب.",
+    "source_searching_label": "يبحث في مصادر {project}",
+    "source_known_title": "ما يعرفه Postdot عن {project}",
+    "chart_one_day_message": "كلها في يوم واحد: {day}.",
+    "chart_most_message": "الأكثر: {count}، {day}.",
+    "source_page_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cA = count: number numberingSystem=arab"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=zero": "{cA} صفحات",
+                "countPlural=one": "{cA} صفحة",
+                "countPlural=two": "{cA} صفحتان",
+                "countPlural=few": "{cA} صفحات",
+                "countPlural=many": "{cA} صفحة",
+                "countPlural=other": "{cA} صفحة"
+            }
+        }
+    ],
+    "source_file_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cA = count: number numberingSystem=arab"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=zero": "{cA} ملفات",
+                "countPlural=one": "{cA} ملف",
+                "countPlural=two": "{cA} ملفان",
+                "countPlural=few": "{cA} ملفات",
+                "countPlural=many": "{cA} ملفًا",
+                "countPlural=other": "{cA} ملف"
+            }
+        }
+    ],
+    "source_read_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cA = count: number numberingSystem=arab"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=zero": "قُرئت {cA} صفحات",
+                "countPlural=one": "قُرئت {cA} صفحة",
+                "countPlural=two": "قُرئت {cA} صفحتان",
+                "countPlural=few": "قُرئت {cA} صفحات",
+                "countPlural=many": "قُرئت {cA} صفحة",
+                "countPlural=other": "قُرئت {cA} صفحة"
+            }
+        }
+    ],
+    "source_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cA = count: number numberingSystem=arab"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=zero": "{cA} مصادر",
+                "countPlural=one": "{cA} مصدر",
+                "countPlural=two": "{cA} مصدران",
+                "countPlural=few": "{cA} مصادر",
+                "countPlural=many": "{cA} مصدرًا",
+                "countPlural=other": "{cA} مصدر"
+            }
+        }
+    ],
+    "chart_days_message": [
+        {
+            "declarations": [
+                "input count",
+                "input day",
+                "local countPlural = count: plural",
+                "local cA = count: number numberingSystem=arab"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=zero": "في {cA} أيام، منذ {day}.",
+                "countPlural=one": "في {cA} يوم، منذ {day}.",
+                "countPlural=two": "في {cA} يومين، منذ {day}.",
+                "countPlural=few": "في {cA} أيام، منذ {day}.",
+                "countPlural=many": "في {cA} يومًا، منذ {day}.",
+                "countPlural=other": "في {cA} يوم، منذ {day}."
+            }
+        }
+    ]
 }

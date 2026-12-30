@@ -96,7 +96,9 @@ writes, not an alert of an app. The phone keeps silent for the conversation on i
 It has the tools of the Assistant, behind an API that knows only its own projects. The same
 evaluator decides, with permissions given to this dot, project by project. One rule differs: a dot
 that was given the leave to reply may answer a comment nobody asked it to answer. Words from outside
-widen nothing else: once some are in view, only what the person asked for goes without a card.
+widen nothing else: once some are in view, only what the person asked for goes without a card. The
+card says so, with the source when one is the reason, and a source its person called theirs does not
+count ([ADR-119](ADR-119-project-sources.md) §5).
 
 A card does not hold the turn. It is stored with what it showed and waits as long as needed. When
 the person accepts, the action runs on exactly that, or stops and says what changed. A newer card on

@@ -1,3 +1,4 @@
+import { looksInSources, type ActivityView } from '@postdot/core/assistant-conversation'
 import { mergeNewest, mergeOlder, type DotConversation } from '@postdot/core/bot-conversation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
@@ -11,12 +12,15 @@ interface Live {
     readonly running: boolean
     /** The answer as it is written, while the person waits for it. */
     readonly partial: string
+    /** It is looking in the sources of its projects. */
+    readonly searching: boolean
 }
-const QUIET: Live = { running: false, partial: '' }
+const QUIET: Live = { running: false, partial: '', searching: false }
 
 interface TurnFrame {
     readonly running?: boolean
     readonly partial?: { readonly reset: boolean; readonly append: string }
+    readonly activity?: ActivityView | null
 }
 
 /** The conversation of a bot: what was said, and what is being written now. */
@@ -74,9 +78,16 @@ export function useBotConversation(botId: string, inFront: boolean) {
                     } else again()
                 }
                 if (event !== 'frame') return
-                const { running, partial } = data as TurnFrame
+                const { running, partial, activity } = data as TurnFrame
                 setLive(now => ({
                     running: running ?? now.running,
+                    searching:
+                        running !== false &&
+                        (activity === undefined
+                            ? now.searching
+                            : (activity?.tools ?? []).some(
+                                  tool => tool.status !== 'done' && looksInSources(tool.name)
+                              )),
                     partial:
                         running === false
                             ? ''

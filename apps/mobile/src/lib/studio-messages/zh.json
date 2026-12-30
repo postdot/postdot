@@ -1077,6 +1077,15 @@
     "channels_empty_title": "此项目没有渠道",
     "channels_used_by": "{projects} 正在使用",
     "channels_used_by_count": "{count} 个项目正在使用",
+    "chart_days_message": {
+        "by": "count",
+        "forms": {
+            "one": "自{day}起，分布在 {count} 天。",
+            "other": "自{day}起，分布在 {count} 天。"
+        }
+    },
+    "chart_most_message": "最多：{count}，{day}。",
+    "chart_one_day_message": "全部在同一天：{day}。",
     "clients_add": "添加客户",
     "clients_color_automatic": "自动",
     "clients_color_label": "颜色",
@@ -1231,6 +1240,7 @@
     "delivery_engagement_title": "互动",
     "delivery_failed": "失败",
     "delivery_period": "投递周期",
+    "delivery_period_days": "最近 {days} 天",
     "delivery_range": "{from} 至 {to}",
     "delivery_retired_destination": "已移除的渠道",
     "delivery_retries": "已安排重试",
@@ -3061,6 +3071,7 @@
     "queue_no_published_description": "已发布的内容会留在这里，最新的在前，方便你查看或撤销。",
     "queue_no_published_title": "还没有已发布的内容",
     "queue_planned_tab": "待确认",
+    "queue_publications": "发布内容",
     "queue_reschedule": "重新排期",
     "queue_reschedule_submit": "应用排期",
     "queue_reschedule_title": {
@@ -3078,6 +3089,9 @@
         }
     },
     "queue_scheduled": "已排期",
+    "queue_section_today": "今天",
+    "queue_section_tomorrow": "明天",
+    "queue_section_yesterday": "昨天",
     "queue_select_all_visible": "全选当前可见",
     "queue_selected_items": {
         "by": "count",
@@ -3346,6 +3360,89 @@
     "smtp_title": "邮件发送",
     "smtp_username": "用户名（可选）",
     "sort_label": "排序方式",
+    "source_address_label": "网站或代码仓库的地址",
+    "source_bot_empty_message": "{project}暂无可读内容。请添加其网站或仓库。",
+    "source_bot_title": "它阅读的内容",
+    "source_card_elsewhere_message": "{name}询问你，是因为它读了别处的内容：网页或评论。",
+    "source_card_issues_message": "{name}询问你，是因为它读了{source}的议题。任何人都可以写议题。",
+    "source_card_message": "{name}询问你，是因为它读了{source}的内容。",
+    "source_card_ours_message": "{source}是你们的：{name}不再因此询问。",
+    "source_count": {
+        "by": "count",
+        "forms": {
+            "one": "{count} 个来源",
+            "other": "{count} 个来源"
+        }
+    },
+    "source_daily_note": "每天重新阅读。",
+    "source_description": "助手和{project}的{bots}会在这里寻找答案。",
+    "source_empty_message": "还没有来源。",
+    "source_erased_message": "已无法恢复。",
+    "source_error_address_message": "这不是网站或仓库的地址。",
+    "source_error_exists_message": "此地址已在列表中。",
+    "source_error_file_message": "此文件已不在媒体库中。",
+    "source_error_large_message": "内容太大，无法阅读。",
+    "source_error_limit_message": "此项目的来源数量已达上限。",
+    "source_error_missing_message": "此地址没有页面。",
+    "source_error_private_message": "Postdot 只阅读公开地址。",
+    "source_error_refused_message": "该网站不允许 Postdot 阅读。",
+    "source_error_repository_message": "未找到或为私有。Postdot 只阅读公开仓库。",
+    "source_error_unknown_message": "Postdot 无法阅读。",
+    "source_error_unreachable_message": "网站没有响应。",
+    "source_error_unsupported_message": "这里没有可阅读的文字。",
+    "source_file_count": {
+        "by": "count",
+        "forms": {
+            "one": "{count} 个文件",
+            "other": "{count} 个文件"
+        }
+    },
+    "source_file_label": "文件",
+    "source_first_reading_message": "首次阅读，约一分钟",
+    "source_heading_title": "Postdot 可以阅读的内容",
+    "source_issues_label": "未关闭的议题",
+    "source_known_title": "Postdot 对{project}的了解",
+    "source_next_try_label": "下次尝试：{when}",
+    "source_note_hint": "回答可以依据的内容",
+    "source_note_label": "笔记",
+    "source_old_copy_message": "仍在使用之前的副本。",
+    "source_one_page_label": "仅此页面",
+    "source_open_repository_button": "打开仓库",
+    "source_open_site_button": "打开网站",
+    "source_ours_description": "其中内容都由你们撰写。设为“{level}”的{bot}阅读后可以直接发布，不再询问你。",
+    "source_ours_issues_hint": "{bot}读过议题后总会询问：任何人都可以写议题。",
+    "source_ours_label": "这是我们的",
+    "source_ours_off_hint": "关闭时：{bot}阅读后，发布前会询问你。",
+    "source_ours_repository_description": "除议题外，内容都由你们撰写。设为“{level}”的{bot}阅读后可以直接发布，不再询问你。",
+    "source_page_count": {
+        "by": "count",
+        "forms": {
+            "one": "{count} 个页面",
+            "other": "{count} 个页面"
+        }
+    },
+    "source_partial_message": "仅读取了一部分：内容太大，无法全部读取。",
+    "source_partial_project_message": "仅读取了一部分：此项目的来源已达上限。",
+    "source_partial_repository_message": "仅读取了一部分，文档优先：内容太大，无法全部读取。",
+    "source_project_site_label": "此项目的网站",
+    "source_read_again_button": "重新阅读",
+    "source_read_count": {
+        "by": "count",
+        "forms": {
+            "one": "已阅读 {count} 个页面",
+            "other": "已阅读 {count} 个页面"
+        }
+    },
+    "source_read_label": "上次阅读：{when}",
+    "source_reading_message": "正在重新阅读。期间使用之前的副本。",
+    "source_releases_label": "发布版本",
+    "source_removed_message": "已移除{name}。",
+    "source_repository_label": "{service} 仓库",
+    "source_repository_note": "文档、代码、发布版本和议题",
+    "source_searching_label": "正在{project}的来源中查找",
+    "source_site_label": "网站",
+    "source_tab": "来源",
+    "source_whole_site_label": "整个网站",
     "sso_auto_create": "自动创建账户",
     "sso_auto_create_description": "身份服务允许进入的用户都会在默认工作区获得账户。",
     "sso_callback_url": "重定向 URL",

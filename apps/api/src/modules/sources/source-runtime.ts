@@ -1,4 +1,10 @@
-import { projectSourceLimits, type ProjectSource, type ProjectSourceLimits } from '@postdot/core'
+import {
+    projectSourceLimits,
+    sourceRemovalGraceMs,
+    type ProjectSource,
+    type ProjectSourceLimits,
+    type ProjectSourceProblem,
+} from '@postdot/core'
 import type { MediaAssetStore, ProjectSourceStore, UpsertSourceDocumentInput } from '@postdot/db'
 import type { MediaStore } from '@postdot/media'
 
@@ -57,6 +63,31 @@ function plainFailureReason(error: unknown, maxLength: number): string {
     return 'This source could not be read.'
 }
 
+const problems: Readonly<Record<string, ProjectSourceProblem>> = {
+    invalid_url: 'blocked',
+    blocked: 'blocked',
+    not_found: 'missing',
+    refused: 'refused',
+    unsupported: 'unsupported',
+    too_large: 'too_large',
+    too_many_redirects: 'unreachable',
+    unavailable: 'unreachable',
+    empty: 'empty',
+}
+
+function problemOf(source: ProjectSource, error: unknown): ProjectSourceProblem {
+    if (error instanceof SourceHttpError)
+        return source.kind === 'repository' && error.code === 'not_found'
+            ? 'repository_missing'
+            : (problems[error.code] ?? 'unknown')
+    if (error instanceof FileSourceError)
+        return error.code === 'not_found' ? 'file_missing' : error.code
+    if (error instanceof ArchiveSecurityError) return 'unreadable'
+    if (error instanceof Error && ['TimeoutError', 'AbortError'].includes(error.name))
+        return 'unreachable'
+    return 'unknown'
+}
+
 export function createSourceRuntime(options: SourceRuntimeOptions) {
     const limits: ProjectSourceLimits = { ...projectSourceLimits, ...options.limits }
     const now = options.now ?? Date.now
@@ -105,6 +136,18 @@ export function createSourceRuntime(options: SourceRuntimeOptions) {
         return capped
     }
 
+    /** Whether it was read whole, and what kept it from being. */
+    function outcome(partial: boolean, projectFull: boolean, reason?: string | null) {
+        if (!partial && !projectFull) return {}
+        return {
+            state: 'partly_read' as const,
+            problem: projectFull ? ('partial_project' as const) : ('partial' as const),
+            failureReason: projectFull
+                ? 'Partly read: the sources of this project reached their limit.'
+                : (reason ?? 'Partly read: the source is too large to be read whole.'),
+        }
+    }
+
     async function refreshSource(source: ProjectSource): Promise<'updated' | 'unchanged'> {
         const at = now()
         const timeout = AbortSignal.timeout(limits.sourceRefreshTimeoutMs)
@@ -149,6 +192,7 @@ export function createSourceRuntime(options: SourceRuntimeOptions) {
                 lastModified: null,
                 readAt: now(),
                 nextRefreshAt: null,
+                ...outcome(read.partial, documents.length < read.documents.length),
             })
             return 'updated'
         }
@@ -172,6 +216,7 @@ export function createSourceRuntime(options: SourceRuntimeOptions) {
                     lastModified: read.lastModified,
                     readAt: now(),
                     nextRefreshAt: now() + limits.defaultRefreshIntervalMs,
+                    readFrom: read.readFrom,
                 })
                 return 'unchanged'
             }
@@ -187,6 +232,9 @@ export function createSourceRuntime(options: SourceRuntimeOptions) {
                 lastModified: read.lastModified,
                 readAt: now(),
                 nextRefreshAt: now() + limits.defaultRefreshIntervalMs,
+                ...outcome(false, documents.length < 1),
+                readFrom: read.readFrom,
+                suggestedName: read.suggestedName ?? null,
             })
             return 'updated'
         }
@@ -216,6 +264,8 @@ export function createSourceRuntime(options: SourceRuntimeOptions) {
                 newId,
                 signal,
             })
+            // This server is stopping: whoever starts next reads the whole site.
+            if (activeAbort?.signal.aborted) throw new Error('Stopped')
             const documents = await enforceProjectCeilings(source, read.documents)
             await options.store.replaceDocuments({
                 projectId: source.projectId,
@@ -225,6 +275,9 @@ export function createSourceRuntime(options: SourceRuntimeOptions) {
                 lastModified: null,
                 readAt: now(),
                 nextRefreshAt: now() + limits.defaultRefreshIntervalMs,
+                ...outcome(read.partial, documents.length < read.documents.length),
+                readFrom: read.readFrom,
+                suggestedName: read.suggestedName,
             })
             return 'updated'
         }
@@ -244,14 +297,11 @@ export function createSourceRuntime(options: SourceRuntimeOptions) {
                 lastModified: read.lastModified,
                 readAt: now(),
                 nextRefreshAt: now() + limits.defaultRefreshIntervalMs,
+                readFrom: read.readFrom,
             })
             return 'unchanged'
         }
         const documents = await enforceProjectCeilings(source, read.documents ?? [])
-        const partial = read.partial === true || documents.length < (read.documents?.length ?? 0)
-        const partialReason =
-            read.partialReason ??
-            (partial ? 'Partly read: reached the project document or character ceiling.' : null)
         await options.store.replaceDocuments({
             projectId: source.projectId,
             sourceId: source.id,
@@ -260,14 +310,19 @@ export function createSourceRuntime(options: SourceRuntimeOptions) {
             lastModified: read.lastModified,
             readAt: now(),
             nextRefreshAt: now() + limits.defaultRefreshIntervalMs,
-            state: partial ? 'partly_read' : 'ready',
-            failureReason: partialReason,
+            ...outcome(
+                read.partial === true,
+                documents.length < (read.documents?.length ?? 0),
+                read.partialReason
+            ),
+            readFrom: read.readFrom,
         })
         return 'updated'
     }
 
     async function pollOnce(): Promise<SourceRefreshReport> {
         const at = now()
+        await options.store.eraseRemoved(at - sourceRemovalGraceMs)
         const claimed = await options.store.claimDue(at, batchSize, limits.readingLeaseMs)
         let updated = 0
         let unchanged = 0
@@ -288,6 +343,7 @@ export function createSourceRuntime(options: SourceRuntimeOptions) {
                     await options.store.recordFailure({
                         sourceId: source.id,
                         reason,
+                        problem: problemOf(source, error),
                         at: now(),
                         nextRefreshAt: source.kind === 'file' ? null : now() + backoffMs(failures),
                         failures,

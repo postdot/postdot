@@ -25,6 +25,7 @@ const SYMBOLS = {
     palette: 'paintpalette',
     repeat: 'arrow.left.arrow.right',
     restart: 'arrow.counterclockwise',
+    arrowOut: 'arrow.up.right',
     gallery: 'photo',
     layers: 'square.stack',
     lightbulb: 'lightbulb',

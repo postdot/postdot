@@ -1594,6 +1594,53 @@ export const api = {
         return unwrap(await client.api.projects({ projectId }).feeds({ feedId }).delete())
     },
 
+    async listProjectSources(projectId: string) {
+        return unwrap(await client.api.projects({ projectId }).sources.get())
+    },
+
+    async getProjectSource(projectId: string, sourceId: string) {
+        return unwrap(await client.api.projects({ projectId }).sources({ sourceId }).get())
+    },
+
+    async createProjectSource(
+        projectId: string,
+        input: {
+            kind?: 'site' | 'page' | 'repository' | 'file' | 'note'
+            name?: string
+            address?: string
+            text?: string
+            file?: { name: string; base64: string }
+        }
+    ) {
+        return unwrap(await client.api.projects({ projectId }).sources.post(input))
+    },
+
+    async updateProjectSource(
+        projectId: string,
+        sourceId: string,
+        input: { name?: string; text?: string }
+    ) {
+        return unwrap(await client.api.projects({ projectId }).sources({ sourceId }).patch(input))
+    },
+
+    async refreshProjectSource(projectId: string, sourceId: string) {
+        return unwrap(await client.api.projects({ projectId }).sources({ sourceId }).refresh.post())
+    },
+
+    async deleteProjectSource(projectId: string, sourceId: string) {
+        return unwrap(await client.api.projects({ projectId }).sources({ sourceId }).delete())
+    },
+
+    async restoreProjectSource(projectId: string, sourceId: string) {
+        return unwrap(await client.api.projects({ projectId }).sources({ sourceId }).restore.post())
+    },
+
+    async setProjectSourceOurs(projectId: string, sourceId: string, ours: boolean) {
+        return unwrap(
+            await client.api.projects({ projectId }).sources({ sourceId }).ours.put({ ours })
+        )
+    },
+
     async saveProjectFeedSettings(projectId: string, enabled: boolean) {
         return unwrap(await client.api.projects({ projectId }).feeds.settings.put({ enabled }))
     },

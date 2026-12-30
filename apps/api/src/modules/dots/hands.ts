@@ -4,6 +4,7 @@ import {
     parseAssistantReferences,
     type AssistantApprovalSnapshot,
     type AssistantBlock,
+    type SourceRead,
 } from '@postdot/core'
 import { defaultPermissions, type PermissionFamily } from '@postdot/core/assistant-permissions'
 import {
@@ -19,7 +20,10 @@ import {
 import { decideAction } from '../assistant/action-decision'
 import { resolveAssistantToolProject } from '../assistant/assistant-tools'
 import type { Companion, CompanionDecision } from '../assistant/companion'
+import { readsOutside } from '../assistant/lent-tab-tools'
 import { isRecord, type AssistantApi } from '../assistant/tool-support'
+import { addReads, readParts, type OutsideReads } from '../sources/source-reads'
+import { readSourceToolName, searchSourcesToolName } from '../sources/source-tools'
 import { usesDashes } from './dashes'
 import type { DotMemory } from './memory'
 import { commentBlock, inboxComment } from './shows'
@@ -57,6 +61,14 @@ export const offers = (tool: string) => !elsewhere.has(tool)
 
 /** Browser actions that leave the page as it is. */
 const looks: ReadonlySet<string> = new Set(['browser_read', 'browser_screenshot', 'browser_wait'])
+
+/** What made it ask: a source, or its issues, which are never covered; null for anything else. */
+export interface CardReason {
+    readonly sourceId: string | null
+    /** Where the source was when it was read. */
+    readonly place?: string
+    readonly issues: boolean
+}
 
 /** Cards that may wait at once after turns the person did not start. */
 export const waitingCardsMax = 3
@@ -179,8 +191,18 @@ export function createDotHands(options: {
     readonly now: () => number
     /** What the person wrote for this turn, newest first. */
     readonly said: (dot: DotRecord, turn: DotTurnRecord) => Promise<string>
-    /** Whether words from outside are still in what the model reads. */
-    readonly outsideInView: (dot: DotRecord) => Promise<boolean>
+    /** What came from outside in the turns that the model still reads. */
+    readonly outsideInView: (dot: DotRecord) => Promise<OutsideReads>
+    /** Notes that a turn read something else than a source of its projects. */
+    readonly readElsewhere: (turn: DotTurnRecord) => Promise<void>
+    /**
+     * Which place a source is now, and whether the people of the project say that everything there is
+     * theirs. It counts for what the dot does in that project, and nowhere else.
+     */
+    readonly placeNow: (
+        projectId: string,
+        sourceId: string
+    ) => Promise<{ readonly place: string; readonly ours: boolean } | null>
     /** The publications of the drafts it made, in the whole conversation. */
     readonly drafted: (dotId: string) => Promise<string>
     readonly onCard: (dot: DotRecord, cardId: string) => Promise<void>
@@ -220,7 +242,8 @@ export function createDotHands(options: {
         turn: DotTurnRecord,
         call: Parameters<Companion['before']>[0],
         snapshot: AssistantApprovalSnapshot,
-        remember?: PermissionFamily
+        remember?: PermissionFamily,
+        because: readonly CardReason[] = []
     ): Promise<CompanionDecision> {
         const waiting = await life.waitingCards(dot.id)
         const target = snapshot.targets[0]?.id
@@ -257,10 +280,16 @@ export function createDotHands(options: {
                 arguments: { ...call.arguments, project: snapshot.project.id },
                 snapshot: snapshot as unknown as Record<string, unknown>,
                 remember: remember ?? null,
+                because: because.length === 0 ? null : JSON.stringify(because),
                 createdAt: now(),
             })
             await options.onCard(dot, id)
         }
+        // Only the person can say that a source is theirs, on the card: the dot tells why it asks.
+        const why =
+            because.length === 0
+                ? ''
+                : 'You ask because of what you read; the card tells them what it was and what they can do about it. '
         return {
             kind: 'answer',
             text: `${
@@ -269,7 +298,7 @@ export function createDotHands(options: {
                     : 'Leave the page as it is until they answer: anything you do on it takes this card back. '
             }NOT DONE. ${
                 snapshot.targets.length > 0 ? 'Nothing is planned, moved or public. ' : ''
-            }A card with the exact content now waits for them in the conversation, as long as needed, and you will know what they answer. ${
+            }A card with the exact content now waits for them in the conversation, as long as needed, and you will know what they answer. ${why}${
                 alone
                     ? 'If they should hear about it now, tell them why in a few words. '
                     : 'Say why in a few words. '
@@ -301,6 +330,13 @@ export function createDotHands(options: {
                 const why = await leak(dotId, textsOf(call.arguments))
                 if (why !== null) return { kind: 'refuse', why }
             }
+            // Noted before it happens: the sources of a project say themselves what they show.
+            if (
+                readsOutside(call.name) &&
+                call.name !== searchSourcesToolName &&
+                call.name !== readSourceToolName
+            )
+                await options.readElsewhere(turn)
             if (!tool.write) return { kind: 'run' }
             const project = await resolveAssistantToolProject(api, call.arguments.project)
             const said = alone ? '' : await options.said(dot, turn)
@@ -343,6 +379,7 @@ export function createDotHands(options: {
                 dot.userId,
                 project.id
             )
+            let reasons: readonly CardReason[] = []
             const decision = await decideAction({
                 tool: call.name,
                 free: !tool.approval,
@@ -354,14 +391,44 @@ export function createDotHands(options: {
                 choice: async family => permissions[family]?.choice ?? null,
                 look: async () => {
                     const work = await look.work()
+                    const reads = addReads(
+                        work.outside ?? { elsewhere: work.everReadOutside, sources: [] },
+                        await options.outsideInView(dot)
+                    )
+                    const elsewhere = reads.elsewhere || turn.outside
+                    const wary: SourceRead[] = []
+                    // Read in another project, or before the source became another place.
+                    let away = false
+                    for (const part of readParts(reads.sources)) {
+                        const now = await options.placeNow(part.projectId, part.sourceId)
+                        const here =
+                            part.projectId === project.id &&
+                            part.place !== undefined &&
+                            part.place === now?.place
+                        if (here && now?.ours === true && !part.issues) continue
+                        wary.push(part)
+                        if (!here) away = true
+                    }
+                    const everReadOutside = elsewhere || wary.length > 0
+                    // A source is named only when it is the whole reason: saying that it is theirs
+                    // would change nothing otherwise.
+                    // An issue is a reason of its own too, whatever is said of the rest.
+                    const issues = wary.filter(part => part.issues)
+                    reasons =
+                        elsewhere || away
+                            ? [{ sourceId: null, issues: false }]
+                            : (issues.length > 0 ? issues : wary).map(part => ({
+                                  sourceId: part.sourceId,
+                                  place: part.place!,
+                                  issues: part.issues,
+                              }))
                     return {
                         snapshot: await look.capture(project, call.arguments),
                         made: `${work.made}\n${await options.drafted(dotId)}`,
-                        readOutside: work.readOutside || turn.outside,
-                        everReadOutside:
-                            work.everReadOutside ||
-                            turn.outside ||
-                            (await options.outsideInView(dot)),
+                        readOutside:
+                            everReadOutside &&
+                            (work.readOutside || turn.outside || turn.reads !== null),
+                        everReadOutside,
                     }
                 },
                 now,
@@ -377,7 +444,14 @@ export function createDotHands(options: {
                     return { kind: 'refuse', why: `Not done: it could not leave as it is. ${why}` }
             }
             if (decision.kind === 'ask')
-                return askWithCard(dot, turn, call, decision.snapshot, decision.remember)
+                return askWithCard(
+                    dot,
+                    turn,
+                    call,
+                    decision.snapshot,
+                    decision.remember,
+                    decision.cautious === true ? reasons : []
+                )
             return {
                 kind: 'run',
                 projectId: project.id,

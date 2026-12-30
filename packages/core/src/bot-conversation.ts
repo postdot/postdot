@@ -2,6 +2,7 @@ import type { AssistantApprovalSnapshot } from './assistant-approval'
 import type { AssistantBlock } from './assistant-block'
 import type { PermissionChoice, PermissionFamily, PermissionLevel } from './assistant-permissions'
 import type { BotChoice } from './bots'
+import type { SourcePage } from './source-pages'
 
 /** The conversation with a bot, as Studio and the phone read it (ADR-118). */
 
@@ -82,9 +83,24 @@ export interface DotLine {
     readonly about?: string | null
     /** Something drawn in the conversation; null when it can no longer be. */
     readonly block?: AssistantBlock | null
+    /** The pages of its sources this answer stands on. */
+    readonly pages?: readonly SourcePage[]
     readonly projectId: string | null
     readonly cardId: string | null
     readonly saidAt: number
+}
+
+/** A bot that may act alone asks because of what it read. */
+export interface DotCardReason {
+    /** The source; null when it read something else, such as a page or a comment. */
+    readonly sourceId: string | null
+    readonly name: string
+    /** It read the issues of a repository: they are never covered. */
+    readonly issues: boolean
+    /** Somebody said since that everything in it is theirs. */
+    readonly ours: boolean
+    /** The person may say it here. */
+    readonly canSay: boolean
 }
 
 export interface DotCard {
@@ -106,6 +122,8 @@ export interface DotCard {
     readonly seen: string
     /** Its draft left with the refusal, and can be taken back. */
     readonly kept: boolean
+    /** The sources that made it ask; absent on older servers. */
+    readonly because?: readonly DotCardReason[]
 }
 
 export interface DotEntry {

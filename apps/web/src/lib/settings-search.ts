@@ -5,6 +5,7 @@ import { BookIcon } from '@solar-icons/react/linear/book'
 import { CalendarMinimalisticIcon } from '@solar-icons/react/linear/calendar-minimalistic'
 import { ChartIcon } from '@solar-icons/react/linear/chart'
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
+import { GlobalIcon } from '@solar-icons/react/linear/global'
 import { HeartPulseIcon } from '@solar-icons/react/linear/heart-pulse'
 import { KeyMinimalisticIcon } from '@solar-icons/react/linear/key-minimalistic'
 import { LinkIcon } from '@solar-icons/react/linear/link'
@@ -267,6 +268,15 @@ const pages: readonly PageDefinition[] = [
         title: m.taxonomy_tags,
         keywords: m.search_aliases_tags,
         path: projectPath('tags'),
+        visible: hasProject,
+    },
+    {
+        id: 'project-sources',
+        area: 'project',
+        icon: GlobalIcon,
+        title: m.source_tab,
+        keywords: m.source_repository_note,
+        path: projectPath('sources'),
         visible: hasProject,
     },
     {

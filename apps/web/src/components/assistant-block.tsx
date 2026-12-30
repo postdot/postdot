@@ -19,6 +19,7 @@ import {
 import { MediaPreview, readyRepresentation } from '@/components/media-asset-card'
 import { PostChannelPreview } from '@/components/post-composer/post-channel-preview'
 import { PublicationCalendar } from '@/components/publication-calendar'
+import { PublicationDaysChart } from '@/components/publication-days-chart'
 import { api } from '@/lib/api'
 import type {
     ChannelListItem,
@@ -756,16 +757,18 @@ function AnalyticsOverviewBlock({
     if (!query.isFetchedAfterMount || !query.data) return <Loading />
     return (
         <BlockContent block={block}>
-            <h3 className="mb-2 text-sm font-medium">{m.delivery_results_heading()}</h3>
+            <div className="mb-1.5 flex items-baseline justify-between gap-3">
+                <h3 className="text-sm font-medium">{m.queue_publications()}</h3>
+                <p className="text-[13px] text-muted-foreground">
+                    {m.delivery_period_days({ days: formatNumber(block.days, locale) })}
+                </p>
+            </div>
             <AnalyticsOverviewView report={query.data} locale={locale} />
         </BlockContent>
     )
 }
 
-/**
- * The Performance page projection as a quiet block: key numbers and the daily bar series,
- * no bordered cards inside the block frame.
- */
+/** The Performance page projection as a quiet block: key numbers and the days they fell on. */
 export function AnalyticsOverviewView({
     report,
     locale,
@@ -774,8 +777,6 @@ export function AnalyticsOverviewView({
     readonly locale: Locale
 }) {
     const counters = deliveryCounters(report)
-    const daily = deliveryDays(report)
-    const maximum = Math.max(1, ...daily.map(day => day.published))
     const labels = {
         published: m.delivery_published(),
         failed: m.delivery_failed(),
@@ -785,48 +786,19 @@ export function AnalyticsOverviewView({
     const visibleKeys = (Object.keys(labels) as (keyof typeof labels)[]).filter(
         key => key === 'published' || counters[key] > 0
     )
-    const hasBars = daily.some(day => day.published || day.failed || day.ambiguous)
     return (
         <>
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-2 page-sm:grid-cols-4">
+            <dl className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
                 {visibleKeys.map(key => (
-                    <div key={key}>
-                        <dt className="text-xs text-muted-foreground">{labels[key]}</dt>
-                        <dd className="mt-1 text-xl font-semibold tabular-nums">
+                    <div key={key} className="flex flex-row-reverse items-baseline gap-2">
+                        <dt className="text-sm">{labels[key]}</dt>
+                        <dd className="text-2xl font-semibold tabular-nums">
                             {formatNumber(counters[key], locale)}
                         </dd>
                     </div>
                 ))}
             </dl>
-            {hasBars ? (
-                <figure className="mt-3">
-                    <div
-                        className={
-                            'flex h-16 items-end overflow-hidden border-b border-border ' +
-                            // A month and more must fit a phone: the bars get thinner, none is cut.
-                            (daily.length > 14 ? 'gap-px sm:gap-0.5' : 'gap-1')
-                        }
-                        role="img"
-                        aria-label={m.delivery_daily()}>
-                        {daily.map(day => (
-                            <span key={day.date} className="flex h-full min-w-0 flex-1 items-end">
-                                <span
-                                    aria-hidden="true"
-                                    className="block w-full rounded-t-sm bg-foreground/50"
-                                    style={{
-                                        height: day.published
-                                            ? `${Math.max(2, (day.published / maximum) * 100)}%`
-                                            : 0,
-                                    }}
-                                />
-                            </span>
-                        ))}
-                    </div>
-                    <figcaption className="mt-1 text-xs text-muted-foreground">
-                        {m.delivery_daily()}
-                    </figcaption>
-                </figure>
-            ) : null}
+            <PublicationDaysChart days={deliveryDays(report)} locale={locale} />
         </>
     )
 }

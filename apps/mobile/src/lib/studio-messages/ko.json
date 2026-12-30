@@ -1077,6 +1077,15 @@
     "channels_empty_title": "이 프로젝트에 채널이 없습니다",
     "channels_used_by": "{projects}에서 사용",
     "channels_used_by_count": "{count}개 프로젝트에서 사용",
+    "chart_days_message": {
+        "by": "count",
+        "forms": {
+            "one": "{day}부터 {count}일에 걸쳐.",
+            "other": "{day}부터 {count}일에 걸쳐."
+        }
+    },
+    "chart_most_message": "최다: {count}, {day}.",
+    "chart_one_day_message": "모두 같은 날: {day}.",
     "clients_add": "클라이언트 추가",
     "clients_color_automatic": "자동",
     "clients_color_label": "색상",
@@ -1231,6 +1240,7 @@
     "delivery_engagement_title": "반응",
     "delivery_failed": "실패",
     "delivery_period": "전송 기간",
+    "delivery_period_days": "최근 {days}일",
     "delivery_range": "{from} ~ {to}",
     "delivery_retired_destination": "삭제된 채널",
     "delivery_retries": "재시도 예약됨",
@@ -3061,6 +3071,7 @@
     "queue_no_published_description": "게시된 작업은 최신순으로 여기에 남아 확인하거나 되돌릴 수 있습니다.",
     "queue_no_published_title": "아직 게시된 항목이 없습니다",
     "queue_planned_tab": "확인 대기",
+    "queue_publications": "게시물",
     "queue_reschedule": "일정 변경",
     "queue_reschedule_submit": "일정 적용",
     "queue_reschedule_title": {
@@ -3078,6 +3089,9 @@
         }
     },
     "queue_scheduled": "예약됨",
+    "queue_section_today": "오늘",
+    "queue_section_tomorrow": "내일",
+    "queue_section_yesterday": "어제",
     "queue_select_all_visible": "표시된 항목 모두 선택",
     "queue_selected_items": {
         "by": "count",
@@ -3346,6 +3360,89 @@
     "smtp_title": "메일 발송",
     "smtp_username": "사용자 이름(선택)",
     "sort_label": "정렬 기준",
+    "source_address_label": "사이트 또는 저장소 주소",
+    "source_bot_empty_message": "{project}에는 아직 없습니다. 웹사이트나 저장소를 추가하세요.",
+    "source_bot_title": "읽는 것",
+    "source_card_elsewhere_message": "다른 곳에서 읽은 페이지나 댓글 때문에 {name}이(가) 묻습니다.",
+    "source_card_issues_message": "{source}의 이슈를 읽었기 때문에 {name}이(가) 묻습니다. 누구나 이슈를 쓸 수 있습니다.",
+    "source_card_message": "{source}에서 읽은 내용 때문에 {name}이(가) 묻습니다.",
+    "source_card_ours_message": "{source}은(는) 우리 것입니다. {name}은(는) 이 이유로 더 묻지 않습니다.",
+    "source_count": {
+        "by": "count",
+        "forms": {
+            "one": "소스 {count}개",
+            "other": "소스 {count}개"
+        }
+    },
+    "source_daily_note": "매일 다시 읽습니다.",
+    "source_description": "어시스턴트와 {project}의 {bots}이 여기에서 답을 찾습니다.",
+    "source_empty_message": "아직 소스가 없습니다.",
+    "source_erased_message": "더 이상 되돌릴 수 없습니다.",
+    "source_error_address_message": "사이트나 저장소의 주소가 아닙니다.",
+    "source_error_exists_message": "이미 목록에 있는 주소입니다.",
+    "source_error_file_message": "이 파일은 더 이상 라이브러리에 없습니다.",
+    "source_error_large_message": "너무 커서 읽을 수 없습니다.",
+    "source_error_limit_message": "이 프로젝트의 소스가 한도에 도달했습니다.",
+    "source_error_missing_message": "이 주소에 페이지가 없습니다.",
+    "source_error_private_message": "Postdot은 공개 주소만 읽습니다.",
+    "source_error_refused_message": "사이트가 Postdot의 읽기를 허용하지 않습니다.",
+    "source_error_repository_message": "찾을 수 없거나 비공개입니다. Postdot은 공개 저장소만 읽습니다.",
+    "source_error_unknown_message": "Postdot이 읽지 못했습니다.",
+    "source_error_unreachable_message": "사이트가 응답하지 않습니다.",
+    "source_error_unsupported_message": "여기에는 읽을 텍스트가 없습니다.",
+    "source_file_count": {
+        "by": "count",
+        "forms": {
+            "one": "파일 {count}개",
+            "other": "파일 {count}개"
+        }
+    },
+    "source_file_label": "파일",
+    "source_first_reading_message": "처음 읽는 중, 약 1분",
+    "source_heading_title": "Postdot이 읽을 수 있는 것",
+    "source_issues_label": "열린 이슈",
+    "source_known_title": "Postdot이 {project}에 대해 아는 것",
+    "source_next_try_label": "다음 시도: {when}",
+    "source_note_hint": "답변의 근거가 될 내용",
+    "source_note_label": "메모",
+    "source_old_copy_message": "이전 사본을 계속 사용합니다.",
+    "source_one_page_label": "이 페이지만",
+    "source_open_repository_button": "저장소 열기",
+    "source_open_site_button": "사이트 열기",
+    "source_ours_description": "모든 내용을 직접 작성합니다. ‘{level}’로 설정된 {bot}은 읽은 뒤 묻지 않고 게시할 수 있습니다.",
+    "source_ours_issues_hint": "이슈를 읽은 {bot}은 항상 묻습니다. 누구나 이슈를 쓸 수 있습니다.",
+    "source_ours_label": "우리 것입니다",
+    "source_ours_off_hint": "꺼짐: 읽은 뒤에는 {bot}이 게시하기 전에 묻습니다.",
+    "source_ours_repository_description": "이슈를 제외한 모든 내용을 직접 작성합니다. ‘{level}’로 설정된 {bot}은 읽은 뒤 묻지 않고 게시할 수 있습니다.",
+    "source_page_count": {
+        "by": "count",
+        "forms": {
+            "one": "페이지 {count}개",
+            "other": "페이지 {count}개"
+        }
+    },
+    "source_partial_message": "일부만 읽음: 너무 커서 전부 읽을 수 없습니다.",
+    "source_partial_project_message": "일부만 읽음: 이 프로젝트의 소스가 한도에 도달했습니다.",
+    "source_partial_repository_message": "문서부터 일부만 읽음: 너무 커서 전부 읽을 수 없습니다.",
+    "source_project_site_label": "이 프로젝트의 웹사이트",
+    "source_read_again_button": "다시 읽기",
+    "source_read_count": {
+        "by": "count",
+        "forms": {
+            "one": "페이지 {count}개 읽음",
+            "other": "페이지 {count}개 읽음"
+        }
+    },
+    "source_read_label": "마지막으로 읽음: {when}",
+    "source_reading_message": "다시 읽는 중입니다. 그동안 이전 사본을 사용합니다.",
+    "source_releases_label": "릴리스",
+    "source_removed_message": "{name} 항목을 뺐습니다.",
+    "source_repository_label": "{service} 저장소",
+    "source_repository_note": "문서, 코드, 릴리스, 이슈",
+    "source_searching_label": "{project}의 소스에서 찾는 중",
+    "source_site_label": "웹사이트",
+    "source_tab": "소스",
+    "source_whole_site_label": "사이트 전체",
     "sso_auto_create": "계정 자동 생성",
     "sso_auto_create_description": "제공자가 허용한 사용자는 기본 워크스페이스에 계정이 만들어집니다.",
     "sso_callback_url": "리디렉션 URL",

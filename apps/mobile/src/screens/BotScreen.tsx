@@ -47,6 +47,7 @@ import {
 import { accountOf } from '../lib/connection'
 import { formatDateTime } from '../lib/dates'
 import { formatList } from '../lib/list-format'
+import { changeSource } from '../lib/project-sources'
 import { queryCache, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
@@ -379,6 +380,16 @@ function Conversation({
                         )) as { readonly projectId: string; readonly publicationId: string }
                         openPublication(draft.projectId, draft.publicationId)
                     }}
+                    onOurs={async sourceId => {
+                        await changeSource(
+                            connection!,
+                            card.projectId,
+                            'PUT',
+                            `/${encodeURIComponent(sourceId)}/ours`,
+                            { ours: true }
+                        )
+                        await lines.refresh()
+                    }}
                     onSeePage={watches ? openBrowser : undefined}
                 />
             </View>
@@ -392,13 +403,15 @@ function Conversation({
     const names = projects.map(({ name }) => name)
     const working = browsing
         ? say('dot_browsing_label', { name: bot.name })
-        : bot.working?.kind === 'first'
-          ? bot.projects === 'all' || names.length !== 1
-              ? say('dot_reading_all_label', { name: bot.name })
-              : say('dot_reading_label', { name: bot.name, project: names[0]! })
-          : bot.working?.kind === 'wake' || bot.working?.kind === 'event'
-            ? say('dot_working_alone_label', { name: bot.name })
-            : say('dot_working_label', { name: bot.name })
+        : live.searching && names.length > 0
+          ? say('source_searching_label', { project: formatList(locale, names) })
+          : bot.working?.kind === 'first'
+            ? bot.projects === 'all' || names.length !== 1
+                ? say('dot_reading_all_label', { name: bot.name })
+                : say('dot_reading_label', { name: bot.name, project: names[0]! })
+            : bot.working?.kind === 'wake' || bot.working?.kind === 'event'
+              ? say('dot_working_alone_label', { name: bot.name })
+              : say('dot_working_label', { name: bot.name })
     const seen =
         !running && last?.author === 'person' && last.kind === 'said' && bot.seenLineId >= last.id
     const subtitle =

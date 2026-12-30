@@ -6,7 +6,9 @@ import { createAccessStore, createProjectArchiveStore, createProjectSourceStore 
 import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
 
 import { createApp } from '../../app'
+import { assistantKeyCapabilities } from '../assistant/assistant-tools'
 import { writeProjectArchive } from '../exports/project-archive'
+import { canApiKeyAccessRequest, permissionsForCapabilities } from '../projects/api-key-permissions'
 import { createPublisherRuntime } from '../publishers/runtime'
 
 const origin = 'http://localhost:3000'
@@ -246,6 +248,97 @@ describe('project source routes', () => {
             )
             expect(delRes.status).toBe(200)
             expect(await ctx.store.search(ctx.p1.id, 'child bicycles')).toHaveLength(0)
+        } finally {
+            await closeTestDatabase(ctx.database)
+        }
+    })
+
+    test('tells what an address is, refuses it twice, and takes back what was just removed', async () => {
+        const ctx = await setup()
+        try {
+            const at = `/api/projects/${ctx.p1.id}/sources`
+            const add = async (address: string) => {
+                const response = await ctx.call('POST', at, ctx.editor.cookie, { address })
+                return { status: response.status, body: await response.json() }
+            }
+            expect(await add('github.com/park/rules')).toMatchObject({
+                status: 201,
+                body: { source: { kind: 'repository', name: 'park/rules', ours: false } },
+            })
+            expect(await add('park.example/rules')).toMatchObject({
+                status: 201,
+                body: { source: { kind: 'page', address: 'https://park.example/rules' } },
+            })
+            const site = await add('park.example')
+            expect(site).toMatchObject({ status: 201, body: { source: { kind: 'site' } } })
+            expect(await add('https://park.example/')).toMatchObject({
+                status: 409,
+                body: { error: { code: 'source_exists' } },
+            })
+
+            const file = (name: string, text: string) =>
+                ctx.call('POST', at, ctx.editor.cookie, {
+                    file: { name, base64: Buffer.from(text).toString('base64') },
+                })
+            const sent = await file('rules.md', '# Rules\nTandems are welcome.')
+            expect(sent.status).toBe(201)
+            expect(await sent.json()).toMatchObject({
+                source: { kind: 'file', name: 'rules.md', state: 'ready', documentCount: 1 },
+            })
+            expect(await ctx.store.search(ctx.p1.id, 'tandems')).toHaveLength(1)
+            expect((await file('photo.md', 'a\0b')).status).toBe(400)
+
+            const one = `${at}/${(site.body as { source: { id: string } }).source.id}`
+            const removed = await ctx.call('DELETE', one, ctx.editor.cookie)
+            expect(removed.status).toBe(200)
+            expect((await ctx.call('GET', one, ctx.editor.cookie)).status).toBe(404)
+            expect((await ctx.call('POST', `${one}/restore`, ctx.viewer.cookie)).status).toBe(403)
+            expect((await ctx.call('POST', `${one}/restore`, ctx.editor.cookie)).status).toBe(200)
+            expect((await ctx.call('GET', one, ctx.editor.cookie)).status).toBe(200)
+        } finally {
+            await closeTestDatabase(ctx.database)
+        }
+    })
+
+    test('lets a person say that a source is theirs, and nobody else', async () => {
+        const ctx = await setup()
+        try {
+            const at = `/api/projects/${ctx.p1.id}/sources`
+            const added = (await (
+                await ctx.call('POST', at, ctx.editor.cookie, { address: 'park.example' })
+            ).json()) as { source: { id: string } }
+            const one = `${at}/${added.source.id}`
+            const say = (cookie: string, ours: boolean) =>
+                ctx.call('PUT', `${one}/ours`, cookie, { ours })
+            const ours = async () =>
+                (
+                    (await (await ctx.call('GET', one, ctx.editor.cookie)).json()) as {
+                        source: { ours: boolean }
+                    }
+                ).source.ours
+
+            expect(await ours()).toBe(false)
+            expect((await say(ctx.viewer.cookie, true)).status).toBe(403)
+            expect((await say(ctx.other.cookie, true)).status).toBe(404)
+            expect((await say(ctx.editor.cookie, true)).status).toBe(200)
+            expect(await ours()).toBe(true)
+
+            await ctx.call('PATCH', one, ctx.editor.cookie, { name: 'Our site' })
+            expect(await ours()).toBe(true)
+            await ctx.call('PATCH', one, ctx.editor.cookie, { address: 'other.example' })
+            expect(await ours()).toBe(false)
+
+            // The key of the Assistant and of the bots manages projects, and stops there.
+            const permissions = permissionsForCapabilities([...assistantKeyCapabilities])
+            expect(canApiKeyAccessRequest('PATCH', one, permissions)).toBe(true)
+            expect(canApiKeyAccessRequest('PUT', `${one}/ours`, permissions)).toBe(false)
+            expect(
+                canApiKeyAccessRequest(
+                    'PUT',
+                    `${one}/ours`,
+                    permissionsForCapabilities(['project:manage', 'automation:write'])
+                )
+            ).toBe(true)
         } finally {
             await closeTestDatabase(ctx.database)
         }

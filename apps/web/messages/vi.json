@@ -6791,5 +6791,133 @@
     "dot_comment_open_site_button": "Mở trên {site}",
     "dot_new_tab_label": "trong thẻ mới",
     "assistant_budgets_bots_label": "Số {bots} mỗi người",
-    "assistant_budgets_bots_note": "Tối đa cho mỗi người, từ 1 đến 50. Những cái đã có vẫn được giữ."
+    "assistant_budgets_bots_note": "Tối đa cho mỗi người, từ 1 đến 50. Những cái đã có vẫn được giữ.",
+    "source_tab": "Nguồn",
+    "source_heading_title": "Những gì Postdot có thể đọc",
+    "source_description": "Trợ lý và {bots} của {project} tìm câu trả lời ở đây.",
+    "source_daily_note": "Đọc lại mỗi ngày.",
+    "source_address_label": "Địa chỉ trang web hoặc kho mã",
+    "source_project_site_label": "Trang web của dự án này",
+    "source_site_label": "Trang web",
+    "source_repository_label": "Kho mã {service}",
+    "source_repository_note": "Tài liệu, mã nguồn, bản phát hành và issue",
+    "source_whole_site_label": "Toàn bộ trang web",
+    "source_one_page_label": "Chỉ trang này",
+    "source_note_label": "Ghi chú",
+    "source_note_hint": "Điều mà câu trả lời có thể dựa vào",
+    "source_file_label": "Tệp",
+    "source_first_reading_message": "Đọc lần đầu, khoảng một phút",
+    "source_reading_message": "Đang đọc lại. Trong lúc đó, bản sao trước vẫn được dùng.",
+    "source_read_label": "Lần đọc gần nhất: {when}",
+    "source_next_try_label": "Lần thử tiếp theo: {when}",
+    "source_old_copy_message": "Bản sao trước vẫn được dùng.",
+    "source_partial_message": "Đã đọc một phần: quá lớn để đọc hết.",
+    "source_partial_repository_message": "Đã đọc một phần, tài liệu trước: quá lớn để đọc hết.",
+    "source_partial_project_message": "Đã đọc một phần: các nguồn của dự án này đã đạt giới hạn.",
+    "source_error_unreachable_message": "Trang web không phản hồi.",
+    "source_error_missing_message": "Không có trang nào ở địa chỉ này.",
+    "source_error_repository_message": "Không tìm thấy hoặc riêng tư. Postdot chỉ đọc kho mã công khai.",
+    "source_error_refused_message": "Trang web không cho Postdot đọc.",
+    "source_error_unsupported_message": "Không có văn bản nào để đọc ở đây.",
+    "source_error_large_message": "Quá lớn để đọc.",
+    "source_error_private_message": "Postdot chỉ đọc địa chỉ công khai.",
+    "source_error_file_message": "Tệp này không còn trong thư viện.",
+    "source_error_unknown_message": "Postdot không đọc được.",
+    "source_error_address_message": "Đây không phải địa chỉ của trang web hay kho mã.",
+    "source_error_exists_message": "Địa chỉ này đã có trong danh sách.",
+    "source_error_limit_message": "Các nguồn của dự án này đã đạt giới hạn.",
+    "source_read_again_button": "Đọc lại",
+    "source_open_site_button": "Mở trang web",
+    "source_open_repository_button": "Mở kho mã",
+    "source_removed_message": "Đã gỡ {name}.",
+    "source_erased_message": "Không thể lấy lại nữa.",
+    "source_empty_message": "Chưa có nguồn nào.",
+    "source_ours_label": "Của chúng tôi",
+    "source_ours_description": "Bạn viết mọi thứ trong đó. {bot} đặt ở “{level}” có thể đọc rồi đăng mà không hỏi bạn.",
+    "source_ours_repository_description": "Bạn viết mọi thứ trong đó, trừ issue. {bot} đặt ở “{level}” có thể đọc rồi đăng mà không hỏi bạn.",
+    "source_ours_off_hint": "Đang tắt: sau khi đọc, {bot} hỏi bạn trước khi đăng.",
+    "source_ours_issues_hint": "Nếu đã đọc một issue, {bot} luôn hỏi: ai cũng có thể viết issue.",
+    "source_releases_label": "Bản phát hành",
+    "source_issues_label": "Issue đang mở",
+    "source_bot_title": "Những gì bot đọc",
+    "source_bot_empty_message": "Chưa có gì cho {project}. Hãy thêm trang web hoặc kho mã.",
+    "source_card_message": "{name} hỏi vì nội dung đã đọc trong {source}.",
+    "source_card_issues_message": "{name} hỏi vì đã đọc issue của {source}. Ai cũng có thể viết issue.",
+    "source_card_elsewhere_message": "{name} hỏi vì nội dung đã đọc ở nơi khác: một trang, một bình luận.",
+    "source_card_ours_message": "{source} là của bạn: {name} không còn hỏi vì lý do này.",
+    "source_searching_label": "Đang tìm trong nguồn của {project}",
+    "source_known_title": "Những gì Postdot biết về {project}",
+    "chart_one_day_message": "Tất cả trong một ngày: {day}.",
+    "chart_most_message": "Nhiều nhất: {count}, {day}.",
+    "source_page_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} trang",
+                "countPlural=other": "{c} trang"
+            }
+        }
+    ],
+    "source_file_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} tệp",
+                "countPlural=other": "{c} tệp"
+            }
+        }
+    ],
+    "source_read_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Đã đọc {c} trang",
+                "countPlural=other": "Đã đọc {c} trang"
+            }
+        }
+    ],
+    "source_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} nguồn",
+                "countPlural=other": "{c} nguồn"
+            }
+        }
+    ],
+    "chart_days_message": [
+        {
+            "declarations": [
+                "input count",
+                "input day",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Trong {c} ngày, từ {day}.",
+                "countPlural=other": "Trong {c} ngày, từ {day}."
+            }
+        }
+    ]
 }

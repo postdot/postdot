@@ -33,6 +33,7 @@ import {
     type AssistantMemoryDecision,
     type AssistantMemorySnapshot,
     type BotChoice,
+    type SourceRead,
 } from '@postdot/core'
 import { lentTabProfile, type LentTabPage } from '@postdot/core/assistant-browser'
 import {
@@ -64,11 +65,13 @@ import {
     structureAcknowledgementHeader,
     structuredTextHeader,
 } from '../projects/structure-warnings'
+import { readSourceReads } from '../sources/source-reads'
 import {
     exploreSourcesPromptSection,
     exploreSourcesToolDeclaration,
     projectSourcesContextSection,
     projectSourcesPromptSection,
+    projectSourceToolNames,
     projectSourceToolDeclarations,
     runProjectSourceTool,
 } from '../sources/source-tools'
@@ -210,6 +213,7 @@ import {
     latestAssistantMessageTime,
     renderEntry,
     type AssistantFrame,
+    type AssistantEntryView,
 } from './view'
 import {
     assistantWebToolDeclarations,
@@ -1247,8 +1251,11 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                       resolveDefaultProject: resolveSourceDefaultProject,
                                       shellEnabled: sourcesAccess.shellEnabled,
                                   })
+                                  const reads = result.reads ?? []
+                                  if (reads.length > 0) await companion?.sourcesRead(reads)
                                   return {
                                       output: [{ type: 'text' as const, text: result.text }],
+                                      details: { sourceReads: reads.map(read => ({ ...read })) },
                                       ...(result.isError ? { isError: true } : {}),
                                   }
                               } catch (error) {
@@ -2301,12 +2308,19 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         async function conversationWork(context: Pi['chord']['BACKGROUND_CONTEXT']) {
             let readOutside = false
             let everReadOutside = false
+            let elsewhere = false
+            const sources: SourceRead[] = []
             let answered = false
             const made: string[] = []
             let cursor: unknown
             for (;;) {
                 if (transcript === undefined)
-                    return { readOutside: true, everReadOutside: true, made: '' }
+                    return {
+                        readOutside: true,
+                        everReadOutside: true,
+                        outside: { elsewhere: true, sources: [] },
+                        made: '',
+                    }
                 const page = await transcript.entries({ order: 'descending' }, 200, cursor, context)
                 for (const entry of page.items) {
                     const text = entryUserText(entry)
@@ -2317,6 +2331,12 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                         if (!isRecord(message) || message.role !== 'toolResult') continue
                         const name = String(message.toolName)
                         if (readsOutside(name)) {
+                            const reads = projectSourceToolNames.has(name)
+                                ? readSourceReads(message.details)
+                                : null
+                            // What was kept before Postdot told sources apart may be anything.
+                            if (reads === null) elsewhere = true
+                            else sources.push(...reads)
                             everReadOutside = true
                             if (!answered) readOutside = true
                         }
@@ -2325,7 +2345,12 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                     }
                 }
                 if (page.next === undefined)
-                    return { readOutside, everReadOutside, made: made.join('\n') }
+                    return {
+                        readOutside,
+                        everReadOutside,
+                        outside: { elsewhere, sources },
+                        made: made.join('\n'),
+                    }
                 cursor = page.next
             }
         }
@@ -4177,6 +4202,47 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         })
     }
 
+    /**
+     * The pages of project sources behind the answers of tools, looked up as the person may see them
+     * now: a source that was removed, or a project they left, shows nothing.
+     */
+    async function withPages(
+        userId: string,
+        entries: readonly AssistantEntryView[],
+        stored: readonly unknown[]
+    ): Promise<readonly AssistantEntryView[]> {
+        const access = options.sources
+        if (access === undefined || entries.every(entry => entry.role !== 'tool')) return entries
+        const reads = new Map<string, readonly SourceRead[]>()
+        for (const entry of stored) {
+            if (!isRecord(entry) || !Array.isArray(entry.model)) continue
+            const [message] = entry.model as unknown[]
+            const read = isRecord(message) ? readSourceReads(message.details) : null
+            if (read !== null && read.length > 0) reads.set(String(entry.id), read)
+        }
+        if (reads.size === 0) return entries
+        try {
+            const open = new Map<string, boolean>()
+            const mayRead = async (projectId: string) => {
+                if (!open.has(projectId))
+                    open.set(projectId, await access.canAccessProject(userId, projectId))
+                return open.get(projectId)!
+            }
+            const shown: AssistantEntryView[] = []
+            for (const entry of entries) {
+                const allowed: SourceRead[] = []
+                for (const read of reads.get(entry.id) ?? [])
+                    if (await mayRead(read.projectId)) allowed.push(read)
+                const pages = allowed.length === 0 ? [] : await access.store.pages(allowed)
+                shown.push(pages.length === 0 ? entry : { ...entry, pages })
+            }
+            return shown
+        } catch (error) {
+            report(error)
+            return entries
+        }
+    }
+
     const report = (error: unknown) => {
         try {
             options.onError?.(error)
@@ -4241,7 +4307,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
     }
 
     // Repeat the bounded scan to recover a crash between committing a turn and indexing it.
-    queueMicrotask(() => void backfillSearch().catch(report))
+    const firstBackfill = Promise.resolve().then(backfillSearch).catch(report)
 
     // Closes quiet harnesses each minute; deletes conversations past the retention each hour.
     let minutes = 0
@@ -5451,7 +5517,19 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                             )
                             if (stopped()) return
                             const frame = tracker.next(value, snapshots)
-                            if (frame !== null) onFrame(frame)
+                            if (frame === null) return
+                            onFrame(
+                                frame.entries === undefined
+                                    ? frame
+                                    : {
+                                          ...frame,
+                                          entries: await withPages(
+                                              userId,
+                                              frame.entries,
+                                              value.entries
+                                          ),
+                                      }
+                            )
                         } catch (error) {
                             report(error)
                         }
@@ -5473,7 +5551,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                 const rendered = renderEntry({ ...entry, id: String(entry.id) })
                                 return rendered ? [rendered] : []
                             })
-                            if (entries.length) onFrame({ entries })
+                            if (entries.length)
+                                onFrame({ entries: await withPages(userId, entries, page.items) })
                             if (page.next === undefined) break
                             page = await assistant.conversation.entries(
                                 query,
@@ -5502,6 +5581,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             clearInterval(sweep)
             closing ??= tail.then(async () => {
                 await options.stopShared?.()
+                // It reads the folder of the conversations, which may go once this one is closed.
+                await firstBackfill
                 for (const watch of workspaceWatches) watch.close()
                 await written()
                 const results = await Promise.allSettled([...openConversations.keys()].map(close))

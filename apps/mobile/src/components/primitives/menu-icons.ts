@@ -2,6 +2,7 @@ import type { MenuIcon } from './menu-types'
 
 /** Solar's glyphs as Android draws them. `scripts/mobile-menu-icons.ts` writes them from `Icon.tsx`. */
 export const MENU_ICONS: Record<MenuIcon, number> = {
+    arrowOut: require('../../../assets/menu/arrowOut.xml'),
     bot: require('../../../assets/menu/bot.xml'),
     camera: require('../../../assets/menu/camera.xml'),
     check: require('../../../assets/menu/check.xml'),

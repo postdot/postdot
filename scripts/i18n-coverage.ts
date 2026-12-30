@@ -43,6 +43,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'fr',
         new Set([
+            'source_tab', // The same word as in English.
             'dot_word_label', // The same word as in English.
             'assistant_settings_region_international_label', // The same word as in English.
             'agent_administration_label', // French "Administration".
@@ -687,6 +688,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'nl',
         // Brand names, URLs, units and words spelled the same in Dutch.
         new Set([
+            'source_issues_label', // Dutch developers say issues, and open is the same word.
             'dot_word_label', // The same word as in English.
             'assistant_settings_region_china_label', // The same word as in English.
             'image_pen_label', // The same word in this locale.

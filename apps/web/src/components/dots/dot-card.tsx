@@ -1,3 +1,4 @@
+import type { DotCardReason } from '@postdot/core/bot-conversation'
 import { Button, buttonVariants } from '@postdot/ui/components/button'
 import {
     DropdownMenu,
@@ -182,6 +183,7 @@ export function DotCardView({
     projectName,
     onAnswer,
     onTakeBack,
+    onOurs,
     onSeePage,
 }: {
     readonly card: DotCard
@@ -192,6 +194,8 @@ export function DotCardView({
     readonly onAnswer: (answer: DotCardAnswer) => Promise<string | null>
     /** Puts back the draft that left with the refusal; false when it could not. */
     readonly onTakeBack: () => Promise<boolean>
+    /** Says that everything in a source is theirs; false when it could not be kept. */
+    readonly onOurs: (sourceId: string) => Promise<boolean>
     /** Shows the page a card is about, in the browser of the dot. */
     readonly onSeePage: (() => void) | undefined
 }) {
@@ -385,7 +389,7 @@ export function DotCardView({
                     {past ? (
                         <Button
                             size="lg"
-                            className="flex-1"
+                            className="flex-auto"
                             disabled={pending}
                             onClick={() =>
                                 void answer({
@@ -398,7 +402,7 @@ export function DotCardView({
                     ) : (
                         <Button
                             size="lg"
-                            className="flex-1"
+                            className="flex-auto"
                             disabled={pending}
                             onClick={() => void answer({ allow: true, seen: card.seen })}>
                             {accept}
@@ -408,7 +412,7 @@ export function DotCardView({
                         <Button
                             size="lg"
                             variant="secondary"
-                            className="flex-1"
+                            className="flex-auto"
                             onClick={onSeePage}>
                             {m.dot_page_show_button()}
                         </Button>
@@ -422,7 +426,7 @@ export function DotCardView({
                             className={buttonVariants({
                                 variant: 'secondary',
                                 size: 'lg',
-                                className: 'flex-1',
+                                className: 'flex-auto',
                             })}>
                             {m.common_edit()}
                         </Link>
@@ -430,7 +434,7 @@ export function DotCardView({
                     <Button
                         size="lg"
                         variant="secondary"
-                        className="flex-1"
+                        className="flex-auto"
                         disabled={pending}
                         onClick={() => setRefusing(true)}>
                         {m.assistant_decline()}
@@ -467,6 +471,64 @@ export function DotCardView({
                 </div>
             )}
             {failure}
+            {waits && !refusing ? (
+                <CardReasons reasons={card.because ?? []} name={dot.name} onOurs={onOurs} />
+            ) : null}
         </section>
+    )
+}
+
+/** Why somebody who may act alone still asks, and what the person can do about it. */
+function CardReasons({
+    reasons,
+    name,
+    onOurs,
+}: {
+    readonly reasons: readonly DotCardReason[]
+    readonly name: string
+    readonly onOurs: (sourceId: string) => Promise<boolean>
+}) {
+    const [pending, setPending] = useState(false)
+    const [failed, setFailed] = useState(false)
+    if (reasons.length === 0) return null
+    return (
+        <div className="space-y-1 text-[13px] text-muted-foreground">
+            {reasons.map(reason => (
+                <p
+                    key={`${reason.sourceId}:${reason.issues}`}
+                    role="status"
+                    className="break-words">
+                    {withFixedSpaces(
+                        (reason.sourceId === null
+                            ? m.source_card_elsewhere_message
+                            : reason.issues
+                              ? m.source_card_issues_message
+                              : reason.ours
+                                ? m.source_card_ours_message
+                                : m.source_card_message)({ name, source: reason.name })
+                    )}{' '}
+                    {reason.sourceId !== null && reason.canSay && !reason.ours ? (
+                        <button
+                            type="button"
+                            disabled={pending}
+                            className="rounded-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 pointer-coarse:py-2"
+                            onClick={() => {
+                                setPending(true)
+                                void onOurs(reason.sourceId!).then(done => {
+                                    setPending(false)
+                                    setFailed(!done)
+                                })
+                            }}>
+                            {m.source_ours_label()}
+                        </button>
+                    ) : null}
+                </p>
+            ))}
+            {failed ? (
+                <p role="alert" className="text-destructive-foreground">
+                    {m.dot_save_failed_label()}
+                </p>
+            ) : null}
+        </div>
     )
 }

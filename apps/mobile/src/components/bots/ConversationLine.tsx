@@ -18,6 +18,7 @@ import { contentTextStyle } from '../../lib/text-direction'
 import { fontFor, RADIUS } from '../../lib/theme'
 import { AssistantBlocks } from '../assistant-blocks'
 import { Markdown } from '../assistant/Markdown'
+import { SourcePages } from '../assistant/SourcePages'
 import { SolarIcon, type IconName } from '../Icon'
 import { Menu } from '../primitives/Menu'
 import type { MenuItem } from '../primitives/menu-types'
@@ -269,6 +270,7 @@ export const ConversationLine = memo(function ConversationLine({
             )}
             {cause === null ? null : <Aside icon={CAUSES[line.cause!.kind]}>{cause}</Aside>}
             {content}
+            {line.pages === undefined ? null : <SourcePages pages={line.pages} />}
             {silent && line.kept ? (
                 <Pressable
                     accessibilityRole="link"

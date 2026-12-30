@@ -363,6 +363,9 @@ export const queryKeys = {
     imageDesigns: (projectId: string) => `${queryKeys.project(projectId)}image-designs`,
     linksPage: (projectId: string) => `${queryKeys.project(projectId)}links-page`,
     pastPosts: (projectId: string) => `${queryKeys.project(projectId)}past-posts`,
+    projectSources: (projectId: string) => `${queryKeys.project(projectId)}sources`,
+    projectSource: (projectId: string, sourceId: string) =>
+        `${queryKeys.projectSources(projectId)}/${sourceId}`,
     projectSettings: (projectId: string) => `${queryKeys.project(projectId)}settings`,
     projectFeeds: (projectId: string) => `${queryKeys.project(projectId)}feeds`,
     webhooks: (projectId: string) => `${queryKeys.project(projectId)}webhooks`,

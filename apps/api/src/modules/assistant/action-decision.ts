@@ -7,6 +7,7 @@ import {
 } from '@postdot/core/assistant-permissions'
 import type { PageAutonomy } from '@postdot/core/page-actions'
 
+import type { OutsideReads } from '../sources/source-reads'
 import { personRequests, type PersonRequest } from './person-request'
 import { contextPrefix } from './view'
 
@@ -150,6 +151,8 @@ export interface ConversationWork {
     readonly readOutside: boolean
     /** Whether it ever did in this conversation: what it read is still there. */
     readonly everReadOutside: boolean
+    /** The same, told apart: which sources of a project, and whether anything else. */
+    readonly outside?: OutsideReads
     /** The answers of the tools that made publications in this conversation. */
     readonly made: string
 }
@@ -190,6 +193,8 @@ export type ActionDecision =
           readonly snapshot: AssistantApprovalSnapshot
           /** The answer may be remembered for this line. */
           readonly remember?: PermissionFamily
+          /** It has the leave, and asks only because of what was read outside. */
+          readonly cautious?: true
       }
 
 /**
@@ -237,7 +242,7 @@ export async function decideAction(facts: ActionFacts): Promise<ActionDecision> 
                   snapshot.targets.every(({ id }) => action.made.includes(id)))
         if (!outside || leave || personAsked(action))
             return { kind: 'run', snapshot, permission: family }
-        return { kind: 'ask', snapshot }
+        return { kind: 'ask', snapshot, cautious: true }
     }
     return { kind: 'ask', snapshot, ...(canRemember(family) ? { remember: family } : {}) }
 }

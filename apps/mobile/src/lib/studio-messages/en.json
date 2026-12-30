@@ -1077,6 +1077,15 @@
     "channels_empty_title": "No channels in this project",
     "channels_used_by": "Used by {projects}",
     "channels_used_by_count": "Used by {count} projects",
+    "chart_days_message": {
+        "by": "count",
+        "forms": {
+            "one": "On {count} day, since {day}.",
+            "other": "On {count} days, since {day}."
+        }
+    },
+    "chart_most_message": "The most: {count}, {day}.",
+    "chart_one_day_message": "All on one day: {day}.",
     "clients_add": "Add client",
     "clients_color_automatic": "Automatic",
     "clients_color_label": "Color",
@@ -1231,6 +1240,7 @@
     "delivery_engagement_title": "Engagement",
     "delivery_failed": "Failed",
     "delivery_period": "Delivery period",
+    "delivery_period_days": "Last {days} days",
     "delivery_range": "{from} - {to}",
     "delivery_retired_destination": "Removed channel",
     "delivery_retries": "Retries scheduled",
@@ -3061,6 +3071,7 @@
     "queue_no_published_description": "Published work stays here, newest first, so you can check or undo it.",
     "queue_no_published_title": "Nothing published yet",
     "queue_planned_tab": "Planned",
+    "queue_publications": "Publications",
     "queue_reschedule": "Reschedule",
     "queue_reschedule_submit": "Apply schedule",
     "queue_reschedule_title": {
@@ -3078,6 +3089,9 @@
         }
     },
     "queue_scheduled": "Scheduled",
+    "queue_section_today": "Today",
+    "queue_section_tomorrow": "Tomorrow",
+    "queue_section_yesterday": "Yesterday",
     "queue_select_all_visible": "Select all visible",
     "queue_selected_items": {
         "by": "count",
@@ -3346,6 +3360,89 @@
     "smtp_title": "Email delivery",
     "smtp_username": "Username (optional)",
     "sort_label": "Sort by",
+    "source_address_label": "Address of a site or a repository",
+    "source_bot_empty_message": "Nothing yet for {project}. Add its website or its repository.",
+    "source_bot_title": "What it reads",
+    "source_card_elsewhere_message": "{name} asks because of something it read elsewhere: a page, a comment.",
+    "source_card_issues_message": "{name} asks because it read issues of {source}. Anybody can write one.",
+    "source_card_message": "{name} asks because of what it read in {source}.",
+    "source_card_ours_message": "{source} is yours: {name} no longer asks because of it.",
+    "source_count": {
+        "by": "count",
+        "forms": {
+            "one": "{count} source",
+            "other": "{count} sources"
+        }
+    },
+    "source_daily_note": "Read again every day.",
+    "source_description": "The Assistant and the {bots} of {project} look for their answers here.",
+    "source_empty_message": "No source yet.",
+    "source_erased_message": "It can no longer be taken back.",
+    "source_error_address_message": "This is not the address of a site or a repository.",
+    "source_error_exists_message": "This address is already in the list.",
+    "source_error_file_message": "This file is no longer in the library.",
+    "source_error_large_message": "It is too large to be read.",
+    "source_error_limit_message": "This project has all the sources it can have.",
+    "source_error_missing_message": "There is no page at this address.",
+    "source_error_private_message": "Postdot only reads public addresses.",
+    "source_error_refused_message": "The site does not let Postdot read it.",
+    "source_error_repository_message": "Not found or private. Postdot only reads public repositories.",
+    "source_error_unknown_message": "Postdot could not read it.",
+    "source_error_unreachable_message": "The site does not answer.",
+    "source_error_unsupported_message": "There is no text to read here.",
+    "source_file_count": {
+        "by": "count",
+        "forms": {
+            "one": "{count} file",
+            "other": "{count} files"
+        }
+    },
+    "source_file_label": "A file",
+    "source_first_reading_message": "First reading, about a minute",
+    "source_heading_title": "What Postdot can read",
+    "source_issues_label": "Open issues",
+    "source_known_title": "What Postdot knows about {project}",
+    "source_next_try_label": "Next try: {when}",
+    "source_note_hint": "What the answers should rely on",
+    "source_note_label": "A note",
+    "source_old_copy_message": "The earlier copy still serves.",
+    "source_one_page_label": "Only this page",
+    "source_open_repository_button": "Open the repository",
+    "source_open_site_button": "Open the site",
+    "source_ours_description": "You write everything in it. A {bot} set to “{level}” can read it, then publish without asking you.",
+    "source_ours_issues_hint": "After reading an issue, the {bot} always asks: anybody can write one.",
+    "source_ours_label": "It is ours",
+    "source_ours_off_hint": "Off: after reading it, the {bot} asks you before it publishes.",
+    "source_ours_repository_description": "You write everything in it, except the issues. A {bot} set to “{level}” can read it, then publish without asking you.",
+    "source_page_count": {
+        "by": "count",
+        "forms": {
+            "one": "{count} page",
+            "other": "{count} pages"
+        }
+    },
+    "source_partial_message": "Read in part: it is too large to be read whole.",
+    "source_partial_project_message": "Read in part: the sources of this project reached their limit.",
+    "source_partial_repository_message": "Read in part, the documentation first: it is too large to be read whole.",
+    "source_project_site_label": "The website of this project",
+    "source_read_again_button": "Read again",
+    "source_read_count": {
+        "by": "count",
+        "forms": {
+            "one": "{count} page read",
+            "other": "{count} pages read"
+        }
+    },
+    "source_read_label": "Last read: {when}",
+    "source_reading_message": "Reading again. The earlier copy serves meanwhile.",
+    "source_releases_label": "Releases",
+    "source_removed_message": "{name} is removed.",
+    "source_repository_label": "A {service} repository",
+    "source_repository_note": "The documentation, the code, the releases and the issues",
+    "source_searching_label": "Looking in the sources of {project}",
+    "source_site_label": "A website",
+    "source_tab": "Sources",
+    "source_whole_site_label": "The whole site",
     "sso_auto_create": "Create accounts automatically",
     "sso_auto_create_description": "Anyone your provider lets in gets an account in the default workspace.",
     "sso_callback_url": "Redirect URL",

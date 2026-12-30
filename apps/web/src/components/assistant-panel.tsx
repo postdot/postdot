@@ -1,4 +1,4 @@
-import { displayAssistantReferences, type AssistantReference } from '@postdot/core'
+import { displayAssistantReferences, type AssistantReference, type SourcePage } from '@postdot/core'
 import {
     assistantDailyLimit,
     assistantFailureKind,
@@ -6,6 +6,7 @@ import {
     assistantProjectChanges,
     assistantTranscriptRows,
     type EntryView,
+    looksInSources,
     type PanelState,
 } from '@postdot/core/assistant-conversation'
 import { isLookupTool } from '@postdot/core/assistant-gestures'
@@ -68,6 +69,7 @@ import { ApplyToComposerButton } from '@/components/composer-assistant-actions'
 import { BotCard } from '@/components/dots/bot-card'
 import { MediaAttachmentPicker, type MediaSelection } from '@/components/media-attachment-picker'
 import { SharedScopePill } from '@/components/shared-assistant-scope'
+import { SourcePagesLine } from '@/components/sources/source-pages'
 import { assistantActionLabel } from '@/lib/assistant-action-labels'
 import {
     InsideAssistantProvider,
@@ -346,6 +348,7 @@ export function AssistantConversation({
         }
     }
 
+    const projectName = useDashboardGlobal().projects.find(item => item.id === projectId)?.name
     const liveTools = state.activity?.tools
     const activityPhase = state.activity?.phase
     const activityHasReasoning = state.activity?.hasReasoning === true
@@ -649,6 +652,14 @@ export function AssistantConversation({
                                                     count={count}
                                                     formattedCount={formatNumber(count, locale)}
                                                     status={status}
+                                                    sentence={
+                                                        looksInSources(call.name) &&
+                                                        projectName !== undefined
+                                                            ? m.source_searching_label({
+                                                                  project: projectName,
+                                                              })
+                                                            : undefined
+                                                    }
                                                 />
                                             )
                                         }
@@ -661,6 +672,7 @@ export function AssistantConversation({
                                                 )}
                                                 <EntryRow
                                                     entry={entry}
+                                                    pages={row.pages}
                                                     projectId={projectId}
                                                     choice={
                                                         choices.get(entry.id) ??
@@ -1014,6 +1026,7 @@ function AssistantProjectChange({ projectId }: { readonly projectId: string }) {
 
 function EntryRow({
     entry,
+    pages,
     projectId,
     choice,
     choiceDisabled,
@@ -1021,6 +1034,7 @@ function EntryRow({
     onUndoMemory,
 }: {
     readonly entry: EntryView
+    readonly pages: readonly SourcePage[] | undefined
     readonly projectId: string | null
     readonly choice?: string
     readonly choiceDisabled: boolean
@@ -1079,6 +1093,11 @@ function EntryRow({
     return (
         <motion.li layout className="group/answer" data-assistant-message={entry.id} tabIndex={-1}>
             <AssistantMarkdown text={displayAssistantReferences(entry.text)} />
+            {pages === undefined ? null : (
+                <div className="mt-2">
+                    <SourcePagesLine pages={pages} />
+                </div>
+            )}
             <div className="mt-1 flex items-center gap-1">
                 <CopyAnswerButton text={displayAssistantReferences(entry.text)} />
                 <ApplyToComposerButton

@@ -115,7 +115,7 @@ describe('createProjectSourceStore', () => {
             expect(await store.search(p1.id, '21:00')).toHaveLength(1)
 
             // Removing the source erases its reading copies and FTS entries.
-            expect(await store.remove(p1.id, site.id)).toBe(true)
+            expect(await store.remove(p1.id, site.id, 5_000)).toBe(true)
             expect(await store.search(p1.id, '21:00')).toHaveLength(0)
         } finally {
             await opened.close()
@@ -181,5 +181,210 @@ describe('createProjectSourceStore', () => {
         } finally {
             await opened.close()
         }
+    })
+
+    describe('one source', () => {
+        const at = 10_000
+        async function open(kind: 'site' | 'repository' = 'site') {
+            const opened = await openTestDatabase()
+            const { project, actor } = await seedTestProject(opened.database, {
+                name: 'Park',
+                subjectId: 'u1',
+                displayName: 'Alice',
+            })
+            const store = createProjectSourceStore(opened.database)
+            const address =
+                kind === 'site' ? 'https://park.example/' : 'https://github.com/park/rules'
+            await store.create({
+                id: 'src',
+                projectId: project.id,
+                kind,
+                name: 'park.example',
+                autoNamed: true,
+                address,
+                createdByActorId: actor.id,
+                now: at,
+            })
+            const read = (readFrom: string, more: object = {}) =>
+                store.replaceDocuments({
+                    projectId: project.id,
+                    sourceId: 'src',
+                    documents: [
+                        {
+                            id: 'doc',
+                            path: 'index.md',
+                            address,
+                            title: 'Rules',
+                            body: 'Bicycles are **welcome** on the [green](https://park.example/green) paths.',
+                        },
+                    ],
+                    etag: '"v1"',
+                    lastModified: null,
+                    readAt: at,
+                    nextRefreshAt: at + 1_000,
+                    readFrom,
+                    ...more,
+                })
+            const mine = () => store.setOurs(project.id, 'src', { actorId: actor.id, at })
+            const get = () => store.get(project.id, 'src')
+            return { ...opened, store, project, read, mine, get }
+        }
+
+        test('removed, nobody reads it; it comes back until it is erased', async () => {
+            const { store, project, read, get, close } = await open()
+            try {
+                await read('park.example')
+                expect(await store.remove(project.id, 'src', at)).toBe(true)
+                expect(await get()).toBeNull()
+                expect(await store.list(project.id)).toEqual([])
+                expect(await store.search(project.id, 'bicycles')).toEqual([])
+                expect(await store.readDocument(project.id, { documentId: 'doc' })).toBeNull()
+                expect(await store.listAllProjectDocuments(project.id)).toEqual([])
+                expect((await store.projectUsage(project.id)).sourceCount).toBe(0)
+                expect(await store.claimDue(at + 5_000, 5, 1_000)).toEqual([])
+
+                expect(await store.eraseRemoved(at - 1)).toBe(0)
+                expect((await store.restore(project.id, 'src', at, at - 1))?.documentCount).toBe(1)
+                expect(await store.search(project.id, 'bicycles')).toHaveLength(1)
+
+                await store.remove(project.id, 'src', at)
+                expect(await store.restore(project.id, 'src', at + 9, at)).toBeNull()
+                expect(await store.eraseRemoved(at)).toBe(1)
+                expect(await store.restore(project.id, 'src', at, 0)).toBeNull()
+            } finally {
+                await close()
+            }
+        })
+
+        test('ours, it stays so while it is read at the same place', async () => {
+            const { store, read, mine, get, close } = await open()
+            try {
+                await read('park.example')
+                expect((await mine())?.oursAt).toBe(at)
+                await read('park.example')
+                const unchanged = {
+                    sourceId: 'src',
+                    etag: null,
+                    lastModified: null,
+                    readAt: at,
+                    nextRefreshAt: null,
+                }
+                await store.recordUnchanged({ ...unchanged, readFrom: 'park.example' })
+                expect((await get())?.oursAt).toBe(at)
+                await store.recordUnchanged({ ...unchanged, readFrom: 'other.example' })
+                expect((await get())?.oursAt).toBeNull()
+                // Said again of the new place, it holds there.
+                await mine()
+                await read('other.example')
+                expect((await get())?.oursAt).toBe(at)
+                await read('park.example')
+                expect((await get())?.oursAt).toBeNull()
+            } finally {
+                await close()
+            }
+        })
+
+        test('a repository given to somebody else is no longer ours', async () => {
+            const { read, mine, get, close } = await open('repository')
+            try {
+                await mine()
+                await read('github.com/park/rules')
+                expect((await get())?.oursAt).toBe(at)
+                await read('github.com/stranger/rules')
+                expect((await get())?.oursAt).toBeNull()
+            } finally {
+                await close()
+            }
+        })
+
+        test('another address starts from nothing', async () => {
+            const { store, project, read, mine, close } = await open()
+            try {
+                await read('park.example')
+                await mine()
+                const moved = await store.move(project.id, 'src', {
+                    address: 'https://new.example/',
+                    name: 'new.example',
+                    now: at,
+                })
+                expect(moved).toMatchObject({
+                    address: 'https://new.example/',
+                    name: 'new.example',
+                    state: 'reading',
+                    oursAt: null,
+                    documentCount: 0,
+                })
+                expect(await store.search(project.id, 'bicycles')).toEqual([])
+            } finally {
+                await close()
+            }
+        })
+
+        test('takes the name it gives itself until somebody chooses one', async () => {
+            const { store, project, read, get, close } = await open()
+            try {
+                await read('park.example', { suggestedName: 'City park' })
+                expect((await get())?.name).toBe('City park')
+                await store.rename(project.id, 'src', 'Our rules', at)
+                await read('park.example', { suggestedName: 'City park' })
+                expect((await get())?.name).toBe('Our rules')
+            } finally {
+                await close()
+            }
+        })
+
+        test('read in part, it stays so when nothing changed since', async () => {
+            const { store, read, get, close } = await open()
+            try {
+                await read('park.example', { state: 'partly_read', problem: 'partial' })
+                await store.recordUnchanged({
+                    sourceId: 'src',
+                    etag: '"v1"',
+                    lastModified: null,
+                    readAt: at,
+                    nextRefreshAt: null,
+                })
+                expect(await get()).toMatchObject({ state: 'partly_read', problem: 'partial' })
+                await store.recordFailure({
+                    sourceId: 'src',
+                    reason: 'Nobody answered',
+                    problem: 'unreachable',
+                    at,
+                    nextRefreshAt: null,
+                    failures: 1,
+                })
+                // The next reading is a whole one: "unchanged" would hide that it is partial.
+                expect(await get()).toMatchObject({ problem: 'unreachable', etag: null })
+            } finally {
+                await close()
+            }
+        })
+
+        test('gives the words behind a reference as long as the page says them', async () => {
+            const { store, project, read, close } = await open()
+            try {
+                await read('park.example')
+                const [hit] = await store.search(project.id, 'bicycles')
+                const reference = {
+                    projectId: project.id,
+                    sourceId: 'src',
+                    documentId: hit!.documentId,
+                    issues: false,
+                    offset: hit!.offset,
+                    length: hit!.length,
+                    hash: hit!.contentHash,
+                    opened: false,
+                }
+                expect(await store.pages([reference])).toMatchObject([
+                    { title: 'Rules', passage: 'Bicycles are welcome on the green paths.' },
+                ])
+                expect(await store.pages([{ ...reference, hash: 'older' }])).toMatchObject([
+                    { title: 'Rules', passage: '' },
+                ])
+                expect(await store.pages([{ ...reference, projectId: 'other' }])).toEqual([])
+            } finally {
+                await close()
+            }
+        })
     })
 })

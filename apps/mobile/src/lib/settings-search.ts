@@ -11,6 +11,8 @@ import { studioKey, type StudioMessageKey } from './studio-messages'
 
 export interface PlaceViewer {
     readonly isAdministrator: boolean
+    /** The server keeps sources for the project in front. */
+    readonly hasSources: boolean
 }
 
 /** What can be changed in the results themselves. */
@@ -35,6 +37,8 @@ interface PlacePage {
     readonly title: StudioMessageKey
     readonly keywords?: readonly StudioMessageKey[]
     readonly sections?: readonly Section[]
+    /** Only where the server knows them. */
+    readonly sources?: true
 }
 
 export interface PlaceResult {
@@ -126,6 +130,14 @@ const pages: readonly PlacePage[] = [
         path: '/tags',
         title: studioKey('taxonomy_tags'),
         keywords: [studioKey('search_aliases_tags')],
+    },
+    {
+        icon: 'book',
+        area: 'project',
+        path: '/project-sources',
+        title: studioKey('source_tab'),
+        keywords: [studioKey('source_repository_note')],
+        sources: true,
     },
     {
         icon: 'link',
@@ -455,6 +467,7 @@ export function findPlaces(
     }
     for (const page of pages) {
         if (page.area === 'installation' && !viewer.isAdministrator) continue
+        if (page.sources === true && !viewer.hasSources) continue
         const area = page.area === 'work' ? null : words(areas[page.area])
         const base = { icon: page.icon, setting: page.area !== 'work' }
         const score = all ? 0 : rank(page.title, page.keywords ?? [])

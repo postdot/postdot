@@ -425,7 +425,7 @@ const collections: Readonly<Record<ProjectArchiveCollection, CollectionPlan | nu
             'updated_at',
         ],
         '"project_sources"',
-        '"project_id" = ?1',
+        '"project_id" = ?1 and "removed_at" is null',
         '"id"',
         '"id"'
     ),

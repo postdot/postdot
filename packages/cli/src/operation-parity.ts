@@ -35,6 +35,8 @@ export const cliCoveredOperationIds: readonly string[] = [
     'updateProjectSource',
     'refreshProjectSource',
     'deleteProjectSource',
+    'restoreProjectSource',
+    'setProjectSourceOurs',
     'saveFeedSettings',
     'saveProjectFeedSettings',
     'updateProjectFeed',

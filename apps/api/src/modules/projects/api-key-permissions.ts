@@ -785,8 +785,15 @@ export function requiredApiKeyCapability(
             if (['PATCH', 'DELETE'].includes(normalizedMethod)) return 'project:manage'
             return null
         }
-        if (detail.length === 2 && detail[1] === 'refresh' && normalizedMethod === 'POST')
+        if (
+            detail.length === 2 &&
+            ['refresh', 'restore'].includes(detail[1]!) &&
+            normalizedMethod === 'POST'
+        )
             return 'project:manage'
+        // It lets a bot publish without asking: the right of what acts by itself.
+        if (detail.length === 2 && detail[1] === 'ours' && normalizedMethod === 'PUT')
+            return 'automation:write'
         return null
     }
 

@@ -13,7 +13,7 @@ import {
 } from '@postdot/core/bot-conversation'
 import { botNameMax, botPurposeMax } from '@postdot/core/bots'
 import { useRouter } from 'expo-router'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useEffectEvent, useState, type ReactNode } from 'react'
 import { Pressable, Text, TextInput, View } from 'react-native'
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -62,6 +62,7 @@ import {
     watchLabel,
 } from '../lib/bots'
 import { formatList } from '../lib/list-format'
+import { readSources } from '../lib/project-sources'
 import { queryKeys } from '../lib/query-cache'
 import { saveTextFile } from '../lib/share'
 import { useApp } from '../lib/state'
@@ -221,6 +222,7 @@ function About({ bot, onClose }: { readonly bot: Dot; readonly onClose: () => vo
                             </GroupedSection>
                         )}
                     </Loaded>
+                    <Sources projects={projects} />
                     <Loaded query={memory} title={say('dot_memory_title')}>
                         {data => (
                             <Memory
@@ -245,6 +247,108 @@ function About({ bot, onClose }: { readonly bot: Dot; readonly onClose: () => vo
                 </PageScroll>
             </KeyboardAvoidingView>
         </>
+    )
+}
+
+/** What it reads in each project, which is the project's and not its own. */
+function Sources({
+    projects,
+}: {
+    readonly projects: readonly { readonly id: string; readonly name: string }[]
+}) {
+    const { say } = useApp()
+    /** The projects this server keeps no sources for: nothing leads there. */
+    const [without, setWithout] = useState<ReadonlySet<string>>(new Set())
+    const shown = projects.filter(({ id }) => !without.has(id))
+    if (shown.length === 0) return null
+    return (
+        <GroupedSection title={say('source_bot_title')}>
+            {shown.map(project => (
+                <SourcesRow
+                    key={project.id}
+                    project={project}
+                    onNone={() => setWithout(now => new Set([...now, project.id]))}
+                />
+            ))}
+        </GroupedSection>
+    )
+}
+
+function SourcesRow({
+    project,
+    onNone,
+}: {
+    readonly project: { readonly id: string; readonly name: string }
+    readonly onNone: () => void
+}) {
+    const { say, theme, locale, rtl, connection } = useApp()
+    const router = useRouter()
+    const query = useCachedQuery(`${queryKeys.projectSources(project.id)}:row`, signal =>
+        readSources(connection!, project.id, signal)
+    )
+    const none = query.data === null
+    const tell = useEffectEvent(onNone)
+    useEffect(() => {
+        if (none) tell()
+    }, [none])
+    const sources = query.data?.sources
+    const some = sources !== undefined && sources.length > 0
+    const title = some
+        ? `${project.name}, ${say('source_count', { count: sources.length })}`
+        : project.name
+    const about =
+        sources === undefined
+            ? ''
+            : some
+              ? formatList(
+                    locale,
+                    sources.map(source => source.name)
+                )
+              : say('source_bot_empty_message', { project: project.name })
+    return (
+        <Pressable
+            accessibilityRole="button"
+            onPress={() =>
+                router.push({ pathname: '/project-sources', params: { projectId: project.id } })
+            }
+            style={({ pressed }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 12,
+                minHeight: 56,
+                paddingHorizontal: 14,
+                paddingVertical: 12,
+                backgroundColor: pressed ? theme.recessed : 'transparent',
+            })}>
+            <View style={{ flex: 1, gap: 2 }}>
+                <Text
+                    style={{
+                        alignSelf: 'flex-start',
+                        color: theme.ink,
+                        fontFamily: fontFor(500, locale),
+                        fontSize: 16,
+                        lineHeight: 22,
+                        writingDirection: rtl ? 'rtl' : 'ltr',
+                    }}>
+                    {title}
+                </Text>
+                {about === '' ? null : (
+                    <Text
+                        numberOfLines={3}
+                        style={{
+                            alignSelf: 'flex-start',
+                            color: theme.muted,
+                            fontFamily: fontFor(400, locale),
+                            fontSize: 14,
+                            lineHeight: 20,
+                            ...contentTextStyle(about),
+                        }}>
+                        {about}
+                    </Text>
+                )}
+            </View>
+            <SolarIcon name={rtl ? 'chevronLeft' : 'chevronRight'} color={theme.muted} size={18} />
+        </Pressable>
     )
 }
 

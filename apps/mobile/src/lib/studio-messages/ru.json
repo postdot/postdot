@@ -1087,6 +1087,17 @@
     "channels_empty_title": "В проекте нет каналов",
     "channels_used_by": "Используется в {projects}",
     "channels_used_by_count": "Используется в {count} проектах",
+    "chart_days_message": {
+        "by": "count",
+        "forms": {
+            "one": "За {count} день, начиная с: {day}.",
+            "few": "За {count} дня, начиная с: {day}.",
+            "many": "За {count} дней, начиная с: {day}.",
+            "other": "За {count} дня, начиная с: {day}."
+        }
+    },
+    "chart_most_message": "Больше всего: {count}, {day}.",
+    "chart_one_day_message": "Все в один день: {day}.",
     "clients_add": "Добавить клиента",
     "clients_color_automatic": "Автоматически",
     "clients_color_label": "Цвет",
@@ -1247,6 +1258,7 @@
     "delivery_engagement_title": "Вовлечённость",
     "delivery_failed": "Не удалось",
     "delivery_period": "Период отправки",
+    "delivery_period_days": "Последние {days} дней",
     "delivery_range": "{from} - {to}",
     "delivery_retired_destination": "Удалённый канал",
     "delivery_retries": "Повторы запланированы",
@@ -3145,6 +3157,7 @@
     "queue_no_published_description": "Опубликованная работа остаётся здесь, сначала новые, чтобы вы могли проверить или отменить её.",
     "queue_no_published_title": "Пока ничего не опубликовано",
     "queue_planned_tab": "Намеченные",
+    "queue_publications": "Публикации",
     "queue_reschedule": "Перенести",
     "queue_reschedule_submit": "Применить расписание",
     "queue_reschedule_title": {
@@ -3166,6 +3179,9 @@
         }
     },
     "queue_scheduled": "Запланировано",
+    "queue_section_today": "Сегодня",
+    "queue_section_tomorrow": "Завтра",
+    "queue_section_yesterday": "Вчера",
     "queue_select_all_visible": "Выбрать все видимые",
     "queue_selected_items": {
         "by": "count",
@@ -3438,6 +3454,97 @@
     "smtp_title": "Отправка писем",
     "smtp_username": "Имя пользователя (необязательно)",
     "sort_label": "Сортировка",
+    "source_address_label": "Адрес сайта или репозитория",
+    "source_bot_empty_message": "Для {project} пока ничего нет. Добавьте сайт или репозиторий.",
+    "source_bot_title": "Что читает",
+    "source_card_elsewhere_message": "{name} спрашивает из-за прочитанного в другом месте: страницы, комментария.",
+    "source_card_issues_message": "{name} спрашивает из-за задач в {source}. Написать их может кто угодно.",
+    "source_card_message": "{name} спрашивает из-за прочитанного в источнике {source}.",
+    "source_card_ours_message": "{source}: это ваше. {name} больше не спрашивает по этой причине.",
+    "source_count": {
+        "by": "count",
+        "forms": {
+            "one": "{count} источник",
+            "few": "{count} источника",
+            "many": "{count} источников",
+            "other": "{count} источника"
+        }
+    },
+    "source_daily_note": "Перечитывается каждый день.",
+    "source_description": "Ассистент и {bots} проекта {project} ищут здесь ответы.",
+    "source_empty_message": "Источников пока нет.",
+    "source_erased_message": "Вернуть уже нельзя.",
+    "source_error_address_message": "Это не адрес сайта или репозитория.",
+    "source_error_exists_message": "Этот адрес уже есть в списке.",
+    "source_error_file_message": "Этого файла больше нет в библиотеке.",
+    "source_error_large_message": "Слишком большой объём для чтения.",
+    "source_error_limit_message": "У проекта уже предельное число источников.",
+    "source_error_missing_message": "По этому адресу нет страницы.",
+    "source_error_private_message": "Postdot читает только публичные адреса.",
+    "source_error_refused_message": "Сайт не разрешает Postdot читать его.",
+    "source_error_repository_message": "Не найден или закрыт. Postdot читает только публичные репозитории.",
+    "source_error_unknown_message": "Postdot не смог это прочитать.",
+    "source_error_unreachable_message": "Сайт не отвечает.",
+    "source_error_unsupported_message": "Здесь нет текста для чтения.",
+    "source_file_count": {
+        "by": "count",
+        "forms": {
+            "one": "{count} файл",
+            "few": "{count} файла",
+            "many": "{count} файлов",
+            "other": "{count} файла"
+        }
+    },
+    "source_file_label": "Файл",
+    "source_first_reading_message": "Первое чтение, около минуты",
+    "source_heading_title": "Что может читать Postdot",
+    "source_issues_label": "Открытые задачи",
+    "source_known_title": "Что Postdot знает о {project}",
+    "source_next_try_label": "Следующая попытка: {when}",
+    "source_note_hint": "На что могут опираться ответы",
+    "source_note_label": "Заметка",
+    "source_old_copy_message": "Прежняя копия ещё используется.",
+    "source_one_page_label": "Только эта страница",
+    "source_open_repository_button": "Открыть репозиторий",
+    "source_open_site_button": "Открыть сайт",
+    "source_ours_description": "Всё в нём пишете вы. {bot} с настройкой «{level}» может прочитать его и опубликовать без вопросов.",
+    "source_ours_issues_hint": "Прочитав задачу, {bot} всегда спрашивает: написать её может кто угодно.",
+    "source_ours_label": "Это наше",
+    "source_ours_off_hint": "Выключено: прочитав его, {bot} спрашивает вас перед публикацией.",
+    "source_ours_repository_description": "Всё в нём пишете вы, кроме задач. {bot} с настройкой «{level}» может прочитать его и опубликовать без вопросов.",
+    "source_page_count": {
+        "by": "count",
+        "forms": {
+            "one": "{count} страница",
+            "few": "{count} страницы",
+            "many": "{count} страниц",
+            "other": "{count} страницы"
+        }
+    },
+    "source_partial_message": "Прочитано частично: слишком большой объём, чтобы прочитать целиком.",
+    "source_partial_project_message": "Прочитано частично: источники проекта достигли предела.",
+    "source_partial_repository_message": "Прочитано частично, сначала документация: слишком большой объём.",
+    "source_project_site_label": "Сайт этого проекта",
+    "source_read_again_button": "Перечитать",
+    "source_read_count": {
+        "by": "count",
+        "forms": {
+            "one": "Прочитана {count} страница",
+            "few": "Прочитано {count} страницы",
+            "many": "Прочитано {count} страниц",
+            "other": "Прочитано {count} страницы"
+        }
+    },
+    "source_read_label": "Последнее чтение: {when}",
+    "source_reading_message": "Перечитывается. Пока используется прежняя копия.",
+    "source_releases_label": "Релизы",
+    "source_removed_message": "Источник «{name}» убран.",
+    "source_repository_label": "Репозиторий {service}",
+    "source_repository_note": "Документация, код, релизы и задачи",
+    "source_searching_label": "Поиск в источниках {project}",
+    "source_site_label": "Сайт",
+    "source_tab": "Источники",
+    "source_whole_site_label": "Весь сайт",
     "sso_auto_create": "Создавать аккаунты автоматически",
     "sso_auto_create_description": "Каждый, кого пустит провайдер, получает аккаунт в рабочем пространстве по умолчанию.",
     "sso_callback_url": "URL перенаправления",

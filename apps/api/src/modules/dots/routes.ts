@@ -1,5 +1,5 @@
 import type { PostdotAuth } from '@postdot/auth'
-import { botPurposeMax, readAssistantBlock, type BotChoice } from '@postdot/core'
+import { botPurposeMax, readAssistantBlock, type BotChoice, type SourcePage } from '@postdot/core'
 import {
     choicesOfLevel,
     isPermissionChoice,
@@ -130,13 +130,17 @@ function botChoice(value: unknown): BotChoice {
 
 const entryView = ({ dotId: _dotId, ...entry }: DotEntryRecord) => entry
 const cardView = (
-    card: Omit<DotCardRecord, 'kept'> & { readonly texts?: unknown; readonly kept: unknown }
+    card: Omit<DotCardRecord, 'kept' | 'because'> & {
+        readonly texts?: unknown
+        readonly because: unknown
+        readonly kept: unknown
+    }
 ) => {
-    const { dotId: _dotId, turnId: _turnId, kept, ...rest } = card
+    const { dotId: _dotId, turnId: _turnId, kept, because, ...rest } = card
     // The draft itself stays here: the card says whether it can be taken back.
     const waits =
         typeof kept === 'string' ? (JSON.parse(kept) as { taken?: true }).taken !== true : kept
-    return { ...rest, kept: waits === true }
+    return { ...rest, kept: waits === true, because: Array.isArray(because) ? because : [] }
 }
 
 export function createDotRoutes(options: DotRoutesOptions) {
@@ -237,8 +241,10 @@ export function createDotRoutes(options: DotRoutesOptions) {
         line: DotLineRecord,
         name: string,
         locale: string | null,
-        taught?: ReadonlyMap<number, readonly string[]>
+        taught?: ReadonlyMap<number, readonly string[]>,
+        pages?: ReadonlyMap<number, readonly SourcePage[]>
     ) {
+        const read = pages?.get(line.id)
         const kept = line.author === 'person' ? taught?.get(line.id) : undefined
         return {
             id: line.id,
@@ -254,6 +260,8 @@ export function createDotRoutes(options: DotRoutesOptions) {
             ...(line.kind === 'notice' ? { notice: line.text } : {}),
             /** What the bot keeps from this message. */
             ...(kept === undefined ? {} : { kept: kept.slice(0, 5) }),
+            /** The pages of its sources this answer stands on. */
+            ...(read === undefined ? {} : { pages: read }),
             projectId: line.projectId,
             cardId: line.cardId,
             saidAt: line.saidAt,
@@ -505,7 +513,7 @@ export function createDotRoutes(options: DotRoutesOptions) {
             guarded(request, async userId => {
                 const query = new URL(request.url).searchParams
                 const before = query.get('before')
-                const { lines, cards } = await life.lines(
+                const { lines, cards, pages } = await life.lines(
                     userId,
                     params.id,
                     before === null
@@ -517,7 +525,7 @@ export function createDotRoutes(options: DotRoutesOptions) {
                 const locale = (await options.language?.(userId)) ?? language
                 const taught = await life.taught(params.id)
                 return {
-                    lines: lines.map(line => lineView(line, name, locale, taught)),
+                    lines: lines.map(line => lineView(line, name, locale, taught, pages)),
                     cards: cards.map(cardView),
                 }
             })
