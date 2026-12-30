@@ -19,7 +19,8 @@ export function ConnectView({
     const [address, setAddress] = useState('')
     const [sites, setSites] = useState<'all' | 'chosen'>('all')
     const [waiting, setWaiting] = useState(false)
-    const [problem, setProblem] = useState(ended ? say('session_ended') : '')
+    const [sessionEnded, setSessionEnded] = useState(ended)
+    const [problem, setProblem] = useState('')
 
     useEffect(() => {
         void chrome.storage.local
@@ -28,6 +29,7 @@ export function ConnectView({
     }, [])
 
     async function submit() {
+        setSessionEnded(false)
         setProblem('')
         try {
             const origin = serverOrigin(address)
@@ -82,22 +84,24 @@ export function ConnectView({
                     placeholder="https://postdot.example.com"
                     value={address}
                     disabled={waiting}
-                    aria-invalid={problem !== '' && !ended ? true : undefined}
-                    aria-describedby="address-help pairing"
+                    aria-invalid={problem !== '' ? true : undefined}
+                    aria-describedby="address-help pairing-status pairing-error"
                     onChange={event => setAddress(event.target.value)}
                 />
                 <p id="address-help" className="text-sm text-muted-foreground">
                     {say('pair_address_help')}
                 </p>
                 <p
-                    id="pairing"
-                    role={problem === '' ? 'status' : 'alert'}
-                    className={
-                        problem === ''
-                            ? 'text-sm text-muted-foreground empty:hidden'
-                            : 'text-sm text-state-failed'
-                    }>
-                    {problem || (waiting ? say('pair_waiting') : '')}
+                    id="pairing-status"
+                    role="status"
+                    className="text-sm text-muted-foreground empty:hidden">
+                    {waiting ? say('pair_waiting') : sessionEnded ? say('session_ended') : ''}
+                </p>
+                <p
+                    id="pairing-error"
+                    role="alert"
+                    className="text-sm text-state-failed empty:hidden">
+                    {problem}
                 </p>
             </div>
             <fieldset className="grid gap-2" disabled={waiting}>
