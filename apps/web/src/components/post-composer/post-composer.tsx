@@ -244,7 +244,7 @@ export function PostComposer({
         selectContentScope,
         editScopeText,
         editActiveText,
-        useSharedTargetContent,
+        returnToSharedText,
         removeTarget,
         handleDefaultDeliveryModeChange,
         handleDefaultScheduledAtChange,
@@ -1121,7 +1121,7 @@ export function PostComposer({
                                                     channel: activePreviewChannel?.name ?? '',
                                                 })}
                                                 onClick={() =>
-                                                    useSharedTargetContent(activeContentTarget.id)
+                                                    returnToSharedText(activeContentTarget.id)
                                                 }>
                                                 <RestartIcon aria-hidden="true" />
                                             </IconButton>
