@@ -6805,5 +6805,8 @@
     "editor_field_dailydev_url_invalid": "Введите корректный URL HTTP/HTTPS без учётных данных.",
     "editor_field_dailydev_link_field_conflict": "Уберите медиафайлы, чтобы поделиться ссылкой.",
     "editor_field_dailydev_text_blank": "Введите непустое значение или очистите поле.",
-    "dailydev_field_url": "URL ссылки"
+    "dailydev_field_url": "URL ссылки",
+    "assistant_action_generate_video_label": "Создать видео",
+    "assistant_generation_cost_label": "Примерная стоимость: {cost}",
+    "assistant_generation_cost_unknown": "Стоимость заранее неизвестна."
 }

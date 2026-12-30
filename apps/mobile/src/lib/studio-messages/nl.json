@@ -3383,5 +3383,8 @@
     "youtube_video_made_for_kids": "Voor kinderen",
     "youtube_video_notify": "Abonnees melden",
     "youtube_video_synthetic": "Gewijzigde of synthetische inhoud",
-    "youtube_video_visibility": "Zichtbaarheid"
+    "youtube_video_visibility": "Zichtbaarheid",
+    "assistant_action_generate_video_label": "Een video genereren",
+    "assistant_generation_cost_label": "Geschatte kosten: {cost}",
+    "assistant_generation_cost_unknown": "De kosten zijn vooraf niet bekend."
 }

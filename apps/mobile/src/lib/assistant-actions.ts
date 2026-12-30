@@ -96,6 +96,8 @@ const names: Readonly<Record<string, StudioMessageKey>> = {
     show_choices: studioKey('assistant_suggestions_label'),
     read_due_publication: studioKey('assistant_action_read_publication'),
     publish_manual_publication: studioKey('assistant_action_mark_published'),
+    generate_image: studioKey('assistant_slash_command_image_description'),
+    generate_video: studioKey('assistant_action_generate_video_label'),
     web_search: studioKey('web_search_settings_title'),
     web_fetch: studioKey('assistant_action_tab_read_label'),
     tab_switch: studioKey('assistant_action_tab_open_label'),
@@ -107,11 +109,6 @@ const names: Readonly<Record<string, StudioMessageKey>> = {
     remember_project_rule: studioKey('guideline_action'),
 }
 
-/** Named in the steps, but never allowed from the phone: its card does not show what it costs. */
-const stepsOnly: Readonly<Record<string, StudioMessageKey>> = {
-    generate_image: studioKey('assistant_slash_command_image_description'),
-}
-
 /**
  * A tool without a name here cannot be allowed on the phone: the card invites a decline instead of
  * guessing what the call would do.
@@ -119,6 +116,6 @@ const stepsOnly: Readonly<Record<string, StudioMessageKey>> = {
 export const approvalActionKey = (tool: string): StudioMessageKey | null => names[tool] ?? null
 
 export function actionName(tool: string, say: (key: StudioMessageKey) => string): string {
-    const key = names[tool] ?? stepsOnly[tool]
+    const key = names[tool]
     return key === undefined ? tool : say(key)
 }

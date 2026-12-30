@@ -1,4 +1,8 @@
-import { parseAssistantPublishedUrl, type AssistantApprovalTarget } from '@postdot/core'
+import {
+    parseAssistantPublishedUrl,
+    type AssistantApprovalTarget,
+    type AssistantGenerationSnapshot,
+} from '@postdot/core'
 import { lentTabProfile } from '@postdot/core/assistant-browser'
 import type { PanelState } from '@postdot/core/assistant-conversation'
 import { Button } from '@postdot/ui/components/button'
@@ -10,8 +14,10 @@ import { ChannelAvatar } from '@/components/identity-visuals'
 import { loadApprovalDetails } from '@/lib/assistant-approval'
 import { assistantProjectPath } from '@/lib/assistant-block-navigation'
 import { formatProjectDateTime } from '@/lib/date-time'
+import { formatNumber } from '@/lib/format'
 import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
+import { getLocale } from '@/paraglide/runtime.js'
 
 const postActionNames = new Set(['cancel_post', 'duplicate_post', 'delete_post', 'restore_post'])
 
@@ -99,6 +105,45 @@ function ApprovalTargetRow({
                 ) : null}
             </div>
         </li>
+    )
+}
+
+/** What would be made, by which model and for how much, as far as anybody knows. */
+function GenerationDetails({
+    generation: { prompt, model, video, estimatedCost },
+}: {
+    readonly generation: AssistantGenerationSnapshot
+}) {
+    const locale = getLocale()
+    const seconds = (value: number) =>
+        formatNumber(value, locale, { style: 'unit', unit: 'second' })
+    const dollars = (value: number) =>
+        formatNumber(value, locale, { style: 'currency', currency: 'USD' })
+    return (
+        <div className="mt-2 space-y-1 text-sm break-words">
+            <p className="whitespace-pre-wrap">
+                <bdi>{prompt}</bdi>
+            </p>
+            {video ? (
+                <p className="text-muted-foreground">
+                    {seconds(video.seconds)}
+                    {', '}
+                    <bdi>{video.aspectRatio}</bdi>
+                </p>
+            ) : null}
+            {model === null ? null : (
+                <p className="text-muted-foreground">
+                    {m.assistant_settings_model()}
+                    {': '}
+                    <bdi>{model}</bdi>
+                </p>
+            )}
+            <p className="text-muted-foreground">
+                {estimatedCost === undefined
+                    ? m.assistant_generation_cost_unknown()
+                    : m.assistant_generation_cost_label({ cost: dollars(estimatedCost) })}
+            </p>
+        </div>
     )
 }
 
@@ -206,6 +251,7 @@ export function ApprovalCard({
                     ) : null}
                 </div>
             ) : null}
+            {snapshot?.generation ? <GenerationDetails generation={snapshot.generation} /> : null}
             {snapshot?.crossProject ? (
                 <p className="text-sm font-medium" data-approval-cross-project>
                     {m.assistant_approval_other_project()}

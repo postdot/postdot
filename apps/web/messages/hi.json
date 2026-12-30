@@ -6609,5 +6609,8 @@
     "editor_field_dailydev_url_invalid": "बिना क्रेडेंशियल वाला मान्य HTTP या HTTPS URL दर्ज करें।",
     "editor_field_dailydev_link_field_conflict": "लिंक साझा करने के लिए मीडिया हटाएँ।",
     "editor_field_dailydev_text_blank": "कोई मान दर्ज करें या यह फ़ील्ड खाली करें।",
-    "dailydev_field_url": "लिंक URL"
+    "dailydev_field_url": "लिंक URL",
+    "assistant_action_generate_video_label": "वीडियो बनाएँ",
+    "assistant_generation_cost_label": "अनुमानित ख़र्च: {cost}",
+    "assistant_generation_cost_unknown": "ख़र्च पहले से पता नहीं है।"
 }

@@ -6609,5 +6609,8 @@
     "editor_field_dailydev_url_invalid": "Kimlik bilgisi içermeyen geçerli bir HTTP/HTTPS URL’si girin.",
     "editor_field_dailydev_link_field_conflict": "Bağlantı paylaşırken medyayı kaldırın.",
     "editor_field_dailydev_text_blank": "Boş olmayan bir değer girin veya alanı temizleyin.",
-    "dailydev_field_url": "Bağlantı URL’si"
+    "dailydev_field_url": "Bağlantı URL’si",
+    "assistant_action_generate_video_label": "Video oluştur",
+    "assistant_generation_cost_label": "Tahmini maliyet: {cost}",
+    "assistant_generation_cost_unknown": "Maliyet önceden bilinmiyor."
 }

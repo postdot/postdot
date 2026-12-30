@@ -3383,5 +3383,8 @@
     "youtube_video_made_for_kids": "ساخته‌شده برای کودکان",
     "youtube_video_notify": "اطلاع به مشترکان",
     "youtube_video_synthetic": "محتوای تغییر‌یافته یا ساختگی",
-    "youtube_video_visibility": "دیدپذیری"
+    "youtube_video_visibility": "دیدپذیری",
+    "assistant_action_generate_video_label": "ساخت ویدیو",
+    "assistant_generation_cost_label": "هزینه تقریبی: {cost}",
+    "assistant_generation_cost_unknown": "هزینه از پیش معلوم نیست."
 }

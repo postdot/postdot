@@ -6707,5 +6707,8 @@
     "editor_field_dailydev_url_invalid": "Introduza um URL HTTP ou HTTPS válido sem credenciais.",
     "editor_field_dailydev_link_field_conflict": "Remova os ficheiros multimédia para partilhar uma ligação.",
     "editor_field_dailydev_text_blank": "Introduza um valor ou limpe este campo.",
-    "dailydev_field_url": "URL da ligação"
+    "dailydev_field_url": "URL da ligação",
+    "assistant_action_generate_video_label": "Gerar um vídeo",
+    "assistant_generation_cost_label": "Custo estimado: {cost}",
+    "assistant_generation_cost_unknown": "O custo não é conhecido de antemão."
 }

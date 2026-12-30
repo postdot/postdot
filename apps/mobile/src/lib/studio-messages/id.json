@@ -3383,5 +3383,8 @@
     "youtube_video_made_for_kids": "Untuk anak-anak",
     "youtube_video_notify": "Beri tahu pelanggan",
     "youtube_video_synthetic": "Konten yang diubah atau sintetis",
-    "youtube_video_visibility": "Visibilitas"
+    "youtube_video_visibility": "Visibilitas",
+    "assistant_action_generate_video_label": "Buat video",
+    "assistant_generation_cost_label": "Perkiraan biaya: {cost}",
+    "assistant_generation_cost_unknown": "Biayanya belum diketahui."
 }

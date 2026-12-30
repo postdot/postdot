@@ -107,6 +107,17 @@ export interface AssistantApprovalSnapshot {
      * verified against the pinned targets at execution time.
      */
     readonly summaryLines?: readonly string[]
+    /** What a picture or a video would be made from, and what it is expected to cost. */
+    readonly generation?: AssistantGenerationSnapshot
+}
+
+export interface AssistantGenerationSnapshot {
+    readonly prompt: string
+    /** Null leaves the choice to the connection. */
+    readonly model: string | null
+    readonly video?: { readonly seconds: number; readonly aspectRatio: string }
+    /** In US dollars; absent when nobody knows it beforehand. */
+    readonly estimatedCost?: number
 }
 
 // eslint-disable-next-line no-control-regex

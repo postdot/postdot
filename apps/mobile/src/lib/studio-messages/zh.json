@@ -3383,5 +3383,8 @@
     "youtube_video_made_for_kids": "面向儿童",
     "youtube_video_notify": "通知订阅者",
     "youtube_video_synthetic": "改动或合成的内容",
-    "youtube_video_visibility": "可见性"
+    "youtube_video_visibility": "可见性",
+    "assistant_action_generate_video_label": "生成视频",
+    "assistant_generation_cost_label": "预计费用：{cost}",
+    "assistant_generation_cost_unknown": "费用无法提前得知。"
 }

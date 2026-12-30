@@ -3567,5 +3567,8 @@
     "youtube_video_made_for_kids": "مخصص للأطفال",
     "youtube_video_notify": "إشعار المشتركين",
     "youtube_video_synthetic": "محتوى معدّل أو مُصطنع",
-    "youtube_video_visibility": "الظهور"
+    "youtube_video_visibility": "الظهور",
+    "assistant_action_generate_video_label": "إنشاء فيديو",
+    "assistant_generation_cost_label": "التكلفة التقديرية: {cost}",
+    "assistant_generation_cost_unknown": "التكلفة غير معروفة مسبقًا."
 }

@@ -6,7 +6,7 @@
  * Shapes mirror the shared route schemas field for field.
  */
 
-import { assistantPersonToken } from '@postdot/core'
+import { assistantPersonToken, type AssistantGenerationSnapshot } from '@postdot/core'
 
 import type { MessageKey } from './i18n'
 
@@ -187,6 +187,23 @@ export interface SharedApprovalView {
     readonly summaryLines: readonly string[]
     readonly exceedCadence: boolean
     readonly publishedCopies: boolean
+    /** What a picture or a video would be made from. Null for any other action. */
+    readonly generation: AssistantGenerationSnapshot | null
+}
+
+function readGeneration(value: unknown): AssistantGenerationSnapshot | null {
+    if (typeof value !== 'object' || value === null) return null
+    const { prompt, model, video, estimatedCost } = value as Record<string, unknown>
+    if (typeof prompt !== 'string' || prompt === '') return null
+    const { seconds, aspectRatio } = (video ?? {}) as Record<string, unknown>
+    return {
+        prompt,
+        model: typeof model === 'string' ? model : null,
+        ...(typeof seconds === 'number' && typeof aspectRatio === 'string'
+            ? { video: { seconds, aspectRatio } }
+            : {}),
+        ...(typeof estimatedCost === 'number' ? { estimatedCost } : {}),
+    }
 }
 
 /**
@@ -258,6 +275,7 @@ export function readSharedApproval(snapshot: string | null): SharedApprovalView 
         summaryLines,
         exceedCadence: record.exceedCadence === true,
         publishedCopies: rows.some(row => row.state === 'published'),
+        generation: readGeneration(record.generation),
     }
 }
 

@@ -3475,5 +3475,8 @@
     "youtube_video_made_for_kids": "Для детей",
     "youtube_video_notify": "Уведомить подписчиков",
     "youtube_video_synthetic": "Изменённый или синтетический контент",
-    "youtube_video_visibility": "Видимость"
+    "youtube_video_visibility": "Видимость",
+    "assistant_action_generate_video_label": "Создать видео",
+    "assistant_generation_cost_label": "Примерная стоимость: {cost}",
+    "assistant_generation_cost_unknown": "Стоимость заранее неизвестна."
 }

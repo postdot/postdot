@@ -6603,5 +6603,8 @@
     "editor_field_dailydev_url_invalid": "認証情報を含まない有効な HTTP/HTTPS URL を入力してください。",
     "editor_field_dailydev_link_field_conflict": "リンクを共有する場合は、メディアを削除してください。",
     "editor_field_dailydev_text_blank": "空白以外の値を入力するか空にしてください。",
-    "dailydev_field_url": "リンク URL"
+    "dailydev_field_url": "リンク URL",
+    "assistant_action_generate_video_label": "動画を生成",
+    "assistant_generation_cost_label": "推定費用：{cost}",
+    "assistant_generation_cost_unknown": "費用は事前にわかりません。"
 }

@@ -6609,5 +6609,8 @@
     "editor_field_dailydev_url_invalid": "Nhập URL HTTP/HTTPS hợp lệ không kèm thông tin đăng nhập.",
     "editor_field_dailydev_link_field_conflict": "Gỡ nội dung đa phương tiện khi chia sẻ liên kết.",
     "editor_field_dailydev_text_blank": "Nhập giá trị hợp lệ hoặc xóa trường này.",
-    "dailydev_field_url": "URL liên kết"
+    "dailydev_field_url": "URL liên kết",
+    "assistant_action_generate_video_label": "Tạo video",
+    "assistant_generation_cost_label": "Chi phí ước tính: {cost}",
+    "assistant_generation_cost_unknown": "Chưa biết trước chi phí."
 }

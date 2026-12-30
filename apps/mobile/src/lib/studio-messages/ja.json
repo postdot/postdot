@@ -3383,5 +3383,8 @@
     "youtube_video_made_for_kids": "子供向け",
     "youtube_video_notify": "登録者に通知",
     "youtube_video_synthetic": "改変または合成されたコンテンツ",
-    "youtube_video_visibility": "公開範囲"
+    "youtube_video_visibility": "公開範囲",
+    "assistant_action_generate_video_label": "動画を生成",
+    "assistant_generation_cost_label": "推定費用：{cost}",
+    "assistant_generation_cost_unknown": "費用は事前にわかりません。"
 }

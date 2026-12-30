@@ -6609,5 +6609,8 @@
     "editor_field_dailydev_url_invalid": "نشانی HTTP یا HTTPS معتبر بدون اطلاعات ورود وارد کنید.",
     "editor_field_dailydev_link_field_conflict": "برای اشتراک‌گذاری پیوند، رسانه را بردارید.",
     "editor_field_dailydev_text_blank": "مقدار غیرخالی وارد کنید یا این فیلد را پاک کنید.",
-    "dailydev_field_url": "نشانی پیوند"
+    "dailydev_field_url": "نشانی پیوند",
+    "assistant_action_generate_video_label": "ساخت ویدیو",
+    "assistant_generation_cost_label": "هزینه تقریبی: {cost}",
+    "assistant_generation_cost_unknown": "هزینه از پیش معلوم نیست."
 }

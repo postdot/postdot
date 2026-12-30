@@ -3383,5 +3383,8 @@
     "youtube_video_made_for_kids": "สำหรับเด็ก",
     "youtube_video_notify": "แจ้งผู้ติดตาม",
     "youtube_video_synthetic": "เนื้อหาที่ดัดแปลงหรือสังเคราะห์",
-    "youtube_video_visibility": "การมองเห็น"
+    "youtube_video_visibility": "การมองเห็น",
+    "assistant_action_generate_video_label": "สร้างวิดีโอ",
+    "assistant_generation_cost_label": "ค่าใช้จ่ายโดยประมาณ: {cost}",
+    "assistant_generation_cost_unknown": "ยังไม่ทราบค่าใช้จ่ายล่วงหน้า"
 }

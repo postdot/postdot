@@ -281,14 +281,14 @@ describe('generate_video tool', () => {
             { project: projectId, prompt: 'a glass koi pond' },
             fakeApi()
         )
-        expect(snap.summaryLines).toContain('Estimated cost: ~$0.35')
+        expect(snap.generation?.estimatedCost).toBeCloseTo(0.35, 2)
 
         const longSnap = await captureApprovalSnapshot(
             'generate_video',
             { project: projectId, prompt: 'a glass koi pond', durationSeconds: 15 },
             fakeApi()
         )
-        expect(longSnap.summaryLines).toContain('Estimated cost: ~$1.04')
+        expect(longSnap.generation?.estimatedCost).toBeCloseTo(1.04, 2)
     })
 
     test('defaults are a 5 second 16:9 clip on the default model', async () => {

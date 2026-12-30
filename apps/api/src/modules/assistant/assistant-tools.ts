@@ -1301,6 +1301,9 @@ async function applyDraftEdit(
     ].join('\n')
 }
 
+const modelOf = (input: Record<string, unknown>) =>
+    typeof input.model === 'string' && input.model.trim() ? input.model.trim() : null
+
 /**
  * Captures the server-side approval snapshot before parking a write tool call (ADR-105).
  * Pins the resolved project id, full target list with per-target revisions/states/times,
@@ -1708,47 +1711,34 @@ export async function captureApprovalSnapshot(
             return { project, ...cross, targets: [target] }
         }
         case 'generate_image': {
-            // Nothing to pin but the project: the card shows the exact prompt (and model)
-            // the person approves, and execution spends credits only for that parked call.
+            // Nothing to pin but the project: the card shows the prompt and the model, and
+            // execution spends credits only for that parked call.
             const prompt = requiredText(input.prompt, 'an image prompt')
-            const model =
-                typeof input.model === 'string' && input.model.trim() ? input.model.trim() : null
-            return {
-                project,
-                ...cross,
-                targets: [],
-                summaryLines: [
-                    `Image prompt: ${prompt.slice(0, 200)}`,
-                    ...(model === null ? [] : [`Image model: ${model.slice(0, 200)}`]),
-                ],
-            }
+            return { project, ...cross, targets: [], generation: { prompt, model: modelOf(input) } }
         }
         case 'generate_video': {
-            // Nothing to pin but the project: the card shows the exact prompt, clip
-            // shape and model the person approves; execution queues exactly one job.
             const prompt = requiredText(input.prompt, 'a video prompt')
-            const model =
-                typeof input.model === 'string' && input.model.trim() ? input.model.trim() : null
             const duration = typeof input.durationSeconds === 'number' ? input.durationSeconds : 5
-            const aspect =
-                typeof input.aspectRatio === 'string' && input.aspectRatio.trim()
-                    ? input.aspectRatio.trim()
-                    : '16:9'
-            // Mirrors the per-second estimate stored on the job in video-tools.ts
-            // (Omni 720p list price), shown so approval knows the spend up front.
-            const estimateSeconds =
+            const seconds =
                 Number.isInteger(duration) && duration >= 3 && duration <= 15 ? duration : 5
-            const estimatedCost = `~$${((estimateSeconds * 69_500) / 1_000_000).toFixed(2)}`
             return {
                 project,
                 ...cross,
                 targets: [],
-                summaryLines: [
-                    `Video prompt: ${prompt.slice(0, 200)}`,
-                    `Video: ${duration} seconds, ${aspect}`,
-                    `Estimated cost: ${estimatedCost}`,
-                    ...(model === null ? [] : [`Video model: ${model.slice(0, 200)}`]),
-                ],
+                generation: {
+                    prompt,
+                    model: modelOf(input),
+                    video: {
+                        seconds,
+                        aspectRatio:
+                            typeof input.aspectRatio === 'string' && input.aspectRatio.trim()
+                                ? input.aspectRatio.trim()
+                                : '16:9',
+                    },
+                    // Mirrors the per-second estimate stored on the job in video-tools.ts
+                    // (Omni 720p list price), so the person knows the spend up front.
+                    estimatedCost: (seconds * 69_500) / 1_000_000,
+                },
             }
         }
         case 'add_post_comment':

@@ -6603,5 +6603,8 @@
     "editor_field_dailydev_url_invalid": "กรอก URL HTTP หรือ HTTPS ที่ถูกต้องโดยไม่มีข้อมูลรับรอง",
     "editor_field_dailydev_link_field_conflict": "นำสื่อออกเมื่อแชร์ลิงก์",
     "editor_field_dailydev_text_blank": "กรอกค่าที่ไม่ว่างหรือล้างช่องนี้",
-    "dailydev_field_url": "URL ลิงก์"
+    "dailydev_field_url": "URL ลิงก์",
+    "assistant_action_generate_video_label": "สร้างวิดีโอ",
+    "assistant_generation_cost_label": "ค่าใช้จ่ายโดยประมาณ: {cost}",
+    "assistant_generation_cost_unknown": "ยังไม่ทราบค่าใช้จ่ายล่วงหน้า"
 }

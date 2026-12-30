@@ -3383,5 +3383,8 @@
     "youtube_video_made_for_kids": "Çocuklara özel",
     "youtube_video_notify": "Abonelere bildir",
     "youtube_video_synthetic": "Değiştirilmiş veya sentetik içerik",
-    "youtube_video_visibility": "Görünürlük"
+    "youtube_video_visibility": "Görünürlük",
+    "assistant_action_generate_video_label": "Video oluştur",
+    "assistant_generation_cost_label": "Tahmini maliyet: {cost}",
+    "assistant_generation_cost_unknown": "Maliyet önceden bilinmiyor."
 }

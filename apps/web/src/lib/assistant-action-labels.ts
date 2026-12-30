@@ -96,6 +96,7 @@ export const assistantActionLabels: Readonly<Record<string, () => string>> = {
     read_due_publication: m.assistant_action_read_publication,
     publish_manual_publication: m.assistant_action_mark_published,
     generate_image: m.assistant_slash_command_image_description,
+    generate_video: m.assistant_action_generate_video_label,
     web_search: m.web_search_settings_title,
     web_fetch: m.assistant_action_tab_read_label,
     tab_switch: m.assistant_action_tab_open_label,

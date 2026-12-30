@@ -6707,5 +6707,8 @@
     "editor_field_dailydev_url_invalid": "Saisissez une URL HTTP ou HTTPS valide sans identifiants.",
     "editor_field_dailydev_link_field_conflict": "Retirez le média pour partager un lien.",
     "editor_field_dailydev_text_blank": "Saisissez une valeur non vide ou effacez ce champ.",
-    "dailydev_field_url": "URL du lien"
+    "dailydev_field_url": "URL du lien",
+    "assistant_action_generate_video_label": "Générer une vidéo",
+    "assistant_generation_cost_label": "Coût estimé : {cost}",
+    "assistant_generation_cost_unknown": "Le coût n’est pas connu d’avance."
 }

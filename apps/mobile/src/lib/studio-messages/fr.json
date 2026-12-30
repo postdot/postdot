@@ -3429,5 +3429,8 @@
     "youtube_video_made_for_kids": "Conçue pour les enfants",
     "youtube_video_notify": "Notifier les abonnés",
     "youtube_video_synthetic": "Contenu modifié ou synthétique",
-    "youtube_video_visibility": "Visibilité"
+    "youtube_video_visibility": "Visibilité",
+    "assistant_action_generate_video_label": "Générer une vidéo",
+    "assistant_generation_cost_label": "Coût estimé : {cost}",
+    "assistant_generation_cost_unknown": "Le coût n’est pas connu d’avance."
 }

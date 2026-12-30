@@ -7001,5 +7001,8 @@
     "editor_field_dailydev_url_invalid": "أدخل رابط HTTP أو HTTPS صالحًا دون بيانات دخول.",
     "editor_field_dailydev_link_field_conflict": "أزل الوسائط عند مشاركة رابط.",
     "editor_field_dailydev_text_blank": "أدخل قيمة غير فارغة أو امسح الحقل.",
-    "dailydev_field_url": "رابط URL"
+    "dailydev_field_url": "رابط URL",
+    "assistant_action_generate_video_label": "إنشاء فيديو",
+    "assistant_generation_cost_label": "التكلفة التقديرية: {cost}",
+    "assistant_generation_cost_unknown": "التكلفة غير معروفة مسبقًا."
 }

@@ -3475,5 +3475,8 @@
     "youtube_video_made_for_kids": "Dla dzieci",
     "youtube_video_notify": "Powiadom subskrybentów",
     "youtube_video_synthetic": "Treść zmieniona albo syntetyczna",
-    "youtube_video_visibility": "Widoczność"
+    "youtube_video_visibility": "Widoczność",
+    "assistant_action_generate_video_label": "Wygeneruj film",
+    "assistant_generation_cost_label": "Szacowany koszt: {cost}",
+    "assistant_generation_cost_unknown": "Koszt nie jest znany z góry."
 }

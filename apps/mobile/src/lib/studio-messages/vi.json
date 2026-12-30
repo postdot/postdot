@@ -3383,5 +3383,8 @@
     "youtube_video_made_for_kids": "Dành cho trẻ em",
     "youtube_video_notify": "Thông báo người đăng ký",
     "youtube_video_synthetic": "Nội dung đã chỉnh sửa hoặc tổng hợp",
-    "youtube_video_visibility": "Chế độ hiển thị"
+    "youtube_video_visibility": "Chế độ hiển thị",
+    "assistant_action_generate_video_label": "Tạo video",
+    "assistant_generation_cost_label": "Chi phí ước tính: {cost}",
+    "assistant_generation_cost_unknown": "Chưa biết trước chi phí."
 }

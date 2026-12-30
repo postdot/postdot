@@ -346,3 +346,30 @@ describe('scheduled time zone label', () => {
         expect(renderWithViewerTimeZone('UTC')).not.toContain('UTC time')
     })
 })
+
+describe('pictures and videos', () => {
+    const generation = { prompt: 'A glass koi pond', model: 'studio-large' }
+
+    test('the card shows the prompt, the model and the cost, and can be approved', () => {
+        const picture = render('generate_image', { project, targets: [], generation })
+        expect(picture).toContain('A glass koi pond')
+        expect(picture).toContain('studio-large')
+        expect(picture).not.toContain('disabled=""')
+        const video = render('generate_video', {
+            project,
+            targets: [],
+            generation: {
+                ...generation,
+                video: { seconds: 5, aspectRatio: '16:9' },
+                estimatedCost: 0.3475,
+            },
+        })
+        expect(video).toContain('$0.35')
+        expect(video).toContain('16:9')
+        expect(video).not.toContain('disabled=""')
+    })
+
+    test('without its prompt there is nothing to approve', () => {
+        expect(render('generate_image', { project, targets: [] })).toContain('disabled=""')
+    })
+})

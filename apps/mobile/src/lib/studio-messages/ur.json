@@ -3383,5 +3383,8 @@
     "youtube_video_made_for_kids": "بچوں کے لیے بنایا گیا",
     "youtube_video_notify": "سبسکرائبرز کو اطلاع دیں",
     "youtube_video_synthetic": "بدلا گیا یا مصنوعی مواد",
-    "youtube_video_visibility": "نمائش"
+    "youtube_video_visibility": "نمائش",
+    "assistant_action_generate_video_label": "ویڈیو بنائیں",
+    "assistant_generation_cost_label": "تخمینی لاگت: {cost}",
+    "assistant_generation_cost_unknown": "لاگت پہلے سے معلوم نہیں۔"
 }

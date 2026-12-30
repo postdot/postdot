@@ -3383,5 +3383,8 @@
     "youtube_video_made_for_kids": "아동용 콘텐츠",
     "youtube_video_notify": "구독자에게 알림",
     "youtube_video_synthetic": "변형되거나 합성된 콘텐츠",
-    "youtube_video_visibility": "공개 범위"
+    "youtube_video_visibility": "공개 범위",
+    "assistant_action_generate_video_label": "동영상 생성",
+    "assistant_generation_cost_label": "예상 비용: {cost}",
+    "assistant_generation_cost_unknown": "비용을 미리 알 수 없습니다."
 }

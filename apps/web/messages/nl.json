@@ -6609,5 +6609,8 @@
     "editor_field_dailydev_url_invalid": "Voer een geldige HTTP- of HTTPS-URL zonder inloggegevens in.",
     "editor_field_dailydev_link_field_conflict": "Verwijder de media als je een link deelt.",
     "editor_field_dailydev_text_blank": "Voer een waarde in of maak dit veld leeg.",
-    "dailydev_field_url": "Link-URL"
+    "dailydev_field_url": "Link-URL",
+    "assistant_action_generate_video_label": "Een video genereren",
+    "assistant_generation_cost_label": "Geschatte kosten: {cost}",
+    "assistant_generation_cost_unknown": "De kosten zijn vooraf niet bekend."
 }

@@ -6603,5 +6603,8 @@
     "editor_field_dailydev_url_invalid": "Masukkan URL HTTP atau HTTPS yang valid tanpa kredensial.",
     "editor_field_dailydev_link_field_conflict": "Hapus media saat membagikan tautan.",
     "editor_field_dailydev_text_blank": "Masukkan nilai atau kosongkan bidang ini.",
-    "dailydev_field_url": "URL tautan"
+    "dailydev_field_url": "URL tautan",
+    "assistant_action_generate_video_label": "Buat video",
+    "assistant_generation_cost_label": "Perkiraan biaya: {cost}",
+    "assistant_generation_cost_unknown": "Biayanya belum diketahui."
 }

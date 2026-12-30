@@ -1,3 +1,4 @@
+import type { AssistantGenerationSnapshot } from '@postdot/core'
 import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 
@@ -39,7 +40,10 @@ export function AssistantApproval({
     const detail = readSharedApproval(approval.snapshot)
     const actionKey = approvalActionKey(approval.tool)
     const label = actionKey === null ? null : say(actionKey)
-    const canApprove = detail !== null && label !== null
+    // A picture or a video names nothing else: without its prompt there is nothing to judge.
+    const generates = approval.tool === 'generate_image' || approval.tool === 'generate_video'
+    const canApprove =
+        detail !== null && label !== null && (!generates || detail.generation !== null)
 
     if (detail === null) {
         return (
@@ -107,6 +111,9 @@ export function AssistantApproval({
                     {detail.postTitle ?? detail.draftTitle}
                 </Text>
             ) : null}
+            {detail.generation === null ? null : (
+                <GenerationDetails generation={detail.generation} />
+            )}
             {targets.map(target => {
                 const state = publicationStateKey(target.state)
                 const line = formatList(locale, [
@@ -223,6 +230,53 @@ export function AssistantApproval({
                     onPress={() => onDecide('decline')}
                 />
             </View>
+        </View>
+    )
+}
+
+/** What would be made, by which model and for how much, as far as anybody knows. */
+function GenerationDetails({
+    generation: { prompt, model, video, estimatedCost },
+}: {
+    readonly generation: AssistantGenerationSnapshot
+}) {
+    const { say, theme, locale } = useApp()
+    const unit = (value: number, options: Intl.NumberFormatOptions) =>
+        new Intl.NumberFormat(locale, options).format(value)
+    const facts = [
+        ...(video === undefined
+            ? []
+            : [
+                  formatList(locale, [
+                      unit(video.seconds, { style: 'unit', unit: 'second' }),
+                      video.aspectRatio,
+                  ]),
+              ]),
+        ...(model === null ? [] : [`${say('assistant_settings_model')}: ${model}`]),
+        estimatedCost === undefined
+            ? say('assistant_generation_cost_unknown')
+            : say('assistant_generation_cost_label', {
+                  cost: unit(estimatedCost, { style: 'currency', currency: 'USD' }),
+              }),
+    ]
+    return (
+        <View style={{ gap: 4 }}>
+            <Text
+                style={{
+                    color: theme.ink,
+                    fontFamily: fontFor(400, locale),
+                    fontSize: 14,
+                    ...contentTextStyle(prompt),
+                }}>
+                {prompt}
+            </Text>
+            {facts.map(fact => (
+                <Text
+                    key={fact}
+                    style={{ color: theme.muted, fontFamily: fontFor(400, locale), fontSize: 12 }}>
+                    {fact}
+                </Text>
+            ))}
         </View>
     )
 }

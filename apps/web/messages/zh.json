@@ -6603,5 +6603,8 @@
     "editor_field_dailydev_url_invalid": "请输入不含凭据的有效 HTTP 或 HTTPS URL。",
     "editor_field_dailydev_link_field_conflict": "分享链接时请移除媒体。",
     "editor_field_dailydev_text_blank": "请输入非空内容或清空此字段。",
-    "dailydev_field_url": "链接 URL"
+    "dailydev_field_url": "链接 URL",
+    "assistant_action_generate_video_label": "生成视频",
+    "assistant_generation_cost_label": "预计费用：{cost}",
+    "assistant_generation_cost_unknown": "费用无法提前得知。"
 }

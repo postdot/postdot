@@ -6609,5 +6609,8 @@
     "editor_field_dailydev_url_invalid": "بغیر اسناد کے درست HTTP یا HTTPS URL درج کریں۔",
     "editor_field_dailydev_link_field_conflict": "لنک شیئر کرنے کے لیے میڈیا ہٹا دیں۔",
     "editor_field_dailydev_text_blank": "کوئی قدر درج کریں یا اس خانے کو خالی کریں۔",
-    "dailydev_field_url": "لنک URL"
+    "dailydev_field_url": "لنک URL",
+    "assistant_action_generate_video_label": "ویڈیو بنائیں",
+    "assistant_generation_cost_label": "تخمینی لاگت: {cost}",
+    "assistant_generation_cost_unknown": "لاگت پہلے سے معلوم نہیں۔"
 }

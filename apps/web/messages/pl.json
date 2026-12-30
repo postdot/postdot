@@ -6805,5 +6805,8 @@
     "editor_field_dailydev_url_invalid": "Wpisz poprawny URL HTTP lub HTTPS bez danych logowania.",
     "editor_field_dailydev_link_field_conflict": "Usuń multimedia, aby udostępnić link.",
     "editor_field_dailydev_text_blank": "Wpisz niepustą wartość lub wyczyść to pole.",
-    "dailydev_field_url": "URL linku"
+    "dailydev_field_url": "URL linku",
+    "assistant_action_generate_video_label": "Wygeneruj film",
+    "assistant_generation_cost_label": "Szacowany koszt: {cost}",
+    "assistant_generation_cost_unknown": "Koszt nie jest znany z góry."
 }

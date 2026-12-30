@@ -3383,5 +3383,8 @@
     "youtube_video_made_for_kids": "बच्चों के लिए",
     "youtube_video_notify": "सब्सक्राइबर को सूचित करें",
     "youtube_video_synthetic": "बदला या संश्लेषित कॉन्टेंट",
-    "youtube_video_visibility": "दृश्यता"
+    "youtube_video_visibility": "दृश्यता",
+    "assistant_action_generate_video_label": "वीडियो बनाएँ",
+    "assistant_generation_cost_label": "अनुमानित ख़र्च: {cost}",
+    "assistant_generation_cost_unknown": "ख़र्च पहले से पता नहीं है।"
 }

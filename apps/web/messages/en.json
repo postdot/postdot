@@ -6609,5 +6609,8 @@
     "editor_field_dailydev_url_invalid": "Enter a valid HTTP or HTTPS URL without embedded credentials.",
     "editor_field_dailydev_link_field_conflict": "Remove the media when sharing a link.",
     "editor_field_dailydev_text_blank": "Enter a non-blank value or clear this field.",
-    "dailydev_field_url": "Link URL"
+    "dailydev_field_url": "Link URL",
+    "assistant_action_generate_video_label": "Generate a video",
+    "assistant_generation_cost_label": "Estimated cost: {cost}",
+    "assistant_generation_cost_unknown": "The cost is not known in advance."
 }
