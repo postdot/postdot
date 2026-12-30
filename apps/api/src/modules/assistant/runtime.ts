@@ -2775,12 +2775,12 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                     dot.within(client.api),
                     {
                         work: () => conversationWork(context),
-                        capture: async project => {
+                        capture: async (project, args) => {
                             if (isApprovalSnapshot(existing)) return existing
                             const capture = () =>
                                 captureApprovalSnapshot(
                                     call.name,
-                                    call.arguments,
+                                    args,
                                     dot.within(client.api),
                                     { project }
                                 )
@@ -2805,7 +2805,12 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                     await api.memo(PERMISSION_MEMO, { family: decision.permission }, context)
                 return decision.projectId === undefined
                     ? undefined
-                    : { arguments: { ...call.arguments, project: decision.projectId } }
+                    : {
+                          arguments: {
+                              ...(decision.arguments ?? call.arguments),
+                              project: decision.projectId,
+                          },
+                      }
             } catch (error) {
                 if (client.isRevoked()) {
                     await options.credentials.invalidate(userId)

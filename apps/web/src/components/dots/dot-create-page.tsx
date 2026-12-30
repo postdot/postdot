@@ -12,7 +12,7 @@ import { DotFace, dotFaces } from '@/components/dot-face'
 import { levelWords } from '@/lib/assistant-permissions'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { readDashboardScope } from '@/lib/dashboard-scope'
-import { dotRequest, dotsKey, useDots, type Dot } from '@/lib/dots'
+import { dotRequest, dotsKey, newBotLabel, useDots, type Dot } from '@/lib/dots'
 import { useLanguage } from '@/lib/i18n'
 import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
@@ -232,7 +232,7 @@ export function DotCreatePage() {
                     body: file,
                 }).catch(() => {})
             await client.invalidateQueries({ queryKey: dotsKey })
-            await navigate({ to: '/dashboard/dots/$dotId', params: { dotId: dot.id } })
+            await navigate({ to: '/dashboard/bots/$dotId', params: { dotId: dot.id } })
         } catch {
             setFailed(true)
             setPending(false)
@@ -248,7 +248,7 @@ export function DotCreatePage() {
                     event.preventDefault()
                     void create()
                 }}>
-                <h1 className="sr-only">{m.dot_new_label()}</h1>
+                <h1 className="sr-only">{newBotLabel()}</h1>
                 <DotFace face={face} picture={picture} className="mx-auto mb-5 size-28" />
                 <div className="mx-auto mb-4">
                     <DotFacePicker

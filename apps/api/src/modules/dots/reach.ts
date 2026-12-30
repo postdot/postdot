@@ -15,7 +15,7 @@ const retryAfter = 5 * 60_000
 
 /** Where the conversation opens. */
 export const dotPath = (dotId: string, lineId: number) =>
-    `/dashboard/dots/${encodeURIComponent(dotId)}?line=${lineId}`
+    `/dashboard/bots/${encodeURIComponent(dotId)}?line=${lineId}`
 
 export function createDotReach(options: {
     readonly store: Pick<DotStore, 'read'>

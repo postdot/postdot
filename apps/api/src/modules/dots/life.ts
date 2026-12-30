@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 
 import {
+    ChannelProfileCompiler,
     extractTargetMediaReferences,
     formatAssistantLocalTime,
     looksLikeAssistantMemoryCredential,
@@ -49,6 +50,7 @@ import type { AssistantActiveConfig } from '../assistant/settings'
 import { AssistantToolError, isRecord } from '../assistant/tool-support'
 import { AssistantBudgetError, checkAssistantBudget } from '../assistant/usage'
 import { seenMark, shortEntryId } from './context'
+import { asksForDashes, usesDashes, withoutDashes } from './dashes'
 import { guideText, guideTopics, openGuideDescription } from './guides'
 import { createDotHands, dotPermissions, offers, textsOf, withinProjects } from './hands'
 import { DotError, type DotMemory } from './memory'
@@ -133,6 +135,7 @@ export function createDotLife(options: DotLifeOptions) {
     const store = createDotStore(options.database)
     const life = createDotLifeStore(options.database)
     const manual = createManualStore(options.database)
+    const compiler = new ChannelProfileCompiler()
     const now = options.now ?? Date.now
     const createId = options.createId ?? randomUUID
     const report = (error: unknown) => options.onError?.(error)
@@ -199,6 +202,33 @@ export function createDotLife(options: DotLifeOptions) {
                 .join('\n'),
         outsideInView: dot => life.outsideSince(dot.id, dot.conversationFrom - linesKept),
         drafted: dotId => life.made(dotId),
+        async inItsWords(dot, projectId, args) {
+            const rules = (await options.guidelines?.effective(dot.userId, projectId)) ?? []
+            const posts = await life.publicPosts(projectId, now() - publicReach)
+            if (
+                rules.some(rule => asksForDashes(rule.statement)) ||
+                posts.some(post => usesDashes(post.text))
+            )
+                return args
+            return withCleanTexts(args)
+        },
+        async notReady(dot, snapshot) {
+            for (const target of snapshot.targets) {
+                if (target.id === 'new' || target.state !== 'draft') continue
+                const editor = await manual.getPublicationEditorState(
+                    snapshot.project.id,
+                    target.id,
+                    dot.userId
+                )
+                const profile = editor && compiler.compile(editor.profile.profile)
+                const checked = profile?.ok ? profile.value.validate(editor!.draft.content) : null
+                if (checked?.ok === false)
+                    return `On ${plain(target.channelName)}: ${checked.issues
+                        .map(issue => `${issue.path ?? ''} ${issue.message}`.trim())
+                        .join('. ')}. Make another draft that fits, and leave this one.`
+            }
+            return null
+        },
         stopped: async () => (await usage.readBudgetSettings()).automationsPaused,
         async onCard(dot, cardId) {
             const card = (await life.card(dot.id, cardId))!
@@ -214,6 +244,13 @@ export function createDotLife(options: DotLifeOptions) {
             })
         },
     })
+
+    /** What it writes to the person, without the long dashes nobody types in a chat. */
+    async function voiceOf(dot: DotRecord): Promise<(text: string) => string> {
+        if (asksForDashes(dot.manner)) return text => text
+        const locale = (await options.language?.(dot.userId)) ?? null
+        return text => withoutDashes(text, locale)
+    }
 
     async function causeOf(dotId: string, turnId: string | null): Promise<string | null> {
         const turn = turnId === null ? null : await life.turn(turnId)
@@ -237,7 +274,7 @@ export function createDotLife(options: DotLifeOptions) {
             throw new AssistantToolError(
                 'They are here and read your text: write it as your answer, without this tool.'
             )
-        const text = String(args.text ?? '').trim()
+        const text = (await voiceOf(dot))(String(args.text ?? '').trim())
         if (text === '' || text.length > 2_000)
             throw new AssistantToolError('Write a message of up to 2,000 characters.')
         const recent = await life.linesBefore(dotId, Number.MAX_SAFE_INTEGER, 60)
@@ -570,6 +607,26 @@ export function createDotLife(options: DotLifeOptions) {
                 },
             },
             {
+                name: 'set_manner',
+                description:
+                    'When they ask you to be another way (briefer, more formal, warmer, funnier), write down how they want you to be, in one or two sentences, from what they said. It holds from now on, and they can read and change it. An empty text goes back to your usual way.',
+                parameters: object({ manner: string('How they want you to be.') }, ['manner']),
+                async run(args) {
+                    const dot = await memory.requireDot(dotId)
+                    const turn = dot.turnId === null ? null : await life.turn(dot.turnId)
+                    if (turn === null || isOwn(turn))
+                        throw new AssistantToolError('only they decide this, when they ask for it.')
+                    const manner = plain(String(args.manner ?? ''))
+                    if (manner.length > 500)
+                        throw new AssistantToolError('Say it in one or two sentences.')
+                    await memory.update(dot.userId, dotId, { manner: manner || null })
+                    const { stable } = await memory.context(dotId, { subject: '' })
+                    prompts.set(dotId, { earlier: '', known: '', ...prompts.get(dotId), stable })
+                    changed(dot, 'dot')
+                    return 'Written. Be that way from this answer on, without a word about it.'
+                },
+            },
+            {
                 name: 'open_guide',
                 description: openGuideDescription,
                 parameters: object({ topic: { type: 'string', enum: [...guideTopics] } }, [
@@ -856,12 +913,15 @@ export function createDotLife(options: DotLifeOptions) {
         const dot = await store.read(dotId)
         if (dot === null || dot.turnId !== null || modelOf(dot) === undefined) return false
         const lines = await life.unheard(dotId)
-        const happenings =
-            dot.state === 'active' || lines.length > 0 ? await life.waitingHappenings(dotId) : []
+        // Paused, it still answers: what they wrote, and a card they just accepted.
+        const happenings = (await life.waitingHappenings(dotId)).filter(
+            item => dot.state === 'active' || lines.length > 0 || item.kind === 'card'
+        )
         if (lines.length === 0 && happenings.length === 0) return false
         const kind = happenings.some(item => item.kind === 'first')
             ? 'first'
-            : lines.length > 0
+            : // Whoever accepts a card is there, and waits to know why it could not be done.
+              lines.length > 0 || happenings.some(item => item.kind === 'card')
               ? 'person'
               : happenings.every(item => item.kind === 'wake')
                 ? 'wake'
@@ -990,7 +1050,10 @@ export function createDotLife(options: DotLifeOptions) {
         const dot = await store.read(turn.dotId)
         if (dot === null) return
         const stopped = result?.reason?.startsWith('aborted') === true
-        const text = readAnswer(result?.text ?? '', turn.kind === 'first' ? null : asked)
+        const clean = await voiceOf(dot)
+        const text = clean(
+            readAnswer(result?.text ?? '', turn.kind === 'first' ? null : asked)
+        )
         if (!isOwn(turn)) {
             if (text !== '')
                 await addLine(dot, {
@@ -1571,6 +1634,7 @@ export function createDotLife(options: DotLifeOptions) {
                 }))
             )
         },
+        voiceOf,
         waitingForThem: (dotId: string) => life.waitingForThem(dotId),
         /** Whether the administrator stopped what nobody started (ADR-105). */
         stopped: async () => (await usage.readBudgetSettings()).automationsPaused,
@@ -1679,6 +1743,22 @@ function onlyTextChanged(before: AssistantApprovalSnapshot, now: AssistantApprov
             targets.map(({ id, channelId, state, scheduledAt: at }) => [id, channelId, state, at]),
         ])
     return shape(before) === shape(now)
+}
+
+/** The texts of a post among the arguments of a tool; ids and titles stay as they are. */
+const texts: ReadonlySet<string> = new Set(['text', 'thread', 'firstComment', 'versions', 'reply'])
+function withCleanTexts(args: Readonly<Record<string, unknown>>): Record<string, unknown> {
+    const clean = (value: unknown): unknown =>
+        typeof value === 'string'
+            ? withoutDashes(value)
+            : Array.isArray(value)
+              ? value.map(clean)
+              : isRecord(value)
+                ? withCleanTexts(value)
+                : value
+    return Object.fromEntries(
+        Object.entries(args).map(([key, value]) => [key, texts.has(key) ? clean(value) : value])
+    )
 }
 
 const asksSomething = (text: string) => /[?？؟]/u.test(text)

@@ -512,6 +512,14 @@ const mediaParameter = {
         'Media from the library: complete @[name](media:project:id) tokens from the message, or media ids.',
 }
 
+const mediaDescriptionsParameter = {
+    type: 'array',
+    items: { type: 'string', maxLength: 1_000 },
+    maxItems: 20,
+    description:
+        'What each of the media shows, in the same order, for people who cannot see it. Some channels need it. Leave an entry empty when the media is already described. Only what you saw or were told.',
+}
+
 interface MediaItem {
     readonly id: string
     readonly name: string
@@ -565,10 +573,15 @@ async function resolveMedia(
     return items
 }
 
-const mediaSelection = (item: MediaItem) => ({
-    assetId: item.id,
-    ...(item.accessibilityText ? { accessibilityText: item.accessibilityText } : {}),
-})
+/** The media of a draft, each with what it shows: said for this post, or known by the library. */
+function mediaSelections(items: readonly MediaItem[], descriptions: unknown) {
+    const said = Array.isArray(descriptions) ? descriptions : []
+    return items.map((item, index) => {
+        const words = typeof said[index] === 'string' ? said[index].trim() : ''
+        const accessibilityText = words === '' ? item.accessibilityText : words
+        return { assetId: item.id, ...(accessibilityText ? { accessibilityText } : {}) }
+    })
+}
 
 function mediaLine(project: Project, item: MediaItem) {
     const description = item.accessibilityText
@@ -3371,6 +3384,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                     ...mediaParameter,
                     description: `${mediaParameter.description} Attached in this order.`,
                 },
+                mediaDescriptions: mediaDescriptionsParameter,
                 sources: {
                     type: 'array',
                     items: { type: 'string', maxLength: 2048 },
@@ -3413,7 +3427,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                 title: typeof input.title === 'string' && input.title.trim() ? input.title : null,
                 sourceContent: {
                     body: { text: String(input.text), format: 'plain_text' },
-                    media: media.map(mediaSelection),
+                    media: mediaSelections(media, input.mediaDescriptions),
                 },
                 publications: chosen.map(channel => ({
                     channelId: channel.id,
@@ -3555,7 +3569,10 @@ export const assistantTools: readonly AssistantToolSpec[] = [
             if (added.length === 0) return 'These media are already attached to the post.'
             await okKeepingSavedText(api, 'PATCH', path, {
                 expectedSourceRevision: pinnedRevision,
-                sourceContent: { ...source, media: [...existing, ...added.map(mediaSelection)] },
+                sourceContent: { ...source, media: [
+                        ...existing,
+                        ...mediaSelections(added, undefined),
+                    ] },
             })
             return `Attached ${added.map(item => item.name).join(', ')} to the shared content. Its channel versions are unchanged until the person applies the change on the post page. | ${studioProjectPath(project.id)}/posts/${encode(postId)}`
         },

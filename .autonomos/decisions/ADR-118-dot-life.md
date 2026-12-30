@@ -97,6 +97,27 @@ Everything counts in the person's Assistant budget. What a dot does by itself al
 ceiling of its own, 2 million tokens until the person changes it. When it is reached the dot says so
 once, stops its own turns until the next month, and still answers.
 
+### 10. How it speaks
+
+It writes the way a colleague texts: one to three sentences, the main point first. Said this way,
+with two short examples, answers were half as long in the trial, where a list of forbidden words
+changed little. Long dashes become commas or full stops without a model, in the messages and in the
+posts, while an answer arrives as once it is kept. Ranges, code, links and quotes stay, and so do
+the languages where a long dash is grammar. A project whose posts or guidelines use them keeps them.
+
+The person changes its manner by asking. The dot writes it down in one or two sentences, it wins
+over the default voice from the next message on, and the person reads and edits it on its page.
+
+### 11. What the person sees
+
+The conversation is a page on the Assistant's side of Studio, at `/dashboard/bots`. On screen the
+word is "bot", held by one message of the catalogs; the code and the tables say dot.
+
+A card shows what each channel receives now. When the person changed the text since, they agree to
+what they see: the action goes with that, as long as the posts, channels and time are the same. A
+picture nobody described, or a draft its channel would refuse, is sent back to the dot before a card
+is made. An accepted card that could not be done is explained at once: whoever accepted it is there.
+
 ## Consequences
 
 - The model forgets the details of its work between two transcripts: tool results are not kept.

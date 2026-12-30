@@ -226,6 +226,63 @@ describe('a message that needs no answer', () => {
     })
 })
 
+describe('how it speaks', () => {
+    test('its pauses are commas, in what they read and in the posts it writes', async () => {
+        world.mind = ({ results }) =>
+            results.length === 0
+                ? {
+                      call: 'create_draft',
+                      args: {
+                          project: 'Rainfall',
+                          channels: ['Rainfall News'],
+                          text: 'Frost tonight — cover the lettuce',
+                      },
+                  }
+                : 'I wrote it — short, as you like. Open 10–12 h.'
+        await say('Write about the frost')
+        expect((await said()).at(-1)).toBe(
+            'dot: I wrote it, short, as you like. Open 10–12 h.'
+        )
+        const text = async () =>
+            (await world.rows.publication((await world.rows.made(dotId)).split(' ').at(-1)!))!.text
+        expect(await text()).toBe('Frost tonight, cover the lettuce')
+
+        // A project that writes with them keeps its style.
+        await world.post(garden, 'Rain is coming — at last', 'published')
+        await say('Again')
+        expect(await text()).toBe('Frost tonight — cover the lettuce')
+    })
+
+    test('they change its manner by asking, from the next message on', async () => {
+        world.mind = ({ results }) =>
+            results.length === 0
+                ? { call: 'set_manner', args: { manner: 'Very brief, long dashes welcome.' } }
+                : 'Fine — like this.'
+        await say('Be brief, and I like long dashes')
+        expect((await world.store.read(dotId))!.manner).toBe('Very brief, long dashes welcome.')
+        expect((await said()).at(-1)).toBe('dot: Fine — like this.')
+        world.mind = () => 'Yes — still.'
+        await say('And now?')
+        expect(world.seen.at(-1)!.system).toContain('Very brief, long dashes welcome.')
+        expect((await said()).at(-1)).toBe('dot: Yes — still.')
+    })
+
+    test('nobody else than the person changes its manner', async () => {
+        await world.server.life.setWakeup(world.ada.id, dotId, {
+            rhythm: 'daily',
+            at: '08:00',
+            why: 'Look',
+        })
+        world.mind = ({ results }) =>
+            results.length === 0
+                ? { call: 'set_manner', args: { manner: 'Loud' } }
+                : 'Done.'
+        await world.later(day)
+        expect(world.seen.at(-1)!.results[0]).toContain('only they decide')
+        expect((await world.store.read(dotId))!.manner).toBeNull()
+    })
+})
+
 describe('waking up', () => {
     const wakeAt = (at: string, rhythm: 'once' | 'daily' = 'once') =>
         world.server.life.setWakeup(world.ada.id, dotId, { rhythm, at, why: 'Read the week again' })
@@ -609,6 +666,37 @@ describe('what it may do', () => {
         })
         expect(card.state).toBe('done')
         expect(await state(publicationId)).toBe('scheduled')
+    })
+
+    test('a picture is described before a card shows it, so that it can leave', async () => {
+        const id = crypto.randomUUID()
+        await world.database.sql
+            .statement(
+                `insert into media_assets (id, project_id, original_filename, state,
+                    created_by_actor_id, created_at, updated_at)
+                 select ?1, ?2, 'bed.png', 'ready', id, ?3, ?3 from actors
+                 where project_id = ?2 limit 1`
+            )
+            .run(id, garden.id, world.clock)
+        const draft = {
+            project: 'Rainfall',
+            channels: ['Rainfall News'],
+            text: 'The bed is ready',
+            media: [id],
+        }
+        world.mind = ({ results }) =>
+            results.length === 0
+                ? { call: 'create_draft', args: draft }
+                : results.length === 1
+                  ? {
+                        call: 'create_draft',
+                        args: { ...draft, mediaDescriptions: ['A garden bed in the sun'] },
+                    }
+                  : 'Here it is.'
+        await say('Write about the bed')
+        const { results } = world.seen.at(-1)!
+        expect(results[0]).toContain('what bed.png shows')
+        expect(results[1]).not.toContain('mediaDescriptions')
     })
 
     test('a card that changes a text shows the new one', async () => {

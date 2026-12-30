@@ -81,7 +81,7 @@ describe('the channels of the person', () => {
         await reach.pass()
         expect(sent).toMatchObject([
             { channel: 'email', title: 'Jo', body: 'The frost alert deserves a post.' },
-            { channel: 'ntfy', urlPath: `/dashboard/dots/${dotId}?line=2` },
+            { channel: 'ntfy', urlPath: `/dashboard/bots/${dotId}?line=2` },
         ])
     })
 

@@ -33,6 +33,8 @@ export type CompanionDecision =
     | {
           readonly kind: 'run'
           readonly projectId?: string
+          /** What it goes with, when the words were cleaned on the way. */
+          readonly arguments?: Readonly<Record<string, unknown>>
           readonly snapshot?: AssistantApprovalSnapshot
           readonly permission?: PermissionFamily
       }
@@ -56,7 +58,10 @@ export interface Companion {
         api: AssistantApi,
         look: {
             work(): Promise<ConversationWork>
-            capture(project: AssistantProject): Promise<AssistantApprovalSnapshot>
+            capture(
+                project: AssistantProject,
+                args: Readonly<Record<string, unknown>>
+            ): Promise<AssistantApprovalSnapshot>
         }
     ): Promise<CompanionDecision>
     /** Told once an action that changes something is done. */

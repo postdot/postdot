@@ -162,7 +162,7 @@ test('a dot is created, speaks first, brings a post, remembers, pauses and goes'
         await page.goto(`/dashboard/projects/${projectId}/overview`)
         await page.getByRole('button', { name: en.assistant_title, exact: true }).first().focus()
         await page.keyboard.press('Enter')
-        await page.getByRole('link', { name: en.dot_new_label }).focus()
+        await page.getByRole('link', { name: 'New bot' }).focus()
         await page.keyboard.press('Enter')
         await page.getByRole('textbox', { name: en.dot_name_label }).fill('Mo')
         await expect(

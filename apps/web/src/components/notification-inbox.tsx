@@ -39,7 +39,7 @@ import {
 } from '@/lib/api'
 import { unwrap } from '@/lib/api-transport'
 import { formatProjectDateTime } from '@/lib/date-time'
-import { useDots } from '@/lib/dots'
+import { useDots, yourBotsLabel } from '@/lib/dots'
 import { useLanguage } from '@/lib/i18n'
 import { formatMessageNumber } from '@/lib/message-number'
 import {
@@ -330,7 +330,7 @@ export function NotificationInbox({ projectId, projects }: NotificationInboxProp
     const callingDots = (dots.data?.dots ?? []).filter(
         dot =>
             (dot.unread !== null || dot.waitingCards > 0) &&
-            !pathname.startsWith(`/dashboard/dots/${dot.id}`)
+            !pathname.startsWith(`/dashboard/bots/${dot.id}`)
     )
     const unreadCount =
         callingDots.length +
@@ -487,7 +487,7 @@ export function NotificationInbox({ projectId, projects }: NotificationInboxProp
                         <ScrollArea className="max-h-[min(36rem,calc(100dvh-5rem))]">
                             {callingDots.length === 0 ? null : (
                                 <ul
-                                    aria-label={m.dot_list_label()}
+                                    aria-label={yourBotsLabel()}
                                     className="border-b border-border/60 px-3 py-2">
                                     {callingDots.map(dot => (
                                         <li key={dot.id}>
@@ -497,7 +497,7 @@ export function NotificationInbox({ projectId, projects }: NotificationInboxProp
                                                 onClick={() => {
                                                     setOpen(false)
                                                     void navigate({
-                                                        to: '/dashboard/dots/$dotId',
+                                                        to: '/dashboard/bots/$dotId',
                                                         params: { dotId: dot.id },
                                                         search:
                                                             dot.unread === null

@@ -10,7 +10,7 @@ import { Link, useLocation } from '@tanstack/react-router'
 
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { FaceOf } from '@/components/dot-face'
-import { isDotsPath, useDots, type Dot } from '@/lib/dots'
+import { isDotsPath, newBotLabel, useDots, yourBotsLabel, type Dot } from '@/lib/dots'
 import * as m from '@/paraglide/messages.js'
 
 /** What a dot has to say, in a word beside its name. */
@@ -34,7 +34,7 @@ export function DotNavigation() {
     }
     return (
         <nav
-            aria-label={m.dot_list_label()}
+            aria-label={yourBotsLabel()}
             className="px-3 pb-2 group-data-[collapsible=icon]:px-2">
             <SidebarMenu>
                 <SidebarMenuItem>
@@ -53,7 +53,7 @@ export function DotNavigation() {
                     </SidebarMenuButton>
                 </SidebarMenuItem>
                 {(list.data?.dots ?? []).map(dot => {
-                    const active = pathname.startsWith(`/dashboard/dots/${dot.id}`)
+                    const active = pathname.startsWith(`/dashboard/bots/${dot.id}`)
                     const state = dotStateLabel(dot)
                     const calls = dot.waitingCards > 0 || (dot.unread !== null && !active)
                     return (
@@ -63,7 +63,7 @@ export function DotNavigation() {
                                 tooltip={state === null ? dot.name : `${dot.name}. ${state}`}
                                 render={
                                     <Link
-                                        to="/dashboard/dots/$dotId"
+                                        to="/dashboard/bots/$dotId"
                                         params={{ dotId: dot.id }}
                                         onClick={close}
                                     />
@@ -90,13 +90,13 @@ export function DotNavigation() {
                 })}
                 <SidebarMenuItem>
                     <SidebarMenuButton
-                        isActive={pathname === '/dashboard/dots/new'}
-                        tooltip={m.dot_new_label()}
+                        isActive={pathname === '/dashboard/bots/new'}
+                        tooltip={newBotLabel()}
                         className="text-muted-foreground data-active:text-foreground"
-                        render={<Link to="/dashboard/dots/new" onClick={close} />}>
+                        render={<Link to="/dashboard/bots/new" onClick={close} />}>
                         <AddIcon aria-hidden="true" />
                         <span className="group-data-[collapsible=icon]:hidden">
-                            {m.dot_new_label()}
+                            {newBotLabel()}
                         </span>
                     </SidebarMenuButton>
                 </SidebarMenuItem>

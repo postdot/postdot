@@ -5,7 +5,7 @@ const guides = {
         text: `Start from one thing a person can now do, feel or see, in their words. The first line must stand alone. Concrete beats clever: a place, a gesture, a number that means something to them.
 Write as the project speaks: read two or three of its published posts first, and its guidelines.
 One message fits one post. Several that need each other: thread in create_draft. A link or a detail that weakens the post goes in firstComment.
-Each network has its habits: use versions in create_draft when one text does not suit all channels. No hashtags or emoji unless the project uses them.
+Each network has its habits: use versions in create_draft when one text does not suit all channels. No hashtags, emoji or long dashes unless the project uses them: a comma or a full stop does the work of a dash.
 A photo shows what words claim. When one is needed and you have none, ask for that photo precisely.`,
     },
     comments: {

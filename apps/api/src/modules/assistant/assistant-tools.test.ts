@@ -438,6 +438,26 @@ describe('assistant tools', () => {
             },
         })
 
+        // What is said for this post wins over the library, and fills what it does not know.
+        await tool('create_draft').run(
+            {
+                project: 'p1',
+                text: 'Venue',
+                channels: ['Blog'],
+                media: [token, 'm2'],
+                mediaDescriptions: ['', 'The stage before the doors open'],
+            },
+            api
+        )
+        expect(saved).toMatchObject({
+            sourceContent: {
+                media: [
+                    { assetId: 'm1', accessibilityText: 'A crowded venue' },
+                    { assetId: 'm2', accessibilityText: 'The stage before the doors open' },
+                ],
+            },
+        })
+
         await tool('attach_media').run({ project: 'p1', post: 'post1', media: ['m1', 'm2'] }, api)
         expect(saved).toEqual({
             expectedSourceRevision: 3,

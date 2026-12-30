@@ -40,6 +40,7 @@ import { AssistantToolError, isRecord } from '../assistant/tool-support'
 import { AssistantBudgetError } from '../assistant/usage'
 import { extractUploadedImageBytes } from '../identity-images/shared'
 import { seenMark } from './context'
+import { streamWithoutDashes } from './dashes'
 import { pictureFace, readCause, type DotLife } from './life'
 import { DotError, type DotMemory } from './memory'
 import { watchKinds, type WakeupInput } from './waking'
@@ -724,12 +725,14 @@ export function createDotRoutes(options: DotRoutesOptions) {
                     following = { id: turn.id, end }
                     const attended = turn.kind === 'first' || turn.kind === 'person'
                     write('frame', { running: true })
-                    const shown = withoutSign()
+                    const unsigned = withoutSign()
+                    const spoken = streamWithoutDashes(await life.voiceOf(dot))
                     await options.runtime()?.watch(
                         userId,
                         turn.conversationId,
                         ({ activity, partial, serverNow }) => {
-                            const written = attended ? shown(partial) : undefined
+                            const said = attended ? unsigned(partial) : undefined
+                            const written = said && spoken(said)
                             if (activity !== undefined || written !== undefined)
                                 write('frame', {
                                     ...(activity === undefined ? {} : { activity, serverNow }),

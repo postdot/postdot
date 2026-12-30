@@ -128,7 +128,7 @@ function About({ dot }: { readonly dot: Dot }) {
         <main className="mx-auto flex w-full max-w-[42rem] flex-col gap-7 px-4 pt-3 pb-12 sm:px-6">
             <header className="flex items-center gap-2.5">
                 <Link
-                    to="/dashboard/dots/$dotId"
+                    to="/dashboard/bots/$dotId"
                     params={{ dotId: dot.id }}
                     aria-label={m.dot_back_label()}
                     className="-ms-2 grid size-9 place-items-center rounded-md outline-none hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring">
@@ -280,7 +280,7 @@ function Source({
         <span>{children}</span>
     ) : (
         <Link
-            to="/dashboard/dots/$dotId"
+            to="/dashboard/bots/$dotId"
             params={{ dotId: dot.id }}
             search={{ line: messageId }}
             className="underline-offset-2 hover:text-foreground hover:underline">
@@ -1016,7 +1016,7 @@ function Settings({ dot, change }: { readonly dot: Dot; readonly change: Change 
                 onConfirm={() =>
                     void change
                         .mutateAsync({ method: 'DELETE' })
-                        .then(() => navigate({ to: '/dashboard/dots/new' }))
+                        .then(() => navigate({ to: '/dashboard/bots/new' }))
                         .catch(() => {})
                 }
             />

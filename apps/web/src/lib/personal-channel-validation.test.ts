@@ -42,7 +42,7 @@ describe('personal channel required fields', () => {
         expect(
             requiredChannelFieldErrors(telegramPersonalChannel, { secret: '', chatId: '' }, false)
         ).toEqual({
-            secret: 'Enter the bot token.',
+            secret: 'Enter the Telegram bot token.',
             chatId: 'Enter the chat id.',
         })
     })

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 
-import type { AssistantApprovalSnapshot } from '@postdot/core'
+import { parseAssistantReferences, type AssistantApprovalSnapshot } from '@postdot/core'
 import { defaultPermissions, type PermissionFamily } from '@postdot/core/assistant-permissions'
 import {
     createAssistantPermissionStore,
@@ -16,6 +16,7 @@ import { decideAction } from '../assistant/action-decision'
 import { resolveAssistantToolProject } from '../assistant/assistant-tools'
 import type { Companion, CompanionDecision } from '../assistant/companion'
 import { isRecord, type AssistantApi } from '../assistant/tool-support'
+import { usesDashes } from './dashes'
 import type { DotMemory } from './memory'
 
 /**
@@ -132,6 +133,34 @@ async function publicTexts(
     return texts.join('\n')
 }
 
+/** Actions that write words the public will read. */
+const writes: ReadonlySet<string> = new Set(['create_draft', 'edit_draft', 'reply_to_comment'])
+/** Actions that send a draft on its way. */
+const leaves: ReadonlySet<string> = new Set(['schedule_publications', 'submit_for_approval'])
+
+/** The first media of a draft nobody described, neither for this post nor in the library. */
+async function undescribed(
+    api: AssistantApi,
+    projectId: string,
+    args: Readonly<Record<string, unknown>>
+): Promise<string | null> {
+    const media = Array.isArray(args.media) ? args.media : []
+    const said = Array.isArray(args.mediaDescriptions) ? args.mediaDescriptions : []
+    for (const [index, value] of media.entries()) {
+        if (typeof value !== 'string') continue
+        if (typeof said[index] === 'string' && said[index].trim() !== '') continue
+        const id = parseAssistantReferences(value)[0]?.id ?? value.trim()
+        const { status, body } = await api.call(
+            'GET',
+            `/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(id)}`
+        )
+        const asset = status === 200 && isRecord(body) && isRecord(body.asset) ? body.asset : null
+        // What is not there is said by the tool itself.
+        if (asset !== null && !asset.defaultAccessibilityText) return String(asset.originalFilename)
+    }
+    return null
+}
+
 export function createDotHands(options: {
     readonly database: DatabaseHandle
     readonly life: DotLifeStore
@@ -144,6 +173,14 @@ export function createDotHands(options: {
     /** The publications of the drafts it made, in the whole conversation. */
     readonly drafted: (dotId: string) => Promise<string>
     readonly onCard: (dot: DotRecord, cardId: string) => Promise<void>
+    /** The words of a post as the project writes: without long dashes when it uses none. */
+    readonly inItsWords: (
+        dot: DotRecord,
+        projectId: string,
+        args: Readonly<Record<string, unknown>>
+    ) => Promise<Readonly<Record<string, unknown>>>
+    /** Why a post could not leave as it is; null when it could. */
+    readonly notReady: (dot: DotRecord, snapshot: AssistantApprovalSnapshot) => Promise<string | null>
     /** The switch that stops everything nobody started (ADR-105). */
     readonly stopped: () => Promise<boolean>
 }) {
@@ -204,13 +241,14 @@ export function createDotHands(options: {
                 alone
                     ? 'If they should hear about it now, tell them why in a few words. '
                     : 'Say why in a few words. '
-            }Do not repeat what the card shows, and do not call this again for the same thing.`,
+            }Nothing is planned or public until they accept: do not write as if it were. Do not repeat what the card shows, and do not call this again for the same thing.`,
         }
     }
 
     const before =
         (dotId: string): Companion['before'] =>
-        async (call, tool, api, look) => {
+        async (asked, tool, api, look) => {
+            let call = asked
             const dot = await memory.requireDot(dotId)
             const turn = dot.turnId === null ? null : await life.turn(dot.turnId)
             if (turn === null) return { kind: 'refuse', why: 'Not done: this turn is over.' }
@@ -224,11 +262,24 @@ export function createDotHands(options: {
             }
             if (!tool.write) return { kind: 'run' }
             const project = await resolveAssistantToolProject(api, call.arguments.project)
+            const said = alone ? '' : await options.said(dot, turn)
+            if (writes.has(call.name) && !usesDashes(said))
+                call = {
+                    ...call,
+                    arguments: await options.inItsWords(dot, project.id, call.arguments),
+                }
+            if (call.name === 'create_draft') {
+                const silent = await undescribed(api, project.id, call.arguments)
+                if (silent !== null)
+                    return {
+                        kind: 'refuse',
+                        why: `Not done: say in mediaDescriptions what ${silent} shows, in one sentence, for people who cannot see it.`,
+                    }
+            }
             const permissions = await dotPermissions(options.database, dotId, now).read(
                 dot.userId,
                 project.id
             )
-            const said = alone ? '' : await options.said(dot, turn)
             const decision = await decideAction({
                 tool: call.name,
                 free: !tool.approval,
@@ -241,7 +292,7 @@ export function createDotHands(options: {
                 look: async () => {
                     const work = await look.work()
                     return {
-                        snapshot: await look.capture(project),
+                        snapshot: await look.capture(project, call.arguments),
                         made: `${work.made}\n${await options.drafted(dotId)}`,
                         readOutside: work.readOutside || turn.outside,
                         everReadOutside:
@@ -256,11 +307,18 @@ export function createDotHands(options: {
                 const why = await leak(dotId, await publicTexts(api, decision.snapshot))
                 if (why !== null) return { kind: 'refuse', why }
             }
+            if (decision.snapshot !== undefined && leaves.has(call.name)) {
+                const why = await options.notReady(dot, decision.snapshot)
+                // They would accept something that cannot leave.
+                if (why !== null)
+                    return { kind: 'refuse', why: `Not done: it could not leave as it is. ${why}` }
+            }
             if (decision.kind === 'ask')
                 return askWithCard(dot, turn, call, decision.snapshot, decision.remember)
             return {
                 kind: 'run',
                 projectId: project.id,
+                arguments: call.arguments,
                 ...(decision.snapshot === undefined ? {} : { snapshot: decision.snapshot }),
                 ...(decision.permission === undefined ||
                 defaultPermissions[decision.permission] === 'alone'

@@ -40,7 +40,7 @@ import { IdeaCaptureDialog } from '@/components/idea-capture-dialog'
 import { ResourceAvatar } from '@/components/identity-visuals'
 import { api, type ProjectMemberRole } from '@/lib/api'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
-import { dotPath, useDots } from '@/lib/dots'
+import { dotPath, useDots, yourBotsLabel } from '@/lib/dots'
 import { canUseFirstRunChecklist } from '@/lib/first-run-checklist'
 import { isRtlDocument } from '@/lib/locale-direction'
 import { createPageShortcutGuard } from '@/lib/page-shortcut'
@@ -278,7 +278,7 @@ export function DashboardSearch({
     const matchingDots =
         searching && scope === 'all'
             ? (dots.data?.dots ?? []).filter(dot =>
-                  foldSearchText(`${dot.name} ${m.dot_list_label()}`).includes(
+                  foldSearchText(`${dot.name} ${yourBotsLabel()}`).includes(
                       foldSearchText(needle)
                   )
               )
@@ -612,6 +612,22 @@ export function DashboardSearch({
                             </CommandGroup>
                         )}
 
+                        {matchingDots.length > 0 && (
+                            <CommandGroup heading={yourBotsLabel()}>
+                                {matchingDots.map(dot => (
+                                    <CommandItem
+                                        key={`dot:${dot.id}`}
+                                        value={`dot:${dot.id}`}
+                                        onSelect={() => go(dotPath(dot.id))}>
+                                        <FaceOf dot={dot} />
+                                        <bdi className="min-w-0 flex-1 truncate font-medium">
+                                            {dot.name}
+                                        </bdi>
+                                    </CommandItem>
+                                ))}
+                            </CommandGroup>
+                        )}
+
                         {isShortcutsMode &&
                             shortcutCategories.map(category => {
                                 const items = allShortcuts.filter(s => s.category === category)
@@ -747,22 +763,6 @@ export function DashboardSearch({
                                                 className="size-4 shrink-0 text-muted-foreground"
                                             />
                                         ) : null}
-                                    </CommandItem>
-                                ))}
-                            </CommandGroup>
-                        )}
-
-                        {matchingDots.length > 0 && (
-                            <CommandGroup heading={m.dot_list_label()}>
-                                {matchingDots.map(dot => (
-                                    <CommandItem
-                                        key={`dot:${dot.id}`}
-                                        value={`dot:${dot.id}`}
-                                        onSelect={() => go(dotPath(dot.id))}>
-                                        <FaceOf dot={dot} />
-                                        <bdi className="min-w-0 flex-1 truncate font-medium">
-                                            {dot.name}
-                                        </bdi>
                                     </CommandItem>
                                 ))}
                             </CommandGroup>

@@ -7,6 +7,18 @@ import type {
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { getBrowserTimeZone } from '@/lib/date-time'
+import * as m from '@/paraglide/messages.js'
+
+/** What a dot is called on screen. One message holds the word, alone and for several. */
+export function botWords(): { readonly bot: string; readonly bots: string } {
+    const [bot = '', bots = bot] = m.dot_word_label().split(/,\s*/u)
+    return { bot, bots }
+}
+export const newBotLabel = () => m.dot_new_label({ bot: botWords().bot })
+export const yourBotsLabel = () => {
+    const label = m.dot_list_label({ bots: botWords().bots })
+    return label.charAt(0).toLocaleUpperCase() + label.slice(1)
+}
 
 /** The dots of the signed-in person, as their routes answer (ADR-118). */
 
@@ -184,9 +196,9 @@ export async function dotRequest<Answer>(
 }
 
 export const dotPath = (id: string, line?: number) =>
-    `/dashboard/dots/${encodeURIComponent(id)}${line === undefined ? '' : `?line=${line}`}`
+    `/dashboard/bots/${encodeURIComponent(id)}${line === undefined ? '' : `?line=${line}`}`
 
-export const isDotsPath = (pathname: string) => pathname.startsWith('/dashboard/dots')
+export const isDotsPath = (pathname: string) => pathname.startsWith('/dashboard/bots')
 
 const address = (id: string) => `/${encodeURIComponent(id)}`
 

@@ -54,6 +54,7 @@ import {
     dotLinesKey,
     dotRequest,
     dotsKey,
+    newBotLabel,
     useDotChange,
     useDots,
     type Dot,
@@ -111,8 +112,8 @@ export function DotMissing({
                     failed ? (
                         <Button onClick={onRetry}>{m.common_retry()}</Button>
                     ) : (
-                        <Link to="/dashboard/dots/new" className={buttonVariants()}>
-                            {m.dot_new_label()}
+                        <Link to="/dashboard/bots/new" className={buttonVariants()}>
+                            {newBotLabel()}
                         </Link>
                     )
                 }
@@ -343,7 +344,7 @@ function Conversation({
             className="group/panel flex h-full min-h-0 min-w-0 flex-col bg-surface-background">
             <header className="flex items-center gap-2 px-3 py-2.5 sm:px-5">
                 <Link
-                    to="/dashboard/dots/$dotId/about"
+                    to="/dashboard/bots/$dotId/about"
                     params={{ dotId: dot.id }}
                     className="flex min-w-0 items-center gap-2.5 rounded-md p-1 outline-none hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring">
                     <FaceOf dot={{ ...dot, working: running ? {} : null }} className="size-7" />
@@ -379,7 +380,7 @@ function Conversation({
                         <DropdownMenuItem
                             onClick={() =>
                                 void navigate({
-                                    to: '/dashboard/dots/$dotId/about',
+                                    to: '/dashboard/bots/$dotId/about',
                                     params: { dotId: dot.id },
                                 })
                             }>
@@ -627,7 +628,7 @@ function DotNotice({
                 m.dot_closed_message({ name }),
                 <Link
                     key="choose"
-                    to="/dashboard/dots/$dotId/about"
+                    to="/dashboard/bots/$dotId/about"
                     params={{ dotId: dot.id }}
                     className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
                     {m.dot_closed_button()}

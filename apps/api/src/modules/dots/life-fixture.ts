@@ -13,9 +13,12 @@ import {
     createDotLifeStore,
     createDotStore,
     createManualStore,
+    createMediaAssetStore,
     createSecretCipher,
 } from '@postdot/db'
 import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
+
+import { createLocalMediaStore } from '@postdot/media'
 
 import { createApp } from '../../app'
 import type { AssistantRuntime } from '../assistant/runtime'
@@ -167,6 +170,15 @@ export async function openDotWorld() {
                 publisherEncryptionKeyId: 'test-v1',
             }),
             manualStore: { now },
+            media: createMediaAssetStore(
+                database,
+                createLocalMediaStore({
+                    storeId: 'local-default',
+                    rootDirectory: join(directory, 'media'),
+                    maxObjectBytes: 2_000_000,
+                }),
+                { now }
+            ),
             assistant: {
                 settings,
                 people: createAssistantPeopleStore(

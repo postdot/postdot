@@ -73,7 +73,9 @@ function Pictures({
                     loading="lazy"
                     className={
                         'rounded-md bg-surface-inset object-cover ' +
-                        (media.length === 1 ? 'max-h-72 w-full' : 'aspect-square w-full')
+                        (media.length === 1
+                            ? 'max-h-80 w-auto max-w-full'
+                            : 'aspect-square w-full')
                     }
                 />
             ))}
@@ -277,7 +279,7 @@ export function DotCardView({
                         autoFocus
                         aria-label={m.dot_card_reason_label()}
                         placeholder={m.dot_card_reason_label()}
-                        className="min-w-48 flex-1 bg-surface-raised"
+                        className="h-10 min-w-48 flex-1 bg-surface-raised"
                         maxLength={1_000}
                         value={reason}
                         onChange={event => setReason(event.target.value)}
@@ -287,11 +289,12 @@ export function DotCardView({
                             setRefusing(false)
                         }}
                     />
-                    <Button type="submit" disabled={pending}>
+                    <Button type="submit" size="lg" disabled={pending}>
                         {m.assistant_decline()}
                     </Button>
                     <Button
                         type="button"
+                        size="lg"
                         variant="ghost"
                         disabled={pending}
                         onClick={() => setRefusing(false)}>
