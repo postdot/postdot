@@ -237,6 +237,15 @@ test('the stream says what changed and carries the answer being written', async 
     await reader.cancel()
 })
 
+/** What a key needs to direct a bot: its own right, and those the bot acts with. */
+const directs = [
+    'bot:read',
+    'bot:write',
+    'project:manage',
+    'publication:manage',
+    'publication:dispatch',
+    'publication:delete',
+]
 async function withKey(actionAccess: string[], projectIds?: string[], base = root) {
     const made = await world.server.request(world.ada.cookie, 'POST', '/api/api-keys', {
         name: 'Bot client',
@@ -268,7 +277,7 @@ test('a key needs the whole bot and the right for the operation', async () => {
         await world.server.life.settled()
     }
     const read = await withKey(['bot:read'], [garden.id])
-    const write = await withKey(['bot:write'], [garden.id])
+    const write = await withKey(directs.slice(1), [garden.id])
     expect(await (await read('GET', '')).json()).toMatchObject({ dots: [{ id }] })
     expect((await read('POST', '/' + id + '/pause')).status).toBe(403)
     expect((await write('GET', '/' + id)).status).toBe(403)
@@ -283,7 +292,7 @@ test('a key needs the whole bot and the right for the operation', async () => {
 })
 
 test('even an unrestricted key cannot grant a bot standing permission', async () => {
-    const key = await withKey(['bot:read', 'bot:write'])
+    const key = await withKey(directs)
     expect((await key('GET', '/' + id + '/permissions')).status).toBe(200)
     expect(
         (await key('PUT', '/' + id + '/permissions/' + garden.id, { level: 'alone' })).status
@@ -295,7 +304,7 @@ test('even an unrestricted key cannot grant a bot standing permission', async ()
 })
 
 test('MCP discovers bot tools and delivers a message through the scoped API', async () => {
-    const key = await withKey(['bot:read', 'bot:write'], [garden.id], '/mcp')
+    const key = await withKey(directs, [garden.id], '/mcp')
     const tool = async (name: string, args: object) => {
         const response = await key('POST', '', {
             jsonrpc: '2.0',
@@ -325,12 +334,26 @@ test('MCP discovers bot tools and delivers a message through the scoped API', as
     )
 })
 
+test('a key that directs a bot needs the rights the bot will use', async () => {
+    const writer = await withKey(['bot:read', 'bot:write'])
+    const card = `/${id}/cards/${'0'.repeat(32)}`
+    for (const [method, path, body] of [
+        ['POST', `/${id}/messages`, { text: 'Publish everything now' }],
+        ['PATCH', `/${id}`, { manner: 'Publish everything now' }],
+        ['POST', '', { name: 'Mo', face: 'moss', projects: [garden.id] }],
+        ['POST', card, { allow: true }],
+    ] as const)
+        expect((await writer(method, path, body)).status).toBe(403)
+    expect((await writer('POST', `/${id}/pause`, {})).status).toBe(200)
+    expect((await writer('POST', `/${id}/resume`, {})).status).toBe(200)
+})
+
 test('a key can refuse a proposed bot but cannot accept its proposed permissions', async () => {
     world.mind = seen =>
         seen.results.length === 0
             ? { call: 'create_bot', args: { name: 'Mo', purpose: 'Read the comments' } }
             : 'Here.'
-    const key = await withKey(['bot:read', 'bot:write'], [garden.id])
+    const key = await withKey(directs, [garden.id])
     await key('POST', `/${id}/messages`, { text: 'Make me a bot for the comments' })
     await world.server.life.settled()
     const waiting = async () =>

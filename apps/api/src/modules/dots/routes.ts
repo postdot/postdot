@@ -50,6 +50,7 @@ import {
 import { AssistantToolError, isRecord } from '../assistant/tool-support'
 import { AssistantBudgetError } from '../assistant/usage'
 import { extractUploadedImageBytes } from '../identity-images/shared'
+import { capabilitiesForPermissions } from '../projects/api-key-permissions'
 import type { AuthenticatedElysia } from '../projects/types'
 import { readBotChoice } from './bots'
 import { streamed } from './dashes'
@@ -225,6 +226,15 @@ const cardView = (
     return { ...rest, kept: waits === true, because: Array.isArray(because) ? because : [] }
 }
 
+/** What a bot can do for its person, and so what a key must hold to direct one. */
+const botActs = [
+    'project:manage',
+    'publication:manage',
+    'publication:dispatch',
+    'publication:delete',
+] as const
+const actsForYou = `A bot acts with your rights. This key also needs ${botActs.join(', ')}.`
+
 export function createDotRoutes(app: AuthenticatedElysia, services?: DotRoutesOptions) {
     // Register the same contract even when this installation has no Assistant.
     // Only guarded callbacks access the runtime services.
@@ -237,10 +247,13 @@ export function createDotRoutes(app: AuthenticatedElysia, services?: DotRoutesOp
             authMethod: string
             apiKeyName?: string | null | undefined
             apiKeyProjectIds?: readonly string[] | null | undefined
+            apiKeyPermissions?: Parameters<typeof capabilitiesForPermissions>[0] | null | undefined
             params: { id?: string }
             body: unknown
         },
-        run: (userId: string) => Promise<T>
+        run: (userId: string) => Promise<T>,
+        /** What this asks of a bot, it does with the rights of the person: the key needs them too. */
+        through: 'bot' | null = null
     ) {
         const userId = context.user.id
         if (!services) return problem(404, 'assistant_off', 'The assistant is not configured')
@@ -264,6 +277,11 @@ export function createDotRoutes(app: AuthenticatedElysia, services?: DotRoutesOp
                             'families' in body))
                 )
                     return problem(403, 'forbidden', personal)
+                if (through === 'bot') {
+                    const held = capabilitiesForPermissions(context.apiKeyPermissions ?? null)
+                    if (held !== 'all' && !botActs.every(right => held.includes(right)))
+                        return problem(403, 'insufficient_api_key_permissions', actsForYou)
+                }
                 if (ids != null) {
                     if (params?.id !== undefined) {
                         const dot = await options.memory.read(userId, params.id)
@@ -551,26 +569,30 @@ export function createDotRoutes(app: AuthenticatedElysia, services?: DotRoutesOp
                 ),
             },
             ctx =>
-                guarded(ctx, async userId => {
-                    const body: Body = ctx.body
-                    const { name, face, projects, ...rest } = readSettings(body)
-                    let level: PermissionLevel | undefined
-                    if (body.level !== undefined) {
-                        if (!isPermissionLevel(body.level)) throw invalid('Choose a level.')
-                        level = body.level
-                    }
-                    const dot = await options.life.create(
-                        userId,
-                        {
-                            name: name ?? '',
-                            face: face ?? '',
-                            projects: projects ?? 'all',
-                        },
-                        { ...rest, ...readLanguage(body) },
-                        level
-                    )
-                    return Response.json(await view(dot), { status: 201 })
-                })
+                guarded(
+                    ctx,
+                    async userId => {
+                        const body: Body = ctx.body
+                        const { name, face, projects, ...rest } = readSettings(body)
+                        let level: PermissionLevel | undefined
+                        if (body.level !== undefined) {
+                            if (!isPermissionLevel(body.level)) throw invalid('Choose a level.')
+                            level = body.level
+                        }
+                        const dot = await options.life.create(
+                            userId,
+                            {
+                                name: name ?? '',
+                                face: face ?? '',
+                                projects: projects ?? 'all',
+                            },
+                            { ...rest, ...readLanguage(body) },
+                            level
+                        )
+                        return Response.json(await view(dot), { status: 201 })
+                    },
+                    'bot'
+                )
         )
         .get(one, operation('getBot', 'Read a bot and its current activity'), ctx =>
             guarded(ctx, async userId => view(await options.memory.read(userId, ctx.params.id)))
@@ -579,17 +601,21 @@ export function createDotRoutes(app: AuthenticatedElysia, services?: DotRoutesOp
             one,
             { ...operation('updateBot', 'Change a bot', personal), body: Type.Object(settings) },
             ctx =>
-                guarded(ctx, async userId => {
-                    const { purpose } = await options.memory.read(userId, ctx.params.id)
-                    const dot = await options.memory.update(
-                        userId,
-                        ctx.params.id,
-                        readSettings(ctx.body)
-                    )
-                    await options.life.renewed(dot)
-                    if (dot.purpose !== purpose) options.life.purposeChanged(dot)
-                    return view(await options.memory.read(userId, ctx.params.id))
-                })
+                guarded(
+                    ctx,
+                    async userId => {
+                        const { purpose } = await options.memory.read(userId, ctx.params.id)
+                        const dot = await options.memory.update(
+                            userId,
+                            ctx.params.id,
+                            readSettings(ctx.body)
+                        )
+                        await options.life.renewed(dot)
+                        if (dot.purpose !== purpose) options.life.purposeChanged(dot)
+                        return view(await options.memory.read(userId, ctx.params.id))
+                    },
+                    'bot'
+                )
         )
         .delete(one, operation('removeBot', 'Remove a bot'), ctx =>
             guarded(ctx, async userId => {
@@ -709,19 +735,23 @@ export function createDotRoutes(app: AuthenticatedElysia, services?: DotRoutesOp
                 body: Type.Object({ text: Type.String(), language: Type.Optional(Type.String()) }),
             },
             ctx =>
-                guarded(ctx, async userId => {
-                    const body: Body = ctx.body
-                    return {
-                        lineId: await options.life.write(
-                            userId,
-                            ctx.params.id,
-                            text(body.text, 'a message'),
-                            {
-                                ...readLanguage(body),
-                            }
-                        ),
-                    }
-                })
+                guarded(
+                    ctx,
+                    async userId => {
+                        const body: Body = ctx.body
+                        return {
+                            lineId: await options.life.write(
+                                userId,
+                                ctx.params.id,
+                                text(body.text, 'a message'),
+                                {
+                                    ...readLanguage(body),
+                                }
+                            ),
+                        }
+                    },
+                    'bot'
+                )
         )
         .delete(`${one}/lines/:line`, hidden, ctx =>
             guarded(ctx, async userId => {
@@ -755,26 +785,30 @@ export function createDotRoutes(app: AuthenticatedElysia, services?: DotRoutesOp
                 ),
             },
             ctx =>
-                guarded(ctx, async userId => {
-                    const body: Body = ctx.body
-                    const card = await options.life.answerCard(
-                        userId,
-                        ctx.params.id,
-                        ctx.params.card,
-                        {
-                            fromKey: ctx.authMethod === 'user_api_key',
-                            scoped: ctx.apiKeyProjectIds != null,
-                            allow: flag(body.allow, 'allow'),
-                            ...(body.reason === undefined
-                                ? {}
-                                : { reason: text(body.reason, 'a reason').slice(0, 1_000) }),
-                            remember: body.remember === true,
-                            ...(typeof body.seen === 'string' ? { seen: body.seen } : {}),
-                            ...(body.bot === undefined ? {} : { bot: botChoice(body.bot) }),
-                        }
-                    )
-                    return cardView(card)
-                })
+                guarded(
+                    ctx,
+                    async userId => {
+                        const body: Body = ctx.body
+                        const card = await options.life.answerCard(
+                            userId,
+                            ctx.params.id,
+                            ctx.params.card,
+                            {
+                                fromKey: ctx.authMethod === 'user_api_key',
+                                scoped: ctx.apiKeyProjectIds != null,
+                                allow: flag(body.allow, 'allow'),
+                                ...(body.reason === undefined
+                                    ? {}
+                                    : { reason: text(body.reason, 'a reason').slice(0, 1_000) }),
+                                remember: body.remember === true,
+                                ...(typeof body.seen === 'string' ? { seen: body.seen } : {}),
+                                ...(body.bot === undefined ? {} : { bot: botChoice(body.bot) }),
+                            }
+                        )
+                        return cardView(card)
+                    },
+                    isRecord(ctx.body) && ctx.body.allow === true ? 'bot' : null
+                )
         )
         .post(`${one}/cards/:card/restore`, hidden, ctx =>
             guarded(ctx, userId => options.life.takeBack(userId, ctx.params.id, ctx.params.card))
@@ -868,33 +902,37 @@ export function createDotRoutes(app: AuthenticatedElysia, services?: DotRoutesOp
                 }),
             },
             ctx =>
-                guarded(ctx, async userId => {
-                    const body: Body = ctx.body
-                    return entryView(
-                        await options.memory.correct(userId, ctx.params.id, ctx.params.entry, {
-                            statement: text(body.statement, 'a fact'),
-                            ...(body.private === undefined
-                                ? {}
-                                : { private: flag(body.private, 'private') }),
-                            ...(body.privateTerms === undefined
-                                ? {}
-                                : {
-                                      privateTerms: Array.isArray(body.privateTerms)
-                                          ? body.privateTerms
-                                                .slice(0, 20)
-                                                .map(term => text(term, 'a word').slice(0, 80))
-                                          : [],
-                                  }),
-                            ...(body.expiresAt === undefined
-                                ? {}
-                                : {
-                                      expiresAt: orNull(body.expiresAt, value =>
-                                          whole(value, 0, Number.MAX_SAFE_INTEGER, 'a time')
-                                      ),
-                                  }),
-                        })
-                    )
-                })
+                guarded(
+                    ctx,
+                    async userId => {
+                        const body: Body = ctx.body
+                        return entryView(
+                            await options.memory.correct(userId, ctx.params.id, ctx.params.entry, {
+                                statement: text(body.statement, 'a fact'),
+                                ...(body.private === undefined
+                                    ? {}
+                                    : { private: flag(body.private, 'private') }),
+                                ...(body.privateTerms === undefined
+                                    ? {}
+                                    : {
+                                          privateTerms: Array.isArray(body.privateTerms)
+                                              ? body.privateTerms
+                                                    .slice(0, 20)
+                                                    .map(term => text(term, 'a word').slice(0, 80))
+                                              : [],
+                                      }),
+                                ...(body.expiresAt === undefined
+                                    ? {}
+                                    : {
+                                          expiresAt: orNull(body.expiresAt, value =>
+                                              whole(value, 0, Number.MAX_SAFE_INTEGER, 'a time')
+                                          ),
+                                      }),
+                            })
+                        )
+                    },
+                    'bot'
+                )
         )
         .delete(
             `${one}/memory/:entry`,

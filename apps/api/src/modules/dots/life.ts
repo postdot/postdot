@@ -2293,7 +2293,9 @@ export function createDotLife(options: DotLifeOptions) {
             throw new DotError('dot_project', 'This project is no longer open to this bot.')
         if (
             answer.fromKey &&
-            (snapshot.bot !== undefined || (answer.scoped && card.tool === 'create_project'))
+            (snapshot.bot !== undefined ||
+                snapshot.sourceOurs !== undefined ||
+                (answer.scoped && card.tool === 'create_project'))
         )
             throw new DotError('dot_card', 'Answer this card in Studio or on your phone.')
         if (snapshot.bot !== undefined) {
