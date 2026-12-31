@@ -7121,5 +7121,19 @@
                 "countPlural=other": "{c} 条准则"
             }
         }
-    ]
+    ],
+    "versions_no_channel_label": "暂无频道",
+    "assistant_action_create_channel_label": "创建频道",
+    "assistant_action_rename_channel_label": "重命名频道",
+    "assistant_action_archive_channel_label": "归档频道",
+    "assistant_action_restore_channel_label": "恢复频道",
+    "assistant_action_get_channel_cadence_label": "查看发布节奏和时间",
+    "assistant_action_set_channel_cadence_label": "设置发布节奏和时间",
+    "assistant_action_connect_channel_label": "连接频道",
+    "assistant_action_check_channel_connection_label": "检查频道连接",
+    "assistant_action_get_project_settings_label": "查看项目设置",
+    "assistant_action_update_project_settings_label": "更新项目设置",
+    "assistant_action_list_feeds_label": "查看关注的网站",
+    "assistant_action_add_feed_label": "关注网站",
+    "assistant_action_remove_feed_label": "取消关注网站"
 }

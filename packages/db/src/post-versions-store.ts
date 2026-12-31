@@ -192,6 +192,22 @@ export function createPostVersionsStore({ sql }: DatabaseHandle) {
                 postId,
                 JSON.stringify(publications)
             ),
+        /** Attaches channels to a channel-less set once channels exist, keeping the same texts. */
+        attachChannels: (
+            id: string,
+            channels: PostVersionsRecord['channels'],
+            versions: readonly PostVersion[],
+            at: number
+        ) =>
+            run(
+                `update post_versions set channels = ?2, versions = ?3,
+                    wanted = null, wanted_until = null, revision = revision + 1, updated_at = ?4
+                 where id = ?1`,
+                id,
+                JSON.stringify(channels),
+                JSON.stringify(versions),
+                at
+            ),
         /** Ends a choice; `chosen` null when they take none. */
         settle: (
             id: string,
@@ -214,6 +230,23 @@ export function createPostVersionsStore({ sql }: DatabaseHandle) {
                 JSON.stringify(value.versions),
                 value.at
             ),
+        /** Channel-less sets where a version was taken and waits for a channel. */
+        waitingForChannel: async (
+            projectId: string,
+            userId: string,
+            since: number
+        ): Promise<PostVersionsRecord[]> =>
+            (
+                await all(
+                    `select ${versionColumns} from post_versions
+                     where project_id = ?1 and created_by = ?2 and channels = '[]'
+                        and chosen is not null and post_id is null and chosen_at >= ?3
+                     order by chosen_at desc, id limit 5`,
+                    projectId,
+                    userId,
+                    since
+                )
+            ).map(readVersions),
         /** The latest choices of a project, newest first. */
         choices: async (projectId: string, limit: number): Promise<PostVersionsRecord[]> =>
             (

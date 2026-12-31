@@ -89,7 +89,7 @@ const moved = () =>
 
 export interface VersionsProposal {
     readonly subject: string
-    readonly channels: readonly string[]
+    readonly channels?: readonly string[] | undefined
     readonly versions: readonly {
         readonly name: string
         readonly text: string
@@ -213,13 +213,14 @@ export function createVoiceService(options: {
         const record = await recordOf(projectId, id)
         const publications = await live(userId, record)
         const states = [...publications.values()].map(item => item.state)
-        const taken = record.chosen !== null && publications.size > 0
+        const channelLess = record.channels.length === 0
+        const taken = record.chosen !== null && (channelLess || publications.size > 0)
         const state: PostVersionsState = states.some(
             item => !['draft', 'planned', 'scheduled'].includes(item)
         )
             ? 'published'
             : taken
-              ? states.includes('draft')
+              ? channelLess || states.includes('draft')
                   ? 'taken'
                   : 'planned'
               : record.chosen !== null || record.leftAt !== null
@@ -320,24 +321,34 @@ export function createVoiceService(options: {
             !['draft', 'planned', 'scheduled'].includes(editor.publication.state)
         )
             throw invalid('This post already went out. Write another one.')
+        const requestedChannels = input.channels ?? []
         const channels =
             editor === null
-                ? [...new Set(input.channels.map(channelOf))]
+                ? [...new Set(requestedChannels.map(channelOf))]
                 : known.filter(channel => channel.id === editor.publication.channelId)
-        if (channels.length === 0) throw invalid('Name at least one channel.')
+        if (channels.length === 0 && known.length > 0) throw invalid('Name at least one channel.')
 
+        const singleWithoutChannel =
+            channels.length === 0 && methodId === null && input.versions.length === 1
         let versions = input.versions.map(({ name, text, others = [] }) => ({
             name: capital(normalizeAssistantMemoryText(name).slice(0, nameMax)),
-            texts: Object.fromEntries(
-                channels.map(channel => [
-                    channel.id,
-                    (
-                        others.find(item => channelOf(item.channel).id === channel.id)?.text ?? text
-                    ).trim(),
-                ])
-            ),
+            texts:
+                channels.length === 0
+                    ? { '': text.trim() }
+                    : Object.fromEntries(
+                          channels.map(channel => [
+                              channel.id,
+                              (
+                                  others.find(item => channelOf(item.channel).id === channel.id)
+                                      ?.text ?? text
+                              ).trim(),
+                          ])
+                      ),
         }))
-        if (versions.length < postVersionsMin || versions.length > postVersionsMax)
+        if (
+            !singleWithoutChannel &&
+            (versions.length < postVersionsMin || versions.length > postVersionsMax)
+        )
             throw invalid(`Give ${postVersionsMin} to ${postVersionsMax} versions.`)
         if (versions.some(({ name, texts }) => name === '' || Object.values(texts).includes('')))
             throw invalid('Each version needs a name and a text.')
@@ -357,7 +368,8 @@ export function createVoiceService(options: {
                     throw invalid(`${name} does not fit ${channel.name}: ${wrong[0]!.message}`)
             }
         }
-        if (methodId === null) versions = distinct(`${userId} ${projectId}`, versions)
+        if (methodId === null && !singleWithoutChannel)
+            versions = distinct(`${userId} ${projectId}`, versions)
 
         let given: number | undefined
         const media = []
@@ -404,6 +416,8 @@ export function createVoiceService(options: {
             methodId,
             createdAt: now(),
         })
+        if (singleWithoutChannel)
+            await store.settle(id, { chosen: 0, way: null, versions, at: now() })
         return view(userId, projectId, id)
     }
 
@@ -479,21 +493,24 @@ export function createVoiceService(options: {
         const text = input.text?.trim() ?? ''
         if (picked.length > 1 && text === '') throw invalid('Write the text that mixes them.')
         const names = before.channels
+        const channelLess = names.length === 0
         const texts =
             text === ''
                 ? first.texts
-                : Object.fromEntries(
-                      names.map(channel => [
-                          channel.id,
-                          input.others
-                              ?.find(item =>
-                                  [channel.id, channel.name.toLowerCase()].includes(
-                                      item.channel.trim().toLowerCase()
-                                  )
-                              )
-                              ?.text.trim() || text,
-                      ])
-                  )
+                : channelLess
+                  ? { '': text }
+                  : Object.fromEntries(
+                        names.map(channel => [
+                            channel.id,
+                            input.others
+                                ?.find(item =>
+                                    [channel.id, channel.name.toLowerCase()].includes(
+                                        item.channel.trim().toLowerCase()
+                                    )
+                                )
+                                ?.text.trim() || text,
+                        ])
+                    )
         const name =
             picked.length > 1
                 ? input.chosen.map(index => String(index + 1)).join(' + ')
@@ -515,26 +532,116 @@ export function createVoiceService(options: {
             input.revision,
             { chosen, texts, way },
             async record => {
-                let publications = (await live(userId, record)).size > 0 ? record.publications : {}
-                if (Object.keys(publications).length === 0) {
-                    const made = await draftOfVersion(api, project, {
-                        // Tried again after a server stopped, it is the same post.
-                        name: `versions:${id}:${record.chosenAt ?? record.leftAt ?? 0}`,
-                        subject: record.subject,
-                        text: texts[names[0]!.id]!,
-                        channels: channels.map(channel => ({
-                            id: channel.id,
-                            manual: channel.defaultDeliveryMode === 'manual',
-                        })),
-                        media: record.media,
-                    })
-                    publications = made.publications
-                    await store.posted(id, made.postId, publications)
+                if (!channelLess) {
+                    let publications =
+                        (await live(userId, record)).size > 0 ? record.publications : {}
+                    if (Object.keys(publications).length === 0) {
+                        const made = await draftOfVersion(api, project, {
+                            // Tried again after a server stopped, it is the same post.
+                            name: `versions:${id}:${record.chosenAt ?? record.leftAt ?? 0}`,
+                            subject: record.subject,
+                            text: texts[names[0]!.id]!,
+                            channels: channels.map(channel => ({
+                                id: channel.id,
+                                manual: channel.defaultDeliveryMode === 'manual',
+                            })),
+                            media: record.media,
+                        })
+                        publications = made.publications
+                        await store.posted(id, made.postId, publications)
+                    }
+                    await writeVersion(api, project, publications, texts)
                 }
-                await writeVersion(api, project, publications, texts)
                 await store.settle(id, { chosen, way, versions, at: now() })
             }
         )
+    }
+
+    /** Attaches channels to a channel-less set once channels exist, keeping the exact text. */
+    async function place(
+        userId: string,
+        projectId: string,
+        id: string,
+        input: {
+            readonly channels: readonly string[]
+            readonly revision?: number | undefined
+        },
+        api: AssistantApi
+    ): Promise<PostVersions> {
+        const project = await writableBy(userId, projectId)
+        const known = ((await manual.listChannels(projectId, userId)) ?? []).filter(
+            channel => channel.state === 'active'
+        )
+        const channelOf = (wanted: string) => {
+            const text = wanted.trim().toLowerCase()
+            const found = known.find(
+                channel => channel.id === wanted.trim() || channel.name.toLowerCase() === text
+            )
+            if (found === undefined)
+                throw invalid(
+                    `No channel ${wanted}. Channels: ${known.map(({ name }) => name).join(', ') || 'none'}.`
+                )
+            return found
+        }
+        const channels = [...new Set(input.channels.map(channelOf))]
+        if (channels.length === 0) throw invalid('Name at least one channel.')
+        const current = await recordOf(projectId, id)
+        if (current.channels.length > 0) {
+            const same =
+                current.channels.length === channels.length &&
+                channels.every(channel => current.channels.some(item => item.id === channel.id))
+            if (same) return view(userId, projectId, id)
+            throw new VoiceError(
+                409,
+                'versions_already_placed',
+                'These versions already have channels.'
+            )
+        }
+        const tomorrow = `${formatAssistantLocalTime(now() + day, project.timeZone).slice(0, 10)} 09:30`
+        const times = await Promise.all(
+            channels.map(
+                async ({ id: channelId }) =>
+                    (await nextTimeOf(api, project, channelId)) ??
+                    parseAssistantLocalTime(tomorrow, project.timeZone) ??
+                    now() + day
+            )
+        )
+        const nextChannels = channels.map((channel, index) => ({
+            id: channel.id,
+            scheduledAt: times[index]!,
+        }))
+        const nextVersions = current.versions.map(version => {
+            const baseText = version.texts[''] ?? Object.values(version.texts)[0] ?? ''
+            return {
+                name: version.name,
+                texts: Object.fromEntries(channels.map(channel => [channel.id, baseText])),
+            }
+        })
+        return changing(userId, projectId, id, input.revision, null, async record => {
+            await store.attachChannels(id, nextChannels, nextVersions, now())
+            if (record.chosen !== null) {
+                const takenTexts = nextVersions[record.chosen]!.texts
+                const made = await draftOfVersion(api, project, {
+                    name: `versions:${id}:placed:${channels.map(item => item.id).join(',')}`,
+                    subject: record.subject,
+                    text: takenTexts[channels[0]!.id]!,
+                    channels: channels.map(channel => ({
+                        id: channel.id,
+                        manual: channel.defaultDeliveryMode === 'manual',
+                    })),
+                    media: record.media,
+                })
+                await store.posted(id, made.postId, made.publications)
+                await writeVersion(api, project, made.publications, takenTexts)
+            }
+        })
+    }
+
+    /** Recent channel-less sets of this person that have a taken text waiting for a channel. */
+    async function waiting(userId: string, projectId: string): Promise<PostVersions[]> {
+        await projectOf(userId, projectId)
+        const rows = await store.waitingForChannel(projectId, userId, now() - day)
+        return Promise.all(rows.map(row => view(userId, projectId, row.id)))
     }
 
     /** Takes none: the draft of the one they had taken leaves with it. */
@@ -576,6 +683,12 @@ export function createVoiceService(options: {
     ): Promise<PostVersions> {
         const project = await writableBy(userId, projectId)
         const before = await view(userId, projectId, id)
+        if (before.channels.length === 0)
+            throw new VoiceError(
+                409,
+                'versions_no_channels',
+                'Add a channel before planning this post.'
+            )
         if (before.state !== 'taken') throw moved()
         if (Object.values(input.times).some(at => at <= now()))
             throw new VoiceError(409, 'past', 'This time is over. Choose another one.')
@@ -825,6 +938,8 @@ export function createVoiceService(options: {
         view,
         propose,
         take,
+        place,
+        waiting,
         leave,
         plan,
         voiceOf,
@@ -833,6 +948,8 @@ export function createVoiceService(options: {
         keepLanguage,
         answerNote,
         read: store.read,
+        waitingForChannel: (projectId: string, userId: string) =>
+            store.waitingForChannel(projectId, userId, now() - day),
         /** The last versions the Assistant showed to somebody, for a day. */
         shownTo: (userId: string, projectId: string) =>
             store.shownTo(projectId, userId, now() - day),

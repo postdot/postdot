@@ -7129,5 +7129,19 @@
                 "countPlural=other": "{c} Richtlinien"
             }
         }
-    ]
+    ],
+    "versions_no_channel_label": "Noch kein Kanal",
+    "assistant_action_create_channel_label": "Kanal erstellen",
+    "assistant_action_rename_channel_label": "Kanal umbenennen",
+    "assistant_action_archive_channel_label": "Kanal archivieren",
+    "assistant_action_restore_channel_label": "Kanal wiederherstellen",
+    "assistant_action_get_channel_cadence_label": "Rhythmus und Zeiten lesen",
+    "assistant_action_set_channel_cadence_label": "Rhythmus und Zeiten festlegen",
+    "assistant_action_connect_channel_label": "Kanal verbinden",
+    "assistant_action_check_channel_connection_label": "Kanalverbindung prüfen",
+    "assistant_action_get_project_settings_label": "Projekteinstellungen lesen",
+    "assistant_action_update_project_settings_label": "Projekteinstellungen ändern",
+    "assistant_action_list_feeds_label": "Abonnierte Seiten anzeigen",
+    "assistant_action_add_feed_label": "Seite folgen",
+    "assistant_action_remove_feed_label": "Seite entfolgen"
 }

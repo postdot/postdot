@@ -7238,5 +7238,19 @@
                 "countPlural=other": "{c} diretrizes"
             }
         }
-    ]
+    ],
+    "versions_no_channel_label": "Ainda sem canal",
+    "assistant_action_create_channel_label": "Criar um canal",
+    "assistant_action_rename_channel_label": "Mudar o nome de um canal",
+    "assistant_action_archive_channel_label": "Arquivar um canal",
+    "assistant_action_restore_channel_label": "Restaurar um canal",
+    "assistant_action_get_channel_cadence_label": "Ler ritmo e horários",
+    "assistant_action_set_channel_cadence_label": "Definir ritmo e horários",
+    "assistant_action_connect_channel_label": "Ligar um canal",
+    "assistant_action_check_channel_connection_label": "Verificar ligação do canal",
+    "assistant_action_get_project_settings_label": "Ler definições do projeto",
+    "assistant_action_update_project_settings_label": "Atualizar definições do projeto",
+    "assistant_action_list_feeds_label": "Listar sites seguidos",
+    "assistant_action_add_feed_label": "Seguir um site",
+    "assistant_action_remove_feed_label": "Deixar de seguir um site"
 }

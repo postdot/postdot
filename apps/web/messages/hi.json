@@ -7127,5 +7127,19 @@
                 "countPlural=other": "{c} दिशानिर्देश"
             }
         }
-    ]
+    ],
+    "versions_no_channel_label": "अभी कोई चैनल नहीं",
+    "assistant_action_create_channel_label": "चैनल बनाएं",
+    "assistant_action_rename_channel_label": "चैनल का नाम बदलें",
+    "assistant_action_archive_channel_label": "चैनल आर्काइव करें",
+    "assistant_action_restore_channel_label": "चैनल पुनर्स्थापित करें",
+    "assistant_action_get_channel_cadence_label": "चैनल की गति और समय पढ़ें",
+    "assistant_action_set_channel_cadence_label": "चैनल की गति और समय तय करें",
+    "assistant_action_connect_channel_label": "चैनल जोड़ें",
+    "assistant_action_check_channel_connection_label": "चैनल कनेक्शन जांचें",
+    "assistant_action_get_project_settings_label": "प्रोजेक्ट सेटिंग्स पढ़ें",
+    "assistant_action_update_project_settings_label": "प्रोजेक्ट सेटिंग्स बदलें",
+    "assistant_action_list_feeds_label": "फ़ॉलो की गई साइटें देखें",
+    "assistant_action_add_feed_label": "साइट फ़ॉलो करें",
+    "assistant_action_remove_feed_label": "साइट अनफ़ॉलो करें"
 }

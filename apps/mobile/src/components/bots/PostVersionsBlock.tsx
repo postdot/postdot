@@ -215,13 +215,13 @@ function Choice({
     const [channelId, setChannelId] = useState(set.channels[0]?.id ?? '')
     const [opened, setOpened] = useState<number | null>(null)
     const channel = set.channels.find(item => item.id === channelId) ?? set.channels[0]
-    if (channel === undefined) return null
+    const activeChannelId = channel?.id ?? ''
     const many = set.versions.length
     const lines = many <= 2 ? 6 : many === 3 ? 4 : 3
     return (
         <View style={{ gap: 8 }}>
             <LibraryPictures projectId={set.projectId} ids={set.media} />
-            {set.channels.length < 2 ? null : (
+            {set.channels.length < 2 || channel === undefined ? null : (
                 <View
                     accessibilityRole="tablist"
                     style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
@@ -257,7 +257,7 @@ function Choice({
                 </View>
             )}
             {set.versions.map((version, index) => {
-                const text = textOf(version, channel.id)
+                const text = textOf(version, activeChannelId)
                 // One that fits is shown whole, with its button beside its name.
                 const short = text.length <= lines * 42 && text.split('\n').length <= lines
                 const open = short || opened === index
@@ -320,7 +320,7 @@ function Choice({
                     </View>
                 )
             })}
-            <Channel channel={channel} timeZone={set.timeZone} />
+            {channel === undefined ? null : <Channel channel={channel} timeZone={set.timeZone} />}
         </View>
     )
 }
@@ -378,9 +378,14 @@ function Others({
                     {set.versions.map((version, index) => {
                         const taken = index === set.chosen
                         const shown = opened === index
-                        const texts = [
-                            ...new Set(set.channels.map(channel => textOf(version, channel.id))),
-                        ]
+                        const texts =
+                            set.channels.length === 0
+                                ? [...new Set(Object.values(version.texts))]
+                                : [
+                                      ...new Set(
+                                          set.channels.map(channel => textOf(version, channel.id))
+                                      ),
+                                  ]
                         return (
                             <View key={index}>
                                 <Pressable
@@ -475,18 +480,23 @@ function Taken({
 }) {
     const { say, theme, openPublication } = useApp()
     const version = set.versions[set.chosen!]!
+    const hasChannels = set.channels.length > 0
     const groups = new Map<string, PostVersionChannel[]>()
-    for (const channel of set.channels) {
-        const text = textOf(version, channel.id)
-        groups.set(text, [...(groups.get(text) ?? []), channel])
+    if (hasChannels) {
+        for (const channel of set.channels) {
+            const text = textOf(version, channel.id)
+            groups.set(text, [...(groups.get(text) ?? []), channel])
+        }
+    } else {
+        groups.set(textOf(version, '') || (Object.values(version.texts)[0] ?? ''), [])
     }
     const editable = set.channels.find(item => item.publicationId !== null)?.publicationId
     const waits = set.state === 'taken'
     return (
         <View style={{ gap: 10 }}>
-            {[...groups].map(([text, channels]) => (
+            {[...groups].map(([text, channels], groupIndex) => (
                 <View
-                    key={channels[0]!.id}
+                    key={channels[0]?.id ?? `draft-${groupIndex}`}
                     style={{
                         gap: 10,
                         padding: 14,
@@ -496,23 +506,31 @@ function Taken({
                     }}>
                     <Words text={text} />
                     <LibraryPictures projectId={set.projectId} ids={set.media} />
-                    <View style={{ gap: 6 }}>
-                        {channels.map(channel => (
-                            <Channel key={channel.id} channel={channel} timeZone={set.timeZone} />
-                        ))}
-                    </View>
+                    {channels.length > 0 ? (
+                        <View style={{ gap: 6 }}>
+                            {channels.map(channel => (
+                                <Channel
+                                    key={channel.id}
+                                    channel={channel}
+                                    timeZone={set.timeZone}
+                                />
+                            ))}
+                        </View>
+                    ) : null}
                 </View>
             ))}
             <Quiet>
                 {waits
-                    ? say('dot_card_unplanned_label')
+                    ? hasChannels
+                        ? say('dot_card_unplanned_label')
+                        : say('versions_no_channel_label')
                     : set.state === 'planned'
                       ? say('publication_state_queued')
                       : say('publication_state_published')}
             </Quiet>
             {set.state === 'published' ? null : (
                 <View style={actionRow}>
-                    {waits ? (
+                    {waits && hasChannels ? (
                         <ActionButton
                             label={say('dot_card_schedule_button')}
                             disabled={pending}

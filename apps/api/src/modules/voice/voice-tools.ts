@@ -58,7 +58,12 @@ export const voiceTools: readonly AssistantToolSpec<DisplayResult>[] = [
                     maxLength: 120,
                     description: 'What the post is about, in a few words of their language.',
                 },
-                channels: { type: 'array', items: { type: 'string' }, minItems: 1 },
+                channels: {
+                    type: 'array',
+                    items: { type: 'string' },
+                    description:
+                        'Channel names or ids. Leave out when the project has no channels yet: versions can still be shown and taken.',
+                },
                 news: {
                     type: 'string',
                     description:
@@ -110,7 +115,7 @@ export const voiceTools: readonly AssistantToolSpec<DisplayResult>[] = [
                     description: 'The draft these are other versions of, when there is one.',
                 },
             },
-            required: ['project', 'subject', 'channels', 'news', 'versions'],
+            required: ['project', 'subject', 'news', 'versions'],
             additionalProperties: false,
         },
         async run({ project: wanted, versions, news: _news, ...input }, api) {
@@ -125,8 +130,11 @@ export const voiceTools: readonly AssistantToolSpec<DisplayResult>[] = [
                     versions: records(versions).map(({ tells: _facts, ...version }) => version),
                 }
             )
+            const hasChannels = Array.isArray(made.channels) && made.channels.length > 0
             return display(
-                `They see the versions (id ${String(made.id)}) with a button to take one. Say in one short sentence that they can take one or tell you what to change. Never repeat a text, and do not write another post for this.`,
+                hasChannels
+                    ? `They see the versions (id ${String(made.id)}) with a button to take one. Say in one short sentence that they can take one or tell you what to change. Never repeat a text, and do not write another post for this.`
+                    : `They see the versions (id ${String(made.id)}) with a button to take one. ${project.name} has no channel yet, so nothing is planned. Say in one short sentence that they can take one or tell you what to change, and ask which network it is for (and whether they want to post by hand or connect their account). Never repeat a text, and do not write another post for this.`,
                 versionsBlock(project.id, made)
             )
         },
@@ -134,7 +142,7 @@ export const voiceTools: readonly AssistantToolSpec<DisplayResult>[] = [
     {
         name: takeVersionToolName,
         description:
-            'When they choose among versions with words: “the second but shorter”, “mix 1 and 3”, “none”. The post appears, ready to be planned by them.',
+            'When they choose among versions with words: “the second but shorter”, “mix 1 and 3”, “none”. Also use channels to place a version written without a channel onto newly created channels without rewriting the text.',
         approval: false,
         parameters: {
             type: 'object',
@@ -147,6 +155,12 @@ export const voiceTools: readonly AssistantToolSpec<DisplayResult>[] = [
                     maxItems: postVersionsMax,
                     description: 'The numbers they named; empty for none.',
                 },
+                channels: {
+                    type: 'array',
+                    items: { type: 'string' },
+                    description:
+                        'Optional channel names or ids when placing versions written without a channel onto channels.',
+                },
                 text: {
                     type: 'string',
                     maxLength: 20_000,
@@ -158,7 +172,7 @@ export const voiceTools: readonly AssistantToolSpec<DisplayResult>[] = [
             required: ['project', 'id', 'versions'],
             additionalProperties: false,
         },
-        async run({ project: wanted, id, versions, text, others: apart }, api) {
+        async run({ project: wanted, id, versions, channels, text, others: apart }, api) {
             const project = await resolveProject(api, wanted)
             const base = `/api/projects/${encode(project.id)}/post-versions/${encode(requiredText(id, 'the id of the versions'))}`
             if (!Array.isArray(versions)) throw new AssistantToolError('Name the versions.')
@@ -169,13 +183,37 @@ export const voiceTools: readonly AssistantToolSpec<DisplayResult>[] = [
                     versionsBlock(project.id, left)
                 )
             }
+            const channelNames = Array.isArray(channels)
+                ? channels.filter(
+                      (item): item is string => typeof item === 'string' && item.trim() !== ''
+                  )
+                : []
+            if (channelNames.length > 0) {
+                const current = await ok(api, 'GET', base)
+                const alreadyChosen = typeof current.chosen === 'number'
+                const placed = await ok(api, 'POST', `${base}/channels`, { channels: channelNames })
+                if (
+                    alreadyChosen &&
+                    versions.length === 1 &&
+                    versions[0] === Number(current.chosen) + 1 &&
+                    (typeof text !== 'string' || text.trim() === '') &&
+                    (!Array.isArray(apart) || apart.length === 0)
+                )
+                    return display(
+                        'Placed the taken text on the channel(s) as an unscheduled draft without rewriting it. They see the post with its time and the button to plan it: it is NOT planned. Do not call schedule_publications for it. Say in a few words what you did, without repeating the text.',
+                        versionsBlock(project.id, placed)
+                    )
+            }
             const taken = await ok(api, 'POST', `${base}/take`, {
                 versions,
                 ...(typeof text === 'string' && text.trim() !== '' ? { text } : {}),
                 ...(Array.isArray(apart) && apart.length > 0 ? { others: apart } : {}),
             })
+            const hasChannels = Array.isArray(taken.channels) && taken.channels.length > 0
             return display(
-                'Taken. They see the post with its time and the button to plan it: it is NOT planned. Do not call schedule_publications for it. Say in a few words what you did, without repeating the text.',
+                hasChannels
+                    ? 'Taken. They see the post with its time and the button to plan it: it is NOT planned. Do not call schedule_publications for it. Say in a few words what you did, without repeating the text.'
+                    : `Taken. ${project.name} has no channel yet, so nothing is planned and the text is kept ready. Ask which network it is for (and whether they publish by hand or want to connect an account) so you can set up a channel and put this text there without rewriting it.`,
                 versionsBlock(project.id, taken)
             )
         },

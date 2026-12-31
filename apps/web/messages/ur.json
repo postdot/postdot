@@ -7127,5 +7127,19 @@
                 "countPlural=other": "{c} رہنما ہدایات"
             }
         }
-    ]
+    ],
+    "versions_no_channel_label": "ابھی کوئی چینل نہیں",
+    "assistant_action_create_channel_label": "چینل بنائیں",
+    "assistant_action_rename_channel_label": "چینل کا نام بدلیں",
+    "assistant_action_archive_channel_label": "چینل محفوظ کریں",
+    "assistant_action_restore_channel_label": "چینل بحال کریں",
+    "assistant_action_get_channel_cadence_label": "چینل کی رفتار اور اوقات پڑھیں",
+    "assistant_action_set_channel_cadence_label": "چینل کی رفتار اور اوقات مقرر کریں",
+    "assistant_action_connect_channel_label": "چینل جوڑیں",
+    "assistant_action_check_channel_connection_label": "چینل کنکشن چیک کریں",
+    "assistant_action_get_project_settings_label": "پروجیکٹ سیٹنگز پڑھیں",
+    "assistant_action_update_project_settings_label": "پروجیکٹ سیٹنگز بدلیں",
+    "assistant_action_list_feeds_label": "فالو کی گئی سائٹس دیکھیں",
+    "assistant_action_add_feed_label": "سائٹ فالو کریں",
+    "assistant_action_remove_feed_label": "سائٹ ان فالو کریں"
 }

@@ -250,14 +250,13 @@ export function createConnectPageRoutes(options: {
                 : ((await answer.json().catch(() => null)) as {
                       readonly error?: { readonly code?: unknown }
                   } | null)
-            await links.store.settle(
-                link.id,
-                answer.ok
-                    ? 'connected'
-                    : typeof error?.error?.code === 'string'
-                      ? error.error.code
-                      : 'failed'
-            )
+            const outcome = answer.ok
+                ? 'connected'
+                : typeof error?.error?.code === 'string'
+                  ? error.error.code
+                  : 'failed'
+            await links.store.settle(link.id, outcome)
+            if (outcome === 'connected') links.notifyConnected(link)
             return new Response(null, {
                 status: 303,
                 headers: { ...pageHeaders, location: `/connect/result/${link.id}` },

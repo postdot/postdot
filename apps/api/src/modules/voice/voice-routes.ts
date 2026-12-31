@@ -171,6 +171,33 @@ export function registerVoiceRoutes<const Routes extends Record<string, unknown>
     const ofSet = Type.Object({ projectId: id, versionsId: id })
     const ofNote = Type.Object({ projectId: id, noteId: id })
     return app
+        .get(
+            versionsPath,
+            {
+                auth: true,
+                params: inProject,
+                query: Type.Object({
+                    waiting: Type.Optional(Type.Boolean()),
+                }),
+                response: {
+                    200: Type.Object({ sets: Type.Array(postVersionsSchema) }),
+                    ...errors,
+                },
+                detail: {
+                    operationId: 'listWaitingPostVersions',
+                    summary: 'List recent taken post versions waiting for a channel',
+                    tags: ['Posts'],
+                },
+            },
+            async ({ user, params, status }) => {
+                try {
+                    return { sets: await voice.waiting(user.id, params.projectId) }
+                } catch (error) {
+                    const answer = said(error)
+                    return status(answer.status, answer.body)
+                }
+            }
+        )
         .post(
             versionsPath,
             {
@@ -178,17 +205,20 @@ export function registerVoiceRoutes<const Routes extends Record<string, unknown>
                 params: inProject,
                 body: Type.Object({
                     subject: Type.String({ minLength: 1, maxLength: 200 }),
-                    channels: Type.Array(Type.String({ minLength: 1 }), {
-                        maxItems: 50,
-                        description: 'Channel names or ids.',
-                    }),
+                    channels: Type.Optional(
+                        Type.Array(Type.String({ minLength: 1 }), {
+                            maxItems: 50,
+                            description:
+                                'Channel names or ids. Omit or pass empty when the project has no channels yet.',
+                        })
+                    ),
                     versions: Type.Array(
                         Type.Object({
                             name: Type.String({ minLength: 1, maxLength: 80 }),
                             text,
                             others,
                         }),
-                        { minItems: postVersionsMin, maxItems: postVersionsMax }
+                        { minItems: 1, maxItems: postVersionsMax }
                     ),
                     time: Type.Optional(
                         Type.String({
@@ -205,7 +235,7 @@ export function registerVoiceRoutes<const Routes extends Record<string, unknown>
                     operationId: 'proposePostVersions',
                     summary: 'Propose versions of one post to choose from',
                     description:
-                        'Two to four versions of the same post, for one choice. Nothing becomes a draft until one is taken. Versions that tell the same things, whatever the order, are refused once.',
+                        'Two to four versions of the same post, for one choice (or one single draft when the project has no channels yet). Nothing becomes a draft until one is taken. Versions that tell the same things, whatever the order, are refused once.',
                     tags: ['Posts'],
                 },
             },
@@ -236,6 +266,43 @@ export function registerVoiceRoutes<const Routes extends Record<string, unknown>
             async ({ user, params, status }) => {
                 try {
                     return await voice.view(user.id, params.projectId, params.versionsId)
+                } catch (error) {
+                    const answer = said(error)
+                    return status(answer.status, answer.body)
+                }
+            }
+        )
+        .post(
+            `${versionsPath}/:versionsId/channels`,
+            {
+                auth: true,
+                params: ofSet,
+                body: Type.Object({
+                    channels: Type.Array(Type.String({ minLength: 1 }), {
+                        minItems: 1,
+                        maxItems: 50,
+                        description: 'Channel names or ids to place these versions on.',
+                    }),
+                    revision,
+                }),
+                response: { 200: postVersionsSchema, ...errors },
+                detail: {
+                    operationId: 'placePostVersionsOnChannels',
+                    summary: 'Attach channels to versions written without a channel',
+                    description:
+                        'Moves a channel-less set onto the named channels without rewriting its text. If a version was already taken, creates its draft publications right away.',
+                    tags: ['Posts'],
+                },
+            },
+            async ({ user, params, body, request, status }) => {
+                try {
+                    return await voice.place(
+                        user.id,
+                        params.projectId,
+                        params.versionsId,
+                        body,
+                        as(request)
+                    )
                 } catch (error) {
                     const answer = said(error)
                     return status(answer.status, answer.body)

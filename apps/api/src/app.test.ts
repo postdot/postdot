@@ -1932,6 +1932,7 @@ describe('Postdot API', () => {
                 '/api/settings/assistant/guideline-limits',
                 '/api/projects/{projectId}/post-versions',
                 '/api/projects/{projectId}/post-versions/{versionsId}',
+                '/api/projects/{projectId}/post-versions/{versionsId}/channels',
                 '/api/projects/{projectId}/post-versions/{versionsId}/take',
                 '/api/projects/{projectId}/post-versions/{versionsId}/leave',
                 '/api/projects/{projectId}/post-versions/{versionsId}/plan',

@@ -42,6 +42,8 @@ const reaches: Readonly<Record<string, Reach>> = {
     delete_signature: 'remove',
     archive_tag: 'remove',
     remove_source: 'remove',
+    archive_channel: 'remove',
+    remove_feed: 'remove',
     edit_draft: 'change',
     attach_media: 'change',
     duplicate_post: 'change',
@@ -59,6 +61,13 @@ const reaches: Readonly<Record<string, Reach>> = {
     rename_source: 'change',
     refresh_source: 'change',
     restore_source: 'change',
+    create_channel: 'change',
+    rename_channel: 'change',
+    restore_channel: 'change',
+    set_channel_cadence: 'change',
+    connect_channel: 'change',
+    update_project_settings: 'change',
+    add_feed: 'change',
     reply_to_comment: 'reply',
 }
 
@@ -99,6 +108,22 @@ const sourceManageWriteTools: ReadonlySet<string> = new Set([
     'restore_source',
 ])
 
+const settingsWriteTools: ReadonlySet<string> = new Set([
+    'create_channel',
+    'rename_channel',
+    'archive_channel',
+    'restore_channel',
+    'set_channel_cadence',
+    'connect_channel',
+    'update_project_settings',
+    'add_feed',
+    'remove_feed',
+])
+
+const settingsUrlTools: ReadonlySet<string> = new Set(['add_feed', 'update_project_settings'])
+
+const settingsClassARemoveTools: ReadonlySet<string> = new Set(['archive_channel', 'remove_feed'])
+
 function personNamedSource(said: string, snapshot: AssistantApprovalSnapshot): boolean {
     if (snapshot.url !== undefined && personGaveSourceAddress(said, snapshot.url)) return true
     const [target] = snapshot.targets
@@ -135,6 +160,13 @@ function personAsked(action: PersonAction): boolean {
         if (tool === 'add_source' && snapshot.sourceProposal?.address)
             return personGaveSourceAddress(said, snapshot.sourceProposal.address)
         return !readSomething(action) || personNamedSource(said, snapshot)
+    }
+    if (settingsWriteTools.has(tool)) {
+        if (settingsUrlTools.has(tool) && snapshot.url !== undefined)
+            return personGaveSourceAddress(said, snapshot.url)
+        // Once outside content is in view, settings changes wait on a card unless the person
+        // typed the exact address themselves.
+        return !readSomething(action)
     }
     // A page, or a quotation of one, may name other posts: only what was made here, or what the
     // person pointed at, goes on from there.
@@ -205,6 +237,8 @@ export interface ActionFacts {
     choice(family: PermissionFamily): Promise<PermissionChoice | null>
     /** Nobody wrote the request: a scheduled run. No permission applies. */
     readonly unattended: boolean
+    /** The bot started this turn on its own initiative (wake-up or watched event). */
+    readonly initiative?: boolean
     /**
      * The leave was given to somebody lasting, for what they do by themselves: a dot told to reply
      * answers what strangers write, which is what the leave is about. It also goes on with the
@@ -265,6 +299,14 @@ export async function decideAction(facts: ActionFacts): Promise<ActionDecision> 
         const { wantOurs: _dropped, ...proposal } = snapshot.sourceProposal
         return { kind: 'ask', snapshot: { ...snapshot, sourceProposal: proposal } }
     }
+    // Same for a feed or project website address the person did not write themselves.
+    if (
+        settingsUrlTools.has(tool) &&
+        snapshot.url !== undefined &&
+        !personGaveSourceAddress(said, snapshot.url)
+    ) {
+        return { kind: 'ask', snapshot }
+    }
     // Past the limit of a channel is for the person to agree to.
     if (!mayStayQuiet || snapshot.exceedCadence === true) return { kind: 'ask', snapshot }
     const now = facts.now()
@@ -275,10 +317,30 @@ export async function decideAction(facts: ActionFacts): Promise<ActionDecision> 
     if (levelNow === 'each') return { kind: 'ask', snapshot }
     if (family === null || unattended) return { kind: 'ask', snapshot }
     const choice = await facts.choice(family)
+    const outside = work.everReadOutside || readSomething(action)
+    // On a bot's own initiative, Class A settings changes show a card unless the person
+    // explicitly gave it leave to act alone, and never run when outside content is in view.
+    if (facts.initiative === true && settingsWriteTools.has(tool)) {
+        if (choice === 'alone' && !outside) return { kind: 'run', snapshot, permission: family }
+        return {
+            kind: 'ask',
+            snapshot,
+            ...(outside
+                ? { cautious: true as const }
+                : canRemember(family)
+                  ? { remember: family }
+                  : {}),
+        }
+    }
     if (choice !== 'ask' && levelNow !== null && levelAllows(levelNow, action))
         return { kind: 'run', snapshot }
     // An address they wrote themselves is kept at once, whatever was read before: it can be undone.
-    if (tool === 'add_source' && snapshot.sourceProposal?.address && choice !== 'ask' && !inPanel)
+    if (
+        ((tool === 'add_source' && snapshot.sourceProposal?.address) ||
+            (settingsUrlTools.has(tool) && snapshot.url !== undefined)) &&
+        choice !== 'ask' &&
+        !inPanel
+    )
         return { kind: 'run', snapshot }
     // Removing a project source has a 10-minute restore window (Class A): done at once when the
     // person asks for it, unless they set write actions to ask each time. On a bot's own initiative
@@ -287,12 +349,22 @@ export async function decideAction(facts: ActionFacts): Promise<ActionDecision> 
         tool === 'remove_source' &&
         (await facts.choice('write')) !== 'ask' &&
         personRequests(said).asks.has('remove') &&
-        (!(work.everReadOutside || readSomething(action)) || personNamedSource(said, snapshot))
+        (!outside || personNamedSource(said, snapshot))
+    )
+        return { kind: 'run', snapshot }
+    // Archiving a channel or removing a feed is Class A with easy undo: done at once when the
+    // person asks and nothing outside is in view.
+    if (
+        settingsClassARemoveTools.has(tool) &&
+        (await facts.choice('write')) !== 'ask' &&
+        personRequests(said).asks.has('remove') &&
+        !outside
     )
         return { kind: 'run', snapshot }
     if ((choice ?? (inPanel ? 'ask' : defaultPermissions[family])) === 'alone') {
         // What was read from outside may ask for things too. Then the words of the person decide.
-        const outside = work.everReadOutside || readSomething(action)
+        if (settingsWriteTools.has(tool) && outside)
+            return { kind: 'ask', snapshot, cautious: true }
         const leave =
             facts.standing === true &&
             (family === 'reply'
