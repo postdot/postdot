@@ -6081,7 +6081,7 @@
     "performance_full_report": "Laporan lengkap",
     "project_archive_title": "Arsip proyek",
     "project_archive_export_title": "Unduh arsip proyek",
-    "project_archive_export_description": "Berisi postingan, kanal, pengaturan, dan daftar sumber. Tanpa halaman tersimpan, metode, panduan, data masuk, atau umpan.",
+    "project_archive_export_description": "Berisi postingan, saluran, pengaturan, dan daftar sumber. Tanpa halaman tersimpan, metode, panduan, detail masuk, atau feed.",
     "project_archive_export_button": "Unduh arsip",
     "project_archive_preparing_message": "Menyiapkan arsip Anda. Ini bisa memakan waktu satu menit.",
     "project_archive_downloaded_message": "Arsip diunduh.",

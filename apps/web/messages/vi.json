@@ -6087,7 +6087,7 @@
     "performance_full_report": "Báo cáo đầy đủ",
     "project_archive_title": "Lưu trữ dự án",
     "project_archive_export_title": "Tải lưu trữ dự án",
-    "project_archive_export_description": "Gồm bài viết, kênh, cài đặt và danh sách nguồn. Không gồm trang đã lưu, phương pháp, hướng dẫn, thông tin đăng nhập và nguồn cấp.",
+    "project_archive_export_description": "Gồm bài đăng, kênh, cài đặt và danh sách nguồn. Không gồm trang đã lưu, phương pháp, hướng dẫn, thông tin đăng nhập và nguồn cấp dữ liệu.",
     "project_archive_export_button": "Tải lưu trữ",
     "project_archive_preparing_message": "Đang chuẩn bị lưu trữ của bạn. Việc này có thể mất một phút.",
     "project_archive_downloaded_message": "Đã tải lưu trữ.",

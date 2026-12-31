@@ -6182,7 +6182,7 @@
     "performance_full_report": "Rapport complet",
     "project_archive_title": "Archive du projet",
     "project_archive_export_title": "Télécharger l’archive du projet",
-    "project_archive_export_description": "Publications, canaux, paramètres et liste des sources. Sans pages enregistrées, méthodes, consignes, identifiants ni flux.",
+    "project_archive_export_description": "Posts, canaux, réglages et liste des sources. Sans les pages enregistrées, les méthodes, les consignes, les identifiants de connexion ni les fils.",
     "project_archive_export_button": "Télécharger l’archive",
     "project_archive_preparing_message": "Préparation de votre archive. Cela peut prendre une minute.",
     "project_archive_downloaded_message": "Archive téléchargée.",

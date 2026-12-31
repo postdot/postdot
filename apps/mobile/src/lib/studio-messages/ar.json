@@ -2876,7 +2876,7 @@
     "project_archive_damaged_message": "هذا الأرشيف تالف أو غير مكتمل. نزّل أرشيفا جديدا وحاول مرة أخرى.",
     "project_archive_downloaded_message": "تم تنزيل الأرشيف.",
     "project_archive_empty_message": "هذا الأرشيف فارغ. اختر ملفا آخر.",
-    "project_archive_export_description": "يشمل المنشورات والقنوات والإعدادات وقائمة المصادر. لا يشمل الصفحات المحفوظة والأساليب والإرشادات وبيانات الدخول والموجزات.",
+    "project_archive_export_description": "يشمل المنشورات والقنوات والإعدادات وقائمة المصادر. لا يشمل الصفحات المحفوظة والأساليب والإرشادات وبيانات تسجيل الدخول والخلاصات.",
     "project_archive_export_title": "تنزيل أرشيف المشروع",
     "project_archive_failed_message": "تعذر تجهيز الأرشيف. حاول مرة أخرى.",
     "project_archive_forbidden_message": "تحتاج إلى إدارة مساحة العمل هذه لاستيراد مشروع.",

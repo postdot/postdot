@@ -6467,7 +6467,7 @@
     "performance_full_report": "التقرير الكامل",
     "project_archive_title": "أرشيف المشروع",
     "project_archive_export_title": "تنزيل أرشيف المشروع",
-    "project_archive_export_description": "يشمل المنشورات والقنوات والإعدادات وقائمة المصادر. لا يشمل الصفحات المحفوظة والأساليب والإرشادات وبيانات الدخول والموجزات.",
+    "project_archive_export_description": "يشمل المنشورات والقنوات والإعدادات وقائمة المصادر. لا يشمل الصفحات المحفوظة والأساليب والإرشادات وبيانات تسجيل الدخول والخلاصات.",
     "project_archive_export_button": "تنزيل الأرشيف",
     "project_archive_preparing_message": "جارٍ تجهيز أرشيفك. قد يستغرق ذلك دقيقة.",
     "project_archive_downloaded_message": "تم تنزيل الأرشيف.",

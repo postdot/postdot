@@ -6277,7 +6277,7 @@
     "performance_full_report": "Полный отчёт",
     "project_archive_title": "Архив проекта",
     "project_archive_export_title": "Скачать архив проекта",
-    "project_archive_export_description": "Публикации, каналы, настройки и список источников. Без сохранённых страниц, методов, рекомендаций, данных для входа и лент.",
+    "project_archive_export_description": "Посты, каналы, настройки и список источников. Без сохранённых страниц, методов, рекомендаций, данных для входа и лент.",
     "project_archive_export_button": "Скачать архив",
     "project_archive_preparing_message": "Ваш архив готовится. Это может занять минуту.",
     "project_archive_downloaded_message": "Архив скачан.",

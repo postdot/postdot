@@ -2716,7 +2716,7 @@
     "project_archive_damaged_message": "Dieses Archiv ist beschädigt oder unvollständig. Laden Sie ein frisches Archiv herunter und versuchen Sie es erneut.",
     "project_archive_downloaded_message": "Archiv heruntergeladen.",
     "project_archive_empty_message": "Dieses Archiv ist leer. Wählen Sie eine andere Datei.",
-    "project_archive_export_description": "Beiträge, Kanäle, Einstellungen und Quellenliste. Ohne gespeicherte Seiten, Methoden, Richtlinien, Zugangsdaten und Feeds.",
+    "project_archive_export_description": "Posts, Kanäle, Einstellungen und Quellenliste. Ohne gespeicherte Seiten, Methoden, Richtlinien, Zugangsdaten und Feeds.",
     "project_archive_export_title": "Projektarchiv herunterladen",
     "project_archive_failed_message": "Das Archiv konnte nicht vorbereitet werden. Versuchen Sie es erneut.",
     "project_archive_forbidden_message": "Sie müssen diesen Arbeitsbereich verwalten, um ein Projekt zu importieren.",

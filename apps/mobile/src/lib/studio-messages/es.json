@@ -2756,7 +2756,7 @@
     "project_archive_damaged_message": "Este archivo está dañado o incompleto. Descargue un archivo nuevo y vuelva a intentarlo.",
     "project_archive_downloaded_message": "Archivo descargado.",
     "project_archive_empty_message": "Este archivo está vacío. Elija otro archivo.",
-    "project_archive_export_description": "Publicaciones, canales, ajustes y lista de fuentes. Sin páginas guardadas, métodos, directrices, credenciales ni feeds.",
+    "project_archive_export_description": "Posts, canales, ajustes y lista de fuentes. Sin páginas guardadas, métodos, directrices, credenciales ni feeds.",
     "project_archive_export_title": "Descargar archivo del proyecto",
     "project_archive_failed_message": "No se pudo preparar el archivo. Inténtelo de nuevo.",
     "project_archive_forbidden_message": "Necesita administrar este espacio de trabajo para importar un proyecto.",

@@ -2716,7 +2716,7 @@
     "project_archive_damaged_message": "Arsip ini rusak atau tidak lengkap. Unduh arsip baru dan coba lagi.",
     "project_archive_downloaded_message": "Arsip diunduh.",
     "project_archive_empty_message": "Arsip ini kosong. Pilih file lain.",
-    "project_archive_export_description": "Berisi postingan, kanal, pengaturan, dan daftar sumber. Tanpa halaman tersimpan, metode, panduan, data masuk, atau umpan.",
+    "project_archive_export_description": "Berisi postingan, saluran, pengaturan, dan daftar sumber. Tanpa halaman tersimpan, metode, panduan, detail masuk, atau feed.",
     "project_archive_export_title": "Unduh arsip proyek",
     "project_archive_failed_message": "Arsip tidak dapat disiapkan. Coba lagi.",
     "project_archive_forbidden_message": "Anda harus mengelola ruang kerja ini untuk mengimpor proyek.",

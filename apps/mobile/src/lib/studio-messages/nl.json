@@ -2716,7 +2716,7 @@
     "project_archive_damaged_message": "Dit archief is beschadigd of onvolledig. Download een nieuw archief en probeer het opnieuw.",
     "project_archive_downloaded_message": "Archief gedownload.",
     "project_archive_empty_message": "Dit archief is leeg. Kies een ander bestand.",
-    "project_archive_export_description": "Berichten, kanalen, instellingen en bronnenlijst. Zonder opgeslagen pagina’s, methoden, richtlijnen, inloggegevens en feeds.",
+    "project_archive_export_description": "Posts, kanalen, instellingen en bronnenlijst. Zonder opgeslagen pagina’s, methoden, richtlijnen, inloggegevens en feeds.",
     "project_archive_export_title": "Projectarchief downloaden",
     "project_archive_failed_message": "Het archief kon niet worden voorbereid. Probeer het opnieuw.",
     "project_archive_forbidden_message": "Je moet deze werkruimte beheren om een project te importeren.",
