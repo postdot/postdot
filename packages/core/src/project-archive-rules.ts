@@ -87,6 +87,7 @@ export interface ProjectArchiveSkippedSummary {
     readonly comments: boolean
     readonly media: boolean
     readonly feeds: boolean
+    readonly sources: boolean
 }
 
 /**
@@ -107,5 +108,6 @@ export function projectArchiveSkippedSummary(
         comments: carried.has('publicationComments'),
         media: carried.has('mediaAssets'),
         feeds: carried.has('feeds') || carried.has('feedItems'),
+        sources: carried.has('sources'),
     }
 }

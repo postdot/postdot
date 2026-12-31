@@ -225,6 +225,35 @@ export class PostgresSqlDatabase implements SqlDatabase {
         })
     }
 
+    /** Concurrent index builds wait for old snapshots. A blocking SELECT
+     * pg_advisory_lock would itself hold one while waiting for the builder. */
+    async withMaintenanceSession<T>(
+        operation: (session: Pick<SqlDatabase, 'exec' | 'statement'>) => Promise<T>
+    ): Promise<T> {
+        const connection = await this.#client.reserve()
+        const lock = [exclusiveLockNamespace, exclusiveLockKey('migration-maintenance')]
+        try {
+            const deadline = performance.now() + 30_000
+            for (;;) {
+                const [row] = await connection.unsafe(
+                    'select pg_try_advisory_lock($1, $2) as acquired',
+                    lock
+                )
+                if (row.acquired) break
+                if (performance.now() >= deadline)
+                    throw new Error('Timed out waiting for PostgreSQL migration maintenance')
+                await Bun.sleep(100)
+            }
+            try {
+                return await operation(new PostgresSqlDatabase(connection))
+            } finally {
+                await connection.unsafe('select pg_advisory_unlock($1, $2)', lock)
+            }
+        } finally {
+            await connection.release()
+        }
+    }
+
     afterCommit(callback: () => void, scope: SqlCommitScope = 'savepoint'): void {
         const frame = this.#activeFrame()
         if (frame === undefined) callback()

@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 
 import type { DatabaseHandle } from '../client'
 import type { SqlDatabase, SqlDialect } from './port'
+import { PostgresSqlDatabase } from './postgres-adapter'
 import { firstParenthesized, splitTopLevel } from './schema-introspection'
 
 /**
@@ -259,7 +260,14 @@ async function runMaintenanceSections(
         // Parse before executing anything: a malformed maintenance
         // statement fails with the migration named, not mid-batch.
         const statements = parseMaintenanceStatements(maintenanceSql, label)
-        await runPostgresMaintenance(sql, statements, label)
+        // A live concurrent build also appears invalid. Keep another startup
+        // from dropping it as abandoned. Use the lock holder for every query
+        // so a single-connection transfer pool never waits on itself.
+        if (!(sql instanceof PostgresSqlDatabase))
+            throw new Error('PostgreSQL maintenance requires a dedicated session')
+        await sql.withMaintenanceSession(session =>
+            runPostgresMaintenance(session, statements, label)
+        )
     } else {
         await sql.exec(maintenanceSql)
     }
@@ -295,16 +303,10 @@ async function logMigrationBlockers(sql: SqlDatabase, migration: PortableMigrati
     }
 }
 
-/**
- * Runs PostgreSQL maintenance statements without holding any lock across
- * statements: two instances starting together may race their concurrent
- * builds (the loser gets a deadlock or duplicate-table error), so a lost
- * race retries and every pass ends by verifying the named indexes are
- * valid before the migration is recorded. No connection is reserved, so
- * single-connection pools (the transfer quiescence handle) cannot starve.
- */
+type MaintenanceSession = Pick<SqlDatabase, 'exec' | 'statement'>
+
 async function runPostgresMaintenance(
-    sql: SqlDatabase,
+    sql: MaintenanceSession,
     statements: readonly MaintenanceStatement[],
     label: string
 ): Promise<void> {
@@ -330,7 +332,7 @@ async function runPostgresMaintenance(
 }
 
 async function execPostgresMaintenance(
-    sql: SqlDatabase,
+    sql: MaintenanceSession,
     statements: readonly MaintenanceStatement[],
     label: string
 ): Promise<void> {
@@ -348,20 +350,20 @@ async function execPostgresMaintenance(
     }
     // One statement per call: a multi-statement simple query runs in an
     // implicit transaction block, which CREATE INDEX CONCURRENTLY rejects.
-    // Sequential calls usually reuse the idle pooled connection, so the
-    // lock_timeout bound normally applies to the builds; the reset keeps
-    // that connection clean for application work afterwards.
-    const execStatements = [
-        `set lock_timeout = '${postgresMaintenanceLockTimeout}'`,
-        ...drops,
-        ...statements.map(statement => statement.sql),
-        `set lock_timeout = '0'`,
-    ]
-    for (const statement of execStatements) await sql.exec(statement)
+    await sql.exec(`set lock_timeout = '${postgresMaintenanceLockTimeout}'`)
+    try {
+        for (const drop of drops) await sql.exec(drop)
+        for (const statement of statements) await sql.exec(statement.sql)
+    } finally {
+        await sql.exec('reset lock_timeout')
+    }
 }
 
 /** True when every named index exists and is valid; null when it is absent. */
-async function concurrentIndexValidity(sql: SqlDatabase, name: string): Promise<boolean | null> {
+async function concurrentIndexValidity(
+    sql: MaintenanceSession,
+    name: string
+): Promise<boolean | null> {
     const row = await sql
         .statement<{ readonly valid: number }, [string]>(
             `select x.indisvalid::int as valid
@@ -375,7 +377,7 @@ async function concurrentIndexValidity(sql: SqlDatabase, name: string): Promise<
 }
 
 async function concurrentIndexesValid(
-    sql: SqlDatabase,
+    sql: MaintenanceSession,
     names: readonly string[]
 ): Promise<boolean> {
     for (const name of names) {
@@ -596,7 +598,7 @@ function normalizePredicate(predicate: string): string {
  * loudly instead of being silently recorded over.
  */
 async function assertIndexDefinitionMatches(
-    sql: SqlDatabase,
+    sql: MaintenanceSession,
     statement: Extract<MaintenanceStatement, { kind: 'create-index' }>,
     label: string
 ): Promise<void> {
