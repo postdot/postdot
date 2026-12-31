@@ -388,6 +388,33 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     { operationId: 'proposeProjectVoice' },
     { operationId: 'getProjectVoiceNote' },
     { operationId: 'answerProjectVoiceNote', confirm: true },
+    // Bots
+    { operationId: 'listBots' },
+    { operationId: 'createBot' },
+    { operationId: 'getBot' },
+    { operationId: 'updateBot' },
+    { operationId: 'removeBot', confirm: true },
+    { operationId: 'pauseBot' },
+    { operationId: 'resumeBot' },
+    { operationId: 'listBotLines' },
+    {
+        operationId: 'sendBotMessage',
+        openWorld: true,
+        guidance: 'Read list_bot_lines after the returned lineId.',
+    },
+    { operationId: 'listBotCards' },
+    {
+        operationId: 'answerBotCard',
+        confirm: input => input.allow === true,
+        openWorld: true,
+        guidance: 'To accept, pass confirm:true and the seen value from the card.',
+    },
+    { operationId: 'listBotWakeups' },
+    { operationId: 'stopBotWakeup', confirm: true },
+    { operationId: 'listBotMemory' },
+    { operationId: 'correctBotMemory' },
+    { operationId: 'eraseBotMemory', confirm: true },
+    { operationId: 'getBotPermissions' },
     // Methods: ways of going about posts (ADR-122).
     {
         operationId: 'listProjectMethods',

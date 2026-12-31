@@ -7,6 +7,7 @@ import { registerAssistantConversationCommands } from './assistant-conversation-
 import { registerAssistantMemoryCommands } from './assistant-memory-commands'
 import { registerAutomationCommands } from './automation-commands'
 import { registerBackupCommands } from './backup-commands'
+import { registerBotCommands } from './bot-commands'
 import { registerBrowserCommands } from './browser-commands'
 import { registerChannelOperations } from './channel-operations'
 import { registerCompletionCommands } from './completion'
@@ -103,6 +104,7 @@ export function createProgram({
     registerAssistantConversationCommands(program)
     registerDiagnosticsCommands(program)
     registerBackupCommands(program)
+    registerBotCommands(program)
     registerProviderSetupCommands(program)
     registerDoctorCommands(program)
     registerProjectOperations(program)

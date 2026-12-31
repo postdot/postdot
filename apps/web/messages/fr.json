@@ -6307,6 +6307,8 @@
     "assistant_budgets_paused_message": "Automatisations en pause",
     "assistant_budgets_resumed_message": "Automatisations reprises",
     "assistant_budgets_image_count_message": "Images générées ce mois-ci : {count}.",
+    "api_keys_action_read_bots_label": "Consulter les bots",
+    "api_keys_action_write_bots_label": "Gérer les bots",
     "api_keys_action_read_automations_label": "Lire les automatisations",
     "api_keys_action_write_automations_label": "Gérer les automatisations",
     "automations_title": "Automatisations",

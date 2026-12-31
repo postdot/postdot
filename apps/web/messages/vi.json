@@ -6209,6 +6209,8 @@
     "assistant_budgets_paused_message": "Đã tạm dừng tự động hoá",
     "assistant_budgets_resumed_message": "Đã tiếp tục tự động hoá",
     "assistant_budgets_image_count_message": "{count} ảnh đã tạo trong tháng này.",
+    "api_keys_action_read_bots_label": "Xem bot",
+    "api_keys_action_write_bots_label": "Quản lý bot",
     "api_keys_action_read_automations_label": "Đọc tự động hóa",
     "api_keys_action_write_automations_label": "Quản lý tự động hóa",
     "automations_title": "Tự động hóa",

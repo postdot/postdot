@@ -137,6 +137,7 @@ import type { DiagnosticsChecksService } from '../diagnostics/checks'
 import type { DiagnosticsReportService } from '../diagnostics/report'
 import { registerDiagnosticsRoutes } from '../diagnostics/routes'
 import type { DotMemory } from '../dots/memory'
+import { createDotRoutes, type DotRoutesOptions } from '../dots/routes'
 import type { EmailSettingsService } from '../email/settings'
 import { registerEmailSettingsRoutes } from '../email/settings-routes'
 import { registerErrorReportingRoutes } from '../error-reporting/routes'
@@ -401,6 +402,7 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly signatures: ProjectSignatureService
     readonly assistantMemory?: AssistantMemoryService
     /** What the dots remember, erased with an access like the Assistant memory (ADR-117). */
+    readonly dotRoutes?: DotRoutesOptions
     readonly dotMemory?: Pick<DotMemory, 'prune'>
     readonly assistantSearch?: AssistantSearchStore
     readonly sharedAssistant?: SharedAssistantStores
@@ -628,8 +630,9 @@ export function createProjectModule(input: ProjectModuleOptions) {
             )
         },
     })
+    const dotRoutes = createDotRoutes(widenAuthenticatedElysia(authenticated), options.dotRoutes)
     const recoveryRoutes = registerRecoveryRoutes(
-        widenAuthenticatedElysia(authenticated),
+        widenAuthenticatedElysia(dotRoutes),
         options.access,
         options.recovery
     )
@@ -1427,6 +1430,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
                 (typeof onboardingChecklistRoutes)['~Routes'] &
                 (typeof projectGuidelineRoutes)['~Routes'] &
                 (typeof voiceRoutes)['~Routes'] &
+                (typeof dotRoutes)['~Routes'] &
                 (typeof methodRoutes)['~Routes'] &
                 (typeof automationRoutes)['~Routes'] &
                 (typeof projectChannelSetRoutes)['~Routes'] &

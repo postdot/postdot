@@ -77,6 +77,8 @@ export const userApiKeyCapabilitySchema = Type.Union([
     Type.Literal('browser:write'),
     Type.Literal('browser:manage'),
     Type.Literal('browser:lend'),
+    Type.Literal('bot:read'),
+    Type.Literal('bot:write'),
     Type.Literal('automation:read'),
     Type.Literal('automation:write'),
 ])

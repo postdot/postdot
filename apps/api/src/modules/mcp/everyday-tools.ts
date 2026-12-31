@@ -93,7 +93,7 @@ export const finderTools = [
         title: 'Find a tool',
         description:
             'Finds the Postdot tools that are not listed here: workspaces, members, access, API ' +
-            'keys, webhooks, automations, campaigns, share links, feeds, exports, deletion, ' +
+            'keys, bots, webhooks, automations, campaigns, share links, feeds, exports, deletion, ' +
             'provider connections, notifications and installation settings. Returns their names, ' +
             'descriptions and input schemas.',
         inputSchema: {

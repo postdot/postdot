@@ -222,7 +222,7 @@ import {
 import { createDotLife, type DotLife } from './modules/dots/life'
 import { createDotMemory, type DotMemory } from './modules/dots/memory'
 import type { DotReach } from './modules/dots/reach'
-import { createDotRoutes } from './modules/dots/routes'
+import type { DotRoutesOptions } from './modules/dots/routes'
 import { createDotWork, type DotComplete, type DotWork } from './modules/dots/work'
 import type { EmailSettingsService } from './modules/email/settings'
 import { createStudioFrames, studioPersonReader } from './modules/extension/studio-frame'
@@ -779,6 +779,7 @@ function createDomainApp({
     mediumFetcher,
     assistantMemory,
     dotMemory,
+    dotRoutes,
     assistantSearch,
     guidelines,
     voice,
@@ -810,6 +811,7 @@ function createDomainApp({
     linksPageRoutes: ReturnType<typeof createLinksPageRoutes>
     signatures: ProjectSignatureService
     assistantMemory?: AssistantMemoryService
+    dotRoutes?: DotRoutesOptions
     dotMemory?: DotMemory
     assistantSearch?: AssistantSearchStore
     /** Asks the shared Assistant worker to poll now; owned by the caller that starts it. */
@@ -1218,6 +1220,7 @@ function createDomainApp({
                 ...(transcriptionSettings === undefined ? {} : { transcriptionSettings }),
                 ...(webSearch === undefined ? {} : { webSearch }),
                 ...(assistantMemory === undefined ? {} : { assistantMemory }),
+                ...(dotRoutes === undefined ? {} : { dotRoutes }),
                 ...(dotMemory === undefined ? {} : { dotMemory }),
                 ...(assistantSearch === undefined ? {} : { assistantSearch }),
                 sharedAssistant,
@@ -1953,12 +1956,22 @@ export function createApp({
                   createRuntime: () => startAssistant(assistant),
               })
             : undefined
+    const authenticateToken = createAgentTokenAuthenticator({
+        auth,
+        oauth: resolvedOAuth,
+        access: assistantAccess,
+        usage: apiKeyUsage ?? createApiKeyUsageStore(database),
+        now: manualStoreOptions?.now,
+        onFirstUse: onApiKeyFirstUse,
+    })
     const relay =
         cluster && leadership
             ? createAssistantRelay({
                   auth,
                   configured,
                   authSecret: cluster.authSecret,
+                  authenticateToken,
+                  dispatchSecret: oauthSecurity.cookieSecret,
                   isLeader: cluster.isLeader,
                   state: leadership.state,
                   findAddress: cluster.findAddress,
@@ -2100,6 +2113,22 @@ export function createApp({
         assistantState,
         assistantMemory,
         dotMemory,
+        ...(dots === undefined || assistant === undefined
+            ? {}
+            : {
+                  dotRoutes: {
+                      auth,
+                      ...dots,
+                      memory: dotMemory,
+                      runtime: () => leadership?.current() ?? localAssistant,
+                      settings: assistant.settings,
+                      ...(assistant.dots?.language === undefined
+                          ? {}
+                          : { language: assistant.dots.language }),
+                      requiresTwoFactorSetup: userId =>
+                          assistantSecuritySettings.requiresTwoFactorSetup(userId),
+                  },
+              }),
         ...(assistant === undefined ? {} : { assistantSearch }),
         guidelines,
         voice,
@@ -2229,14 +2258,7 @@ export function createApp({
                 onFirstUse: onApiKeyFirstUse,
                 ...(oauthSecurity.issuer === undefined ? {} : { issuer: oauthSecurity.issuer }),
                 dispatchSecret: oauthSecurity.cookieSecret,
-                authenticateToken: createAgentTokenAuthenticator({
-                    auth,
-                    oauth: resolvedOAuth,
-                    access: assistantAccess,
-                    usage: apiKeyUsage ?? createApiKeyUsageStore(database),
-                    now: manualStoreOptions?.now,
-                    onFirstUse: onApiKeyFirstUse,
-                }),
+                authenticateToken,
             })
         )
         .use(
@@ -2257,22 +2279,6 @@ export function createApp({
                     ? {}
                     : { transcription: assistant.transcription }),
             })
-        )
-        .use(
-            dots === undefined || assistant === undefined
-                ? new Elysia()
-                : createDotRoutes({
-                      auth,
-                      ...dots,
-                      memory: dotMemory,
-                      runtime: () => leadership?.current() ?? localAssistant,
-                      settings: assistant.settings,
-                      ...(assistant.dots?.language === undefined
-                          ? {}
-                          : { language: assistant.dots.language }),
-                      requiresTwoFactorSetup: userId =>
-                          assistantSecuritySettings.requiresTwoFactorSetup(userId),
-                  })
         )
         .use(
             createAssistantPermissionRoutes({

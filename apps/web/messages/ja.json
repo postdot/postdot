@@ -6203,6 +6203,8 @@
     "assistant_budgets_paused_message": "自動化を一時停止しました",
     "assistant_budgets_resumed_message": "自動化を再開しました",
     "assistant_budgets_image_count_message": "今月生成された画像は {count} 枚です。",
+    "api_keys_action_read_bots_label": "ボットを閲覧",
+    "api_keys_action_write_bots_label": "ボットを管理",
     "api_keys_action_read_automations_label": "自動化を読み取る",
     "api_keys_action_write_automations_label": "自動化を管理する",
     "automations_title": "自動化",

@@ -57,6 +57,8 @@ const allCapabilities = [
     'browser:write',
     'browser:manage',
     'browser:lend',
+    'bot:read',
+    'bot:write',
     'automation:read',
     'automation:write',
 ] as const satisfies readonly UserApiKeyCapability[]
