@@ -340,6 +340,11 @@ export async function openDotWorld(
             manualStore: { now },
             labsSettings,
             accountOrigins: [baseURL],
+            sourceOwnOrigins: ['https://postdot.local'],
+            sourceResolveHostname: async hostname =>
+                hostname === 'internal.example'
+                    ? [{ address: '10.0.0.8', family: 4 as const }]
+                    : [{ address: '93.184.216.34', family: 4 as const }],
             ...(has.browser ? { browserService: browser.config, browserSessions } : {}),
             media: createMediaAssetStore(
                 database,

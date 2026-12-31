@@ -276,11 +276,10 @@ export async function decideAction(facts: ActionFacts): Promise<ActionDecision> 
     if (choice !== 'ask' && levelNow !== null && levelAllows(levelNow, action))
         return { kind: 'run', snapshot }
     // Removing a project source has a 15-second restore window (Class A): done at once when the
-    // person asks for it, unless they restricted writes or deletions. On a bot's own initiative
+    // person asks for it, unless they set write actions to ask each time. On a bot's own initiative
     // it follows the delete permission like other removals.
     if (
         tool === 'remove_source' &&
-        choice !== 'ask' &&
         (await facts.choice('write')) !== 'ask' &&
         personRequests(said).asks.has('remove') &&
         (!(work.everReadOutside || readSomething(action)) || personNamedSource(said, snapshot))
