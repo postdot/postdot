@@ -464,6 +464,8 @@ export function createMethodService(options: {
             /** Its key, or its name as they read it. */
             readonly method: string
             readonly subject: string
+            readonly language?: string | undefined
+            readonly length?: string | undefined
             readonly facts: readonly string[]
             readonly channel?: string | undefined
             readonly time?: string | undefined
@@ -514,7 +516,12 @@ export function createMethodService(options: {
             )
         const { brief, channels } = await briefOf(userId, project, facts, input.channel)
         if (channels.length === 0) throw invalid('This project has no channel to write for yet.')
-        const texts = await write(userId, brief, librarySheet(key), input.by)
+        const texts = await write(
+            userId,
+            { ...brief, language: input.language, length: input.length },
+            librarySheet(key),
+            input.by
+        )
         // Shown side by side, the same text twice would be a choice about nothing. In the trials, two
         // that a reader tells apart stay under 0.6.
         if (postTextLikeness(texts.without, texts.with) >= 0.7)

@@ -45,6 +45,11 @@ export const methodTools: readonly AssistantToolSpec<DisplayResult | string>[] =
                 project: projectParameter,
                 method: { type: 'string', description: 'Its id, or its key such as developers.' },
                 subject: text('What the post is about, in a few words of their language.', 120),
+                language: text(
+                    'Output language they requested for this post, even when different from the guidelines.',
+                    100
+                ),
+                length: text('Length they requested for this post.', 100),
                 facts: {
                     type: 'array',
                     items: { type: 'string', maxLength: 1_000 },

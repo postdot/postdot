@@ -122,7 +122,7 @@ afterEach(async () => {
 describe('the same post without and with a method', () => {
     test('two requests that know nothing of each other write them from the same facts', async () => {
         await world.post(garden, 'The first frost is for Thursday.', 'published')
-        world.mind = tries()
+        world.mind = tries({ language: 'Spanish', length: 'two sentences' })
         await say('we put a free pump in front of the workshop, a post? be brutally honest')
         const requests = world.seen.filter(isTrial)
         expect(requests).toHaveLength(2)
@@ -140,6 +140,8 @@ describe('the same post without and with a method', () => {
         expect(using.system.replace(added, '')).toBe(without.system)
         for (const { system, all, tools } of requests) {
             expect(all).toContain(facts[0]!)
+            expect(all).toContain('Spanish')
+            expect(all).toContain('two sentences')
             expect(system).toContain('Plain words.')
             expect(system).toContain('The first frost is for Thursday.')
             // Nothing of the conversation comes with them.
@@ -364,7 +366,7 @@ describe('the methods of a project', () => {
         await http('POST', '/methods/try', { method: 'in_public', subject: 'The pump', facts })
         for (const { system } of world.seen.filter(isTrial)) {
             expect(system).toContain('Always end with a rhyme.')
-            expect(system).toContain('which win over everything else here')
+            expect(system).toContain('subject to the requested language and length')
         }
     })
 
