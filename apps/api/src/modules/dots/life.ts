@@ -109,7 +109,16 @@ import { DotError, type DotMemory } from './memory'
 import { doubtInstructions, isQuiet, lookAgain, readVerdict } from './second-look'
 import { createShows } from './shows'
 import { spokenTimes } from './spoken'
-import { likeness, namesSomebody, onlyAcknowledges, plain, shorten, takesNote } from './text'
+import {
+    likeness,
+    namesSomebody,
+    onlyAcknowledges,
+    onlyQuestion,
+    plain,
+    saysYes,
+    shorten,
+    takesNote,
+} from './text'
 import {
     addWatch,
     bornWatching,
@@ -312,13 +321,25 @@ export function createDotLife(options: DotLifeOptions) {
         })
     }
 
+    const theirLines = async (dot: DotRecord, turn: DotTurnRecord) =>
+        (await life.linesAfter(dot.id, dot.heardLineId)).filter(
+            line => line.author === 'person' && line.id <= turn.heardLineId
+        )
     /** What they wrote for this turn. */
     const saidIn = async (dot: DotRecord, turn: DotTurnRecord) =>
-        (await life.linesAfter(dot.id, dot.heardLineId))
-            .filter(line => line.author === 'person' && line.id <= turn.heardLineId)
+        (await theirLines(dot, turn))
             .map(line => line.text)
             .reverse()
             .join('\n')
+    /** Whether they only said yes to the question just before. */
+    const agreedIn = async (dot: DotRecord, turn: DotTurnRecord) => {
+        const [first, ...more] = await theirLines(dot, turn)
+        if (first === undefined || more.length > 0 || !saysYes(first.text)) return false
+        const [before] = await life.linesBefore(dot.id, first.id, 1)
+        return (
+            before?.author === 'dot' && before.kind === 'said' && onlyQuestion(before.text) !== null
+        )
+    }
 
     const hands = createDotHands({
         database: options.database,
@@ -326,6 +347,7 @@ export function createDotLife(options: DotLifeOptions) {
         memory,
         now,
         said: saidIn,
+        agreed: agreedIn,
         async outsideInView(dot) {
             let reads = nothingRead
             for (const turn of await life.outsideSince(dot.id, dot.conversationFrom - linesKept))
