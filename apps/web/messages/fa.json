@@ -6209,6 +6209,8 @@
     "assistant_budgets_paused_message": "خودکارسازی متوقف شد",
     "assistant_budgets_resumed_message": "خودکارسازی از سر گرفته شد",
     "assistant_budgets_image_count_message": "{count} تصویر در این ماه ایجاد شده است.",
+    "api_keys_action_read_bots_label": "مشاهدهٔ ربات‌ها",
+    "api_keys_action_write_bots_label": "مدیریت ربات‌ها",
     "api_keys_action_read_automations_label": "خواندن خودکارسازی‌ها",
     "api_keys_action_write_automations_label": "مدیریت خودکارسازی‌ها",
     "automations_title": "خودکارسازی‌ها",

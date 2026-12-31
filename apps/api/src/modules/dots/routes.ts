@@ -1,5 +1,6 @@
 import type { PostdotAuth } from '@postdot/auth'
 import {
+    studioAssistantKeyName,
     botInitiatives,
     botPurposeMax,
     isBotInitiative,
@@ -28,7 +29,7 @@ import {
     type DotLineRecord,
     type DotRecord,
 } from '@postdot/db'
-import { Elysia } from 'elysia'
+import { Type } from 'typebox'
 
 import { keepResponseAliveBeyondIdleTimeout } from '../../serving'
 import { isValidAutomationTimeZone } from '../assistant/automation-schedule'
@@ -40,7 +41,7 @@ import {
     AssistantStoppingError,
     type AssistantRuntime,
 } from '../assistant/runtime'
-import { assistantUnauthorized, assistantUserId } from '../assistant/session'
+import { assistantUserId } from '../assistant/session'
 import {
     isAssistantReasoningLevel,
     resolveAssistantSelection,
@@ -49,6 +50,8 @@ import {
 import { AssistantToolError, isRecord } from '../assistant/tool-support'
 import { AssistantBudgetError } from '../assistant/usage'
 import { extractUploadedImageBytes } from '../identity-images/shared'
+import { capabilitiesForPermissions } from '../projects/api-key-permissions'
+import type { AuthenticatedElysia } from '../projects/types'
 import { readBotChoice } from './bots'
 import { streamed } from './dashes'
 import { pictureFace, readCause, type DotLife } from './life'
@@ -58,11 +61,6 @@ import { watchKinds, type WakeupInput } from './waking'
 import { dotNotice, dotNoticeLocales } from './words'
 import type { DotWork } from './work'
 
-/**
- * The dots of the signed-in person. Like the conversations of the Assistant, these routes are the
- * transport of Postdot's own clients: a session only, and nothing in the API reference. They live
- * under the Assistant's path, so any server hands them to the one that holds the conversations.
- */
 export interface DotRoutesOptions {
     readonly auth: PostdotAuth
     readonly life: DotLife
@@ -75,7 +73,79 @@ export interface DotRoutesOptions {
     readonly heartbeatMs?: number
 }
 
-const hidden = { detail: { hide: true } }
+const hidden = { parse: 'none' as const, auth: true as const, detail: { hide: true } }
+const results = {
+    listBots: 'Bots in dots, the bot limit and whether the installation has stopped them',
+    getBot: 'Bot settings, activity, last message read and number of waiting cards',
+    createBot: 'The new bot',
+    updateBot: 'The updated bot',
+    pauseBot: 'The paused bot',
+    resumeBot: 'The active bot',
+    removeBot: 'Removal confirmed',
+    listBotLines: 'Lines in chronological order and the cards they refer to',
+    sendBotMessage: 'The lineId of the message, before the bot replies',
+    listBotCards: 'Waiting cards with the drafts and their seen values',
+    answerBotCard: 'The card and its new state',
+    listBotWakeups: 'Time zone, wake-ups and watches',
+    stopBotWakeup: 'Removal confirmed',
+    listBotMemory: 'Remembered entries, directions and whether the bot learns',
+    correctBotMemory: 'The corrected entry',
+    eraseBotMemory: 'The facts forgotten and number of messages erased',
+    getBotPermissions: 'Permission levels and choices by project',
+}
+const operation = (operationId: keyof typeof results, summary: string, description?: string) => ({
+    auth: true as const,
+    detail: {
+        operationId,
+        summary,
+        tags: ['Bots'],
+        ...(description ? { description } : {}),
+        responses: {
+            [operationId === 'createBot' ? 201 : 200]: { description: results[operationId] },
+            400: { description: 'Invalid bot settings or request' },
+            401: { description: 'Sign in or supply a valid API key' },
+            403: { description: 'Missing rights or a decision reserved for a person' },
+            404: { description: 'Bot unavailable, outside the key’s projects or not found' },
+            409: { description: 'The request conflicts with the current bot or card state' },
+            422: { description: 'Invalid request fields' },
+            429: { description: 'Assistant budget exceeded' },
+            503: { description: 'Assistant temporarily unavailable' },
+        },
+    },
+})
+const nullableText = Type.Union([Type.String(), Type.Null()])
+const minute = Type.Integer({ minimum: 0, maximum: 1439 })
+const settings = {
+    name: Type.Optional(Type.String()),
+    face: Type.Optional(Type.String()),
+    projects: Type.Optional(Type.Union([Type.Literal('all'), Type.Array(Type.String())])),
+    purpose: Type.Optional(nullableText),
+    manner: Type.Optional(nullableText),
+    // Keep the existing 400 dot_invalid response from readInitiative.
+    initiative: Type.Optional(
+        Type.String({ description: `Choose one of ${botInitiatives.join(', ')}.` })
+    ),
+    timeZone: Type.Optional(nullableText),
+    quiet: Type.Optional(
+        Type.Union([Type.Null(), Type.Object({ from: minute, to: minute })], {
+            description: 'Minutes after midnight in the bot’s time zone.',
+        })
+    ),
+    model: Type.Optional(nullableText),
+    connectionId: Type.Optional(nullableText),
+    language: Type.Optional(Type.String()),
+    learning: Type.Optional(Type.Boolean()),
+    reasoningLevel: Type.Optional(nullableText),
+    memoryModel: Type.Optional(nullableText),
+    memoryConnectionId: Type.Optional(nullableText),
+    channels: Type.Optional(Type.Union([Type.Array(Type.String()), Type.Null()])),
+    monthlyTokens: Type.Optional(Type.Union([Type.Integer(), Type.Null()])),
+}
+const personal = 'Only a person in Studio or on the phone can change what a bot may do alone.'
+function covers(ids: readonly string[] | null | undefined, projects: 'all' | readonly string[]) {
+    return ids == null || (projects !== 'all' && projects.every(id => ids.includes(id)))
+}
+
 const problem = (status: number, code: string, message: string) =>
     Response.json({ error: { code, message } }, { status })
 const invalid = (message: string) => new DotError('dot_invalid', message)
@@ -156,16 +226,37 @@ const cardView = (
     return { ...rest, kept: waits === true, because: Array.isArray(because) ? because : [] }
 }
 
-export function createDotRoutes(options: DotRoutesOptions) {
-    const { life, memory, work } = options
-    const heartbeatMs = options.heartbeatMs ?? 15_000
+/** What a bot can do for its person, and so what a key must hold to direct one. */
+const botActs = [
+    'project:manage',
+    'publication:manage',
+    'publication:dispatch',
+    'publication:delete',
+] as const
+const actsForYou = `A bot acts with your rights. This key also needs ${botActs.join(', ')}.`
 
-    async function guarded(
-        request: Request,
-        run: (userId: string) => Promise<Response | object>
-    ): Promise<Response | object> {
-        const userId = await assistantUserId(options.auth, request)
-        if (userId === null) return assistantUnauthorized()
+export function createDotRoutes(app: AuthenticatedElysia, services?: DotRoutesOptions) {
+    // Register the same contract even when this installation has no Assistant.
+    // Only guarded callbacks access the runtime services.
+    const options = services!
+    const heartbeatMs = services?.heartbeatMs ?? 15_000
+
+    async function guarded<T extends object>(
+        context: {
+            user: { id: string }
+            authMethod: string
+            apiKeyName?: string | null | undefined
+            apiKeyProjectIds?: readonly string[] | null | undefined
+            apiKeyPermissions?: Parameters<typeof capabilitiesForPermissions>[0] | null | undefined
+            params: { id?: string }
+            body: unknown
+        },
+        run: (userId: string) => Promise<T>,
+        /** What this asks of a bot, it does with the rights of the person: the key needs them too. */
+        through: 'bot' | null = null
+    ) {
+        const userId = context.user.id
+        if (!services) return problem(404, 'assistant_off', 'The assistant is not configured')
         if (await options.requiresTwoFactorSetup?.(userId))
             return problem(
                 403,
@@ -175,6 +266,36 @@ export function createDotRoutes(options: DotRoutesOptions) {
         if (options.runtime()?.enabled() !== true)
             return problem(404, 'assistant_off', 'The assistant is not configured')
         try {
+            if (context.authMethod === 'user_api_key') {
+                const { apiKeyProjectIds: ids, params, body } = context
+                if (
+                    context.apiKeyName === studioAssistantKeyName ||
+                    (isRecord(body) &&
+                        ('level' in body ||
+                            'remember' in body ||
+                            'bot' in body ||
+                            'families' in body))
+                )
+                    return problem(403, 'forbidden', personal)
+                if (through === 'bot') {
+                    const held = capabilitiesForPermissions(context.apiKeyPermissions ?? null)
+                    if (held !== 'all' && !botActs.every(right => held.includes(right)))
+                        return problem(403, 'insufficient_api_key_permissions', actsForYou)
+                }
+                if (ids != null) {
+                    if (params?.id !== undefined) {
+                        const dot = await options.memory.read(userId, params.id)
+                        if (!covers(ids, dot.allProjects ? 'all' : dot.projectIds))
+                            return problem(404, 'dot_missing', 'This bot was not found.')
+                    }
+                    if (
+                        isRecord(body) &&
+                        (params?.id === undefined || body.projects !== undefined) &&
+                        !covers(ids, readProjects(body.projects ?? 'all'))
+                    )
+                        return problem(404, 'dot_project', 'This project is not available.')
+                }
+            }
             return await run(userId)
         } catch (error) {
             if (error instanceof DotError)
@@ -197,12 +318,12 @@ export function createDotRoutes(options: DotRoutesOptions) {
     async function freeNames(userId: string, names: string | null) {
         if (names === null) return {}
         const asked = names.slice(0, 500).split(',').filter(Boolean).slice(0, 20)
-        return { free: await life.freeNames(userId, asked) }
+        return { free: await options.life.freeNames(userId, asked) }
     }
 
     async function view(dot: DotRecord) {
-        const turn = await life.turnOf(dot)
-        const waiting = await life.waitingForThem(dot.id)
+        const turn = await options.life.turnOf(dot)
+        const waiting = await options.life.waitingForThem(dot.id)
         const locale = (await options.language?.(dot.userId)) ?? dot.language
         return {
             id: dot.id,
@@ -215,17 +336,17 @@ export function createDotRoutes(options: DotRoutesOptions) {
             initiative: dot.initiative,
             learning: dot.learning,
             /** Whether it learns now: the memory switch of the installation counts too. */
-            learns: memory.learns(dot),
+            learns: options.memory.learns(dot),
             connectionId: dot.connectionId,
             model: dot.model,
             reasoningLevel: dot.reasoningLevel,
             memoryConnectionId: dot.memoryConnectionId,
             memoryModel: dot.memoryModel,
-            timeZone: (await life.waking(dot.userId, dot.id)).timeZone,
+            timeZone: (await options.life.waking(dot.userId, dot.id)).timeZone,
             quiet: dot.quietFrom === null ? null : { from: dot.quietFrom, to: dot.quietTo },
             channels: dot.channels,
             monthlyTokens: dot.monthlyTokens,
-            spentTokens: await life.spent(dot.id),
+            spentTokens: await options.life.spent(dot.id),
             /** The last message it read: a turn may end without an answer. */
             seenLineId: dot.heardLineId,
             /** What waits for the person: messages they did not see, and cards without an answer. */
@@ -246,7 +367,10 @@ export function createDotRoutes(options: DotRoutesOptions) {
             waitingCards: waiting.cards,
             working: turn === null ? null : { kind: turn.kind, startedAt: turn.startedAt },
             /** Its browser: the session to watch, and the project it works in now. */
-            browser: { session: dotBrowserSession(dot.id), projectId: life.browsing(dot.id) },
+            browser: {
+                session: dotBrowserSession(dot.id),
+                projectId: options.life.browsing(dot.id),
+            },
             createdAt: dot.createdAt,
         }
     }
@@ -335,7 +459,7 @@ export function createDotRoutes(options: DotRoutesOptions) {
                   }),
             ...(body.initiative === undefined
                 ? {}
-                : { ...life.chosenInitiative(readInitiative(body.initiative)) }),
+                : { ...options.life.chosenInitiative(readInitiative(body.initiative)) }),
             ...conversation,
             ...(reading === undefined
                 ? {}
@@ -404,66 +528,106 @@ export function createDotRoutes(options: DotRoutesOptions) {
 
     const root = '/api/assistant/dots' as const
     const one = '/api/assistant/dots/:id' as const
-    return new Elysia({ name: 'postdot-dots' })
-        .get(root, hidden, ({ request }) =>
-            guarded(request, async userId => ({
-                // Which of these names nobody here has: what a new bot may be called.
-                ...(await freeNames(userId, new URL(request.url).searchParams.get('names'))),
-                dots: await Promise.all((await memory.list(userId)).map(view)),
-                stopped: await life.stopped(),
-                /** The most bots one person may have on this installation. */
-                most: await life.most(),
-            }))
+    return app
+        .get(
+            root,
+            operation(
+                'listBots',
+                'List your bots',
+                'Use bot:read for reads and bot:write for changes. A key limited to certain projects sees only bots assigned entirely to those projects. Bots assigned to all projects require a key for all projects.'
+            ),
+            ctx =>
+                guarded(ctx, async userId => ({
+                    // Which of these names nobody here has: what a new bot may be called.
+                    ...(ctx.authMethod === 'session' &&
+                        (await freeNames(
+                            userId,
+                            new URL(ctx.request.url).searchParams.get('names')
+                        ))),
+                    dots: await Promise.all(
+                        (await options.memory.list(userId))
+                            .filter(dot =>
+                                covers(
+                                    ctx.apiKeyProjectIds,
+                                    dot.allProjects ? 'all' : dot.projectIds
+                                )
+                            )
+                            .map(view)
+                    ),
+                    stopped: await options.life.stopped(),
+                    /** The most bots one person may have on this installation. */
+                    most: await options.life.most(),
+                }))
         )
-        .post(root, hidden, ({ request }) =>
-            guarded(request, async userId => {
-                const body = await readBody(request)
-                const { name, face, projects, ...rest } = readSettings(body)
-                let level: PermissionLevel | undefined
-                if (body.level !== undefined) {
-                    if (!isPermissionLevel(body.level)) throw invalid('Choose a level.')
-                    level = body.level
-                }
-                const dot = await life.create(
-                    userId,
-                    {
-                        name: name ?? '',
-                        face: face ?? '',
-                        projects: projects ?? 'all',
+        .post(
+            root,
+            {
+                ...operation('createBot', 'Create a bot', personal),
+                body: Type.Object(
+                    { ...settings, name: Type.String(), face: Type.String() },
+                    { additionalProperties: true }
+                ),
+            },
+            ctx =>
+                guarded(
+                    ctx,
+                    async userId => {
+                        const body: Body = ctx.body
+                        const { name, face, projects, ...rest } = readSettings(body)
+                        let level: PermissionLevel | undefined
+                        if (body.level !== undefined) {
+                            if (!isPermissionLevel(body.level)) throw invalid('Choose a level.')
+                            level = body.level
+                        }
+                        const dot = await options.life.create(
+                            userId,
+                            {
+                                name: name ?? '',
+                                face: face ?? '',
+                                projects: projects ?? 'all',
+                            },
+                            { ...rest, ...readLanguage(body) },
+                            level
+                        )
+                        return Response.json(await view(dot), { status: 201 })
                     },
-                    { ...rest, ...readLanguage(body) },
-                    level
+                    'bot'
                 )
-                return Response.json(await view(dot), { status: 201 })
-            })
         )
-        .get(one, hidden, ({ request, params }) =>
-            guarded(request, async userId => view(await memory.read(userId, params.id)))
+        .get(one, operation('getBot', 'Read a bot and its current activity'), ctx =>
+            guarded(ctx, async userId => view(await options.memory.read(userId, ctx.params.id)))
         )
-        .patch(one, hidden, ({ request, params }) =>
-            guarded(request, async userId => {
-                const { purpose } = await memory.read(userId, params.id)
-                const dot = await memory.update(
-                    userId,
-                    params.id,
-                    readSettings(await readBody(request))
+        .patch(
+            one,
+            { ...operation('updateBot', 'Change a bot', personal), body: Type.Object(settings) },
+            ctx =>
+                guarded(
+                    ctx,
+                    async userId => {
+                        const { purpose } = await options.memory.read(userId, ctx.params.id)
+                        const dot = await options.memory.update(
+                            userId,
+                            ctx.params.id,
+                            readSettings(ctx.body)
+                        )
+                        await options.life.renewed(dot)
+                        if (dot.purpose !== purpose) options.life.purposeChanged(dot)
+                        return view(await options.memory.read(userId, ctx.params.id))
+                    },
+                    'bot'
                 )
-                await life.renewed(dot)
-                if (dot.purpose !== purpose) life.purposeChanged(dot)
-                return view(await memory.read(userId, params.id))
-            })
         )
-        .delete(one, hidden, ({ request, params }) =>
-            guarded(request, async userId => {
-                await life.remove(userId, params.id)
+        .delete(one, operation('removeBot', 'Remove a bot'), ctx =>
+            guarded(ctx, async userId => {
+                await options.life.remove(userId, ctx.params.id)
                 return { ok: true }
             })
         )
-        .get(`${one}/picture`, hidden, ({ request, params }) =>
-            guarded(request, async userId => {
-                const picture = await life.picture(userId, params.id)
+        .get(`${one}/picture`, hidden, ctx =>
+            guarded(ctx, async userId => {
+                const picture = await options.life.picture(userId, ctx.params.id)
                 return picture === null
-                    ? problem(404, 'dot_missing', 'This dot has no picture.')
+                    ? problem(404, 'dot_missing', 'This bot has no picture.')
                     : new Response(Buffer.from(picture, 'base64'), {
                           headers: {
                               'content-type': 'image/webp',
@@ -475,136 +639,208 @@ export function createDotRoutes(options: DotRoutesOptions) {
                       })
             })
         )
-        .put(`${one}/picture`, hidden, ({ request, params }) =>
-            guarded(request, async userId => {
-                const sent = await extractUploadedImageBytes(request)
+        .put(`${one}/picture`, hidden, ctx =>
+            guarded(ctx, async userId => {
+                const sent = await extractUploadedImageBytes(ctx.request)
                 if (!sent.ok) return problem(sent.status, sent.code, sent.message)
                 try {
                     const { bytes } = await processIdentityImage(sent.bytes)
-                    await life.setPicture(userId, params.id, Buffer.from(bytes).toString('base64'))
+                    await options.life.setPicture(
+                        userId,
+                        ctx.params.id,
+                        Buffer.from(bytes).toString('base64')
+                    )
                 } catch (error) {
                     if (error instanceof IdentityImageValidationError)
                         return problem(400, error.code, error.message)
                     throw error
                 }
-                return view(await memory.read(userId, params.id))
+                return view(await options.memory.read(userId, ctx.params.id))
             })
         )
-        .post(`${one}/read`, hidden, ({ request, params }) =>
-            guarded(request, async userId => {
-                const { lineId } = await readBody(request)
-                await life.read(
+        .post(`${one}/read`, hidden, ctx =>
+            guarded(ctx, async userId => {
+                const { lineId } = await readBody(ctx.request)
+                await options.life.read(
                     userId,
-                    params.id,
+                    ctx.params.id,
                     whole(lineId, 1, Number.MAX_SAFE_INTEGER, 'a line')
                 )
                 return { ok: true }
             })
         )
-        .post(`${one}/pause`, hidden, ({ request, params }) =>
-            guarded(request, async userId => {
-                await life.pause(userId, params.id)
-                return view(await memory.read(userId, params.id))
+        .post(`${one}/pause`, operation('pauseBot', 'Pause a bot'), ctx =>
+            guarded(ctx, async userId => {
+                await options.life.pause(userId, ctx.params.id)
+                return view(await options.memory.read(userId, ctx.params.id))
             })
         )
-        .post(`${one}/resume`, hidden, ({ request, params }) =>
-            guarded(request, async userId => {
-                await life.resume(userId, params.id)
-                return view(await memory.read(userId, params.id))
+        .post(`${one}/resume`, operation('resumeBot', 'Resume a bot'), ctx =>
+            guarded(ctx, async userId => {
+                await options.life.resume(userId, ctx.params.id)
+                return view(await options.memory.read(userId, ctx.params.id))
             })
         )
-        .post(`${one}/stop`, hidden, ({ request, params }) =>
-            guarded(request, async userId => {
-                await life.stop(userId, params.id)
+        .post(`${one}/stop`, hidden, ctx =>
+            guarded(ctx, async userId => {
+                await options.life.stop(userId, ctx.params.id)
                 return { ok: true }
             })
         )
-        .post(`${one}/retry`, hidden, ({ request, params }) =>
-            guarded(request, async userId =>
-                (await life.retry(userId, params.id))
+        .post(`${one}/retry`, hidden, ctx =>
+            guarded(ctx, async userId =>
+                (await options.life.retry(userId, ctx.params.id))
                     ? { ok: true }
                     : problem(409, 'dot_card', 'There is nothing to try again.')
             )
         )
-        .get(`${one}/lines`, hidden, ({ request, params }) =>
-            guarded(request, async userId => {
-                const query = new URL(request.url).searchParams
-                const before = query.get('before')
-                const { lines, cards, pages } = await life.lines(
-                    userId,
-                    params.id,
-                    before === null
-                        ? undefined
-                        : whole(Number(before), 1, Number.MAX_SAFE_INTEGER, 'a line'),
-                    whole(Number(query.get('limit') ?? 50), 1, 100, 'a limit')
+        .get(
+            `${one}/lines`,
+            {
+                ...operation('listBotLines', 'Read a page of the conversation with a bot'),
+                query: Type.Object({
+                    before: Type.Optional(Type.String()),
+                    limit: Type.Optional(Type.String()),
+                }),
+            },
+            ctx =>
+                guarded(ctx, async userId => {
+                    const query = new URL(ctx.request.url).searchParams
+                    const before = query.get('before')
+                    const { lines, cards, pages } = await options.life.lines(
+                        userId,
+                        ctx.params.id,
+                        before === null
+                            ? undefined
+                            : whole(Number(before), 1, Number.MAX_SAFE_INTEGER, 'a line'),
+                        whole(Number(query.get('limit') ?? 50), 1, 100, 'a limit')
+                    )
+                    const { name, language } = await options.memory.read(userId, ctx.params.id)
+                    const locale = (await options.language?.(userId)) ?? language
+                    const taught = await options.life.taught(ctx.params.id)
+                    return {
+                        lines: lines.map(line => lineView(line, name, locale, taught, pages)),
+                        cards: cards.map(cardView),
+                    }
+                })
+        )
+        .post(
+            `${one}/messages`,
+            {
+                ...operation(
+                    'sendBotMessage',
+                    'Send a message to a bot',
+                    'Read lines after the returned lineId. When seenLineId reaches it and working is null, the bot has finished and may have stayed silent.'
+                ),
+                body: Type.Object({ text: Type.String(), language: Type.Optional(Type.String()) }),
+            },
+            ctx =>
+                guarded(
+                    ctx,
+                    async userId => {
+                        const body: Body = ctx.body
+                        return {
+                            lineId: await options.life.write(
+                                userId,
+                                ctx.params.id,
+                                text(body.text, 'a message'),
+                                {
+                                    ...readLanguage(body),
+                                }
+                            ),
+                        }
+                    },
+                    'bot'
                 )
-                const { name, language } = await memory.read(userId, params.id)
-                const locale = (await options.language?.(userId)) ?? language
-                const taught = await life.taught(params.id)
-                return {
-                    lines: lines.map(line => lineView(line, name, locale, taught, pages)),
-                    cards: cards.map(cardView),
-                }
-            })
         )
-        .post(`${one}/messages`, hidden, ({ request, params }) =>
-            guarded(request, async userId => {
-                const body = await readBody(request)
-                return {
-                    lineId: await life.write(userId, params.id, text(body.text, 'a message'), {
-                        ...readLanguage(body),
-                    }),
-                }
-            })
-        )
-        .delete(`${one}/lines/:line`, hidden, ({ request, params }) =>
-            guarded(request, async userId => {
-                const line = whole(Number(params.line), 1, Number.MAX_SAFE_INTEGER, 'a line')
-                return (await life.erase(userId, params.id, line))
+        .delete(`${one}/lines/:line`, hidden, ctx =>
+            guarded(ctx, async userId => {
+                const line = whole(Number(ctx.params.line), 1, Number.MAX_SAFE_INTEGER, 'a line')
+                return (await options.life.erase(userId, ctx.params.id, line))
                     ? { ok: true }
                     : problem(404, 'dot_missing', 'This message was not found.')
             })
         )
-        .post(`${one}/cards/:card`, hidden, ({ request, params }) =>
-            guarded(request, async userId => {
-                const body = await readBody(request)
-                const card = await life.answerCard(userId, params.id, params.card, {
-                    allow: flag(body.allow, 'allow'),
-                    ...(body.reason === undefined
-                        ? {}
-                        : { reason: text(body.reason, 'a reason').slice(0, 1_000) }),
-                    remember: body.remember === true,
-                    ...(typeof body.seen === 'string' ? { seen: body.seen } : {}),
-                    ...(body.bot === undefined ? {} : { bot: botChoice(body.bot) }),
-                })
-                return cardView(card)
-            })
+        .get(`${one}/cards`, operation('listBotCards', 'List cards waiting for your answer'), ctx =>
+            guarded(ctx, async userId => ({
+                cards: (await options.life.waitingCards(userId, ctx.params.id)).map(cardView),
+            }))
         )
-        .post(`${one}/cards/:card/restore`, hidden, ({ request, params }) =>
-            guarded(request, userId => life.takeBack(userId, params.id, params.card))
+        .post(
+            `${one}/cards/:card`,
+            {
+                ...operation(
+                    'answerBotCard',
+                    'Accept or refuse a card once',
+                    'Pass the seen value from the card when approving a draft. A person approves proposed bots. A project-limited key cannot approve a new project. ' +
+                        personal
+                ),
+                body: Type.Object(
+                    {
+                        allow: Type.Boolean(),
+                        reason: Type.Optional(Type.String()),
+                        seen: Type.Optional(Type.String()),
+                    },
+                    { additionalProperties: true }
+                ),
+            },
+            ctx =>
+                guarded(
+                    ctx,
+                    async userId => {
+                        const body: Body = ctx.body
+                        const card = await options.life.answerCard(
+                            userId,
+                            ctx.params.id,
+                            ctx.params.card,
+                            {
+                                fromKey: ctx.authMethod === 'user_api_key',
+                                scoped: ctx.apiKeyProjectIds != null,
+                                allow: flag(body.allow, 'allow'),
+                                ...(body.reason === undefined
+                                    ? {}
+                                    : { reason: text(body.reason, 'a reason').slice(0, 1_000) }),
+                                remember: body.remember === true,
+                                ...(typeof body.seen === 'string' ? { seen: body.seen } : {}),
+                                ...(body.bot === undefined ? {} : { bot: botChoice(body.bot) }),
+                            }
+                        )
+                        return cardView(card)
+                    },
+                    isRecord(ctx.body) && ctx.body.allow === true ? 'bot' : null
+                )
         )
-        .get(`${one}/waking`, hidden, ({ request, params }) =>
-            guarded(request, userId => life.waking(userId, params.id))
+        .post(`${one}/cards/:card/restore`, hidden, ctx =>
+            guarded(ctx, userId => options.life.takeBack(userId, ctx.params.id, ctx.params.card))
         )
-        .post(`${one}/wakeups`, hidden, ({ request, params }) =>
-            guarded(request, async userId =>
-                life.setWakeup(userId, params.id, wakeupInput(await readBody(request)))
+        .get(
+            `${one}/waking`,
+            operation('listBotWakeups', 'List a bot’s wake-ups and watches'),
+            ctx => guarded(ctx, userId => options.life.waking(userId, ctx.params.id))
+        )
+        .post(`${one}/wakeups`, hidden, ctx =>
+            guarded(ctx, async userId =>
+                options.life.setWakeup(
+                    userId,
+                    ctx.params.id,
+                    wakeupInput(await readBody(ctx.request))
+                )
             )
         )
-        .put(`${one}/wakeups/:wakeup`, hidden, ({ request, params }) =>
-            guarded(request, async userId =>
-                life.setWakeup(userId, params.id, {
-                    ...wakeupInput(await readBody(request)),
-                    id: params.wakeup,
+        .put(`${one}/wakeups/:wakeup`, hidden, ctx =>
+            guarded(ctx, async userId =>
+                options.life.setWakeup(userId, ctx.params.id, {
+                    ...wakeupInput(await readBody(ctx.request)),
+                    id: ctx.params.wakeup,
                 })
             )
         )
-        .post(`${one}/watches`, hidden, ({ request, params }) =>
-            guarded(request, async userId => {
-                const body = await readBody(request)
+        .post(`${one}/watches`, hidden, ctx =>
+            guarded(ctx, async userId => {
+                const body = await readBody(ctx.request)
                 const kind = watchKinds.find(item => item === body.kind)
                 if (kind === undefined) throw invalid('Choose what to watch.')
-                return life.addWatch(userId, params.id, {
+                return options.life.addWatch(userId, ctx.params.id, {
                     kind,
                     projectId: body.projectId == null ? null : text(body.projectId, 'a project'),
                     feedId: body.feedId == null ? null : text(body.feedId, 'a feed'),
@@ -614,23 +850,26 @@ export function createDotRoutes(options: DotRoutesOptions) {
                 })
             })
         )
-        .delete(`${one}/waking/:waking`, hidden, ({ request, params }) =>
-            guarded(request, async userId =>
-                (await life.removeWaking(userId, params.id, params.waking))
-                    ? { ok: true }
-                    : problem(404, 'dot_missing', 'This was not found.')
-            )
+        .delete(
+            `${one}/waking/:waking`,
+            operation('stopBotWakeup', 'Stop a wake-up or watch'),
+            ctx =>
+                guarded(ctx, async userId =>
+                    (await options.life.removeWaking(userId, ctx.params.id, ctx.params.waking))
+                        ? { ok: true }
+                        : problem(404, 'dot_missing', 'This was not found.')
+                )
         )
-        .get(`${one}/memory`, hidden, ({ request, params }) =>
-            guarded(request, async userId => {
-                const entries = await memory.entries(userId, params.id)
-                const refusals = await life.refusals(
-                    params.id,
+        .get(`${one}/memory`, operation('listBotMemory', 'Read what a bot remembers'), ctx =>
+            guarded(ctx, async userId => {
+                const entries = await options.memory.entries(userId, ctx.params.id)
+                const refusals = await options.life.refusals(
+                    ctx.params.id,
                     entries.flatMap(entry => entry.messageId ?? [])
                 )
                 return {
-                    learns: memory.learns(await memory.read(userId, params.id)),
-                    directions: await memory.directions(userId, params.id),
+                    learns: options.memory.learns(await options.memory.read(userId, ctx.params.id)),
+                    directions: await options.memory.directions(userId, ctx.params.id),
                     entries: entries.map(entry => ({
                         ...entryView(entry),
                         onRefusal: entry.messageId !== null && refusals.has(entry.messageId),
@@ -638,104 +877,129 @@ export function createDotRoutes(options: DotRoutesOptions) {
                 }
             })
         )
-        .get(`${one}/memory/export`, hidden, ({ request, params }) =>
-            guarded(request, async userId =>
-                Response.json(await memory.export(userId, params.id), {
+        .get(`${one}/memory/export`, hidden, ctx =>
+            guarded(ctx, async userId =>
+                Response.json(await options.memory.export(userId, ctx.params.id), {
                     headers: { 'content-disposition': 'attachment; filename="dot-memory.json"' },
                 })
             )
         )
-        .delete(`${one}/memory`, hidden, ({ request, params }) =>
-            guarded(request, async userId => {
-                await memory.forgetEverything(userId, params.id)
+        .delete(`${one}/memory`, hidden, ctx =>
+            guarded(ctx, async userId => {
+                await options.memory.forgetEverything(userId, ctx.params.id)
                 return { ok: true }
             })
         )
-        .patch(`${one}/memory/:entry`, hidden, ({ request, params }) =>
-            guarded(request, async userId => {
-                const body = await readBody(request)
-                return entryView(
-                    await memory.correct(userId, params.id, params.entry, {
-                        statement: text(body.statement, 'a fact'),
-                        ...(body.private === undefined
-                            ? {}
-                            : { private: flag(body.private, 'private') }),
-                        ...(body.privateTerms === undefined
-                            ? {}
-                            : {
-                                  privateTerms: Array.isArray(body.privateTerms)
-                                      ? body.privateTerms
-                                            .slice(0, 20)
-                                            .map(term => text(term, 'a word').slice(0, 80))
-                                      : [],
-                              }),
-                        ...(body.expiresAt === undefined
-                            ? {}
-                            : {
-                                  expiresAt: orNull(body.expiresAt, value =>
-                                      whole(value, 0, Number.MAX_SAFE_INTEGER, 'a time')
-                                  ),
-                              }),
-                    })
+        .patch(
+            `${one}/memory/:entry`,
+            {
+                ...operation('correctBotMemory', 'Correct one fact a bot remembers'),
+                body: Type.Object({
+                    statement: Type.String(),
+                    private: Type.Optional(Type.Boolean()),
+                    privateTerms: Type.Optional(Type.Array(Type.String())),
+                    expiresAt: Type.Optional(Type.Union([Type.Integer(), Type.Null()])),
+                }),
+            },
+            ctx =>
+                guarded(
+                    ctx,
+                    async userId => {
+                        const body: Body = ctx.body
+                        return entryView(
+                            await options.memory.correct(userId, ctx.params.id, ctx.params.entry, {
+                                statement: text(body.statement, 'a fact'),
+                                ...(body.private === undefined
+                                    ? {}
+                                    : { private: flag(body.private, 'private') }),
+                                ...(body.privateTerms === undefined
+                                    ? {}
+                                    : {
+                                          privateTerms: Array.isArray(body.privateTerms)
+                                              ? body.privateTerms
+                                                    .slice(0, 20)
+                                                    .map(term => text(term, 'a word').slice(0, 80))
+                                              : [],
+                                      }),
+                                ...(body.expiresAt === undefined
+                                    ? {}
+                                    : {
+                                          expiresAt: orNull(body.expiresAt, value =>
+                                              whole(value, 0, Number.MAX_SAFE_INTEGER, 'a time')
+                                          ),
+                                      }),
+                            })
+                        )
+                    },
+                    'bot'
                 )
-            })
         )
-        .delete(`${one}/memory/:entry`, hidden, ({ request, params }) =>
-            guarded(request, userId =>
-                life.forget(
-                    userId,
-                    params.id,
-                    params.entry,
-                    new URL(request.url).searchParams.get('messages') === 'true'
+        .delete(
+            `${one}/memory/:entry`,
+            operation('eraseBotMemory', 'Erase one fact a bot remembers'),
+            ctx =>
+                guarded(ctx, userId =>
+                    options.life.forget(
+                        userId,
+                        ctx.params.id,
+                        ctx.params.entry,
+                        new URL(ctx.request.url).searchParams.get('messages') === 'true'
+                    )
                 )
-            )
         )
-        .post(`${one}/memory/:entry/untidy`, hidden, ({ request, params }) =>
-            guarded(request, async userId =>
-                (await work.undoTidy(userId, params.id, params.entry))
+        .post(`${one}/memory/:entry/untidy`, hidden, ctx =>
+            guarded(ctx, async userId =>
+                (await options.work.undoTidy(userId, ctx.params.id, ctx.params.entry))
                     ? { ok: true }
                     : problem(409, 'dot_card', 'There is nothing to put back.')
             )
         )
-        .put(`${one}/directions/:project`, hidden, ({ request, params }) =>
-            guarded(request, async userId => {
-                const { statement } = await readBody(request)
-                await memory.setDirection(
+        .put(`${one}/directions/:project`, hidden, ctx =>
+            guarded(ctx, async userId => {
+                const { statement } = await readBody(ctx.request)
+                await options.memory.setDirection(
                     userId,
-                    params.id,
-                    params.project,
+                    ctx.params.id,
+                    ctx.params.project,
                     orNull(statement, value => text(value, 'a direction'))
                 )
                 return { ok: true }
             })
         )
-        .get(`${one}/permissions`, hidden, ({ request, params }) =>
-            guarded(request, async userId => ({
-                projects: (await life.permissions(userId, params.id)).map(
-                    ({ projectId, name, choices }) => {
-                        const effective = Object.fromEntries(
-                            permissionFamilies.map(family => [
-                                family,
-                                choices[family]?.choice ?? defaultPermissions[family],
-                            ])
-                        ) as Record<PermissionFamily, 'ask' | 'alone'>
-                        return {
-                            projectId,
-                            name,
-                            level: levelOfChoices(effective),
-                            families: permissionFamilies.map(family => ({
-                                family,
-                                choice: effective[family],
-                                chosenAt: choices[family]?.chosenAt ?? null,
-                            })),
+        .get(
+            `${one}/permissions`,
+            operation(
+                'getBotPermissions',
+                'Read what a bot may do alone in each project',
+                personal
+            ),
+            ctx =>
+                guarded(ctx, async userId => ({
+                    projects: (await options.life.permissions(userId, ctx.params.id)).map(
+                        ({ projectId, name, choices }) => {
+                            const effective = Object.fromEntries(
+                                permissionFamilies.map(family => [
+                                    family,
+                                    choices[family]?.choice ?? defaultPermissions[family],
+                                ])
+                            ) as Record<PermissionFamily, 'ask' | 'alone'>
+                            return {
+                                projectId,
+                                name,
+                                level: levelOfChoices(effective),
+                                families: permissionFamilies.map(family => ({
+                                    family,
+                                    choice: effective[family],
+                                    chosenAt: choices[family]?.chosenAt ?? null,
+                                })),
+                            }
                         }
-                    }
-                ),
-            }))
+                    ),
+                }))
         )
-        .put(`${one}/permissions/:project`, hidden, ({ request, params }) =>
-            guarded(request, async userId => {
-                const body = await readBody(request)
+        .put(`${one}/permissions/:project`, hidden, ctx =>
+            guarded(ctx, async userId => {
+                const body = await readBody(ctx.request)
                 const choices: Partial<Record<PermissionFamily, 'ask' | 'alone' | null>> = {}
                 if (body.level !== undefined) {
                     if (!isPermissionLevel(body.level)) throw invalid('Choose a level.')
@@ -751,14 +1015,19 @@ export function createDotRoutes(options: DotRoutesOptions) {
                         throw invalid('Choose ask or alone.')
                     choices[family] = choice
                 }
-                await life.setPermissions(userId, params.id, params.project, choices)
+                await options.life.setPermissions(
+                    userId,
+                    ctx.params.id,
+                    ctx.params.project,
+                    choices
+                )
                 return { ok: true }
             })
         )
-        .get(`${one}/stream`, hidden, ({ request, params }) =>
-            guarded(request, async userId => {
-                await memory.read(userId, params.id)
-                return stream(request, userId, params.id)
+        .get(`${one}/stream`, hidden, ctx =>
+            guarded(ctx, async userId => {
+                await options.memory.read(userId, ctx.params.id)
+                return stream(ctx.request, userId, ctx.params.id)
             })
         )
 
@@ -788,9 +1057,9 @@ export function createDotRoutes(options: DotRoutesOptions) {
                 }
                 let following: { readonly id: string; readonly end: AbortController } | undefined
                 const follow = async () => {
-                    const dot = (await memory.list(userId)).find(item => item.id === dotId)
+                    const dot = (await options.memory.list(userId)).find(item => item.id === dotId)
                     if (dot === undefined) return close()
-                    const turn = await life.turnOf(dot)
+                    const turn = await options.life.turnOf(dot)
                     if (following !== undefined && following.id !== turn?.id) {
                         following.end.abort()
                         following = undefined
@@ -801,7 +1070,7 @@ export function createDotRoutes(options: DotRoutesOptions) {
                     following = { id: turn.id, end }
                     const attended = turn.kind === 'first' || turn.kind === 'person'
                     write('frame', { running: true })
-                    const spoken = streamed(await life.speaking(dot, turn))
+                    const spoken = streamed(await options.life.speaking(dot, turn))
                     await options.runtime()?.watch(
                         userId,
                         turn.conversationId,
@@ -819,7 +1088,7 @@ export function createDotRoutes(options: DotRoutesOptions) {
                     )
                 }
                 const watchTurn = () => void follow().catch(() => {})
-                const stop = life.listen((who, which, change) => {
+                const stop = options.life.listen((who, which, change) => {
                     if (who !== userId || which !== dotId) return
                     write('change', { change })
                     if (change === 'turn') watchTurn()

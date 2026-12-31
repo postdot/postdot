@@ -148,14 +148,14 @@ export function createDotMemory(options: DotMemoryOptions) {
 
     async function requireDot(dotId: string): Promise<DotRecord> {
         const dot = await store.read(dotId)
-        if (dot === null) throw new DotError('dot_missing', 'This dot was not found.')
+        if (dot === null) throw new DotError('dot_missing', 'This bot was not found.')
         return dot
     }
 
     /** The dot of this person, for everything a person asks. */
     async function own(userId: string, dotId: string): Promise<DotRecord> {
         const dot = await requireDot(dotId)
-        if (dot.userId !== userId) throw new DotError('dot_missing', 'This dot was not found.')
+        if (dot.userId !== userId) throw new DotError('dot_missing', 'This bot was not found.')
         return dot
     }
 

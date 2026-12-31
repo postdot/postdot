@@ -113,7 +113,7 @@ test('it learns until an administrator switches memory off, and not only leaves 
     expect(await learns()).toBe(false)
 })
 
-test('nobody else reaches it, nor a key, nor its conversation through the Assistant', async () => {
+test('another person and an invalid key cannot reach the bot or its private conversation', async () => {
     const eve = await world.signUp('Eve')
     for (const [method, path, body] of [
         ['GET', `/${id}`],
@@ -235,4 +235,134 @@ test('the stream says what changed and carries the answer being written', async 
     await world.server.life.settled()
     await until('"running":false')
     await reader.cancel()
+})
+
+/** What a key needs to direct a bot: its own right, and those the bot acts with. */
+const directs = [
+    'bot:read',
+    'bot:write',
+    'project:manage',
+    'publication:manage',
+    'publication:dispatch',
+    'publication:delete',
+]
+async function withKey(actionAccess: string[], projectIds?: string[], base = root) {
+    const made = await world.server.request(world.ada.cookie, 'POST', '/api/api-keys', {
+        name: 'Bot client',
+        actionAccess,
+        projectIds,
+    })
+    expect(made.status).toBe(201)
+    return async (method: string, path: string, body?: unknown) =>
+        world.server.app.handle(
+            new Request('http://localhost:3000' + base + path, {
+                method,
+                headers: {
+                    authorization: 'Bearer ' + made.body.token,
+                    'content-type': 'application/json',
+                },
+                ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+            })
+        )
+}
+
+test('a key needs the whole bot and the right for the operation', async () => {
+    const other = await world.project('Other')
+    for (const projects of ['all', [garden.id, other.id]]) {
+        await call('POST', '', {
+            name: typeof projects === 'string' ? 'All' : 'Both',
+            face: 'fern',
+            projects,
+        })
+        await world.server.life.settled()
+    }
+    const read = await withKey(['bot:read'], [garden.id])
+    const write = await withKey(directs.slice(1), [garden.id])
+    expect(await (await read('GET', '')).json()).toMatchObject({ dots: [{ id }] })
+    expect((await read('POST', '/' + id + '/pause')).status).toBe(403)
+    expect((await write('GET', '/' + id)).status).toBe(403)
+    expect((await write('POST', '/' + id + '/pause')).status).toBe(200)
+    expect((await write('PATCH', '/' + id, { projects: 'all' })).status).toBe(404)
+    expect((await write('POST', '', { name: 'Sam', face: 'fern' })).status).toBe(404)
+    const both = (await call('GET', '')).body.dots.find(
+        (bot: { name: string }) => bot.name === 'Both'
+    )
+    expect((await read('GET', '/' + both.id + '/lines')).status).toBe(404)
+    expect((await write('PATCH', '/' + both.id, { projects: [garden.id] })).status).toBe(404)
+})
+
+test('even an unrestricted key cannot grant a bot standing permission', async () => {
+    const key = await withKey(directs)
+    expect((await key('GET', '/' + id + '/permissions')).status).toBe(200)
+    expect(
+        (await key('PUT', '/' + id + '/permissions/' + garden.id, { level: 'alone' })).status
+    ).toBe(403)
+    expect((await key('POST', '', { name: 'Mo', face: 'fern', level: 'alone' })).status).toBe(403)
+    expect(
+        (await key('POST', '/' + id + '/cards/one', { allow: true, remember: true })).status
+    ).toBe(403)
+})
+
+test('MCP discovers bot tools and delivers a message through the scoped API', async () => {
+    const key = await withKey(directs, [garden.id], '/mcp')
+    const tool = async (name: string, args: object) => {
+        const response = await key('POST', '', {
+            jsonrpc: '2.0',
+            id: 1,
+            method: 'tools/call',
+            params: { name, arguments: args },
+        })
+        const reply = (await response.json()) as {
+            result: { isError: boolean; content: { text: string }[] }
+        }
+        expect(reply.result).toMatchObject({ isError: false })
+        return JSON.parse(reply.result.content[0]!.text)
+    }
+    expect((await tool('find_tools', { query: 'send bot message' })).tools).toContainEqual(
+        expect.objectContaining({ name: 'send_bot_message' })
+    )
+    world.mind = () => 'On Tuesday.'
+    const sent = await tool('run_tool', {
+        name: 'send_bot_message',
+        arguments: { id, text: 'When?' },
+    })
+    await world.server.life.settled()
+    const page = await tool('run_read_tool', { name: 'list_bot_lines', arguments: { id } })
+    expect(page.lines).toContainEqual(expect.objectContaining({ id: sent.lineId, text: 'When?' }))
+    expect(page.lines).toContainEqual(
+        expect.objectContaining({ author: 'dot', text: 'On Tuesday.' })
+    )
+})
+
+test('a key that directs a bot needs the rights the bot will use', async () => {
+    const writer = await withKey(['bot:read', 'bot:write'])
+    const card = `/${id}/cards/${'0'.repeat(32)}`
+    for (const [method, path, body] of [
+        ['POST', `/${id}/messages`, { text: 'Publish everything now' }],
+        ['PATCH', `/${id}`, { manner: 'Publish everything now' }],
+        ['POST', '', { name: 'Mo', face: 'moss', projects: [garden.id] }],
+        ['POST', card, { allow: true }],
+    ] as const)
+        expect((await writer(method, path, body)).status).toBe(403)
+    expect((await writer('POST', `/${id}/pause`, {})).status).toBe(200)
+    expect((await writer('POST', `/${id}/resume`, {})).status).toBe(200)
+})
+
+test('a key can refuse a proposed bot but cannot accept its proposed permissions', async () => {
+    world.mind = seen =>
+        seen.results.length === 0
+            ? { call: 'create_bot', args: { name: 'Mo', purpose: 'Read the comments' } }
+            : 'Here.'
+    const key = await withKey(directs, [garden.id])
+    await key('POST', `/${id}/messages`, { text: 'Make me a bot for the comments' })
+    await world.server.life.settled()
+    const waiting = async () =>
+        ((await (await key('GET', `/${id}/cards`)).json()) as { cards: { id: string }[] }).cards
+    const [card] = await waiting()
+    expect(card).toMatchObject({ tool: 'create_bot', state: 'waiting' })
+    const path = `/${id}/cards/${card!.id}`
+    expect((await key('POST', path, { allow: true })).status).toBe(409)
+    expect((await key('POST', path, { allow: false })).status).toBe(200)
+    expect(await waiting()).toEqual([])
+    expect(await world.server.memory.list(world.ada.id)).toHaveLength(1)
 })

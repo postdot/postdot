@@ -5,8 +5,11 @@
 > **Complexity:** [S] Small (1h), [M] Medium (4h), [L] Large (1-2 days), [XL] Huge (Planning req.)
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
+- [x] **[BOTS-INTERFACES]** Bots in the API reference, MCP and CLI
+      [Worklog](worklogs/2026-12-31-BOTS-INTERFACES.md)
+
 - [x] **[SOURCES-3]** Project sources in Studio and on the phone, "It is ours", the pages behind an answer and the new results chart ([ADR-119](decisions/ADR-119-project-sources.md)) `Priority: 🟠` `Complexity: L`
-  [Worklog](worklogs/2026-12-30-SOURCES-3.md)
+      [Worklog](worklogs/2026-12-30-SOURCES-3.md)
 
 - [/] **[RELEASE-1007]** Prepare Postdot 0.14.0 and stop before publishing `Priority: 🔴` `Complexity: M`
   [Worklog](worklogs/2026-12-27-RELEASE-1007.md)

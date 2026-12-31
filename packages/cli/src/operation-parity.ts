@@ -7,6 +7,23 @@
  * operation has to either gain a command or record why the CLI stays out.
  */
 export const cliCoveredOperationIds: readonly string[] = [
+    'listBots',
+    'createBot',
+    'getBot',
+    'updateBot',
+    'removeBot',
+    'pauseBot',
+    'resumeBot',
+    'listBotLines',
+    'sendBotMessage',
+    'listBotCards',
+    'answerBotCard',
+    'listBotWakeups',
+    'stopBotWakeup',
+    'listBotMemory',
+    'correctBotMemory',
+    'eraseBotMemory',
+    'getBotPermissions',
     'createBackup',
     'deleteBackup',
     'listBackupHistory',

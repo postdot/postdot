@@ -191,6 +191,8 @@ writes first, and its first turn holds the words that called for it. Dots do not
 - A dot works only while the Assistant is configured and the server that leads is running.
 - Similarity between two messages is measured on words. The same thing said otherwise can pass the
   first look and is left to the small effort, when a doubt was raised at all.
-- Dots are for a signed-in person. Keys, the CLI and MCP do not reach them.
+- A bot belongs to one person. Their keys, CLI and MCP clients can read it with `bot:read`
+  and change it with `bot:write`. A key must cover all its projects. Only a signed-in person
+  can change what it may do alone, including through an approval card.
 - A clip that takes minutes is looked at with the rest, so it is told up to a minute late.
 - The browser of a dot has one page, without a strip of tabs.

@@ -6209,6 +6209,8 @@
     "assistant_budgets_paused_message": "Automatiseringen gepauzeerd",
     "assistant_budgets_resumed_message": "Automatiseringen hervat",
     "assistant_budgets_image_count_message": "Afbeeldingen gegenereerd deze maand: {count}.",
+    "api_keys_action_read_bots_label": "Bots bekijken",
+    "api_keys_action_write_bots_label": "Bots beheren",
     "api_keys_action_read_automations_label": "Automatiseringen lezen",
     "api_keys_action_write_automations_label": "Automatiseringen beheren",
     "automations_title": "Automatiseringen",

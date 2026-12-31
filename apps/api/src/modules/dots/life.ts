@@ -2239,6 +2239,8 @@ export function createDotLife(options: DotLifeOptions) {
         answer: {
             readonly allow: boolean
             readonly reason?: string
+            readonly fromKey?: boolean
+            readonly scoped?: boolean
             readonly remember?: boolean
             /** What the card showed when they answered, as `cardView` names it. */
             readonly seen?: string
@@ -2288,7 +2290,14 @@ export function createDotLife(options: DotLifeOptions) {
         const runtime = options.runtime()
         if (runtime === undefined) throw new AssistantRuntimeUnavailableError()
         if (!(await memory.openProjects(dot)).has(card.projectId))
-            throw new DotError('dot_project', 'This project is no longer open to this dot.')
+            throw new DotError('dot_project', 'This project is no longer open to this bot.')
+        if (
+            answer.fromKey &&
+            (snapshot.bot !== undefined ||
+                snapshot.sourceOurs !== undefined ||
+                (answer.scoped && card.tool === 'create_project'))
+        )
+            throw new DotError('dot_card', 'Answer this card in Studio or on your phone.')
         if (snapshot.bot !== undefined) {
             // Said on the card, which goes on waiting: they may free a place, or change a field.
             const author = await authorOf(dot)
@@ -2498,7 +2507,7 @@ export function createDotLife(options: DotLifeOptions) {
         if (card === null || kept === null || kept.taken === true)
             throw new DotError('dot_card', 'This draft is not here any more.')
         if (!(await memory.openProjects(dot)).has(card.projectId))
-            throw new DotError('dot_project', 'This project is no longer open to this dot.')
+            throw new DotError('dot_project', 'This project is no longer open to this bot.')
         const made = await manual.createPost({
             // Pressed twice, it comes back once.
             submissionId: `dot-card:${card.id}`,
@@ -2514,7 +2523,7 @@ export function createDotLife(options: DotLifeOptions) {
         })
         const [first] = made?.publications ?? []
         if (first === undefined)
-            throw new DotError('dot_project', 'This project is no longer open to this dot.')
+            throw new DotError('dot_project', 'This project is no longer open to this bot.')
         await life.keepDraft(card.id, JSON.stringify({ ...kept, taken: true } satisfies KeptDraft))
         // Under the subject of the card, it takes the place of the refusal.
         await memory.record(dotId, {
@@ -2577,7 +2586,7 @@ export function createDotLife(options: DotLifeOptions) {
     ): Promise<void> {
         const dot = await memory.read(userId, dotId)
         if (!(await memory.openProjects(dot)).has(projectId))
-            throw new DotError('dot_project', 'This project is not open to this dot.')
+            throw new DotError('dot_project', 'This project is not open to this bot.')
         const permissions = dotPermissions(options.database, dotId, now)
         const before = await permissions.read(userId, projectId)
         await permissions.choose(userId, projectId, choices)
@@ -2970,6 +2979,10 @@ export function createDotLife(options: DotLifeOptions) {
                     found.set(messageId, [...(found.get(messageId) ?? []), statement])
             return found
         },
+        async waitingCards(userId: string, dotId: string) {
+            await tidyCards(await memory.read(userId, dotId))
+            return Promise.all((await life.waitingCards(dotId)).map(card => cardView(userId, card)))
+        },
         /** The conversation, a page at a time, newest page first. */
         async lines(userId: string, dotId: string, before?: number, limit = 50) {
             await tidyCards(await memory.read(userId, dotId))
@@ -3010,7 +3023,7 @@ export function createDotLife(options: DotLifeOptions) {
         async addWatch(userId: string, dotId: string, input: WatchInput) {
             const dot = await memory.read(userId, dotId)
             if (input.projectId !== null && !(await memory.openProjects(dot)).has(input.projectId))
-                throw new DotError('dot_project', 'This project is not open to this dot.')
+                throw new DotError('dot_project', 'This project is not open to this bot.')
             const watch = await addWatch(life, dotId, input, { now: now(), createId })
             changed(dot, 'dot')
             return watch
