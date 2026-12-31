@@ -774,29 +774,24 @@ export function createDotLife(options: DotLifeOptions) {
      * or left there. It says so once, in the conversation, without ringing. Nothing moves a level
      * the person chose.
      */
-    async function noticeRefusals(dot: DotRecord): Promise<DotRecord> {
-        if (dot.initiative === 'little' || dot.initiativeChosen) return dot
+    async function noticeRefusals(dot: DotRecord): Promise<void> {
+        if (dot.initiative === 'little' || dot.initiativeChosen) return
         const lines = (await life.linesBefore(dot.id, Number.MAX_SAFE_INTEGER, 300)).filter(
             line => line.saidAt > dot.initiativeAt
         )
         const cards = await life.cards(dot.id, [
             ...new Set(lines.flatMap(line => (line.kind === 'card' ? (line.cardId ?? []) : []))),
         ])
-        if (!tiresThem(lines, new Map(cards.map(card => [card.id, card])), now())) return dot
+        if (!tiresThem(lines, new Map(cards.map(card => [card.id, card])), now())) return
         // Nobody is tired of what they are not there to read.
-        if (awayNow(await memory.live(dot.id)) !== null) return dot
-        const moved = await memory.update(
-            dot.userId,
-            dot.id,
-            levelNow(stepFrom(dot.initiative, 'less'), false)
-        )
+        if (awayNow(await memory.live(dot.id)) !== null) return
+        await memory.update(dot.userId, dot.id, levelNow(stepFrom(dot.initiative, 'less'), false))
         await addLine(dot, {
             kind: 'said',
             author: 'dot',
             text: proposesLess(await languageOf(dot)),
         })
         changed(dot, 'dot')
-        return moved
     }
 
     const object = (properties: Record<string, unknown>, required: readonly string[]) => ({
@@ -1935,6 +1930,7 @@ export function createDotLife(options: DotLifeOptions) {
             // During the quiet hours it would write what is read in the morning.
             if (quietEnd(dot, now(), await zoneOf(dot)) > now()) continue
             if (
+                (await life.waitingHappenings(dotId)).length > 0 ||
                 (await life.unanswered(dotId)).length > 1 ||
                 (await life.waitingCards(dotId)).length >= waitingCardsMax.some
             )

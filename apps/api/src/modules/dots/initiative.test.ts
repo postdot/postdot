@@ -284,6 +284,12 @@ describe('what each level changes', () => {
         await choose('some')
         await world.later(6 * day)
         expect(world.seen).toHaveLength(1)
+        // Stopped for a while, it does not come back with a pile of them.
+        await choose('lot')
+        await world.usage.updateBudgetSettings({ automationsPaused: true })
+        await world.later(4 * day)
+        await world.later(4 * day)
+        expect(await world.rows.waitingHappenings(dotId)).toHaveLength(1)
     })
 })
 
