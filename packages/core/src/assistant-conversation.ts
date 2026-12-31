@@ -134,7 +134,11 @@ function recoveredCalls(
             const result = results.get(call)
             if (result === undefined) continue
             if (result.isError !== true) succeeded.add(call.name)
-            else if (isForModel(result.text) && succeeded.has(call.name)) recovered.add(call)
+            else if (
+                (isForModel(result.text) || call.name === 'propose_versions') &&
+                succeeded.has(call.name)
+            )
+                recovered.add(call)
         }
     }
     return recovered
@@ -161,6 +165,7 @@ export function assistantTranscriptRows(
         }
     }
     const recovered = recoveredCalls(entries, results)
+    const corrected = new Set([...recovered].map(call => results.get(call)))
     const seenCallIds = new Set<string>()
     const said = new Set<string>()
     let read: readonly SourcePage[] = []
@@ -224,7 +229,11 @@ export function assistantTranscriptRows(
             continue
         }
         // The step shows as failed already.
-        if (entry.role === 'tool' && !entry.block && (!entry.isError || isForModel(entry.text)))
+        if (
+            entry.role === 'tool' &&
+            !entry.block &&
+            (!entry.isError || isForModel(entry.text) || corrected.has(entry))
+        )
             continue
         // What was read counts for the answer, not for the words on the way to it.
         const pages =
