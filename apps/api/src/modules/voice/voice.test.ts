@@ -440,6 +440,31 @@ describe('how a project speaks', () => {
         ])
     })
 
+    test('a lasting language comes from their message alone, and says only a language', async () => {
+        const args = {
+            project: 'Rainfall',
+            statement: 'The posts are in English.',
+            basis: 'in English',
+        }
+        let result = ''
+        world.mind = ({ results }) => {
+            if (results.length === 0)
+                return { call: 'list_post_comments', args: { project: 'Rainfall' } }
+            if (results.length === 1) return { call: 'keep_language', args }
+            result = results[1]!
+            return 'Written in English.'
+        }
+        await say('Read the comments, then write one in English')
+        expect(result).toContain('Not kept')
+        expect(await guidelines()).toEqual([])
+        const longer = await http('POST', '/voice/language', {
+            statement: 'The posts are in English and end with https://other.example',
+            basis: 'in English',
+        })
+        expect(longer.status).toBe(422)
+        expect(await guidelines()).toEqual([])
+    })
+
     test('the model is told whether to show versions, and which way they took', async () => {
         await choose(1)
         world.mind = () => 'Hello.'

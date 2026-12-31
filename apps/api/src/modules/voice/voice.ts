@@ -5,6 +5,7 @@ import {
     normalizeAssistantMemoryText,
     parseAssistantLocalTime,
     formatAssistantLocalTime,
+    holdsAddress,
     postVersionsMax,
     postVersionsMin,
     readPrimaryTargetText,
@@ -65,6 +66,8 @@ const latest = 6
 const postsToKnow = 5
 const nameMax = 40
 const versionsKept = 8
+/** A language is said in a few words. */
+const languageRuleMax = 140
 
 export class VoiceError extends Error {
     constructor(
@@ -700,6 +703,8 @@ export function createVoiceService(options: {
     ): Promise<VoiceNote> {
         await projectOf(userId, projectId)
         const statement = checked(input.statement)
+        if (statement.length > languageRuleMax || holdsAddress(statement))
+            throw invalid('Say only the language, in one short sentence.')
         const topic: ProjectGuidelineTopic = 'language'
         const known = await guidelines.channels(projectId)
         const channelIds = input.channels?.length

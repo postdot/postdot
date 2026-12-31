@@ -1158,6 +1158,11 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                             return toolText(
                                 'Not done: copy the exact words they wrote. When they did not ask for this, leave it.'
                             )
+                        // A lasting rule is written from their message alone.
+                        if (basis !== undefined && (await conversationWork(context)).readOutside)
+                            return toolText(
+                                'Not kept: you read something from outside for this message. Do what they ask for this post; a rule for the next ones is kept when they say it on its own.'
+                            )
                         const result = await runTool(
                             tool,
                             args,
