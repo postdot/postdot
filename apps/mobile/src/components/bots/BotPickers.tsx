@@ -9,6 +9,7 @@ import { formatLocaleNumber } from '../../lib/dates'
 import { mediaPermissionDeniedKey } from '../../lib/media-attachments'
 import { chooseFromPhone } from '../../lib/phone-media'
 import { useApp } from '../../lib/state'
+import { studioKey } from '../../lib/studio-messages'
 import { contentTextStyle } from '../../lib/text-direction'
 import { fontFor, RADIUS } from '../../lib/theme'
 import { SolarIcon } from '../Icon'
@@ -410,6 +411,78 @@ export function Segments<Value extends string>({
                 })}
             </View>
             <Quiet>{hint}</Quiet>
+        </View>
+    )
+}
+
+const freedoms = [
+    ['alone', studioKey('dot_freedom_alone_label'), studioKey('dot_freedom_alone_hint')],
+    [
+        'essential',
+        studioKey('dot_freedom_essential_label'),
+        studioKey('dot_freedom_essential_hint'),
+    ],
+] as const
+
+/** Asked once, when a bot is created: nothing is chosen for the person. */
+export function FreedomQuestion({
+    level,
+    onChange,
+}: {
+    readonly level: PermissionLevel | null
+    readonly onChange: (level: PermissionLevel) => void
+}) {
+    const { say, theme, locale } = useApp()
+    return (
+        <View style={{ gap: 8 }}>
+            <View
+                accessibilityRole="radiogroup"
+                accessibilityLabel={say('dot_freedom_label')}
+                style={{ gap: 6 }}>
+                {freedoms.map(([value, label, hint]) => {
+                    const selected = value === level
+                    return (
+                        <Pressable
+                            key={value}
+                            accessibilityRole="radio"
+                            accessibilityState={{ selected }}
+                            onPress={() => {
+                                if (selected) return
+                                tick()
+                                onChange(value)
+                            }}
+                            style={({ pressed }) => ({
+                                gap: 2,
+                                paddingHorizontal: 14,
+                                paddingVertical: 12,
+                                borderRadius: RADIUS,
+                                backgroundColor: selected ? theme.action : theme.recessed,
+                                opacity: pressed && !selected ? 0.6 : 1,
+                            })}>
+                            <Text
+                                style={{
+                                    color: selected ? theme.actionInk : theme.ink,
+                                    fontFamily: fontFor(600, locale),
+                                    fontSize: 15,
+                                    lineHeight: 21,
+                                }}>
+                                {say(label)}
+                            </Text>
+                            <Text
+                                style={{
+                                    color: selected ? theme.actionInk : theme.muted,
+                                    opacity: selected ? 0.8 : 1,
+                                    fontFamily: fontFor(400, locale),
+                                    fontSize: 14,
+                                    lineHeight: 20,
+                                }}>
+                                {say(hint)}
+                            </Text>
+                        </Pressable>
+                    )
+                })}
+            </View>
+            <Quiet>{say('dot_freedom_later_hint')}</Quiet>
         </View>
     )
 }

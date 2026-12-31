@@ -351,9 +351,14 @@ test('a dot is created, speaks first, brings a post, remembers, pauses and goes'
         await page.getByRole('link', { name: 'New bot' }).focus()
         await page.keyboard.press('Enter')
         await page.getByRole('textbox', { name: en.dot_name_label }).fill('Mo')
-        await expect(
-            page.getByRole('button', { name: en.permission_level_essential_label })
-        ).toHaveAttribute('aria-pressed', 'true')
+        // How far it may go is asked, never chosen for the person.
+        await page.getByRole('textbox', { name: en.dot_name_label }).press('Enter')
+        await expect(page.getByRole('alert')).toHaveText(en.dot_freedom_missing_label)
+        const asksFirst = page.getByRole('button', { name: en.dot_freedom_essential_label })
+        await expect(asksFirst).toHaveAttribute('aria-pressed', 'false')
+        await asksFirst.focus()
+        await page.keyboard.press('Space')
+        await expect(asksFirst).toHaveAttribute('aria-pressed', 'true')
         await audit(page)
         await page.getByRole('textbox', { name: en.dot_name_label }).press('Enter')
         const log = page.getByRole('log', { name: 'Mo' })
