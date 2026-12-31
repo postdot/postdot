@@ -666,6 +666,53 @@ describe('what it may do', () => {
         expect(world.seen[0]!.turn).toContain('could not be done')
     })
 
+    test('a card whose draft was deleted elsewhere is taken back, and nothing is left to answer', async () => {
+        const publicationId = await world.post(garden, 'The frost alert is here')
+        schedule(publicationId)
+        await say('Plan the frost post')
+        expect(await cards()).toMatchObject([{ state: 'waiting' }])
+        const removed = await world.server.request(
+            world.ada.cookie,
+            'DELETE',
+            `/api/projects/${garden.id}/publications/${publicationId}`
+        )
+        expect(removed.status).toBeLessThan(300)
+        expect(await cards()).toMatchObject([{ state: 'withdrawn', texts: [] }])
+        expect(await world.rows.waitingCards(dotId)).toEqual([])
+    })
+
+    test('a card that waits for what the person planned themselves is taken back too', async () => {
+        const publicationId = await world.post(garden, 'The frost alert is here')
+        schedule(publicationId)
+        await say('Plan the frost post')
+        const planned = await world.server.request(
+            world.ada.cookie,
+            'POST',
+            `/api/projects/${garden.id}/publications/${publicationId}/draft/promote`,
+            { expectedRevision: 1, scheduledAt: world.clock + day }
+        )
+        expect(planned.status).toBeLessThan(300)
+        await world.server.life.pass()
+        expect(await world.rows.waitingCards(dotId)).toEqual([])
+    })
+
+    test('a deleted draft can still be read on the card that deleted it', async () => {
+        const publicationId = await world.post(garden, 'The frost alert is here')
+        world.mind = ({ results }) =>
+            results.length === 0
+                ? {
+                      call: 'delete_draft',
+                      args: { project: garden.id, publications: [publicationId] },
+                  }
+                : 'Shall I?'
+        await say('This one is not ours')
+        const card = await answer(true)
+        expect(card.state).toBe('done')
+        expect(await cards()).toMatchObject([
+            { state: 'done', kept: false, texts: [{ text: 'The frost alert is here' }] },
+        ])
+    })
+
     test('a text the person changed themselves leaves as they see it on the card', async () => {
         const publicationId = await world.post(garden, 'The frost alert is here')
         schedule(publicationId)

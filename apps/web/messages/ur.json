@@ -6706,6 +6706,7 @@
     "dot_card_jump_button": "منتظر کارڈ دیکھیں",
     "dot_card_refused_label": "مسترد",
     "dot_card_running_label": "جاری ہے",
+    "dot_card_draft_gone_message": "مسودہ حذف ہو گیا: اب فیصلہ کرنے کو کچھ باقی نہیں۔",
     "dot_card_withdrawn_message": "یہ تجویز اب برقرار نہیں۔",
     "dot_card_changed_message": "یہ نہ ہو سکا۔ {name} وجہ دیکھ رہا ہے۔",
     "dot_menu_label": "{name} کے اختیارات",

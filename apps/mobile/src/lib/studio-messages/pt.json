@@ -1344,6 +1344,7 @@
     "dot_browsing_label": "{name} está usando o navegador",
     "dot_card_back_button": "Recuperar o rascunho",
     "dot_card_changed_message": "Não foi possível. {name} está vendo por quê.",
+    "dot_card_draft_gone_message": "O rascunho foi excluído: não há mais nada a decidir.",
     "dot_card_gone_note": "O rascunho saiu junto.",
     "dot_card_jump_button": "Ver o cartão que espera",
     "dot_card_more_label": "Mais opções",

@@ -6700,6 +6700,7 @@
     "dot_card_jump_button": "Lihat kartu yang menunggu",
     "dot_card_refused_label": "Ditolak",
     "dot_card_running_label": "Sedang berjalan",
+    "dot_card_draft_gone_message": "Draf sudah dihapus: tidak ada lagi yang perlu diputuskan.",
     "dot_card_withdrawn_message": "Usulan ini tidak berlaku lagi.",
     "dot_card_changed_message": "Tidak berhasil. {name} sedang mencari tahu sebabnya.",
     "dot_menu_label": "Tindakan untuk {name}",

@@ -1355,6 +1355,7 @@
     "dot_browsing_label": "{name} korzysta ze swojej przeglądarki",
     "dot_card_back_button": "Przywróć szkic",
     "dot_card_changed_message": "Nie udało się. {name} sprawdza dlaczego.",
+    "dot_card_draft_gone_message": "Szkic usunięto: nie ma już o czym decydować.",
     "dot_card_gone_note": "Szkic zniknął razem z kartą.",
     "dot_card_jump_button": "Pokaż czekającą kartę",
     "dot_card_more_label": "Więcej opcji",

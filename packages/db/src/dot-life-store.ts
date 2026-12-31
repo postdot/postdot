@@ -874,6 +874,12 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                     dotId
                 )
             ).map(decodeCard),
+        dotsWithCards: async (): Promise<string[]> =>
+            (
+                await all<{ id: string }>(
+                    `select distinct dot_id as id from dot_cards where state = 'waiting' order by id`
+                )
+            ).map(row => row.id),
         answeredCards: async (dotId: string, since: number): Promise<DotCardRecord[]> =>
             (
                 await all<CardRow>(

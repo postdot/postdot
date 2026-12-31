@@ -6804,6 +6804,7 @@
     "dot_card_jump_button": "Ver o cartão que espera",
     "dot_card_refused_label": "Recusado",
     "dot_card_running_label": "Em andamento",
+    "dot_card_draft_gone_message": "O rascunho foi excluído: não há mais nada a decidir.",
     "dot_card_withdrawn_message": "Esta proposta não vale mais.",
     "dot_card_changed_message": "Não foi possível. {name} está vendo por quê.",
     "dot_menu_label": "Ações de {name}",

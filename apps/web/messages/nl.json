@@ -6706,6 +6706,7 @@
     "dot_card_jump_button": "Wachtende kaart tonen",
     "dot_card_refused_label": "Geweigerd",
     "dot_card_running_label": "Bezig",
+    "dot_card_draft_gone_message": "Het concept is verwijderd: er valt niets meer te beslissen.",
     "dot_card_withdrawn_message": "Dit voorstel geldt niet meer.",
     "dot_card_changed_message": "Het is niet gelukt. {name} zoekt uit waarom.",
     "dot_menu_label": "Acties voor {name}",

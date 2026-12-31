@@ -1333,6 +1333,7 @@
     "dot_browsing_label": "{name} از مرورگر خود استفاده می‌کند",
     "dot_card_back_button": "بازگرداندن پیش‌نویس",
     "dot_card_changed_message": "انجام نشد. {name} دلیلش را بررسی می‌کند.",
+    "dot_card_draft_gone_message": "پیش‌نویس حذف شد؛ دیگر چیزی برای تصمیم‌گیری نمانده است.",
     "dot_card_gone_note": "پیش‌نویس هم همراه آن برداشته شد.",
     "dot_card_jump_button": "دیدن کارت منتظر",
     "dot_card_more_label": "گزینه‌های بیشتر",

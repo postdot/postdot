@@ -6804,6 +6804,7 @@
     "dot_card_jump_button": "Mostra la scheda in attesa",
     "dot_card_refused_label": "Rifiutato",
     "dot_card_running_label": "In corso",
+    "dot_card_draft_gone_message": "La bozza è stata eliminata: non resta nulla da decidere.",
     "dot_card_withdrawn_message": "Questa proposta non è più valida.",
     "dot_card_changed_message": "Non è riuscito. {name} sta guardando perché.",
     "dot_menu_label": "Azioni per {name}",

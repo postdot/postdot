@@ -6902,6 +6902,7 @@
     "dot_card_jump_button": "Pokaż czekającą kartę",
     "dot_card_refused_label": "Odrzucono",
     "dot_card_running_label": "W toku",
+    "dot_card_draft_gone_message": "Szkic usunięto: nie ma już o czym decydować.",
     "dot_card_withdrawn_message": "Ta propozycja jest już nieaktualna.",
     "dot_card_changed_message": "Nie udało się. {name} sprawdza dlaczego.",
     "dot_menu_label": "Działania: {name}",

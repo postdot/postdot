@@ -6708,6 +6708,7 @@
     "dot_card_jump_button": "Wartende Karte anzeigen",
     "dot_card_refused_label": "Abgelehnt",
     "dot_card_running_label": "Läuft",
+    "dot_card_draft_gone_message": "Der Entwurf wurde gelöscht: Es gibt nichts mehr zu entscheiden.",
     "dot_card_withdrawn_message": "Dieser Vorschlag gilt nicht mehr.",
     "dot_card_changed_message": "Das ging nicht. {name} sieht nach, warum.",
     "dot_menu_label": "Aktionen für {name}",

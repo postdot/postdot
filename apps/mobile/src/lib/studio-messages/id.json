@@ -1333,6 +1333,7 @@
     "dot_browsing_label": "{name} sedang memakai perambannya",
     "dot_card_back_button": "Ambil kembali draf",
     "dot_card_changed_message": "Tidak berhasil. {name} sedang mencari tahu sebabnya.",
+    "dot_card_draft_gone_message": "Draf sudah dihapus: tidak ada lagi yang perlu diputuskan.",
     "dot_card_gone_note": "Drafnya ikut disingkirkan.",
     "dot_card_jump_button": "Lihat kartu yang menunggu",
     "dot_card_more_label": "Pilihan lain",

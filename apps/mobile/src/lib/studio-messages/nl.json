@@ -1333,6 +1333,7 @@
     "dot_browsing_label": "{name} gebruikt de eigen browser",
     "dot_card_back_button": "Concept terughalen",
     "dot_card_changed_message": "Het is niet gelukt. {name} zoekt uit waarom.",
+    "dot_card_draft_gone_message": "Het concept is verwijderd: er valt niets meer te beslissen.",
     "dot_card_gone_note": "Het concept is mee verwijderd.",
     "dot_card_jump_button": "Wachtende kaart tonen",
     "dot_card_more_label": "Meer keuzes",

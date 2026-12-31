@@ -6706,6 +6706,7 @@
     "dot_card_jump_button": "Bekleyen kartı göster",
     "dot_card_refused_label": "Reddedildi",
     "dot_card_running_label": "Sürüyor",
+    "dot_card_draft_gone_message": "Taslak silindi: karar verilecek bir şey kalmadı.",
     "dot_card_withdrawn_message": "Bu öneri artık geçerli değil.",
     "dot_card_changed_message": "Yapılamadı. {name} nedenine bakıyor.",
     "dot_menu_label": "{name} için işlemler",
