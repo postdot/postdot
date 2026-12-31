@@ -50,7 +50,7 @@ const script: Record<string, { name: string; args: Record<string, unknown> }> = 
         args: { project: 'p1', publications: ['pub1'], time: '2030-01-01 10:00' },
     },
     ...Object.fromEntries(
-        ['FOR_GOOD', 'QUIETLY', 'WITHDRAWN', 'REFUSED'].map(marker => [
+        ['FOR_GOOD', 'QUIETLY', 'WITHDRAWN', 'REFUSED', 'Yes'].map(marker => [
             marker,
             {
                 name: 'schedule_publications',
@@ -160,7 +160,13 @@ beforeAll(async () => {
                 })}\n\n`
             const delta =
                 call === undefined
-                    ? { role: 'assistant', content: 'Done.' }
+                    ? {
+                          role: 'assistant',
+                          content:
+                              last?.role === 'user' && textOf(last.content).includes('Any ideas?')
+                                  ? 'Shall I schedule this for tomorrow?'
+                                  : 'Done.',
+                      }
                     : {
                           role: 'assistant',
                           tool_calls: [
@@ -532,6 +538,14 @@ async function conversation() {
     }
     return {
         query,
+        async finished() {
+            let replied = false
+            for (;;) {
+                const frame = await nextFrame()
+                if (frame.entries?.some(item => item.role === 'assistant')) replied = true
+                if (replied && frame.running === false) return
+            }
+        },
         send: (text: string) => request(`/messages${query}`, { text, projectId: 'p1' }),
         decide: (callId: string, allow: boolean, remember?: boolean) =>
             request(`/approvals${query}`, { callId, allow, remember }),
@@ -909,6 +923,20 @@ test('an action that fails leaves no permission behind', async () => {
         expect(await permissions.read('ada', 'p1')).toEqual({})
     } finally {
         state.publicationUpdatedAt = 10
+        await chat.close()
+    }
+})
+
+test('the Assistant schedules on a plain yes to its single question', async () => {
+    const chat = await conversation()
+    try {
+        state.writes = []
+        expect((await chat.send('Any ideas?')).status).toBe(200)
+        await chat.finished()
+        expect((await chat.send('Yes')).status).toBe(200)
+        await chat.finished()
+        expect(state.writes).toEqual(['PATCH /api/projects/p1/publications/schedule'])
+    } finally {
         await chat.close()
     }
 })

@@ -1219,9 +1219,16 @@ export function createDotLife(options: DotLifeOptions) {
         const said: string[] = []
         for (const line of earlier) said.push(await lineText(dot, line, timeZone))
         const guidelines: string[] = []
+        const permissions = dotPermissions(options.database, dot.id, now)
+        const leaves: string[] = []
         const voices: string[] = []
         const sources: string[] = []
         for (const projectId of [...projects.keys()].slice(0, 5)) {
+            const current = await permissions.read(dot.userId, projectId)
+            const alone = permissionFamilies.filter(
+                family => (current[family]?.choice ?? defaultPermissions[family]) === 'alone'
+            )
+            leaves.push(`${plain(projects.get(projectId)!)}: ${alone.join(', ') || 'none'}`)
             const entries = (await options.guidelines?.effective(dot.userId, projectId)) ?? []
             const section =
                 entries.length === 0
@@ -1258,6 +1265,9 @@ export function createDotLife(options: DotLifeOptions) {
                 : `The conversation until now, its last lines\n${said.filter(line => line !== '').join('\n')}`,
             known: [
                 context.known,
+                leaves.length
+                    ? `What you may do on your initiative, subject to Postdot checks (none means each action waits)\n${leaves.join('\n')}`
+                    : '',
                 ...guidelines,
                 ...voices,
                 ...sources,
@@ -1994,7 +2004,8 @@ export function createDotLife(options: DotLifeOptions) {
             if (
                 (await life.waitingHappenings(dotId)).length > 0 ||
                 (await life.unanswered(dotId)).length > 1 ||
-                (await life.waitingCards(dotId)).length >= waitingCardsMax.some
+                new Set((await life.waitingCards(dotId)).map(card => card.turnId)).size >=
+                    waitingCardsMax.some
             )
                 continue
             await life.happened(dotId, {

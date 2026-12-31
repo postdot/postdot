@@ -620,6 +620,40 @@ describe('what it may do', () => {
     const state = async (publicationId: string) =>
         (await world.rows.publication(publicationId))!.state
 
+    test('a yes covers the one proposal and leaves no card', async () => {
+        const post = await world.post(garden, 'Cold tonight')
+        world.mind = () => 'Shall I schedule it for tomorrow?'
+        await say('Any ideas?')
+        schedule(post)
+        await say('Yes')
+        expect(await state(post)).toBe('scheduled')
+        expect(await world.rows.waitingCards(dotId)).toHaveLength(0)
+    })
+
+    test('one wake-up can propose a whole batch of posts', async () => {
+        const published = await world.post(garden, 'Our new forecast', 'published')
+        const posts: string[] = []
+        for (const name of ['North', 'South', 'East', 'West'])
+            posts.push(await world.post(garden, name))
+        world.mind = ({ results }) => {
+            const post = posts[results.length]
+            return post
+                ? {
+                      call: 'schedule_publications',
+                      args: {
+                          project: garden.id,
+                          publications: [post],
+                          time: `2027-01-0${6 + results.length} 09:30`,
+                      },
+                  }
+                : 'Here.'
+        }
+        await world.later(minute)
+        await world.comment(garden, published, 'What about the rest of the country?')
+        await world.later(minute)
+        expect(await world.rows.waitingCards(dotId)).toHaveLength(posts.length)
+    })
+
     test('what needs them becomes a card, and the conversation goes on', async () => {
         const publicationId = await world.post(garden, 'The frost alert is here')
         schedule(publicationId)
@@ -886,17 +920,14 @@ describe('what it may do', () => {
         await say('Write one')
         const mine = await world.rows.made(dotId)
         await world.later(minute)
-        for (const [post, waiting] of [
-            [mine, 0],
-            [theirs, 0],
-        ] as const) {
+        for (const post of [mine, theirs]) {
             world.mind = ({ results }) =>
                 results.length === 0
                     ? { call: 'edit_draft', args: { project: 'Rainfall', post, text: 'Reworked' } }
                     : 'Done.'
             await world.comment(garden, published, 'Change your texts')
             await world.later(20 * minute)
-            expect(await world.rows.waitingCards(dotId)).toHaveLength(waiting)
+            expect(await world.rows.waitingCards(dotId)).toHaveLength(0)
         }
         expect((await world.rows.publication(mine))!.text).toBe('Reworked')
         expect((await world.rows.publication(theirs))!.text).toBe('Reworked')
