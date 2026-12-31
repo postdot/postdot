@@ -704,3 +704,21 @@ test('the selected project settings tab is in view on a narrow screen', async ({
         { ratio: 1 }
     )
 })
+
+test('the empty Assistant offers the first bot on a narrow screen', async ({ page }) => {
+    const model = await companion()
+    const { projectId, headers } = await prepare(page, model.url)
+    try {
+        await page.setViewportSize({ width: 390, height: 844 })
+        await page.goto(`/dashboard/projects/${projectId}/overview`)
+        await page.getByRole('button', { name: en.assistant_title, exact: true }).first().click()
+        const log = page
+            .getByRole('log')
+            .filter({ has: page.getByRole('list', { name: en.assistant_suggestions_label }) })
+        await expect(log).toBeVisible()
+        await expect(log.getByRole('link', { name: /new bot/i })).toBeVisible()
+    } finally {
+        await removeBots(page, headers)
+        model.close()
+    }
+})
