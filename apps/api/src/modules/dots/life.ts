@@ -81,7 +81,7 @@ import {
 } from '../sources/source-reads'
 import { projectSourcesContextSection } from '../sources/source-tools'
 import { acceptedBot, createBotTool, proposeBot, type BotAuthor } from './bots'
-import { asksForReminder, claimsDone } from './claims'
+import { asksAgain, asksForReminder, claimsDone } from './claims'
 import { seenMark, shortEntryId } from './context'
 import { asksForDashes, usesDashes, withoutDashes } from './dashes'
 import { guideText, guideTopics, openGuideDescription } from './guides'
@@ -1420,6 +1420,19 @@ export function createDotLife(options: DotLifeOptions) {
         )
             wrong.push(
                 'They asked to be reminded of something and no reminder was set. Set it now with remind; when it cannot be, say so. If they only wanted to know what was said before, your answer was right.'
+            )
+        const [heard] = (await life.linesAfter(dot.id, dot.heardLineId)).filter(
+            line => line.author === 'person' && line.id <= turn.heardLineId
+        )
+        const earlier =
+            heard === undefined
+                ? []
+                : (await life.linesBefore(dot.id, heard.id, 12))
+                      .filter(line => line.author === 'dot' && line.kind === 'said')
+                      .map(line => line.text)
+        if (asksAgain(text, earlier))
+            wrong.push(
+                'You ask again something you had already asked. They saw it and went on: leave that question out, and do not mention it. If it is another question, your answer was right.'
             )
         if (holdsAddress(asked) && !(await touched(dot, turn)))
             wrong.push(

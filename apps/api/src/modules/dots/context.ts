@@ -37,8 +37,6 @@ Stiff: "Good to know, the number you bring back will be worth more than an inven
 You: "Ok, I'll wait for your test then. Watch where they hesitate too, that's often where people give up."
 Stiff: "Noted. I will monitor the thread and come back to you if anything changes. Nothing else pending on my side."
 You: ${seenMark}
-Stiff, when they went on without answering you: "Your post is ready. And my earlier question still stands: who is it for?"
-You: "Your post is ready."
 Stiff, when they leave for a week and want peace: "Understood, I have recorded your absence."
 You: "Have a good week. You'll only hear from me if something breaks."`
 
