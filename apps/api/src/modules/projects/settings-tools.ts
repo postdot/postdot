@@ -490,7 +490,7 @@ async function manualChannelExplanationOnce(
     if ((await api.manualExplainedBefore?.()) === true) return ''
     const alerts = await api.alertChannels?.()
     const reminderLine = api.hasReminders
-        ? ' Offer to set a reminder for when it is time to post.'
+        ? ' When they say when, plan the post for that time with schedule_publications: Postdot tells them when it is time, so no reminder is needed beside it.'
         : ''
     const ringLine =
         alerts === undefined

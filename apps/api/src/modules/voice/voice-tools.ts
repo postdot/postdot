@@ -200,7 +200,7 @@ export const voiceTools: readonly AssistantToolSpec<DisplayResult>[] = [
                     (!Array.isArray(apart) || apart.length === 0)
                 )
                     return display(
-                        'Placed the taken text on the channel(s) as an unscheduled draft without rewriting it. They see the post with its time and the button to plan it: it is NOT planned. Do not call schedule_publications for it. Say in a few words what you did, without repeating the text.',
+                        'Placed the taken text on the channel(s) as an unscheduled draft without rewriting it. They see the post with its time and the button to plan it: it is NOT planned. Plan it with schedule_publications only when they say a time in words, for that time. Say in a few words what you did, without repeating the text.',
                         versionsBlock(project.id, placed)
                     )
             }
@@ -212,7 +212,7 @@ export const voiceTools: readonly AssistantToolSpec<DisplayResult>[] = [
             const hasChannels = Array.isArray(taken.channels) && taken.channels.length > 0
             return display(
                 hasChannels
-                    ? 'Taken. They see the post with its time and the button to plan it: it is NOT planned. Do not call schedule_publications for it. Say in a few words what you did, without repeating the text.'
+                    ? 'Taken. They see the post with its time and the button to plan it: it is NOT planned. Plan it with schedule_publications only when they say a time in words, for that time. Say in a few words what you did, without repeating the text.'
                     : `Taken. ${project.name} has no channel yet, so nothing is planned and the text is kept ready. Ask which network it is for (and whether they publish by hand or want to connect an account) so you can set up a channel and put this text there without rewriting it.`,
                 versionsBlock(project.id, taken)
             )
