@@ -1,4 +1,3 @@
-// cspell:ignore insta dimanche lundi mardi mercredi jeudi vendredi samedi
 import {
     isValidProjectTimeZone,
     looksLikeAssistantMemoryCredential,
@@ -8,6 +7,13 @@ import {
 
 import { connectionLinkStart, connectsThroughLink } from '../../providers/connection-links'
 import { platformLabel } from '../../providers/diagnostic-hosts'
+// cspell:ignore dimanche lundi mardi mercredi jeudi vendredi samedi
+import {
+    connectionInputs,
+    connectionQuestions,
+    networkAliases,
+    networkExamples,
+} from '../../providers/network-words'
 import { serverProviders } from '../../providers/registry'
 import {
     AssistantToolError,
@@ -87,59 +93,14 @@ const builtInProviderIds: ReadonlySet<string> = new Set(
     serverProviders.map(provider => provider.id)
 )
 
-const networkAliases: Readonly<Record<string, string>> = {
-    x: 'x',
-    twitter: 'x',
-    'x.com': 'x',
-    'twitter.com': 'x',
-    linkedin: 'linkedin',
-    li: 'linkedin',
-    bluesky: 'bluesky',
-    bsky: 'bluesky',
-    'bsky.app': 'bluesky',
-    mastodon: 'mastodon',
-    instagram: 'instagram',
-    insta: 'instagram',
-    ig: 'instagram',
-    facebook: 'facebook',
-    fb: 'facebook',
-    youtube: 'youtube',
-    yt: 'youtube',
-    threads: 'threads',
-    tiktok: 'tiktok',
-    discord: 'discord',
-    telegram: 'telegram',
-    reddit: 'reddit',
-    medium: 'medium',
-    slack: 'slack',
-    matrix: 'matrix',
-    discourse: 'discourse',
-    pinterest: 'pinterest',
-    micropub: 'micropub',
-    misskey: 'misskey',
-    pixelfed: 'pixelfed',
-    devto: 'devto',
-    'dev.to': 'devto',
-    dailydev: 'dailydev',
-    'daily.dev': 'dailydev',
-    ghost: 'ghost',
-    hashnode: 'hashnode',
-    wordpress: 'wordpress',
-    wp: 'wordpress',
-    lemmy: 'lemmy',
-    nostr: 'nostr',
-    manual: 'manual-message',
-    'manual-message': 'manual-message',
-    generic: 'manual-message',
-    custom: 'manual-message',
-}
+const genericNames: ReadonlySet<string> = new Set(['manual', 'generic', 'custom'])
 
 function resolveNetworkProfile(raw: unknown, fallbackName?: string): string {
     const check = (value: string): string | undefined => {
         const cleaned = value.trim().toLowerCase().replace(/\s+/gu, '')
         if (cleaned === '') return undefined
         if (cleaned === 'manual-message' || builtInProviderIds.has(cleaned)) return cleaned
-        return networkAliases[cleaned]
+        return genericNames.has(cleaned) ? 'manual-message' : networkAliases[cleaned]
     }
     if (typeof raw === 'string' && raw.trim() !== '') {
         const direct = check(raw)
@@ -772,13 +733,12 @@ export const settingsManageTools: readonly AssistantToolSpec<
                     type: 'string',
                     minLength: 1,
                     maxLength: 120,
-                    description: 'Channel name, for example "X", "LinkedIn", "Blog".',
+                    description: 'Channel name, for example "Our blog".',
                 },
                 network: {
                     type: 'string',
                     maxLength: 60,
-                    description:
-                        'Network name (x, linkedin, bluesky, mastodon, instagram, facebook, youtube, threads, tiktok, discord, telegram, reddit, devto, ghost, wordpress, medium, slack, pinterest, etc.) or "manual-message" for a generic channel.',
+                    description: `Network name (${networkExamples}, etc.) or "manual-message" for a generic channel.`,
                 },
                 manual: {
                     type: 'boolean',
@@ -1118,7 +1078,7 @@ export const settingsManageTools: readonly AssistantToolSpec<
     {
         name: connectChannelToolName,
         description:
-            'Give the person a one-time 15-minute link to connect their account to a channel (Bluesky, Facebook, Instagram, LinkedIn, Mastodon, X, YouTube), or point them to Studio’s channel page for networks that connect there. Creates an automatic channel first if none exists yet for that network. Connecting stays with the person: never ask for or accept a password, API key or token in chat.',
+            'Give the person a one-time 15-minute link to connect their account to a channel, or point them to Studio’s channel page for networks that connect there. Creates an automatic channel first if none exists yet for that network. Connecting stays with the person: never ask for or accept a password, API key or token in chat.',
         parameters: {
             type: 'object',
             properties: {
@@ -1130,8 +1090,7 @@ export const settingsManageTools: readonly AssistantToolSpec<
                 network: {
                     type: 'string',
                     maxLength: 60,
-                    description:
-                        'Network to connect (x, linkedin, bluesky, mastodon, instagram, facebook, youtube, etc.) when no automatic channel exists yet.',
+                    description: `Network to connect (${networkExamples}, etc.) when no automatic channel exists yet.`,
                 },
                 name: {
                     type: 'string',
@@ -1142,14 +1101,12 @@ export const settingsManageTools: readonly AssistantToolSpec<
                 handle: {
                     type: 'string',
                     maxLength: 253,
-                    description:
-                        'Bluesky only: the public account handle (e.g. name.bsky.social). Never a password.',
+                    description: connectionInputs.handle,
                 },
                 instanceUrl: {
                     type: 'string',
                     maxLength: 2_048,
-                    description:
-                        'Mastodon only: the server address (e.g. https://mastodon.social). Never a password.',
+                    description: connectionInputs.instanceUrl,
                 },
             },
             required: ['project'],
@@ -1190,7 +1147,7 @@ export const settingsManageTools: readonly AssistantToolSpec<
                     target = autoMatch
                 } else if (wantedProfile === 'manual-message') {
                     throw new AssistantToolError(
-                        `"${target.name}" is a generic manual channel and cannot connect an account. Name a network (for example x, linkedin, bluesky, mastodon, instagram, facebook, youtube) to create an automatic channel for it.`
+                        `"${target.name}" is a generic manual channel and cannot connect an account. Name a network (for example ${networkExamples}) to create an automatic channel for it.`
                     )
                 } else {
                     target = undefined
@@ -1204,7 +1161,7 @@ export const settingsManageTools: readonly AssistantToolSpec<
                 )
                 if (profile === 'manual-message' || !builtInProviderIds.has(profile))
                     throw new AssistantToolError(
-                        'Name the network to connect (for example x, linkedin, bluesky, mastodon, instagram, facebook, youtube).'
+                        `Name the network to connect (for example ${networkExamples}).`
                     )
                 const existingAuto = active.find(
                     channel =>
@@ -1258,10 +1215,9 @@ export const settingsManageTools: readonly AssistantToolSpec<
                 linkInput.instanceUrl = normalizeHttpsUrl(input.instanceUrl, 'instanceUrl')
             const check = connectionLinkStart(providerId, linkInput)
             if (check === null || 'missing' in check) {
-                if (providerId === 'bluesky')
-                    return `Channel "${target.name}" (id ${target.id}) is ready. Ask the person for their Bluesky handle (for example name.bsky.social), then call connect_channel again to get the link. Never ask for a password.`
-                if (providerId === 'mastodon')
-                    return `Channel "${target.name}" (id ${target.id}) is ready. Ask the person for their Mastodon server address (for example https://mastodon.social), then call connect_channel again to get the link. Never ask for a password.`
+                const question = connectionQuestions[providerId]
+                if (question !== undefined)
+                    return `Channel "${target.name}" (id ${target.id}) is ready. Ask the person for ${question}, then call connect_channel again to get the link. Never ask for a password.`
                 throw new AssistantToolError(
                     `Connecting ${label} needs a valid ${check?.missing ?? 'input'}.`
                 )
