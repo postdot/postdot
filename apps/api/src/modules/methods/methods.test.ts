@@ -264,6 +264,16 @@ describe('the same post without and with a method', () => {
 })
 
 describe('the methods of a project', () => {
+    test('a trial version carries the language of the conversation', async () => {
+        world.mind = tries()
+        await world.server.life.write(world.ada.id, dotId, 'A post about the pump?', {
+            language: 'fr',
+        })
+        await settle()
+        const trial = (await read((await blocks())[0]!.methodId!)).trial!
+        expect((await versions(trial.versionsId!)).versions[1]!.name).toBe(fr.developers.name)
+    })
+
     test('ours are read in the language of the person, and added in one gesture', async () => {
         const { library } = await list('fr')
         expect(library.find(item => item.key === 'developers')!.name).toBe(fr.developers.name)

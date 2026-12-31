@@ -2586,6 +2586,7 @@ export function createDotLife(options: DotLifeOptions) {
             )
             return {
                 ...scoped,
+                readingLanguage: async () => languageOf(await memory.requireDot(dotId)),
                 hasReminders: true,
                 alertChannels: async () =>
                     (await options.rings?.(await memory.requireDot(dotId))) ?? [],
