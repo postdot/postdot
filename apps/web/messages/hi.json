@@ -6921,6 +6921,8 @@
         }
     ],
     "assistant_action_list_sources_label": "स्रोत सूचीबद्ध करें",
+    "assistant_action_create_project_label": "प्रोजेक्ट बनाएँ",
+    "dot_card_project_access_message": "{name} वहाँ भी काम करेगा।",
     "assistant_action_add_source_label": "स्रोत जोड़ें",
     "assistant_action_rename_source_label": "स्रोत का नाम बदलें",
     "assistant_action_refresh_source_label": "स्रोत फिर पढ़ें",

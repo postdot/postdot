@@ -82,7 +82,12 @@ function ChannelLine({
 /** What the card is about when it is not a post as its channels receive it. */
 function otherDetails({ tool, snapshot }: DotCard) {
     return {
-        title: snapshot.post?.title ?? snapshot.draftTitle ?? null,
+        title:
+            snapshot.post?.title ??
+            snapshot.draftTitle ??
+            snapshot.sourceOurs?.name ??
+            (snapshot.targets[0]?.channelName === '' ? snapshot.targets[0].title : null) ??
+            null,
         lines: [
             snapshot.browserSubmit?.summary,
             snapshot.browserSubmit?.targetLabel,
@@ -237,6 +242,9 @@ export function ActionCard({
                 <View style={box}>
                     {other.title === null || other.title === '' ? null : words(other.title, 500)}
                     {other.lines.map(line => words(line))}
+                    {card.tool === 'create_project'
+                        ? words(say('dot_card_project_access_message', { name: bot.name }))
+                        : null}
                     {snapshot.targets.map(target => (
                         <ChannelLine key={target.id} target={target} when={whenOf(target)} />
                     ))}

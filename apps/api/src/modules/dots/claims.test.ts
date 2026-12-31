@@ -1,7 +1,7 @@
 /* cspell:disable */
 import { describe, expect, test } from 'bun:test'
 
-import { asksForReminder, claimsDone } from './claims'
+import { asksAgain, asksForReminder, claimsDone } from './claims'
 import { spokenTimes } from './spoken'
 import { dotNoticeLocales, screens } from './words'
 
@@ -103,4 +103,25 @@ test('the bot calls the screens of Studio by the names Studio gives them', async
     expect(Object.keys(screens).toSorted()).toEqual(
         dotNoticeLocales.filter(locale => locale !== 'en').toSorted()
     )
+})
+
+describe('a question asked again', () => {
+    const before = [
+        'Hello, I am Lou. Who is the workshop for: neighbors who come for a repair, or volunteers?',
+    ]
+    test.each([
+        ['Added. My question still stands: neighbors who want a repair, or volunteers?', true],
+        ['Is the workshop open on Saturday?', false],
+        ['Neighbors come for a repair, volunteers help them.', false],
+        ['It is planned.', false],
+    ])('%s', (text, again) => {
+        expect(asksAgain(text, before)).toBe(again)
+    })
+    test('is seen where words are not separated', () => {
+        expect(
+            asksAgain('已添加。工作坊主要面向附近居民还是志愿者？', [
+                '你好。工作坊主要面向附近居民，还是志愿者？',
+            ])
+        ).toBe(true)
+    })
 })

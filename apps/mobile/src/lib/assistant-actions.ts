@@ -105,6 +105,7 @@ const names: Readonly<Record<string, StudioMessageKey>> = {
     read_source: studioKey('source_tab'),
     explore_sources: studioKey('source_tab'),
     list_sources: studioKey('assistant_action_list_sources_label'),
+    create_project: studioKey('assistant_action_create_project_label'),
     add_source: studioKey('assistant_action_add_source_label'),
     rename_source: studioKey('assistant_action_rename_source_label'),
     refresh_source: studioKey('assistant_action_refresh_source_label'),

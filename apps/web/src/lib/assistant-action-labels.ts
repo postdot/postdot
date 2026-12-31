@@ -105,6 +105,7 @@ export const assistantActionLabels: Readonly<Record<string, () => string>> = {
     read_source: m.source_tab,
     explore_sources: m.source_tab,
     list_sources: m.assistant_action_list_sources_label,
+    create_project: m.assistant_action_create_project_label,
     add_source: m.assistant_action_add_source_label,
     rename_source: m.assistant_action_rename_source_label,
     refresh_source: m.assistant_action_refresh_source_label,
