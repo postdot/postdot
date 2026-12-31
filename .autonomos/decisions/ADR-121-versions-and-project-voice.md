@@ -40,9 +40,15 @@ guideline about its tone, fewer than five public posts and fewer than three choi
 draft is sent back once, and so is an answer that brings no post. Nobody chooses when nobody is
 there: a turn the bot started proposes one post.
 
-Asked for three versions, small models write one text three times. Asked where each one starts from,
-they write three. The server compares pairs of neighboring words, without a model, and sends back
-once what repeats another version. The second time it shows only those that differ.
+Asked for three versions, small models write one text three times: every fact is in each. So the news
+is written once for the set, and each version names one other fact, which no other tells. The server
+compares what the texts tell, whatever the order and without a model, and sends back once what
+repeats another version. After that a version only has to add something, because news with a day, a
+place and a price takes much of a short post. Two more tries at most, then one post.
+
+When a bot wrote from the words of the person alone, a short question to a small effort compares the
+texts with those words, once in a turn. What nobody said is sent back with a request to change only
+that. Jokes stay.
 
 ### 4. What is learned
 
@@ -66,7 +72,8 @@ them before its buttons.
 - The name of a way is chosen by the model, which is given the earlier names. Two names for one way
   count apart, so a sentence may come later than it could.
 - Comparing words finds the same text, not the same idea said otherwise.
-- A version may still hold a detail nobody gave. The instructions forbid it and no check finds it: the
-  person reads the text before anything is planned.
+- A version may still hold a detail nobody gave: the check is a model, asked once, and it is skipped
+  when the bot read something, which may hold what the person did not say. The Assistant has no such
+  check. The person reads the text before anything is planned.
 - The Assistant cannot take a message while one of its cards waits, so "See other ways" is only on the
   cards of the bots.

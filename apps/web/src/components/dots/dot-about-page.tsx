@@ -1,6 +1,6 @@
 import type { AssistantReasoningLevel } from '@postdot/core/assistant-models'
 import type { PermissionChoice } from '@postdot/core/assistant-permissions'
-import { botPurposeMax } from '@postdot/core/bots'
+import { botInitiatives, botPurposeMax, type BotInitiative } from '@postdot/core/bots'
 import { Button } from '@postdot/ui/components/button'
 import { Checkbox } from '@postdot/ui/components/checkbox'
 import {
@@ -43,7 +43,12 @@ import { AssistantModelPicker } from '@/components/assistant-model-picker'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { FaceOf } from '@/components/dot-face'
 import { DotMissing, useDotProjects } from '@/components/dots/dot-conversation-page'
-import { DotFacePicker, DotLevelPicker, DotProjectPicker } from '@/components/dots/dot-create-page'
+import {
+    DotFacePicker,
+    DotLevelPicker,
+    DotProjectPicker,
+    DotSegments,
+} from '@/components/dots/dot-create-page'
 import { RemoveDot } from '@/components/dots/dot-remove'
 import {
     SettingsCard,
@@ -93,15 +98,19 @@ export function DotAboutPage({ dotId }: { readonly dotId: string }) {
 
 function Section({
     title,
+    id: given,
     anchor,
     children,
 }: {
     readonly title: string
+    /** The id of the title, when something in the section is named by it. */
+    readonly id?: string
     /** What the address names to open the page here. */
     readonly anchor?: string
     readonly children: ReactNode
 }) {
-    const id = useId()
+    const made = useId()
+    const id = given ?? made
     return (
         <section id={anchor} aria-labelledby={id} className="scroll-mt-4 space-y-2">
             <h2 id={id} className="px-1 text-[13px] font-medium text-muted-foreground">
@@ -236,6 +245,23 @@ function About({ dot }: { readonly dot: Dot }) {
                     {data => <Waking dot={dot} waking={data} change={change} />}
                 </Loaded>
             </Section>
+            {dot.initiative === undefined ? null : (
+                <Section title={m.dot_initiative_label()} id={`${dot.id}-initiative`}>
+                    <DotSegments
+                        labelledBy={`${dot.id}-initiative`}
+                        options={botInitiatives.map(value => ({
+                            value,
+                            label: initiativeLabels[value].name(),
+                        }))}
+                        value={dot.initiative}
+                        hint={initiativeLabels[dot.initiative].note()}
+                        disabled={change.isPending}
+                        onChange={initiative =>
+                            change.mutate({ method: 'PATCH', body: { initiative } })
+                        }
+                    />
+                </Section>
+            )}
             <Section title={m.dot_may_title()}>
                 <Loaded query={permissions}>
                     {data => <Permissions permissions={data} change={change} />}
@@ -896,6 +922,14 @@ const amountLabels: Readonly<Record<DotAmount, () => string>> = {
     normal: m.dot_monthly_normal_label,
     much: m.dot_monthly_much_label,
     free: m.dot_monthly_free_label,
+}
+
+const initiativeLabels: Readonly<
+    Record<BotInitiative, { readonly name: () => string; readonly note: () => string }>
+> = {
+    little: { name: m.dot_initiative_little_label, note: m.dot_initiative_little_note },
+    some: { name: m.dot_initiative_some_label, note: m.dot_initiative_some_note },
+    lot: { name: m.dot_initiative_lot_label, note: m.dot_initiative_lot_note },
 }
 
 const minutesOf = (time: string) => {

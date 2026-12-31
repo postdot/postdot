@@ -11,7 +11,7 @@ import {
     type DotPermissions,
     type DotWaking,
 } from '@postdot/core/bot-conversation'
-import { botNameMax, botPurposeMax } from '@postdot/core/bots'
+import { botInitiatives, botNameMax, botPurposeMax, type BotInitiative } from '@postdot/core/bots'
 import { useRouter } from 'expo-router'
 import { useEffect, useEffectEvent, useState, type ReactNode } from 'react'
 import { Pressable, Text, TextInput, View } from 'react-native'
@@ -27,6 +27,7 @@ import {
     LevelPicker,
     ProjectPicker,
     Quiet,
+    Segments,
 } from '../components/bots/BotPickers'
 import { askToRemove } from '../components/bots/remove-bot'
 import { useBot, useBotProjects } from '../components/bots/use-bots'
@@ -238,6 +239,22 @@ function About({ bot, onClose }: { readonly bot: Dot; readonly onClose: () => vo
                             <Waking bot={bot} waking={data} pending={pending} change={change} />
                         )}
                     </Loaded>
+                    {bot.initiative === undefined ? null : (
+                        <PageSection title={say('dot_initiative_label')}>
+                            <Heading>{say('dot_initiative_label')}</Heading>
+                            <Segments
+                                label={say('dot_initiative_label')}
+                                options={botInitiatives.map(value => ({
+                                    value,
+                                    label: say(INITIATIVES[value].name),
+                                }))}
+                                value={bot.initiative}
+                                hint={say(INITIATIVES[bot.initiative].note)}
+                                disabled={pending}
+                                onChange={initiative => void change('PATCH', '', { initiative })}
+                            />
+                        </PageSection>
+                    )}
                     <Loaded query={permissions} title={say('dot_may_title')}>
                         {data => (
                             <Permissions permissions={data} pending={pending} change={change} />
@@ -956,6 +973,23 @@ function Permissions({
             })}
         </PageSection>
     )
+}
+
+const INITIATIVES: Readonly<
+    Record<BotInitiative, { readonly name: StudioMessageKey; readonly note: StudioMessageKey }>
+> = {
+    little: {
+        name: studioKey('dot_initiative_little_label'),
+        note: studioKey('dot_initiative_little_note'),
+    },
+    some: {
+        name: studioKey('dot_initiative_some_label'),
+        note: studioKey('dot_initiative_some_note'),
+    },
+    lot: {
+        name: studioKey('dot_initiative_lot_label'),
+        note: studioKey('dot_initiative_lot_note'),
+    },
 }
 
 const AMOUNTS: Readonly<Record<DotAmount, StudioMessageKey>> = {

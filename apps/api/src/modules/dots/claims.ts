@@ -36,6 +36,59 @@ const namesPost = [
 /** Whether the person speaks of a post in what they ask. */
 export const asksForPost = (text: string): boolean => namesPost.some(pattern => pattern.test(text))
 
+/** Too many proposals, and more of them, each in the languages of Postdot. */
+const wantsFewer = [
+    /\b(?:too (?:many|much)|fewer|less|stop|enough|no more)\b.{0,30}\b(?:propos\w*|suggest\w*|ideas?|push\w*)|\b(?:propos|suggest)\w* (?:\w+ ){0,3}(?:too (?:many|much)|less|fewer)\b/iu,
+    /\b(?:trop|moins|arr[êe]te\w*|assez|marre)\b.{0,30}(?:propos\w*|sugg[èeé]r\w*|suggestions?|id[ée]es?)|(?:propos\w*|sugg[èeé]r\w*).{0,20}\b(?:trop|moins)\b/iu,
+    /\b(?:demasiad\w*|menos|deja de|basta de)\b.{0,30}(?:propon\w*|propuestas?|suger\w*|ideas?)|(?:propon\w*|suger\w*).{0,20}\b(?:demasiad\w*|menos)\b/iu,
+    /\b(?:zu viele?|weniger|genug)\b.{0,30}(?:vor(?:schl[aä]g\w*|zuschlagen)|ideen)|schl[aä]g\w* .{0,20}\b(?:zu viel|weniger)\b/iu,
+    /\b(?:tropp\w*|meno|smetti\w*|basta)\b.{0,30}(?:propo\w*|sugger\w*|idee)|(?:propon\w*|sugger\w*).{0,20}\b(?:troppo|troppe|meno)\b/iu,
+    /\b(?:demais|demasiad\w*|menos|pare de|chega de|muitas)\b.{0,30}(?:prop[oõ]\w*|suger\w*|sugest\w*|ideias?)|(?:prop[oõ]\w*|suger\w*).{0,20}(?:demais|demasiado|menos)/iu,
+    /\b(?:te veel|minder|genoeg|stop)\b.{0,30}(?:voorstel\w*|idee[ëe]n)|stel\w* .{0,20}\b(?:te veel|minder)\b.{0,12}voor/iu,
+    /(?:za dużo|mniej|przestań|dość).{0,30}(?:propo\w*|pomysł\w*|sugest\w*)|(?:proponuj\w*).{0,20}(?:za dużo|mniej)/iu,
+    /(?:слишком много|меньше|хватит|поменьше).{0,30}(?:предл\p{L}*|иде\p{L}*)|предлага\p{L}*.{0,20}(?:слишком много|меньше|поменьше)/iu,
+    /(?:çok fazla|daha az|yeter).{0,30}(?:öner\p{L}*|fikir\p{L}*)/iu,
+    /(?:terlalu banyak|kurangi|lebih sedikit|berhenti).{0,30}(?:usul\w*|mengusul\w*|saran\w*|ide)/iu,
+    /(?:quá nhiều|ít|bớt|đừng).{0,30}(?:đề xuất|gợi ý|ý tưởng)|(?:đề xuất|gợi ý).{0,20}(?:quá nhiều|ít (?:hơn|thôi))/iu,
+    /(?:เสนอ|แนะนำ|ไอเดีย).{0,20}(?:มากไป|เยอะไป|เยอะเกิน|มากเกิน|น้อยลง)/u,
+    /(?:ज़्यादा|बहुत|कम).{0,20}सुझाव/u,
+    /(?:كثير\p{L}*|أقل|كفى|توقف).{0,30}(?:اقتراح\p{L}*|تقترح|أفكار)|(?:تقترح|اقتراحات\p{L}*).{0,20}(?:كثير\p{L}*|أقل)/u,
+    /(?:زیاد|کمتر|بس).{0,30}(?:پیشنهاد|ایده)|(?:پیشنهاد|ایده).{0,20}(?:زیاد|کمتر)/u,
+    /(?:زیادہ|بہت|کم).{0,20}(?:تجویز|تجاویز|مشورے)/u,
+    /提案.{0,8}(?:多すぎ|減らし|控えめ|少なく)/u,
+    /(?:提议|建议|主意|想法).{0,6}(?:太多|少(?:一)?点|少一些)|(?:少|别|太多).{0,6}(?:提议|建议|想法)/u,
+    /제안.{0,8}(?:너무 많|줄여|그만)|(?:너무 많|적게).{0,10}제안/u,
+]
+const wantsIdeas = [
+    /\bmore (?:ideas|suggestions|proposals)\b|\b(?:propose|suggest) (?:\w+ ){0,2}more\b|\b(?:any|some|got) ideas\b/iu,
+    /\bplus d['’]id[ée]es\b|\bpropos\w* .{0,12}(?:plus|davantage)\b(?! rien)|\b(?:des|d['’]autres|quelques) id[ée]es\b.{0,60}\?|\bj['’]en veux plus\b/iu,
+    /\bm[áa]s (?:ideas|propuestas)\b|\balguna idea\b|\btienes ideas\b/iu,
+    /\bmehr (?:ideen|vorschl[äa]ge)\b|\b(?:hast du|haben sie) .{0,12}ideen\b/iu,
+    /\bpi[ùu] (?:idee|proposte)\b|\bhai .{0,12}idee\b/iu,
+    /\bmais (?:ideias|sugest[õo]es)\b|\b(?:tem|tens) .{0,12}ideias?\b/iu,
+    /\bmeer (?:idee[ëe]n|voorstellen)\b|\bheb je .{0,12}idee[ëe]n\b/iu,
+    /więcej (?:pomysłów|propozycji)|masz .{0,12}pomysły/iu,
+    /больше (?:идей|предложений)|есть (?:ещё |какие-нибудь )?идеи/iu,
+    /daha (?:çok|fazla) (?:fikir|öneri)|fikrin var mı/iu,
+    /lebih banyak (?:ide|usul|saran)|(?:punya|ada) ide/iu,
+    /(?:nhiều|thêm) (?:ý tưởng|gợi ý|đề xuất)|có ý tưởng/iu,
+    /(?:ไอเดีย|ข้อเสนอ).{0,8}(?:เพิ่ม|อีก|มากขึ้น)|มีไอเดีย/u,
+    /और (?:सुझाव|आइडिया)|कोई (?:सुझाव|आइडिया)/u,
+    /(?:المزيد من|أفكار أكثر|اقتراحات أكثر).{0,12}|هل لديك أفكار/u,
+    /(?:ایده|پیشنهاد)(?:‌?های)? بیشتر|ایده‌?ای داری/u,
+    /(?:مزید|اور) (?:خیالات|تجاویز)|کوئی (?:خیال|تجویز)/u,
+    /(?:アイデア|提案)(?:を)?もっと|もっと(?:アイデア|提案)|アイデア(?:は|が)?ある/u,
+    /(?:多|更多).{0,3}(?:想法|建议|主意)|有(?:什么|没有)(?:想法|主意|建议)/u,
+    /(?:아이디어|제안).{0,4}(?:더|많이)|아이디어 (?:있|좀)/u,
+]
+/** Whether the person says how much the bot should propose; a wrong alarm only costs a look. */
+export const speaksOfInitiative = (text: string): 'less' | 'more' | null =>
+    wantsFewer.some(pattern => pattern.test(text))
+        ? 'less'
+        : wantsIdeas.some(pattern => pattern.test(text))
+          ? 'more'
+          : null
+
 /** Whether the person asks to be reminded of something. */
 export const asksForReminder = (text: string): boolean =>
     asksReminder.some(pattern => pattern.test(text))

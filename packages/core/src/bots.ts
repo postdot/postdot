@@ -55,6 +55,12 @@ export const botFaceLooks: Readonly<Record<BotFace, BotFaceLook>> = {
 }
 export const isBotFace = (value: unknown): value is BotFace => botFaces.some(face => face === value)
 
+/** How much a bot proposes by itself: how often, never what it may do (ADR-120). */
+export const botInitiatives = ['little', 'some', 'lot'] as const
+export type BotInitiative = (typeof botInitiatives)[number]
+export const isBotInitiative = (value: unknown): value is BotInitiative =>
+    botInitiatives.some(level => level === value)
+
 /** The most bots one person may have, unless an administrator chose another number. */
 export const botsPerPersonDefault = 5
 /** The furthest an administrator may go. */

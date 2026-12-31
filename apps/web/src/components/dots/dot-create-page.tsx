@@ -167,12 +167,50 @@ export function DotProjectPicker({
     )
 }
 
-export function DotLevelPicker({
-    level,
-    most = 'alone',
+/** A few levels side by side, the chosen one filled, with what it means under them. */
+export function DotSegments<Value extends string>({
+    options,
+    value,
+    hint,
     labelledBy,
     disabled = false,
     onChange,
+}: {
+    readonly options: readonly { readonly value: Value; readonly label: string }[]
+    readonly value: Value | null
+    readonly hint: string
+    readonly labelledBy: string
+    readonly disabled?: boolean
+    readonly onChange: (value: Value) => void
+}) {
+    return (
+        <>
+            <ToggleGroup
+                aria-labelledby={labelledBy}
+                className="w-full gap-0.5 rounded-md bg-surface-control"
+                disabled={disabled}
+                value={value === null ? [] : [value]}
+                onValueChange={([next]) => next !== undefined && onChange(next as Value)}>
+                {options.map(option => (
+                    <ToggleGroupItem
+                        key={option.value}
+                        value={option.value}
+                        className="h-auto min-h-9 min-w-0 flex-1 rounded-md px-2 py-1.5 whitespace-normal data-pressed:bg-action data-pressed:text-action-foreground">
+                        {option.label}
+                    </ToggleGroupItem>
+                ))}
+            </ToggleGroup>
+            <p role="status" className="mt-2 text-[13px] text-muted-foreground">
+                {hint}
+            </p>
+        </>
+    )
+}
+
+export function DotLevelPicker({
+    level,
+    most = 'alone',
+    ...rest
 }: {
     readonly level: PermissionLevel | null
     /** The highest level that may be chosen. */
@@ -182,26 +220,14 @@ export function DotLevelPicker({
     readonly onChange: (level: PermissionLevel) => void
 }) {
     return (
-        <>
-            <ToggleGroup
-                aria-labelledby={labelledBy}
-                className="w-full gap-0.5 rounded-md bg-surface-control"
-                disabled={disabled}
-                value={level === null ? [] : [level]}
-                onValueChange={([next]) => next !== undefined && onChange(next as PermissionLevel)}>
-                {permissionLevels.slice(0, permissionLevels.indexOf(most) + 1).map(value => (
-                    <ToggleGroupItem
-                        key={value}
-                        value={value}
-                        className="h-auto min-h-9 min-w-0 flex-1 rounded-md px-2 py-1.5 whitespace-normal data-pressed:bg-action data-pressed:text-action-foreground">
-                        {levelWords[value].label()}
-                    </ToggleGroupItem>
-                ))}
-            </ToggleGroup>
-            <p role="status" className="mt-2 text-[13px] text-muted-foreground">
-                {level === null ? m.permission_level_mixed_hint() : levelWords[level].hint()}
-            </p>
-        </>
+        <DotSegments
+            {...rest}
+            options={permissionLevels
+                .slice(0, permissionLevels.indexOf(most) + 1)
+                .map(value => ({ value, label: levelWords[value].label() }))}
+            value={level}
+            hint={level === null ? m.permission_level_mixed_hint() : levelWords[level].hint()}
+        />
     )
 }
 

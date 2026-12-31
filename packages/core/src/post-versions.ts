@@ -79,12 +79,33 @@ const words = (text: string) =>
         .toLowerCase()
         .match(/[\p{L}\p{N}]+/gu) ?? []
 
+/** Languages written without spaces give few words: their letters are compared instead. */
+const unspaced = (list: readonly string[]) => list.join('').length / Math.max(1, list.length) > 12
+
 /** Pairs of neighbors: two texts share their facts, not the way they are put. */
 function pairs(text: string): ReadonlySet<string> {
     const list = words(text)
-    // Languages written without spaces give few words: their letters are compared instead.
-    const units = list.join('').length / Math.max(1, list.length) > 12 ? [...list.join('')] : list
+    const units = unspaced(list) ? [...list.join('')] : list
     return new Set(units.slice(1).map((word, index) => `${units[index]} ${word}`))
+}
+
+/** What a text tells, whatever the order: its longer words by their beginning, and its numbers. */
+function told(text: string): ReadonlySet<string> {
+    const list = words(text)
+    return unspaced(list)
+        ? pairs(text)
+        : new Set(
+              list
+                  .filter(word => word.length >= 4 || /\p{N}/u.test(word))
+                  .map(word => word.slice(0, 5))
+          )
+}
+
+/** How much of the longer text the other one tells, from 0 to 1; null for too few words. */
+function tellsTheSame(left: string, right: string): number | null {
+    const [a, b] = [told(left), told(right)]
+    const most = Math.max(a.size, b.size)
+    return most < 6 ? null : [...a].filter(word => b.has(word)).length / most
 }
 
 /** How much two texts are the same one, from 0 to 1: their facts alone never reach a half. */
@@ -103,16 +124,23 @@ const opening = (text: string) => {
     return first.length < 5 ? null : first.join(' ')
 }
 
-/** Whether a reader would say that these are the same post. */
-export const samePostText = (left: string, right: string): boolean =>
-    postTextLikeness(left, right) >= 0.5 ||
-    (opening(left) !== null && opening(left) === opening(right))
+/**
+ * Whether a reader would say that these are the same post. Asked `strictly`, most of the same facts
+ * in another order are the same post too. Otherwise a version only has to add something: news that
+ * needs a day, a place and a price takes much of a short post.
+ */
+export function samePostText(left: string, right: string, strictly = false): boolean {
+    const same = tellsTheSame(left, right)
+    if (!strictly) return same === null ? postTextLikeness(left, right) >= 0.5 : same >= 0.8
+    const opens = opening(left) !== null && opening(left) === opening(right)
+    return postTextLikeness(left, right) >= 0.5 || (same ?? 0) >= (opens ? 0.5 : 0.6)
+}
 
 /** The positions of those that repeat an earlier one. */
-export function repeatedVersions(texts: readonly string[]): readonly number[] {
+export function repeatedVersions(texts: readonly string[], strictly = false): readonly number[] {
     const distinct: number[] = []
     return texts.flatMap((text, index) => {
-        if (distinct.some(other => samePostText(texts[other]!, text))) return [index]
+        if (distinct.some(other => samePostText(texts[other]!, text, strictly))) return [index]
         distinct.push(index)
         return []
     })

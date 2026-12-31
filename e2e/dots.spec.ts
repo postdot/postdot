@@ -105,8 +105,9 @@ async function companion() {
                                   project,
                                   subject: 'The first batch',
                                   channels: ['Bakery blog'],
+                                  news: 'The first batch',
                                   versions: ovenVersions.map(([name, words]) => ({
-                                      starts_from: name,
+                                      tells: name,
                                       name,
                                       text: words,
                                   })),
@@ -380,6 +381,15 @@ test('a dot is created, speaks first, brings a post, remembers, pauses and goes'
         await fact.fill('At most one exclamation mark in a post.')
         await fact.press('Enter')
         await expect(kept).toContainText('At most one exclamation mark in a post.')
+
+        // How much it proposes is chosen here, and is still so after a reload.
+        const rarely = page
+            .getByRole('group', { name: en.dot_initiative_label })
+            .getByRole('button', { name: en.dot_initiative_little_label })
+        await rarely.click()
+        await expect(page.getByText(en.dot_initiative_little_note)).toBeVisible()
+        await page.reload()
+        await expect(rarely).toHaveAttribute('aria-pressed', 'true')
         await audit(page)
 
         await page.getByRole('button', { name: en.dot_pause_button }).click()
