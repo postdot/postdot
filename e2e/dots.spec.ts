@@ -694,3 +694,13 @@ test('a bot proposed in the Assistant is changed on its card, created, and one p
         model.close()
     }
 })
+
+test('the selected project settings tab is in view on a narrow screen', async ({ page }) => {
+    const { projectId } = await createAuthenticatedProject(page)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(`/dashboard/projects/${projectId}/activity`)
+    const tabs = page.getByRole('navigation', { name: en.nav_project_configuration })
+    await expect(tabs.getByRole('link', { name: en.project_settings_activity_tab })).toBeInViewport(
+        { ratio: 1 }
+    )
+})
