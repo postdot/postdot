@@ -161,6 +161,17 @@ export const readLines = (id: string, before?: number, signal?: AbortSignal) =>
         signal === undefined ? {} : { signal }
     )
 
+/** The page after a line, towards the newest; one line past a page says whether more lies beyond. */
+export const readLinesAfter = (id: string, after: number, signal?: AbortSignal) =>
+    dotRequest<DotLinesPage>(
+        `${address(id)}/lines?limit=${linesPerPage + 1}&after=${after}`,
+        signal === undefined ? {} : { signal }
+    )
+
+/** The page that holds a line, asked directly instead of page by page from the newest. */
+export const readLinesAround = (id: string, line: number, signal?: AbortSignal) =>
+    readLines(id, line + linesPerPage / 2, signal)
+
 export const dotLinesKey = (id: string) => ['dot-lines', id] as const
 
 /** The day a line was said on, for whoever reads. */

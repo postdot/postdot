@@ -2,7 +2,7 @@ import type { AssistantReference } from '@postdot/core'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { ArrowUpIcon } from '@solar-icons/react/linear/arrow-up'
 import { StopIcon } from '@solar-icons/react/linear/stop'
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 
 import { AssistantAttachMenu } from '@/components/assistant-attach-menu'
 import { AssistantDictation } from '@/components/assistant-dictation'
@@ -24,7 +24,7 @@ const sendClass =
     'rounded-md bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground disabled:opacity-35'
 
 /** Writing to a dot: words, pictures and references, or a voice. It may be written to while it works. */
-export function DotComposer({
+export const DotComposer = memo(function DotComposer({
     dot,
     projectId,
     running,
@@ -211,4 +211,4 @@ export function DotComposer({
             )}
         </form>
     )
-}
+})

@@ -1,16 +1,25 @@
 import { looksInSources, type ActivityView } from '@postdot/core/assistant-conversation'
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import {
     dotLinesKey,
     dotsKey,
+    mergeAround,
+    mergeNewer,
     mergeNewest,
     mergeOlder,
     readLines,
+    readLinesAfter,
+    readLinesAround,
+    trimConversation,
     useDotsClient,
     type DotConversation,
+    type DotLinesPage,
 } from '@/lib/dots'
+
+/** How many lines stay read at once, whichever way the person came: the far end is read again on the way back. */
+const mostKept = 400
 
 interface Live {
     readonly running: boolean
@@ -48,7 +57,9 @@ export function useDotConversation(dotId: string) {
             if (known === undefined || known.complete) return false
             const page = await readLines(dotId, known.lines[0]?.id)
             client.setQueryData<DotConversation>(key, current =>
-                current === undefined ? current : mergeOlder(current, page)
+                current === undefined
+                    ? current
+                    : trimConversation(mergeOlder(current, page), mostKept, 'oldest')
             )
             return true
         })().finally(() => {
@@ -56,6 +67,50 @@ export function useDotConversation(dotId: string) {
         })
         return reading.current
     }
+
+    const readingNewer = useRef<Promise<boolean> | null>(null)
+    /** Reads one more page towards the newest; false once the end is here. */
+    function readNewer(): Promise<boolean> {
+        readingNewer.current ??= (async () => {
+            const known = client.getQueryData<DotConversation>(key)
+            if (known === undefined || known.hasNewer !== true) return false
+            const page = await readLinesAfter(dotId, known.lines.at(-1)?.id ?? 0)
+            client.setQueryData<DotConversation>(key, current =>
+                current === undefined
+                    ? current
+                    : trimConversation(mergeNewer(current, page), mostKept, 'newest')
+            )
+            return page.lines.length > 0
+        })().finally(() => {
+            readingNewer.current = null
+        })
+        return readingNewer.current
+    }
+
+    const jumped = useRef(0)
+    /**
+     * Reads the page that holds a line directly, and reads from there. Null when
+     * a newer jump took its place while it was asked for.
+     */
+    const jumpToLine = useCallback(
+        async (line: number): Promise<DotLinesPage | null> => {
+            const token = ++jumped.current
+            const page = await readLinesAround(dotId, line).catch(() => null)
+            if (page === null || token !== jumped.current) return null
+            client.setQueryData<DotConversation>(key, () => mergeAround(page))
+            return page
+        },
+        [client, dotId, key]
+    )
+
+    /** Comes back to the newest page, letting the page that was read go. */
+    const goNewest = useCallback(async (): Promise<boolean> => {
+        const token = ++jumped.current
+        const page = await readLines(dotId, undefined).catch(() => null)
+        if (page === null || token !== jumped.current) return false
+        client.setQueryData<DotConversation>(key, () => mergeNewest(undefined, page))
+        return true
+    }, [client, dotId, key])
 
     const [live, setLive] = useState(quiet)
     const [connected, setConnected] = useState(true)
@@ -134,7 +189,7 @@ export function useDotConversation(dotId: string) {
         }
     }, [client, dotId])
 
-    return { lines, readOlder, live, connected }
+    return { lines, readOlder, readNewer, jumpToLine, goNewest, live, connected }
 }
 
 /** Whether the browser says it has a network. */

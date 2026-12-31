@@ -210,6 +210,12 @@ export interface DotConversation {
     readonly cards: ReadonlyMap<string, DotCard>
     /** The first line of the conversation is here. */
     readonly complete: boolean
+    /**
+     * Lines after the last one here are not read yet: the person jumped to an old
+     * page, or the newest end was let go while they read the past. Absent means
+     * the newest line is here, as older servers and readers always assumed.
+     */
+    readonly hasNewer?: boolean
 }
 
 export interface DotLinesPage {
@@ -228,6 +234,20 @@ export function mergeNewest(
 ): DotConversation {
     const first = page.lines[0]?.id
     const whole = page.lines.length < linesPerPage
+    // Reading a page away from the end: what arrives newest must not take that page away.
+    // It joins only when it reaches the end of what is here; until then it is asked again
+    // on the way back, line by line.
+    if (known?.hasNewer === true) {
+        const last = known.lines.at(-1)?.id
+        if (first === undefined || last === undefined || first > last + 1)
+            return { ...known, hasNewer: true }
+        return {
+            lines: [...known.lines.filter(line => line.id < first), ...page.lines],
+            cards: withCards(known.cards, page.cards),
+            complete: known.complete,
+            hasNewer: false,
+        }
+    }
     const older = known?.lines.filter(line => first !== undefined && line.id < first) ?? []
     // Too much was said since: what is between is not known, so older lines are read again.
     const touches =
@@ -249,6 +269,54 @@ export function mergeOlder(known: DotConversation, page: DotLinesPage): DotConve
             ...known.cards.values(),
         ]),
         complete: page.lines.length < linesPerPage,
+        hasNewer: known.hasNewer ?? false,
+    }
+}
+
+/**
+ * One more page towards the newest. Asked with one line past a page, so a full
+ * answer still says whether anything lies beyond it.
+ */
+export function mergeNewer(known: DotConversation, page: DotLinesPage): DotConversation {
+    const last = known.lines.at(-1)?.id ?? -Infinity
+    return {
+        lines: [...known.lines, ...page.lines.filter(line => line.id > last)],
+        cards: withCards(new Map(page.cards.map(card => [card.id, card])), [
+            ...known.cards.values(),
+        ]),
+        complete: known.complete,
+        hasNewer: page.lines.length > linesPerPage,
+    }
+}
+
+/** A page read directly where a line stands, as a link to it asks. What lies after it is read on the way back. */
+export function mergeAround(page: DotLinesPage): DotConversation {
+    return {
+        lines: page.lines,
+        cards: withCards(new Map(), page.cards),
+        complete: page.lines.length < linesPerPage,
+        hasNewer: true,
+    }
+}
+
+/**
+ * Lets go of one end of what was read, keeping at most `most` lines from the other.
+ * The end that goes is read again when the person comes back to it; its cards go
+ * with it, so neither lines nor cards grow without bound while reading far.
+ */
+export function trimConversation(
+    known: DotConversation,
+    most: number,
+    keep: 'oldest' | 'newest'
+): DotConversation {
+    if (known.lines.length <= most) return known
+    const lines = keep === 'oldest' ? known.lines.slice(0, most) : known.lines.slice(-most)
+    const kept = new Set(lines.flatMap(line => (line.cardId === null ? [] : [line.cardId])))
+    return {
+        lines,
+        cards: new Map([...known.cards].filter(([id]) => kept.has(id))),
+        complete: keep === 'oldest' ? known.complete : false,
+        hasNewer: keep === 'newest' ? (known.hasNewer ?? false) : true,
     }
 }
 

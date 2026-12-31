@@ -701,6 +701,7 @@ export function createDotRoutes(app: AuthenticatedElysia, services?: DotRoutesOp
                 ...operation('listBotLines', 'Read a page of the conversation with a bot'),
                 query: Type.Object({
                     before: Type.Optional(Type.String()),
+                    after: Type.Optional(Type.String()),
                     limit: Type.Optional(Type.String()),
                 }),
             },
@@ -708,13 +709,17 @@ export function createDotRoutes(app: AuthenticatedElysia, services?: DotRoutesOp
                 guarded(ctx, async userId => {
                     const query = new URL(ctx.request.url).searchParams
                     const before = query.get('before')
+                    const after = query.get('after')
                     const { lines, cards, pages } = await options.life.lines(
                         userId,
                         ctx.params.id,
                         before === null
                             ? undefined
                             : whole(Number(before), 1, Number.MAX_SAFE_INTEGER, 'a line'),
-                        whole(Number(query.get('limit') ?? 50), 1, 100, 'a limit')
+                        whole(Number(query.get('limit') ?? 50), 1, 100, 'a limit'),
+                        after === null
+                            ? undefined
+                            : whole(Number(after), 0, Number.MAX_SAFE_INTEGER, 'a line')
                     )
                     const { name, language } = await options.memory.read(userId, ctx.params.id)
                     const locale = (await options.language?.(userId)) ?? language

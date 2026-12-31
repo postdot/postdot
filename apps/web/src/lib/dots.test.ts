@@ -4,8 +4,11 @@ import { describe, expect, test } from 'bun:test'
 import {
     dayLabel,
     linesPerPage,
+    mergeAround,
+    mergeNewer,
     mergeNewest,
     mergeOlder,
+    trimConversation,
     wentSilent,
     type DotCard,
     type DotLine,
@@ -51,6 +54,52 @@ describe('a conversation read a page at a time', () => {
         const back = mergeNewest(known, { lines: lines(100, 139), cards: [] })
         expect(ids(back)).toEqual(ids({ lines: lines(100, 139) }))
         expect(back.complete).toBe(false)
+    })
+
+    test('a page read where a line stands is kept while the newest arrives, and joins as the way back reaches it', () => {
+        const jumped = mergeAround({ lines: lines(61, 100), cards: [] })
+        expect(jumped.hasNewer).toBe(true)
+        const older = mergeOlder(jumped, { lines: lines(21, 60), cards: [] })
+        expect(ids(older)).toEqual(ids({ lines: lines(21, 100) }))
+        expect(older.hasNewer).toBe(true)
+        // The newest page is far ahead: the page being read stays.
+        const far = mergeNewest(older, { lines: lines(122, 161), cards: [] })
+        expect(ids(far)).toEqual(ids({ lines: lines(21, 100) }))
+        expect(far.hasNewer).toBe(true)
+        // One page towards the newest at a time, until the end is here.
+        const nearer = mergeNewer(far, { lines: lines(101, 141), cards: [] })
+        expect(ids(nearer)).toEqual(ids({ lines: lines(21, 141) }))
+        expect(nearer.hasNewer).toBe(true)
+        const end = mergeNewer(nearer, { lines: lines(142, 161), cards: [] })
+        expect(ids(end)).toEqual(ids({ lines: lines(21, 161) }))
+        expect(end.hasNewer).toBe(false)
+        // A newest page that reaches the page being read joins it instead of replacing it.
+        const reached = mergeNewest(jumped, { lines: lines(95, 134), cards: [] })
+        expect(ids(reached)).toEqual(ids({ lines: lines(61, 134) }))
+        expect(reached.hasNewer).toBe(false)
+    })
+
+    test('letting go of the far end keeps the end being read, and asks for the other again', () => {
+        const known = {
+            lines: lines(1, 100),
+            cards: new Map([['c', card('done')]]),
+            complete: true,
+        }
+        const withCard = {
+            ...known,
+            lines: lines(1, 100).map(line => (line.id === 100 ? { ...line, cardId: 'c' } : line)),
+        }
+        const keptOldest = trimConversation(withCard, 10, 'oldest')
+        expect(ids(keptOldest)).toEqual(ids({ lines: lines(1, 10) }))
+        expect(keptOldest.hasNewer).toBe(true)
+        expect(keptOldest.complete).toBe(true)
+        expect(keptOldest.cards.has('c')).toBe(false)
+        const keptNewest = trimConversation(withCard, 10, 'newest')
+        expect(ids(keptNewest)).toEqual(ids({ lines: lines(91, 100) }))
+        expect(keptNewest.complete).toBe(false)
+        expect(keptNewest.hasNewer).toBe(false)
+        expect(keptNewest.cards.has('c')).toBe(true)
+        expect(trimConversation(known, 400, 'oldest')).toBe(known)
     })
 })
 
