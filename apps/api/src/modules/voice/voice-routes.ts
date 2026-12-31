@@ -1,4 +1,4 @@
-import { postVersionsMax, postVersionsMin, studioAssistantKeyName } from '@postdot/core'
+import { postVersionsMax, studioAssistantKeyName } from '@postdot/core'
 import { Type } from 'typebox'
 
 import { inheritServingRequest } from '../../serving'
