@@ -2,7 +2,7 @@ import type { PostVersions, VoiceNote } from '@postdot/core'
 
 import { sharedJson, type SharedConnection } from './api'
 
-/** Versions of a post to choose from, and what a project keeps of how it speaks (ADR-120). */
+/** Versions of a post to choose from, and what a project keeps of how it speaks (ADR-121). */
 
 const setPath = (projectId: string, id: string) =>
     `/api/projects/${encodeURIComponent(projectId)}/post-versions/${encodeURIComponent(id)}`

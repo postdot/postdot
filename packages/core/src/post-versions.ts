@@ -2,7 +2,7 @@ import type { AssistantBlock } from './assistant-block'
 import type { ProjectGuideline, ProjectGuidelineOrigin } from './project-guidelines'
 
 /**
- * Versions of one post to choose from, and what a project keeps of how it speaks (ADR-120). Studio,
+ * Versions of one post to choose from, and what a project keeps of how it speaks (ADR-121). Studio,
  * the phone, the bots and the Assistant read the same record.
  */
 

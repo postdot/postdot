@@ -5,7 +5,7 @@ import { createPostVersionsStore } from '@postdot/db'
 
 import { openDotWorld, type DotWorld, type Reply, type Seen } from '../dots/life-fixture'
 
-/** One choice among versions, and what a project keeps of how it speaks (ADR-120). */
+/** One choice among versions, and what a project keeps of how it speaks (ADR-121). */
 
 let world: DotWorld
 let garden: { id: string; channel: string }

@@ -266,7 +266,7 @@ export interface AssistantRuntimeOptions {
     /** Assistant memory (ADR-106): injected into the prompt and written through cards. */
     readonly memory?: AssistantMemoryService
     readonly guidelines?: ProjectGuidelineService
-    /** Versions to choose from, and how each project speaks (ADR-120). */
+    /** Versions to choose from, and how each project speaks (ADR-121). */
     readonly voice?: VoiceService
     /** What each person lets their Assistant do without asking. Absent, every card asks. */
     readonly permissions?: Pick<AssistantPermissionStore, 'read' | 'allow'>

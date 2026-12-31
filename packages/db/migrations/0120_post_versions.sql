@@ -1,4 +1,4 @@
--- Versions of a post to choose from, and how a project speaks (ADR-120).
+-- Versions of a post to choose from, and how a project speaks (ADR-121).
 --
 -- `post_versions` holds the versions a bot or the Assistant proposed. Only the taken one is a draft
 -- of the project; `chosen` is its position. `wanted` is a choice under way: a server that stops in

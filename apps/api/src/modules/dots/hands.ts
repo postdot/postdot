@@ -231,7 +231,7 @@ export function createDotHands(options: {
         dot: DotRecord,
         snapshot: AssistantApprovalSnapshot
     ) => Promise<string | null>
-    /** Whether something says how a project speaks (ADR-120); null when nobody can tell. */
+    /** Whether something says how a project speaks (ADR-121); null when nobody can tell. */
     readonly voiceKnown: (projectId: string) => Promise<boolean | null>
     /** The switch that stops everything nobody started (ADR-105). */
     readonly stopped: () => Promise<boolean>
@@ -406,6 +406,8 @@ export function createDotHands(options: {
                 !suggested.has(turn.id) &&
                 (await options.voiceKnown(project.id)) === false
             ) {
+                // A turn is short: what is old here is over.
+                if (suggested.size > 200) suggested.clear()
                 suggested.add(turn.id)
                 return {
                     kind: 'refuse',

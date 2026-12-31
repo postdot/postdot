@@ -13,7 +13,7 @@ import {
     type DisplayResult,
 } from '../assistant/tool-support'
 
-/** The hands of the bots and of the Assistant on versions, and on how a project speaks (ADR-120). */
+/** The hands of the bots and of the Assistant on versions, and on how a project speaks (ADR-121). */
 
 export const proposeVersionsToolName = 'propose_versions'
 export const takeVersionToolName = 'take_version'

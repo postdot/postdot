@@ -173,7 +173,7 @@ export const assistantBlockSchema = Type.Union([
         url: Type.Optional(Type.String({ maxLength: 2048, pattern: '^https?://' })),
         reply: Type.Optional(Type.String({ minLength: 1, maxLength: 8000 })),
     }),
-    // Versions of one post, for one choice (ADR-120): read live, with what was chosen since.
+    // Versions of one post, for one choice (ADR-121): read live, with what was chosen since.
     Type.Object({ kind: Type.Literal('versions'), projectId: id, versionsId: id }),
     // A sentence about how the project speaks, proposed or kept; the answer is read live.
     Type.Object({ kind: Type.Literal('voice-note'), projectId: id, noteId: id }),

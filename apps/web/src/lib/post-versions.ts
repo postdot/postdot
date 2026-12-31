@@ -5,7 +5,7 @@ import { useEffect, useEffectEvent, useState } from 'react'
 import { ApiError, client, unwrap } from '@/lib/api-transport'
 import { withCadenceConfirmation } from '@/lib/cadence-confirmation'
 
-/** Versions of a post to choose from, and what a project keeps of how it speaks (ADR-120). */
+/** Versions of a post to choose from, and what a project keeps of how it speaks (ADR-121). */
 
 const versionsRoute = ({ projectId, id }: { projectId: string; id: string }) =>
     client.api.projects({ projectId })['post-versions']({ versionsId: id })

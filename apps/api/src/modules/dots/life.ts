@@ -201,7 +201,7 @@ export interface DotLifeOptions {
             projectId: string
         ): Promise<readonly { readonly id: string; readonly name: string }[]>
     }
-    /** Versions to choose from, and how each project speaks (ADR-120). */
+    /** Versions to choose from, and how each project speaks (ADR-121). */
     readonly voice?: VoiceService
     /** The language the person reads Postdot in. */
     readonly language?: (userId: string) => Promise<string | null>
@@ -2670,7 +2670,7 @@ export function createDotLife(options: DotLifeOptions) {
             kind: 'card',
             projectId: set.projectId,
             subject: shorten(plain(way), 120),
-            body: `They just took “${plain(way)}” for the ${posts.length}th post: ${posts.map(post => quote(post.title, 80)).join(', ')}. Now open_tools "voice", then propose_voice, with one sentence that says how the project speaks in those posts.`,
+            body: `They just took “${plain(way)}” for ${posts.length} posts: ${posts.map(post => quote(post.title, 80)).join(', ')}. Now open_tools "voice", then propose_voice, with one sentence that says how the project speaks in those posts.`,
             outside: null,
             happenedAt: now(),
         })

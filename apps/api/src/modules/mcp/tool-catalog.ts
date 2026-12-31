@@ -374,7 +374,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     { operationId: 'saveProjectGuideline', confirm: true },
     { operationId: 'updateProjectGuideline', confirm: true },
     { operationId: 'deleteProjectGuideline', confirm: true, destructive: true },
-    // Versions of a post, and how the project speaks (ADR-120).
+    // Versions of a post, and how the project speaks (ADR-121).
     {
         operationId: 'proposePostVersions',
         guidance:

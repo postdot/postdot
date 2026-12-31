@@ -48,7 +48,7 @@ import {
 } from './version-posts'
 
 /**
- * Versions of a post to choose from, and what a project keeps of how it speaks (ADR-120). A set
+ * Versions of a post to choose from, and what a project keeps of how it speaks (ADR-121). A set
  * holds one choice; only what is taken becomes a draft. The choices belong to the project, so every
  * bot and the Assistant start from the same ones.
  */

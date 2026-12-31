@@ -2,7 +2,7 @@ import type { PostVersion, ProjectGuideline, ProjectGuidelineOrigin } from '@pos
 
 import type { DatabaseHandle } from './client'
 
-/** Versions of a post to choose from, and what a project keeps of how it speaks (ADR-120). */
+/** Versions of a post to choose from, and what a project keeps of how it speaks (ADR-121). */
 
 export interface PostVersionsRecord {
     readonly id: string
