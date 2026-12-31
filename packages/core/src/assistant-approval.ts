@@ -116,7 +116,7 @@ export interface AssistantApprovalSnapshot {
     /** The bot that would be created, as its card starts. */
     readonly bot?: BotProposal
     /**
-     * Setting "It is ours" on a project source, alone or while adding it in the same card.
+     * Setting "It is ours" on an existing project source.
      * Always approved by a signed-in person through their own session, never by an assistant key.
      */
     readonly sourceOurs?: AssistantSourceOursSnapshot
@@ -130,24 +130,19 @@ export interface AssistantApprovalSnapshot {
 
 export interface AssistantSourceOursSnapshot {
     readonly ours: boolean
-    readonly sourceId?: string
+    readonly sourceId: string
     readonly place?: string
     readonly kind: ProjectSourceKind
     readonly name: string
     readonly address?: string | null
-    readonly add?: {
-        readonly kind?: ProjectSourceKind
-        readonly name?: string
-        readonly address?: string
-        readonly mediaAssetId?: string
-        readonly text?: string
-    }
 }
 
 export interface AssistantSourceProposalSnapshot {
     readonly kind: ProjectSourceKind
     readonly address?: string | null
     readonly reason?: string
+    /** True when the person also said the source is theirs, so the server asks after adding. */
+    readonly wantOurs?: boolean
 }
 
 export interface AssistantGenerationSnapshot {

@@ -240,7 +240,8 @@ test('source address proposals and ours cards never bypass confirmation', async 
             choices: all,
         })
     ).toBe(false)
-    // Combined add + ours: always asks, even when the person gave the address and has full autonomy.
+    // Adding a person-given address with wantOurs runs add_source immediately (server prepares the
+    // follow-up "is it yours?" card separately).
     expect(
         await alone({
             level: null,
@@ -248,12 +249,48 @@ test('source address proposals and ours cards never bypass confirmation', async 
             said: 'Add https://acme.example, it is ours',
             snapshot: {
                 ...addProposal,
+                sourceProposal: {
+                    ...addProposal.sourceProposal!,
+                    wantOurs: true,
+                },
+            },
+            choices: all,
+        })
+    ).toBe(true)
+    // An address not given by the person always asks on an "add" card and drops wantOurs.
+    const proposedDecision = await decide({
+        level: null,
+        tool: 'add_source',
+        said: 'What did you find?',
+        snapshot: {
+            ...addProposal,
+            sourceProposal: {
+                ...addProposal.sourceProposal!,
+                wantOurs: true,
+            },
+        },
+        choices: all,
+    })
+    expect(proposedDecision.kind).toBe('ask')
+    expect(
+        proposedDecision.kind === 'ask'
+            ? proposedDecision.snapshot.sourceProposal?.wantOurs
+            : undefined
+    ).toBeUndefined()
+    // Setting "It is ours" on an existing source always asks, even with full autonomy.
+    expect(
+        await alone({
+            level: null,
+            tool: 'set_source_ours',
+            said: 'Mark https://acme.example as ours',
+            snapshot: {
+                ...addProposal,
                 sourceOurs: {
                     ours: true,
+                    sourceId: 'src-1',
                     kind: 'site',
                     name: 'acme.example',
                     address: 'https://acme.example/',
-                    add: { kind: 'site', address: 'https://acme.example/' },
                 },
             },
             choices: all,

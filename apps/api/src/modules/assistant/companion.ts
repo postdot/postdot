@@ -8,7 +8,12 @@ import type {
 import type { PermissionFamily } from '@postdot/core/assistant-permissions'
 
 import type { ConversationWork } from './action-decision'
-import type { AssistantApi, AssistantProject, AssistantToolSpec } from './tool-support'
+import type {
+    AssistantApi,
+    AssistantProject,
+    AssistantToolSpec,
+    SourceToolMetadata,
+} from './tool-support'
 import type { AssistantTokenCounts } from './usage'
 
 /**
@@ -86,19 +91,21 @@ export interface Companion {
     browsing(project: AssistantProject, action: string): Promise<void>
     /** Told what a search or a reading showed of the sources of a project, before the model reads it. */
     sourcesRead(reads: readonly SourceRead[]): Promise<void>
-    /** Told once an action that changes or shows something is done. */
+    /** Told once an action that changes or shows something is done. May return a follow-up note for the model. */
     did(
         call: CompanionCall,
         snapshot: AssistantApprovalSnapshot | undefined,
         result: string,
-        block?: AssistantBlock
-    ): Promise<void>
+        block?: AssistantBlock,
+        source?: SourceToolMetadata
+    ): Promise<string | void>
 }
 
 /** What an accepted card did. */
 export interface CompanionOutcome {
     readonly text: string
     readonly block?: AssistantBlock
+    readonly source?: SourceToolMetadata
 }
 
 export interface CompanionHost {

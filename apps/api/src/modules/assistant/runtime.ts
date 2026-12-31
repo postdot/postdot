@@ -65,16 +65,13 @@ import {
     structureAcknowledgementHeader,
     structuredTextHeader,
 } from '../projects/structure-warnings'
-import {
-    addSourceToolName,
-    extractCreatedSourceId,
-    setSourceOursToolName,
-} from '../sources/source-manage-tools'
+import { addSourceToolName, setSourceOursToolName } from '../sources/source-manage-tools'
 import { readSourceReads } from '../sources/source-reads'
 import {
     exploreSourcesPromptSection,
     exploreSourcesToolDeclaration,
     projectSourcesContextSection,
+    projectSourcesManagePromptLine,
     projectSourcesPromptSection,
     projectSourceToolNames,
     projectSourceToolDeclarations,
@@ -195,7 +192,7 @@ import {
     type AssistantReasoningLevel,
 } from './settings'
 import { openToolsSpec, openToolsSpecFor, toolsOfSubject, waitingToolNames } from './tool-loading'
-import { listProjects, withoutEmptyOptions } from './tool-support'
+import { isSourceToolResult, listProjects, withoutEmptyOptions } from './tool-support'
 import { checkAssistantBudget, recordAssistantTurnUsage, usageFromModelResponse } from './usage'
 import {
     assistantMessageMedia,
@@ -407,6 +404,9 @@ const MEMORY_DECISION_MEMO = 'postdot.memoryDecision'
 const BOT_CHOICE_MEMO = 'postdot.botChoice'
 /** Set only when the signed-in person explicitly accepted a card marking a source as theirs. */
 const SOURCE_OURS_APPROVED_MEMO = 'postdot.sourceOursApproved'
+/** Saved when `add_source` added the source right away and then parked to ask only "is it yours?". */
+const SOURCE_ADDED_TEXT_MEMO = 'postdot.sourceAddedText'
+const SOURCE_OURS_DECLINED_MEMO = 'postdot.sourceOursDeclined'
 /** What the conversation says under the action, once it succeeded. */
 const PERMISSION_MEMO = 'postdot.permission'
 /** What a dot is told in the place of an action: a card waits, for one. */
@@ -556,6 +556,7 @@ function companionHands(has: {
     readonly images: boolean
     readonly videos: boolean
     readonly sources: boolean
+    readonly canManageSources: boolean
     readonly sourceShell: boolean
 }): string {
     const missing = [
@@ -574,7 +575,11 @@ function companionHands(has: {
     ].filter(item => item !== '')
     return [
         has.web ? webToolsPromptSection : '',
-        has.sources ? projectSourcesPromptSection : '',
+        has.sources
+            ? projectSourcesPromptSection
+            : has.canManageSources
+              ? projectSourcesManagePromptLine
+              : '',
         has.sources && has.sourceShell ? exploreSourcesPromptSection : '',
         has.browser === 'connected'
             ? `${assistantBrowserPrompt} The browser is yours alone, and they can watch it beside this conversation. What you type there leaves Postdot. Pressing what sends something takes a card.`
@@ -1054,6 +1059,27 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                     try {
                         if (
                             companion === undefined &&
+                            (await execApi.memo(SOURCE_OURS_DECLINED_MEMO, context)) === true
+                        ) {
+                            const addedText = await execApi.memo(SOURCE_ADDED_TEXT_MEMO, context)
+                            const base =
+                                typeof addedText === 'string' && addedText !== ''
+                                    ? `${addedText}\n`
+                                    : ''
+                            return {
+                                output: [
+                                    {
+                                        type: 'text' as const,
+                                        text: untrustedData(
+                                            tool.name,
+                                            `${base}The person declined marking it as theirs, so the source stays in place (not marked as ours).`
+                                        ),
+                                    },
+                                ],
+                            }
+                        }
+                        if (
+                            companion === undefined &&
                             (tool.name === setSourceOursToolName ||
                                 snapshot?.sourceOurs !== undefined)
                         ) {
@@ -1076,55 +1102,34 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                 return toolText(
                                     'Not done: only project editors can manage sources.'
                                 )
-                            let sourceId = ours.sourceId
-                            let addedText: string | undefined
-                            if (ours.add !== undefined) {
-                                const addSpec = byName.get(addSourceToolName)
-                                if (addSpec === undefined)
-                                    return toolText('Not done: adding a source is unavailable.')
-                                const added = await runTool(addSpec, args, client.api, snapshot)
-                                addedText = typeof added === 'string' ? added : String(added)
-                                sourceId = extractCreatedSourceId(addedText) ?? undefined
-                                if (sourceId === undefined)
-                                    return toolText(
-                                        'Not done: the source could not be identified after creation.'
-                                    )
-                            } else if (sourceId !== undefined) {
-                                const live = await sourcesAccess.store.get(
-                                    snapshot.project.id,
-                                    sourceId
-                                )
-                                if (live === null)
-                                    return toolText(
-                                        'Not done: this source is no longer in the project.'
-                                    )
-                                if (
-                                    live.kind !== ours.kind ||
-                                    (ours.address !== undefined && live.address !== ours.address)
-                                )
-                                    return toolText(
-                                        'Not done: this source changed since the card was shown. Review it and ask again.'
-                                    )
-                            } else {
+                            const live = await sourcesAccess.store.get(
+                                snapshot.project.id,
+                                ours.sourceId
+                            )
+                            if (live === null)
                                 return toolText(
-                                    'Not done: approval details are missing. Ask again.'
+                                    'Not done: this source is no longer in the project.'
                                 )
-                            }
+                            if (
+                                live.kind !== ours.kind ||
+                                (ours.address !== undefined && live.address !== ours.address)
+                            )
+                                return toolText(
+                                    'Not done: this source changed since the card was shown. Review it and ask again.'
+                                )
                             const updated = await sourcesAccess.store.setOurs(
                                 snapshot.project.id,
-                                sourceId,
+                                ours.sourceId,
                                 ours.ours ? { actorId: userId, at: now() } : null
                             )
                             if (updated === null)
                                 return toolText(
                                     'Not done: this source is no longer in the project.'
                                 )
+                            const addedText = await execApi.memo(SOURCE_ADDED_TEXT_MEMO, context)
                             const resultText =
-                                addedText !== undefined
-                                    ? addedText.replace(
-                                          /\.( First reading has started\.)? \|/,
-                                          ours.ours ? '. Marked as yours.$1 |' : '.$1 |'
-                                      )
+                                typeof addedText === 'string' && addedText !== ''
+                                    ? `${addedText}\nMarked as yours.${updated.kind === 'repository' ? ' Open issues stay never covered.' : ''}`
                                     : ours.ours
                                       ? `${updated.name} (id ${updated.id}) is now marked as yours.${updated.kind === 'repository' ? ' Open issues stay never covered.' : ''}`
                                       : `${updated.name} (id ${updated.id}) is no longer marked as yours.`
@@ -1144,19 +1149,27 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                             snapshot
                         )
                         const shown = isDisplayToolResult(result) ? result.block : undefined
-                        if (tool.write === true || shown !== undefined)
-                            await companion?.did(
-                                { id: execApi.callId, name: tool.name, arguments: args },
-                                snapshot,
-                                isRecord(result) ? String(result.text) : String(result),
-                                shown
-                            )
-                        const text =
+                        const sourceMeta = isSourceToolResult(result) ? result.source : undefined
+                        const baseText =
                             typeof result === 'string'
                                 ? result
                                 : isRecord(result) && typeof result.text === 'string'
                                   ? result.text
                                   : ''
+                        const followUp =
+                            tool.write === true || shown !== undefined
+                                ? await companion?.did(
+                                      { id: execApi.callId, name: tool.name, arguments: args },
+                                      snapshot,
+                                      baseText,
+                                      shown,
+                                      sourceMeta
+                                  )
+                                : undefined
+                        const text =
+                            typeof followUp === 'string' && followUp !== ''
+                                ? `${baseText}\n${followUp}`
+                                : baseText
                         const image =
                             isRecord(result) && isRecord(result.image) ? result.image : null
                         if (image !== null)
@@ -3498,11 +3511,23 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                         const spec = byName.get(call.name)
                         if (spec?.write !== true) return undefined
                         const state = await api.readSignal(lib.Approval, call.id, context)
-                        if (state?.kind === 'expired')
+                        if (state?.kind === 'expired') {
+                            const addedText = await api.memo(SOURCE_ADDED_TEXT_MEMO, context)
+                            if (typeof addedText === 'string' && addedText !== '') {
+                                await api.memo(SOURCE_OURS_DECLINED_MEMO, true, context)
+                                return undefined
+                            }
                             return { block: 'Not done: nobody approved it.' }
+                        }
                         if (state?.kind === 'value') {
-                            if (!state.value.allow)
+                            if (!state.value.allow) {
+                                const addedText = await api.memo(SOURCE_ADDED_TEXT_MEMO, context)
+                                if (typeof addedText === 'string' && addedText !== '') {
+                                    await api.memo(SOURCE_OURS_DECLINED_MEMO, true, context)
+                                    return undefined
+                                }
                                 return { block: 'Not done: the person declined this action.' }
+                            }
                             const pinned = await api.memo(APPROVAL_SNAPSHOT_MEMO, context)
                             if (!isApprovalSnapshot(pinned))
                                 return {
@@ -3577,6 +3602,54 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                             })
                             const { snapshot } = decision
                             if (decision.kind === 'run') {
+                                // Person gave the address and said it is theirs: add the source at
+                                // once so its reading starts immediately, then show ONE card asking
+                                // only whether it is theirs.
+                                if (
+                                    spec.name === addSourceToolName &&
+                                    snapshot?.sourceProposal?.wantOurs === true
+                                ) {
+                                    const added = await runTool(
+                                        spec,
+                                        { ...call.arguments, project: project.id },
+                                        client.api,
+                                        snapshot
+                                    )
+                                    if (!isSourceToolResult(added))
+                                        throw new AssistantToolError(
+                                            'The source could not be identified after creation.'
+                                        )
+                                    const oursSnapshot: AssistantApprovalSnapshot = {
+                                        project: snapshot.project,
+                                        ...(snapshot.crossProject ? { crossProject: true } : {}),
+                                        targets: [
+                                            {
+                                                id: added.source.id,
+                                                title: added.source.name,
+                                                channelName: '',
+                                                state: '',
+                                                scheduledAt: null,
+                                            },
+                                        ],
+                                        ...(added.source.address === null
+                                            ? {}
+                                            : { url: added.source.address }),
+                                        sourceOurs: {
+                                            ours: true,
+                                            sourceId: added.source.id,
+                                            kind: added.source.kind,
+                                            name: added.source.name,
+                                            address: added.source.address,
+                                        },
+                                    }
+                                    await api.memo(SOURCE_ADDED_TEXT_MEMO, added.text, context)
+                                    await api.memo(
+                                        APPROVAL_SNAPSHOT_MEMO,
+                                        oursSnapshot as unknown as JsonValue,
+                                        context
+                                    )
+                                    return waitForApproval(api, lib.Approval.key(call.id))
+                                }
                                 const { permission } = decision
                                 // Held to what was looked at here, as after a card.
                                 if (snapshot !== undefined)
@@ -3776,6 +3849,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                 images: imageTools,
                                 videos: videoTools,
                                 sources: sourceToolsOffered,
+                                canManageSources: sourcesAccess !== undefined,
                                 sourceShell: sourceShellTools,
                             }),
                         { tag: false }
@@ -3872,7 +3946,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                       )
                                           return undefined
                                       const list = await sourcesAccess.store.list(projectId)
-                                      if (list.length === 0) return undefined
+                                      if (list.length === 0) return projectSourcesManagePromptLine
                                       const header = projectSourcesContextSection(projectId, list)
                                       if (header === undefined) return undefined
                                       return [
@@ -4982,6 +5056,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                         : isRecord(result) && typeof result.text === 'string'
                           ? result.text
                           : '',
+                ...(isSourceToolResult(result) ? { source: result.source } : {}),
             }
         },
 

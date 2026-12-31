@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import type { ProjectSourceLimits } from '@postdot/core'
+import { sourceRemovalGraceMs, type ProjectSourceLimits } from '@postdot/core'
 import type { CustomHttpRequest, CustomHttpResponse } from '@postdot/custom-http'
 import { createProjectSourceStore } from '@postdot/db'
 import { openTestDatabase, seedTestProject } from '@postdot/db/testing'
@@ -243,7 +243,7 @@ describe('a site as it is read', () => {
         const { store, world, project, close } = await read(small)
         await store.remove(project.id, 'src', world.now)
         // The server that hid it is gone; another one starts.
-        world.now += 16_000
+        world.now += sourceRemovalGraceMs + 1_000
         const next = createSourceRuntime({ store, http: fakeHttp(small), now: () => world.now })
         await next.pollOnce()
         expect(await store.restore(project.id, 'src', world.now, 0)).toBeNull()

@@ -256,13 +256,15 @@ export async function decideAction(facts: ActionFacts): Promise<ActionDecision> 
     // Setting "It is ours" on a source is always a one-tap card through the person's session.
     if (snapshot.sourceOurs !== undefined) return { kind: 'ask', snapshot }
     // An address the person did not write themselves (found by a bot or inside outside content)
-    // is proposed on a card and never added without them.
+    // is proposed on a card and never added without them, and accepting it never marks it ours.
     if (
         tool === 'add_source' &&
         snapshot.sourceProposal?.address &&
         !personGaveSourceAddress(said, snapshot.sourceProposal.address)
-    )
-        return { kind: 'ask', snapshot }
+    ) {
+        const { wantOurs: _dropped, ...proposal } = snapshot.sourceProposal
+        return { kind: 'ask', snapshot: { ...snapshot, sourceProposal: proposal } }
+    }
     // Past the limit of a channel is for the person to agree to.
     if (!mayStayQuiet || snapshot.exceedCadence === true) return { kind: 'ask', snapshot }
     const now = facts.now()
@@ -275,7 +277,7 @@ export async function decideAction(facts: ActionFacts): Promise<ActionDecision> 
     const choice = await facts.choice(family)
     if (choice !== 'ask' && levelNow !== null && levelAllows(levelNow, action))
         return { kind: 'run', snapshot }
-    // Removing a project source has a 15-second restore window (Class A): done at once when the
+    // Removing a project source has a 10-minute restore window (Class A): done at once when the
     // person asks for it, unless they set write actions to ask each time. On a bot's own initiative
     // it follows the delete permission like other removals.
     if (

@@ -6,7 +6,6 @@ import {
     sourceRemovalGraceMs,
     unsupportedSocialSource,
     type AssistantApprovalSnapshot,
-    type AssistantSourceOursSnapshot,
     type ProjectSourceKind,
 } from '@postdot/core'
 
@@ -27,12 +26,14 @@ import {
     type AssistantToolSpec,
     type Json,
     type Project,
+    type SourceToolMetadata,
+    type SourceToolResult,
 } from '../assistant/tool-support'
 
 /**
  * Shared Assistant and bot tools for managing project knowledge sources:
  * list, add (site, page, public repository, media library file, note), rename/update,
- * read again (refresh), remove (with 15-second restore window), restore, and mark as ours.
+ * read again (refresh), remove (with 10-minute restore window), restore, and mark as ours.
  *
  * Every operation calls the project source HTTP routes so limits, rights, egress checks and
  * duplicate checks stay in one place. Setting "It is ours" never runs through the assistant key:
@@ -204,10 +205,14 @@ function cleanReason(value: unknown): string | undefined {
     return trimmed === '' ? undefined : trimmed
 }
 
-/** Extracts the created source id from `add_source`'s result text. */
-export function extractCreatedSourceId(resultText: string): string | null {
-    const match = /\(id ([A-Za-z0-9_-]{1,100}),/.exec(resultText)
-    return match?.[1] ?? null
+function sourceMetaFromRow(source: Json, fallbackId = ''): SourceToolMetadata {
+    const id = typeof source.id === 'string' && source.id !== '' ? source.id : fallbackId
+    const kind = asKind(source.kind) ?? 'site'
+    const address = typeof source.address === 'string' ? source.address : null
+    const name =
+        typeof source.name === 'string' && source.name !== '' ? source.name : (address ?? id)
+    const state = typeof source.state === 'string' ? source.state : 'reading'
+    return { id, kind, name, address, state }
 }
 
 /** Captures the approval snapshot for any source-mutating tool, checking rights and duplicates. */
@@ -294,22 +299,6 @@ export async function captureSourceApprovalSnapshot(
                 `A project can have at most ${projectSourceLimits.maxSourcesPerProject} sources.`
             )
 
-        const sourceOurs: AssistantSourceOursSnapshot | undefined = ours
-            ? {
-                  ours: true,
-                  kind,
-                  name: displayName,
-                  address: normalizedAddress ?? null,
-                  add: {
-                      kind,
-                      ...(rawName === '' ? {} : { name: rawName }),
-                      ...(normalizedAddress === undefined ? {} : { address: normalizedAddress }),
-                      ...(mediaAssetId === undefined ? {} : { mediaAssetId }),
-                      ...(noteText === undefined ? {} : { text: noteText }),
-                  },
-              }
-            : undefined
-
         return {
             project,
             ...cross,
@@ -320,8 +309,8 @@ export async function captureSourceApprovalSnapshot(
                 kind,
                 address: normalizedAddress ?? null,
                 ...(reason === undefined ? {} : { reason }),
+                ...(ours ? { wantOurs: true } : {}),
             },
-            ...(sourceOurs === undefined ? {} : { sourceOurs }),
         }
     }
 
@@ -478,7 +467,7 @@ export function buildAddSourceBody(input: Json): Record<string, unknown> {
     }
 }
 
-export const sourceManageTools: readonly AssistantToolSpec[] = [
+export const sourceManageTools: readonly AssistantToolSpec<string | SourceToolResult>[] = [
     {
         name: listSourcesToolName,
         description:
@@ -515,7 +504,7 @@ export const sourceManageTools: readonly AssistantToolSpec[] = [
     {
         name: addSourceToolName,
         description:
-            'Add a knowledge source to a project: a public website, a single web page, a public GitHub or GitLab repository, a text/Markdown/CSV/PDF file from the media library, or a written note. Social media profiles and private repositories cannot be read as sources yet: tell the person plainly instead of calling this tool. When the person also says the source is theirs ("this site is ours"), set ours: true so one confirmation card handles both. When you propose an address the person did not give, explain why in reason: Postdot asks them on a card first.',
+            'Add a knowledge source to a project: a public website, a single web page, a public GitHub or GitLab repository, a text/Markdown/CSV/PDF file from the media library, or a written note. Social media profiles and private repositories cannot be read as sources yet: tell the person plainly instead of calling this tool. When the person also says the source is theirs ("this site is ours"), set ours: true: Postdot adds the source right away and shows a confirmation card asking only whether it is theirs. When you propose an address the person did not give, explain why in reason: Postdot asks them on a card first.',
         parameters: {
             type: 'object',
             properties: {
@@ -553,7 +542,7 @@ export const sourceManageTools: readonly AssistantToolSpec[] = [
                 ours: {
                     type: 'boolean',
                     description:
-                        'Set to true ONLY when the person explicitly says this source is written by their team ("this site is ours"). Always shows a confirmation card.',
+                        'Set to true ONLY when the person explicitly says this source belongs to them or their team ("this site is ours", "our docs", "our GitHub"). Postdot adds the source and then shows a confirmation card asking whether it is theirs.',
                 },
                 reason: {
                     type: 'string',
@@ -569,15 +558,8 @@ export const sourceManageTools: readonly AssistantToolSpec[] = [
         approval: true,
         write: true,
         async run(input, api, snapshot) {
-            if (input.ours === true && snapshot?.sourceOurs === undefined)
-                throw new AssistantToolError(
-                    'Only a person can say that a source is theirs, on the confirmation card.'
-                )
             const project = await resolveWriteProject(input, api, snapshot)
-            const payload =
-                snapshot?.sourceOurs?.add !== undefined
-                    ? buildAddSourceBody(snapshot.sourceOurs.add as Json)
-                    : buildAddSourceBody(input)
+            const payload = buildAddSourceBody(input)
             const body = await ok(
                 api,
                 'POST',
@@ -585,7 +567,10 @@ export const sourceManageTools: readonly AssistantToolSpec[] = [
                 payload
             )
             const source = isRecord(body.source) ? body.source : {}
-            return formatAddedSourceResult(project, source)
+            return {
+                text: formatAddedSourceResult(project, source),
+                source: sourceMetaFromRow(source),
+            }
         },
     },
     {
@@ -636,8 +621,12 @@ export const sourceManageTools: readonly AssistantToolSpec[] = [
                 payload
             )
             const updated = isRecord(body.source) ? body.source : {}
-            const nextName = String(updated.name ?? payload.name ?? source.name)
-            return `Updated source ${nextName} (id ${source.id}). | ${studioProjectPath(project.id)}/sources?source=${encode(source.id)}`
+            const meta = sourceMetaFromRow(updated, source.id)
+            const oursCleared = source.ours && updated.ours === false
+            return {
+                text: `Updated source ${meta.name} (id ${meta.id}).${oursCleared ? ' "It is ours" was switched off because the note text changed.' : ''} | ${studioProjectPath(project.id)}/sources?source=${encode(meta.id)}`,
+                source: meta,
+            }
         },
     },
     {
@@ -676,7 +665,7 @@ export const sourceManageTools: readonly AssistantToolSpec[] = [
     {
         name: removeSourceToolName,
         description:
-            'Remove a knowledge source from a project. It stops being readable at once and can be restored with restore_source for 15 seconds before its copies are erased.',
+            'Remove a knowledge source from a project. It stops being readable at once and can be restored with restore_source for 10 minutes before its copies are erased.',
         parameters: {
             type: 'object',
             properties: {
@@ -702,14 +691,15 @@ export const sourceManageTools: readonly AssistantToolSpec[] = [
                 'DELETE',
                 `/api/projects/${encode(project.id)}/sources/${encode(source.id)}`
             )
-            const seconds = Math.round(sourceRemovalGraceMs / 1_000)
-            return `Removed source ${source.name} (id ${source.id}). It can be restored for ${seconds} seconds with restore_source. | ${studioProjectPath(project.id)}/sources`
+            const minutes = Math.round(sourceRemovalGraceMs / 60_000)
+            const addressHint = source.address === null ? '' : ` (address: ${source.address})`
+            return `Removed source ${source.name}${addressHint} (id ${source.id}). It can be restored for ${minutes} minutes with restore_source. | ${studioProjectPath(project.id)}/sources`
         },
     },
     {
         name: restoreSourceToolName,
         description:
-            'Undo a source removal within its 15-second grace window, putting the source and its reading copies back.',
+            'Undo a source removal within its 10-minute grace window, putting the source and its reading copies back.',
         parameters: {
             type: 'object',
             properties: {
@@ -727,14 +717,35 @@ export const sourceManageTools: readonly AssistantToolSpec[] = [
         async run(input, api, snapshot) {
             const project = await resolveWriteProject(input, api, snapshot)
             const sourceId = requiredText(snapshot?.targets[0]?.id ?? input.sourceId, 'a source id')
-            const body = await ok(
-                api,
+            const response = await api.call(
                 'POST',
                 `/api/projects/${encode(project.id)}/sources/${encode(sourceId)}/restore`,
                 {}
             )
+            if (response.status === 404) {
+                const minutes = Math.round(sourceRemovalGraceMs / 60_000)
+                throw new AssistantToolError(
+                    `This source can no longer be restored because the ${minutes}-minute undo window has passed and its copies were erased. Tell the person plainly and offer to add the address again.`
+                )
+            }
+            if (response.status >= 400) {
+                const error =
+                    isRecord(response.body) && isRecord(response.body.error)
+                        ? response.body.error
+                        : null
+                throw new AssistantToolError(
+                    typeof error?.message === 'string'
+                        ? error.message
+                        : `Postdot answered ${response.status}`
+                )
+            }
+            const body = isRecord(response.body) ? response.body : {}
             const source = isRecord(body.source) ? body.source : {}
-            return `Restored source ${String(source.name ?? sourceId)} (id ${sourceId}, ${String(source.state ?? 'ready')}). | ${studioProjectPath(project.id)}/sources?source=${encode(sourceId)}`
+            const meta = sourceMetaFromRow(source, sourceId)
+            return {
+                text: `Restored source ${meta.name} (id ${meta.id}, ${meta.state}). | ${studioProjectPath(project.id)}/sources?source=${encode(meta.id)}`,
+                source: meta,
+            }
         },
     },
     {

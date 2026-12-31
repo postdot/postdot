@@ -567,7 +567,7 @@ export function registerSourceRoutes<const Routes extends Record<string, unknown
                     tags: ['Projects'],
                 },
             },
-            async ({ user, params, body, status }) => {
+            async ({ user, params, body, status, authMethod }) => {
                 if (!(await options.access.canAccessProject(params.projectId, user.id, 'viewer')))
                     return status(404, {
                         error: { code: 'not_found', message: 'Project not found' },
@@ -627,6 +627,11 @@ export function registerSourceRoutes<const Routes extends Record<string, unknown
                         ? await options.store.updateNote(params.projectId, params.sourceId, {
                               ...(body.name === undefined ? {} : { name: body.name }),
                               ...(body.text === undefined ? {} : { text: body.text }),
+                              // A note edited by an agent (any API key) is no longer what the
+                              // person confirmed; editing it signed in on the page keeps "ours".
+                              ...(body.text !== undefined && authMethod !== 'session'
+                                  ? { clearOurs: true }
+                                  : {}),
                               now: now(),
                           })
                         : await options.store.rename(
@@ -701,7 +706,7 @@ export function registerSourceRoutes<const Routes extends Record<string, unknown
                     operationId: 'deleteProjectSource',
                     summary: 'Remove a project source and erase its reading copies',
                     description:
-                        'The source stops being readable at once. A few seconds later it is erased for good, with every stored reading copy and search index entry belonging to it, unless it is restored before.',
+                        'The source stops being readable at once. Ten minutes later it is erased for good, with every stored reading copy and search index entry belonging to it, unless it is restored before.',
                     tags: ['Projects'],
                 },
             },
@@ -735,7 +740,7 @@ export function registerSourceRoutes<const Routes extends Record<string, unknown
                     operationId: 'restoreProjectSource',
                     summary: 'Take back a project source that was just removed',
                     description:
-                        'Works for a few seconds after the removal, while the source is not erased yet.',
+                        'Works for ten minutes after the removal, while the source is not erased yet.',
                     tags: ['Projects'],
                 },
             },

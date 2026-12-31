@@ -64,9 +64,13 @@ import {
     type AssistantRuntime,
 } from '../assistant/runtime'
 import type { AssistantActiveConfig } from '../assistant/settings'
-import { AssistantToolError, isRecord } from '../assistant/tool-support'
+import { AssistantToolError, isRecord, organizerTarget } from '../assistant/tool-support'
 import { AssistantBudgetError, checkAssistantBudget } from '../assistant/usage'
-import { addSourceToolName, extractCreatedSourceId } from '../sources/source-manage-tools'
+import {
+    addSourceToolName,
+    restoreSourceToolName,
+    setSourceOursToolName,
+} from '../sources/source-manage-tools'
 import {
     addReads,
     decodeOutsideReads,
@@ -1768,6 +1772,7 @@ export function createDotLife(options: DotLifeOptions) {
 
     /** A source added by a bot finished its first reading, or failed: let the bot know once. */
     async function sourceReads(): Promise<void> {
+        const toWake = new Set<string>()
         for (const item of await life.addedSourcesFinished(now() - day)) {
             const dot = await store.read(item.dotId)
             if (dot === null) continue
@@ -1784,15 +1789,16 @@ export function createDotLife(options: DotLifeOptions) {
                       : `The first reading of source ${plain(label)} (id ${source.id}) finished: ${source.documentCount} ${source.documentCount === 1 ? 'document' : 'documents'} ready to search.`
             const added = await life.happened(dot.id, {
                 id: `source-read:${source.id}`,
-                kind: 'card',
+                kind: 'source',
                 projectId: source.projectId,
                 subject: shorten(plain(label), 120),
                 body,
                 outside: null,
                 happenedAt: now(),
             })
-            if (added) void wake(dot.id)
+            if (added) toWake.add(dot.id)
         }
+        for (const id of toWake) void wake(id)
     }
 
     // ---------------------------------------------------------------- the bots it proposes
@@ -2006,52 +2012,24 @@ export function createDotLife(options: DotLifeOptions) {
             try {
                 if (!(await access.canAccessProject(card.projectId, userId, 'editor')))
                     throw new AssistantToolError('Only project editors can manage sources.')
-                let sourceId = ours.sourceId
-                let added = false
-                if (ours.add !== undefined) {
-                    const model = modelOf(dot)
-                    const result = await runtime.companionAct(
-                        userId,
-                        {
-                            ...scopeOf(dotId),
-                            async check() {},
-                            session: dotBrowserSession(dotId),
-                            connectionId: model?.connectionId ?? '',
-                            model: model?.model ?? '',
-                            cardId,
-                        },
-                        addSourceToolName,
-                        card.arguments,
-                        snapshot
+                const live = await sourceStore.get(card.projectId, ours.sourceId)
+                if (live === null)
+                    throw new AssistantToolError('This source is no longer in the project.')
+                if (
+                    live.kind !== ours.kind ||
+                    (ours.address !== undefined && live.address !== ours.address)
+                )
+                    throw new AssistantToolError(
+                        'This source changed since the card was shown. Review it and ask again.'
                     )
-                    sourceId = extractCreatedSourceId(result.text) ?? undefined
-                    if (sourceId === undefined)
-                        throw new AssistantToolError(
-                            'The source could not be identified after creation.'
-                        )
-                    added = true
-                } else if (sourceId !== undefined) {
-                    const live = await sourceStore.get(card.projectId, sourceId)
-                    if (live === null)
-                        throw new AssistantToolError('This source is no longer in the project.')
-                    if (
-                        live.kind !== ours.kind ||
-                        (ours.address !== undefined && live.address !== ours.address)
-                    )
-                        throw new AssistantToolError(
-                            'This source changed since the card was shown. Review it and ask again.'
-                        )
-                } else {
-                    throw new AssistantToolError('Approval details are missing.')
-                }
                 const updated = await sourceStore.setOurs(
                     card.projectId,
-                    sourceId,
+                    ours.sourceId,
                     ours.ours ? { actorId: userId, at: now() } : null
                 )
                 if (updated === null)
                     throw new AssistantToolError('This source is no longer in the project.')
-                await life.settleCard(cardId, 'done', added ? updated.id : `ours:${updated.id}`)
+                await life.settleCard(cardId, 'done', `ours:${updated.id}`)
                 await memory.record(dotId, {
                     ...recorded,
                     text: updated.name,
@@ -2100,7 +2078,7 @@ export function createDotLife(options: DotLifeOptions) {
                 snapshot
             )
             const createdSourceId =
-                card.tool === addSourceToolName ? extractCreatedSourceId(result.text) : null
+                card.tool === addSourceToolName ? (result.source?.id ?? null) : null
             await life.settleCard(cardId, 'done', createdSourceId ?? result.text.slice(0, 1_000))
             await memory.record(dotId, { ...recorded, type: 'card_accepted' })
             if (snapshot.generation !== undefined || snapshot.browserSubmit !== undefined)
@@ -2324,20 +2302,21 @@ export function createDotLife(options: DotLifeOptions) {
                     if (!prompts.has(dot.id)) await prepare(await memory.requireDot(dot.id), '')
                     return prompts.get(dot.id)![name]
                 },
-                async did(call, snapshot, result, block) {
+                async did(call, snapshot, result, block, source) {
                     const current = await memory.requireDot(dot.id)
                     const addedSourceId =
-                        call.name === addSourceToolName ? extractCreatedSourceId(result) : null
-                    const restoredName =
-                        call.name === 'restore_source'
-                            ? (/^Restored source (.+?) \(id /.exec(result)?.[1] ?? null)
+                        call.name === addSourceToolName ? (source?.id ?? null) : null
+                    const sourceName =
+                        (call.name === addSourceToolName || call.name === restoreSourceToolName) &&
+                        source !== undefined
+                            ? source.name
                             : null
                     await addLine(current, {
                         kind: 'did',
                         author: 'dot',
                         text: call.name,
                         cause:
-                            restoredName ??
+                            sourceName ??
                             snapshot?.targets[0]?.title ??
                             (typeof call.arguments.title === 'string'
                                 ? call.arguments.title
@@ -2353,6 +2332,52 @@ export function createDotLife(options: DotLifeOptions) {
                                   : [],
                         block: block === undefined ? null : JSON.stringify(block),
                     })
+                    if (
+                        call.name === addSourceToolName &&
+                        snapshot?.sourceProposal?.wantOurs === true &&
+                        source !== undefined &&
+                        current.turnId !== null
+                    ) {
+                        const turn = await life.turn(current.turnId)
+                        if (turn !== null && !isOwn(turn)) {
+                            const oursSnapshot: AssistantApprovalSnapshot = {
+                                project: snapshot.project,
+                                targets: [
+                                    organizerTarget({
+                                        id: source.id,
+                                        name: source.name,
+                                        revision: null,
+                                        updatedAt: null,
+                                        detail: source.kind,
+                                    }),
+                                ],
+                                ...(source.address === null ? {} : { url: source.address }),
+                                sourceOurs: {
+                                    ours: true,
+                                    sourceId: source.id,
+                                    kind: source.kind,
+                                    name: source.name,
+                                    address: source.address,
+                                },
+                            }
+                            const decision = await hands.askWithCard(
+                                current,
+                                turn,
+                                {
+                                    id: `${call.id}:ours`,
+                                    name: setSourceOursToolName,
+                                    arguments: {
+                                        project: snapshot.project.id,
+                                        source: source.id,
+                                        ours: true,
+                                    },
+                                },
+                                oursSnapshot
+                            )
+                            if (decision.kind === 'answer')
+                                return 'A confirmation card is already waiting in the conversation asking only whether this source is theirs. If they ignore or decline it, the source stays in place (not marked as ours). Do not call set_source_ours again.'
+                        }
+                    }
                 },
             }
         },

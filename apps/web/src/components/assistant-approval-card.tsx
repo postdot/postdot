@@ -11,6 +11,7 @@ import type { ReactNode } from 'react'
 
 import { AssistantGesture } from '@/components/assistant-gesture'
 import { ChannelAvatar } from '@/components/identity-visuals'
+import { assistantActionLabel } from '@/lib/assistant-action-labels'
 import { loadApprovalDetails } from '@/lib/assistant-approval'
 import { assistantProjectPath } from '@/lib/assistant-block-navigation'
 import { permissionScope } from '@/lib/assistant-permissions'
@@ -215,7 +216,11 @@ export function ApprovalCard({
                 <AssistantGesture gesture="waiting" />
                 <h3 className="text-sm font-medium">{m.assistant_approval_title()}</h3>
             </div>
-            <p className="mt-1 text-sm">{label}</p>
+            <p className="mt-1 text-sm">
+                {snapshot?.sourceOurs !== undefined
+                    ? assistantActionLabel('set_source_ours')
+                    : label}
+            </p>
             {notice ? <p className="text-sm text-muted-foreground">{notice}</p> : null}
             {project && project.id !== 'browser' ? (
                 <p className="text-sm break-words text-muted-foreground">
