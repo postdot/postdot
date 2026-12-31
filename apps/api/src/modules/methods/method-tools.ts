@@ -70,7 +70,7 @@ export const methodTools: readonly AssistantToolSpec<DisplayResult | string>[] =
             required: ['project', 'method', 'subject', 'facts'],
             additionalProperties: false,
         },
-        async run({ project: wanted, ...input }, api) {
+        async run({ project: wanted, language, ...input }, api) {
             const project = await resolveProject(api, wanted)
             const used = await api.call(
                 'GET',
@@ -87,7 +87,7 @@ export const methodTools: readonly AssistantToolSpec<DisplayResult | string>[] =
                 api,
                 'POST',
                 `${pathOf(project.id)}/try${locale ? `?language=${encode(locale)}` : ''}`,
-                input
+                { ...input, postLanguage: language }
             )
             return display(
                 'They see both posts, and two buttons: keep the method or not. In one short sentence, say why this method may suit them. Never repeat a text, write no other post, and do not say that one is better.',

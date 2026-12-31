@@ -472,7 +472,7 @@ export function createMethodService(options: {
             /** Its key, or its name as they read it. */
             readonly method: string
             readonly subject: string
-            readonly language?: string | undefined
+            readonly postLanguage?: string | undefined
             readonly length?: string | undefined
             readonly requested?: boolean | undefined
             readonly facts: readonly string[]
@@ -534,7 +534,7 @@ export function createMethodService(options: {
         if (channels.length === 0) throw invalid('This project has no channel to write for yet.')
         const texts = await write(
             userId,
-            { ...brief, language: input.language, length: input.length },
+            { ...brief, language: input.postLanguage, length: input.length },
             librarySheet(key),
             input.by
         )
