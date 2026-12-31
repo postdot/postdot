@@ -6779,7 +6779,7 @@
     "dot_memory_installation_message": "Was Personen ihren {bots} sagen, wird trotzdem gemerkt.",
     "dot_memory_installation_button": "Das auch ausschalten",
     "dot_word_label": "Bot, Bots",
-    "dot_purpose_hint": "Zum Beispiel die Kommentare. Leer heißt: um alles.",
+    "dot_purpose_hint": "Zum Beispiel die Kommentare. Leer lassen bedeutet: alles.",
     "dot_limit_message": "Sie haben {count} {bots}, mehr sind pro Person nicht möglich. Entfernen Sie einen, um einen neuen zu erstellen.",
     "dot_card_new_text_label": "Neuer Text",
     "dot_card_new_text_day_label": "Neuer Text für {day}",

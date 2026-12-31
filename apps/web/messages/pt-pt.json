@@ -6875,7 +6875,7 @@
     "dot_memory_installation_message": "O que cada pessoa diz aos seus {bots} continua a ser recordado.",
     "dot_memory_installation_button": "Desligar isto também",
     "dot_word_label": "bot, bots",
-    "dot_purpose_hint": "Dos comentários, por exemplo. Vazio: de tudo.",
+    "dot_purpose_hint": "Dos comentários, por exemplo. Deixe vazio para tudo.",
     "dot_limit_message": "Tem {count} {bots}, o máximo por pessoa. Remova um para criar outro.",
     "dot_card_new_text_label": "Novo texto",
     "dot_card_new_text_day_label": "Novo texto para {day}",

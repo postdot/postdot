@@ -6875,7 +6875,7 @@
     "dot_memory_installation_message": "Ciò che ognuno dice ai propri {bots} viene comunque ricordato.",
     "dot_memory_installation_button": "Spegni anche questo",
     "dot_word_label": "bot, bot",
-    "dot_purpose_hint": "I commenti, per esempio. Vuoto: di tutto.",
+    "dot_purpose_hint": "I commenti, per esempio. Lascia vuoto per tutto.",
     "dot_limit_message": "Hai {count} {bots}, il massimo per persona. Rimuovine uno per crearne un altro.",
     "dot_card_new_text_label": "Nuovo testo",
     "dot_card_new_text_day_label": "Nuovo testo per {day}",

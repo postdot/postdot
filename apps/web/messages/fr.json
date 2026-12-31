@@ -6875,7 +6875,7 @@
     "dot_memory_installation_message": "Ce que chacun dit à ses {bots} est tout de même retenu.",
     "dot_memory_installation_button": "Couper cela aussi",
     "dot_word_label": "bot, bots",
-    "dot_purpose_hint": "Les commentaires, par exemple. Vide : de tout.",
+    "dot_purpose_hint": "Les commentaires, par exemple. Laissez vide pour tout.",
     "dot_limit_message": "Vous avez {count} {bots}, le maximum par personne. Retirez-en un pour en créer un autre.",
     "dot_card_new_text_label": "Nouveau texte",
     "dot_card_new_text_day_label": "Nouveau texte pour {day}",

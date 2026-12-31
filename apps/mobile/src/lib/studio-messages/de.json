@@ -1435,7 +1435,7 @@
     "dot_paused_message": "{name} ist pausiert: Antworten ja, eigene Initiativen nein.",
     "dot_picture_failed_message": "Dieses Bild geht nicht. Wählen Sie eine PNG-, JPEG- oder WebP-Datei unter 2 MB.",
     "dot_projects_all_label": "Alle meine Projekte",
-    "dot_purpose_hint": "Zum Beispiel die Kommentare. Leer heißt: um alles.",
+    "dot_purpose_hint": "Zum Beispiel die Kommentare. Leer lassen bedeutet: alles.",
     "dot_purpose_label": "Kümmert sich um",
     "dot_quiet_from_label": "Von",
     "dot_quiet_label": "Ruhezeiten",

@@ -1446,7 +1446,7 @@
     "dot_paused_message": "{name} est en pause : il vous répond et ne prend aucune initiative.",
     "dot_picture_failed_message": "Cette image ne convient pas. Choisissez un fichier PNG, JPEG ou WebP de moins de 2 Mo.",
     "dot_projects_all_label": "Tous mes projets",
-    "dot_purpose_hint": "Les commentaires, par exemple. Vide : de tout.",
+    "dot_purpose_hint": "Les commentaires, par exemple. Laissez vide pour tout.",
     "dot_purpose_label": "Ce dont il s’occupe",
     "dot_quiet_from_label": "De",
     "dot_quiet_label": "Heures calmes",

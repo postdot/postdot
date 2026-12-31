@@ -1446,7 +1446,7 @@
     "dot_paused_message": "{name} está em pausa: responde a você e não toma iniciativas.",
     "dot_picture_failed_message": "Esta imagem não serve. Escolha um arquivo PNG, JPEG ou WebP de menos de 2 MB.",
     "dot_projects_all_label": "Todos os meus projetos",
-    "dot_purpose_hint": "Dos comentários, por exemplo. Vazio: de tudo.",
+    "dot_purpose_hint": "Dos comentários, por exemplo. Deixe vazio para tudo.",
     "dot_purpose_label": "Cuida de",
     "dot_quiet_from_label": "Das",
     "dot_quiet_label": "Horário de silêncio",
