@@ -334,11 +334,9 @@ export function createDotLife(options: DotLifeOptions) {
     /** Whether they only said yes to the question just before. */
     const agreedIn = async (dot: DotRecord, turn: DotTurnRecord) => {
         const [first, ...more] = await theirLines(dot, turn)
-        if (first === undefined || more.length > 0 || !saysYes(first.text)) return false
+        if (first === undefined || more.length > 0 || !saysYes(first.text)) return null
         const [before] = await life.linesBefore(dot.id, first.id, 1)
-        return (
-            before?.author === 'dot' && before.kind === 'said' && onlyQuestion(before.text) !== null
-        )
+        return before?.author === 'dot' && before.kind === 'said' ? onlyQuestion(before.text) : null
     }
 
     const hands = createDotHands({

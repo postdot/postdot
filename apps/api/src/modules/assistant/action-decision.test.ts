@@ -39,7 +39,7 @@ interface Asked {
     readonly choices: Partial<Record<PermissionFamily, PermissionChoice>>
     readonly unattended: boolean
     readonly standing: boolean
-    readonly agreed: boolean
+    readonly agreed: string | null
 }
 
 const specs = new Map(assistantAllTools.map(tool => [tool.name, tool]))
@@ -55,7 +55,7 @@ const decide = (change: Partial<Asked>) => {
         choices: {},
         unattended: false,
         standing: false,
-        agreed: false,
+        agreed: null,
         ...change,
     }
     return decideAction({
@@ -366,10 +366,15 @@ test('a bot told to act alone goes on after reading, except for what is lost, sp
 })
 
 test('a yes to its question is an answer: no card asks again', async () => {
-    const yes = { level: null, said: 'Yes, perfect', agreed: true }
+    const yes = { level: null, said: 'Yes, perfect', agreed: 'Shall I publish it?' }
     expect(await alone(yes)).toBe(true)
     expect(await alone({ ...yes, snapshot: atOnce })).toBe(true)
-    expect(await alone({ ...yes, agreed: false })).toBe(false)
+    expect(await alone({ ...yes, tool: 'delete_post' })).toBe(false)
+    expect(await alone({ ...yes, agreed: 'Shall I publish tomorrow?', snapshot: atOnce })).toBe(
+        false
+    )
+    expect(await alone({ ...yes, everReadOutside: true })).toBe(false)
+    expect(await alone({ ...yes, agreed: null })).toBe(false)
     expect(await alone({ ...yes, choices: { write: 'ask' } })).toBe(false)
     expect(await alone({ ...yes, tool: 'create_review_link' })).toBe(false)
     // What a page suggested, unless it is about a draft made here.
@@ -568,7 +573,7 @@ test('Class A settings: card on own initiative unless explicitly alone, and neve
             })
         ).kind
     ).toBe('ask')
-    // Feed URL not written by the person always asks; feed URL written by them runs at once.
+    // Even an address they wrote waits when outside content is in view.
     expect(
         (
             await decideAction({
@@ -610,5 +615,5 @@ test('Class A settings: card on own initiative unless explicitly alone, and neve
                 now: () => now,
             })
         ).kind
-    ).toBe('run')
+    ).toBe('ask')
 })

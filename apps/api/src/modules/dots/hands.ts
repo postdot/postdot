@@ -208,7 +208,7 @@ export function createDotHands(options: {
     /** What the person wrote for this turn, newest first. */
     readonly said: (dot: DotRecord, turn: DotTurnRecord) => Promise<string>
     /** Whether that only says yes to the one question the bot had just asked. */
-    readonly agreed: (dot: DotRecord, turn: DotTurnRecord) => Promise<boolean>
+    readonly agreed: (dot: DotRecord, turn: DotTurnRecord) => Promise<string | null>
     /** What came from outside in the turns that the model still reads. */
     readonly outsideInView: (dot: DotRecord) => Promise<OutsideReads>
     /** Notes that a turn read something else than a source of its projects. */
@@ -475,7 +475,7 @@ export function createDotHands(options: {
                 free: !tool.approval,
                 crossProject: false,
                 said,
-                agreed: async () => !alone && (await options.agreed(dot, turn)),
+                agreed: async () => (alone ? null : options.agreed(dot, turn)),
                 unattended: false,
                 initiative: alone,
                 standing: true,

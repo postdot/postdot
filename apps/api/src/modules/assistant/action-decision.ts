@@ -83,7 +83,7 @@ interface PersonAction extends ConversationWork {
     readonly snapshot: AssistantApprovalSnapshot
     readonly now: number
     /** They just said yes to its question. */
-    readonly agreed?: boolean
+    readonly agreed?: string | null
 }
 
 /** Closer than this, a post is on its way before anybody could look at it. */
@@ -144,14 +144,29 @@ function personAsked(action: PersonAction): boolean {
     const reach = spends.has(tool) ? 'change' : reaches[tool]
     if (reach === undefined) return false
     const { asks, later } = personRequests(said)
-    const agreed = action.agreed === true
+    const proposal = action.agreed
+        ? personRequests(action.agreed.replace(/^(?:shall|should|can|may) I /iu, ''))
+        : null
+    const agreed =
+        proposal !== null &&
+        (proposal.asks.has(reach) ||
+            (reach === 'publish' && proposal.asks.has('plan')) ||
+            (reach === 'change' &&
+                !isDated(snapshot) &&
+                (proposal.asks.has('publish') || proposal.asks.has('plan'))))
     const sends = asks.has('publish') || asks.has('plan')
     if (reach === 'publish') {
         if (!sends && !agreed) return false
         const at = snapshot.scheduledAt
         const atOnce = tool === 'retry_failed' || (at !== undefined && at - now < soonMs)
         // Asked for tomorrow, it does not go now.
-        if (atOnce && !agreed && (!asks.has('publish') || later)) return false
+        if (
+            atOnce &&
+            (agreed
+                ? !proposal.asks.has('publish') || proposal.later
+                : !asks.has('publish') || later)
+        )
+            return false
     } else if (reach === 'change') {
         // Making a draft fit is part of planning it. Another text for what has a date is not.
         if (!asks.has('change') && !agreed && !(sends && !isDated(snapshot))) return false
@@ -173,7 +188,10 @@ function personAsked(action: PersonAction): boolean {
     }
     // A page, or a quotation of one, may name other posts: only what was made here, or what the
     // person pointed at, goes on from there.
-    return !readSomething(action) || snapshot.targets.every(({ id }) => ours(id, action))
+    return (
+        !(readSomething(action) || (agreed && action.everReadOutside)) ||
+        snapshot.targets.every(({ id }) => ours(id, action))
+    )
 }
 
 const readSomething = ({ readOutside, said }: PersonAction) =>
@@ -235,7 +253,7 @@ export interface ActionFacts {
     /** The newest words of the person, without the choices the model offered them. */
     readonly said: string
     /** Their newest words only say yes, right after its one question. */
-    agreed?(): Promise<boolean>
+    agreed?(): Promise<string | null>
     /** The level of the panel, when the person wrote there. Read again at the last moment. */
     level(): Promise<PageAutonomy | null>
     /** What the person chose for this line in this project; null when they chose nothing. */
@@ -315,7 +333,7 @@ export async function decideAction(facts: ActionFacts): Promise<ActionDecision> 
     // Past the limit of a channel is for the person to agree to.
     if (!mayStayQuiet || snapshot.exceedCadence === true) return { kind: 'ask', snapshot }
     const now = facts.now()
-    const agreed = (await facts.agreed?.()) === true
+    const agreed = inPanel ? null : ((await facts.agreed?.()) ?? null)
     const action: PersonAction = { tool, said, snapshot, ...work, now, agreed }
     const family = free ? 'write' : familyOf(tool, snapshot, now)
     // Both are read at the last moment: the person may have changed them.
@@ -326,6 +344,9 @@ export async function decideAction(facts: ActionFacts): Promise<ActionDecision> 
     const outside = work.everReadOutside || readSomething(action)
     // On a bot's own initiative, Class A settings changes show a card unless the person
     // explicitly gave it leave to act alone, and never run when outside content is in view.
+    if (!inPanel && outside && (settingsWriteTools.has(tool) || sourceManageWriteTools.has(tool))) {
+        return { kind: 'ask', snapshot, cautious: true }
+    }
     if (facts.initiative === true && settingsWriteTools.has(tool)) {
         if (choice === 'alone' && !outside) return { kind: 'run', snapshot, permission: family }
         return {
