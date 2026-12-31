@@ -94,16 +94,15 @@ writes, not an alert of an app. The phone keeps silent for the conversation on i
 ### 6. What it may do
 
 It has the tools of the Assistant, behind an API that knows only its own projects. The same
-evaluator decides, with permissions given to this dot, project by project. One rule differs: a dot
-that was given the leave to reply may answer a comment nobody asked it to answer. Words from outside
-widen nothing else: once some are in view, only what the person asked for goes without a card. The
-card says so, with the source when one is the reason, and a source its person called theirs does not
-count ([ADR-119](ADR-119-project-sources.md) §5).
+evaluator decides, with permissions given to this dot, project by project. [ADR-123](ADR-123-bot-approvals.md)
+describes when a request or a yes is enough. A bot allowed to act alone can also publish and
+reply after reading outside. For actions that still wait because of what it read, the card
+names the source when it can ([ADR-119](ADR-119-project-sources.md) §5).
 
-A card does not hold the turn. It is stored with what it showed and waits as long as needed. When
-the person accepts, the action runs on exactly that, or stops and says what changed. A newer card on
-the same post takes the place of the older one, and three cards at most wait after turns nobody
-started.
+A card does not hold the turn. The bot proposes independent actions together. Each card keeps
+what it showed and waits as long as needed. When the person accepts, the action runs on exactly
+that, or stops and says what changed. A newer card for the same action on the same post replaces
+the older one. Initiative limits how many turns can leave proposals waiting.
 
 A refused card takes its draft with it when the dot made that draft and nobody changed it since. The
 card keeps it, and gives it back when the person wants it.
@@ -177,12 +176,12 @@ is made. An accepted card that could not be done is explained at once: whoever a
 ### 12. The bots it proposes
 
 The Assistant and the dots can propose another dot. Creating one gives an access, so it is a card at
-every level. The person reads who it would be and may change everything on the card, within what its
-author has: its projects, and never more than the drafts nobody sees. The server checks this again
-when the card is accepted, against what the author has then. Its name is never the one of somebody
-who comments or is in the team. A person may have five, or what an administrator sets, from 1 to 50.
-The new dot
-writes first, and its first turn holds the words that called for it. Dots do not talk to each other.
+every level. The person reads who it would be and may change everything on the card, within the projects
+its author can open. It can act alone if the person asked for that and accepts the card.
+At acceptance the server checks the author's projects and ability to write again. The new dot
+never takes the name of a commenter or a team member. A person may have five, or what an
+administrator sets, from 1 to 50. The new dot writes first. Its first turn holds the words that
+called for it. Dots do not talk to each other.
 
 ## Consequences
 
@@ -192,7 +191,7 @@ writes first, and its first turn holds the words that called for it. Dots do not
 - Similarity between two messages is measured on words. The same thing said otherwise can pass the
   first look and is left to the small effort, when a doubt was raised at all.
 - A bot belongs to one person. Their keys, CLI and MCP clients can read it with `bot:read`
-  and change it with `bot:write`. A key must cover all its projects. Only a signed-in person
-  can change what it may do alone, including through an approval card.
+  and change it with `bot:write`. A key must cover all its projects. A key may request a level.
+  Only a signed-in person can approve more freedom.
 - A clip that takes minutes is looked at with the rest, so it is told up to a minute late.
 - The browser of a dot has one page, without a strip of tabs.
