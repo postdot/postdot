@@ -24,6 +24,7 @@ import {
     previewMethod,
     readMethods,
     removeMethod,
+    type ProjectMethods,
 } from '../lib/methods'
 import { queryCache, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
@@ -56,65 +57,76 @@ export function ProjectMethodsScreen({
     readonly project: Project
     readonly onClose: () => void
 }) {
-    const { say, theme, locale } = useApp()
-    const router = useRouter()
+    const { say } = useApp()
     const query = useMethods(project.id)
     return (
         <Page title={say('method_library_title')} onClose={onClose} query={query}>
-            {({ library }) => (
-                <PageScroll contentContainerStyle={{ padding: 16, paddingBottom: 48, gap: 10 }}>
-                    <Words muted small>
-                        {say('method_library_description')}
-                    </Words>
-                    {library.map(method => {
-                        const chosen = method.methodId !== null
-                        const line = (text: string, strong: boolean, small = false) => (
-                            <Text
-                                style={{
-                                    color: chosen ? theme.background : theme.ink,
-                                    fontFamily: fontFor(strong ? 600 : 400, locale),
-                                    fontSize: small ? 14 : 16,
-                                    lineHeight: small ? 20 : 24,
-                                    opacity: small ? 0.75 : 1,
-                                    ...contentTextStyle(text),
-                                }}>
-                                {text}
-                            </Text>
-                        )
-                        return (
-                            <Pressable
-                                key={method.key}
-                                accessibilityRole="button"
-                                accessibilityState={{ selected: chosen }}
-                                onPress={() =>
-                                    router.push({
-                                        pathname: '/project-method',
-                                        params: { projectId: project.id, method: method.key },
-                                    })
-                                }
-                                style={({ pressed }) => ({
-                                    gap: 4,
-                                    padding: 14,
-                                    borderRadius: RADIUS,
-                                    borderCurve: 'continuous',
-                                    backgroundColor: chosen ? theme.ink : theme.surface,
-                                    opacity: pressed ? 0.7 : 1,
-                                })}>
-                                {line(method.name, true)}
-                                {line(method.example, false)}
-                                {chosen
-                                    ? line(
-                                          say('method_in_project_label', { project: project.name }),
-                                          false,
-                                          true
-                                      )
-                                    : null}
-                            </Pressable>
-                        )
-                    })}
-                </PageScroll>
-            )}
+            {({ library }) => <Library project={project} library={library} />}
         </Page>
+    )
+}
+
+function Library({
+    project,
+    library,
+}: {
+    readonly project: Project
+    readonly library: ProjectMethods['library']
+}) {
+    const { say, theme, locale } = useApp()
+    const router = useRouter()
+    return (
+        <PageScroll contentContainerStyle={{ padding: 16, paddingBottom: 48, gap: 10 }}>
+            <Words muted small>
+                {say('method_library_description')}
+            </Words>
+            {library.map(method => {
+                const chosen = method.methodId !== null
+                const line = (text: string, strong: boolean, small = false) => (
+                    <Text
+                        style={{
+                            color: chosen ? theme.background : theme.ink,
+                            fontFamily: fontFor(strong ? 600 : 400, locale),
+                            fontSize: small ? 14 : 16,
+                            lineHeight: small ? 20 : 24,
+                            opacity: small ? 0.75 : 1,
+                            ...contentTextStyle(text),
+                        }}>
+                        {text}
+                    </Text>
+                )
+                return (
+                    <Pressable
+                        key={method.key}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: chosen }}
+                        onPress={() =>
+                            router.push({
+                                pathname: '/project-method',
+                                params: { projectId: project.id, method: method.key },
+                            })
+                        }
+                        style={({ pressed }) => ({
+                            gap: 4,
+                            padding: 14,
+                            borderRadius: RADIUS,
+                            borderCurve: 'continuous',
+                            backgroundColor: chosen ? theme.ink : theme.surface,
+                            opacity: pressed ? 0.7 : 1,
+                        })}>
+                        {line(method.name, true)}
+                        {line(method.example, false)}
+                        {chosen
+                            ? line(
+                                  say('method_in_project_label', { project: project.name }),
+                                  false,
+                                  true
+                              )
+                            : null}
+                    </Pressable>
+                )
+            })}
+        </PageScroll>
     )
 }
 
@@ -163,8 +175,11 @@ export function ProjectMethodScreen({
     const one = used ?? ours
     return (
         <Page title={one?.name ?? say('method_library_title')} onClose={onClose} query={query}>
-            {({ canManage, canTry }) =>
-                one === undefined ? null : (
+            {({ canManage, canTry, library }) =>
+                one === undefined ? (
+                    // It is no longer there: the others are.
+                    <Library project={project} library={library} />
+                ) : (
                     <PageScroll
                         keyboardShouldPersistTaps="handled"
                         contentContainerStyle={{ padding: 16, paddingBottom: 48, gap: 16 }}>
