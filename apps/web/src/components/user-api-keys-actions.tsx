@@ -172,9 +172,9 @@ export function capabilityLabel(capability: UserApiKeyCapability) {
         case 'notifications:write':
             return m.api_keys_action_write_notifications_title()
         case 'bot:read':
-            return m.api_keys_action_read_bots()
+            return m.api_keys_action_read_bots_label()
         case 'bot:write':
-            return m.api_keys_action_write_bots()
+            return m.api_keys_action_write_bots_label()
         case 'automation:read':
             return m.api_keys_action_read_automations_label()
         case 'automation:write':

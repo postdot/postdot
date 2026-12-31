@@ -44,8 +44,8 @@ export const projectActions: readonly (readonly [string, StudioMessageKey])[] = 
     ['browser:write', studioKey('api_keys_action_write_browser')],
     ['browser:manage', studioKey('api_keys_action_manage_browser')],
     ['browser:lend', studioKey('api_keys_action_lend_tab')],
-    ['bot:read', studioKey('api_keys_action_read_bots')],
-    ['bot:write', studioKey('api_keys_action_write_bots')],
+    ['bot:read', studioKey('api_keys_action_read_bots_label')],
+    ['bot:write', studioKey('api_keys_action_write_bots_label')],
     ['automation:read', studioKey('api_keys_action_read_automations_label')],
     ['automation:write', studioKey('api_keys_action_write_automations_label')],
 ]
