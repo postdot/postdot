@@ -25,6 +25,8 @@ export const methodsQuery = (projectId: string, language: string) =>
 export const methodChanges = (projectId: string, language: string) => ({
     add: async (key: LibraryMethodKey) =>
         unwrap(await root(projectId).post({ key }, { query: { language } })),
+    restore: async (restore: string) =>
+        unwrap(await root(projectId).post({ restore }, { query: { language } })),
     remove: async (id: string) => unwrap(await root(projectId)({ methodId: id }).delete()),
     correct: async (method: ProjectMethod, words: MethodWords) =>
         unwrap(
@@ -61,6 +63,7 @@ export function useMethod(projectId: string, id: string, language: string, moved
                     )
                 )
             ),
+        restore: () => live.change(() => methodChanges(projectId, language).restore(id)),
         remove: () =>
             live.change(async () => {
                 unwrap(await route.delete())

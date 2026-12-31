@@ -296,6 +296,13 @@ describe('the methods of a project', () => {
         expect((await http('POST', '/methods', { name: 'Ours', lines })).status).toBe(201)
     })
 
+    test('undo restores the same custom method', async () => {
+        const { body } = await http('POST', '/methods', { name: 'Ours', lines })
+        await http('DELETE', `/methods/${body.id}`)
+        const restored = await http('POST', '/methods', { restore: body.id })
+        expect(restored.body).toMatchObject({ id: body.id, state: 'kept', lines })
+    })
+
     test('removed, nobody writes with it, and it is not proposed again', async () => {
         const { body } = await http('POST', '/methods', { key: 'developers' })
         await http('DELETE', `/methods/${body.id}`)

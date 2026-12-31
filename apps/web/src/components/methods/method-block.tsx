@@ -26,10 +26,12 @@ const link = buttonVariants({
 function Answered({
     method,
     pending,
+    onRestore,
     onRemove,
 }: {
     readonly method: ProjectMethod
     readonly pending: boolean
+    readonly onRestore: () => void
     readonly onRemove: () => void
 }) {
     const { name, projectName, projectId, state } = method
@@ -41,6 +43,11 @@ function Answered({
                         ? m.method_refused_message({ name })
                         : m.method_removed_message({ name })
                 )}
+                {state === 'removed' && method.canDecide ? (
+                    <Button variant="ghost" disabled={pending} onClick={onRestore}>
+                        {m.common_undo()}
+                    </Button>
+                ) : null}
             </p>
         )
     return (
@@ -110,6 +117,7 @@ function Method({ projectId, methodId, place, room }: Shown & { readonly room: b
                 <Answered
                     method={method}
                     pending={live.pending}
+                    onRestore={() => void live.restore()}
                     onRemove={() => void live.remove()}
                 />
                 {versions}

@@ -249,12 +249,20 @@ export function createMethodService(options: {
     async function add(
         userId: string,
         projectId: string,
-        input: { readonly key: LibraryMethodKey } | MethodText,
+        input: { readonly key: LibraryMethodKey } | { readonly restore: string } | MethodText,
         language?: string | null
     ): Promise<ProjectMethod> {
         await managedBy(userId, projectId)
         const id = randomUUID()
         const kept = await store.transaction(async () => {
+            if ('restore' in input) {
+                const record = await recordOf(projectId, input.restore)
+                if (record.state !== 'removed') throw moved()
+                await requireRoom(projectId)
+                if (!(await store.change(record, { state: 'kept', decidedBy: userId }, now())))
+                    throw moved()
+                return record.id
+            }
             const known =
                 'key' in input
                     ? (await store.list(projectId)).find(record => record.key === input.key)

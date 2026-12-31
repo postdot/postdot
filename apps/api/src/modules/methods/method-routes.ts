@@ -205,6 +205,7 @@ export function registerMethodRoutes<const Routes extends Record<string, unknown
                 query,
                 body: Type.Union([
                     Type.Object({ key: libraryKey }),
+                    Type.Object({ restore: id }),
                     Type.Object({ name, serves, lines }),
                 ]),
                 response: { 201: projectMethodSchema, ...errors },
