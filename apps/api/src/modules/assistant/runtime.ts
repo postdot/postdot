@@ -84,7 +84,7 @@ import {
     runProjectSourceTool,
 } from '../sources/source-tools'
 import type { VoiceService } from '../voice/voice'
-import { versionsText, voiceLines } from '../voice/voice-lines'
+import { versionsText, voiceLines, withdrawnLine } from '../voice/voice-lines'
 import {
     decideAction,
     decideOnPage,
@@ -3982,6 +3982,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 const shown = await voice.shownTo(userId, projectId)
                 return [
                     voiceLines('this project', await voice.voiceOf(projectId), escaped),
+                    withdrawnLine('this project', await voice.voiceOf(projectId), escaped),
                     ...(options.methods === undefined
                         ? []
                         : [

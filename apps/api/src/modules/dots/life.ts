@@ -90,7 +90,7 @@ import {
 } from '../sources/source-reads'
 import { projectSourcesContextSection } from '../sources/source-tools'
 import type { ProjectVoice, VoiceService } from '../voice/voice'
-import { versionsText, voiceLines } from '../voice/voice-lines'
+import { versionsText, voiceLines, withdrawnLine } from '../voice/voice-lines'
 import { acceptedBot, createBotTool, proposeBot, type BotAuthor } from './bots'
 import { asksAgain, asksForReminder, claimsDone, speaksOfInitiative } from './claims'
 import { seenMark, shortEntryId } from './context'
@@ -1324,6 +1324,11 @@ export function createDotLife(options: DotLifeOptions) {
             parts.push(
                 `Versions they chose from since your last turn\n${chosen.map(set => `- ${versionsText(set, plain)}`).join('\n')}`
             )
+        for (const [projectId, name] of projects) {
+            const voice = await options.voice?.voiceOf(projectId)
+            const line = voice === undefined ? '' : withdrawnLine(plain(name), voice, plain)
+            if (line !== '') parts.push(line)
+        }
         const things = happenings.filter(item => item.kind !== 'first')
         if (things.length > 0)
             parts.push(

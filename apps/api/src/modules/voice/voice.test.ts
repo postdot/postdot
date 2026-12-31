@@ -573,6 +573,33 @@ describe('how a project speaks', () => {
         ])
     })
 
+    test('a rule removed on the page is told as such, until it is asked for again', async () => {
+        const keep = once('keep_language', () => ({
+            project: 'Rainfall',
+            statement: 'The posts are in English.',
+            basis: 'in English',
+        }))
+        world.mind = keep
+        await say('From now on in English')
+        const rule = async () => {
+            world.mind = () => 'Hello.'
+            await say('And now?')
+            return world.seen.at(-1)!.turn.includes('Taken back on the page')
+        }
+        expect(await rule()).toBe(false)
+        const [entry] = await guidelines()
+        const removed = await http('DELETE', `/guidelines/${entry!.id}`)
+        expect(removed.status).toBeLessThan(300)
+        expect(await rule()).toBe(true)
+        world.mind = once('keep_language', () => ({
+            project: 'Rainfall',
+            statement: 'The posts are in English.',
+            basis: 'in English',
+        }))
+        await say('No, in English again')
+        expect(await rule()).toBe(false)
+    })
+
     test('a lasting language comes from their message alone, and says only a language', async () => {
         const args = {
             project: 'Rainfall',

@@ -42,3 +42,17 @@ export function versionsText(set: PostVersionsRecord, plain: (text: string) => s
               : `They took ${set.chosen + 1}; to change its text now, edit_draft on it (publications ${Object.values(set.publications).join(', ')}).`
     return `versions ${set.id} about “${plain(set.subject)}”. ${list.join(' ')} ${after}`
 }
+
+/**
+ * Rules that came from their words and that somebody took back on the page. Their old words are still
+ * in the conversation, so this goes beside what they have just written.
+ */
+export function withdrawnLine(
+    project: string,
+    { withdrawn }: Pick<ProjectVoice, 'withdrawn'>,
+    plain: (text: string) => string
+): string {
+    return withdrawn.length === 0
+        ? ''
+        : `Taken back on the page of ${project}, after they had said it here: ${withdrawn.map(rule => `“${plain(rule)}”`).join(', ')}. It does not hold any more: a post is in the language they talk to you in, unless a guideline or their message names another.`
+}

@@ -66,6 +66,8 @@ const latest = 6
 const postsToKnow = 5
 const nameMax = 40
 const versionsKept = 8
+/** How long a rule that was taken back is named as such. */
+const withdrawnFor = 30 * day
 /** A language is said in a few words. */
 const languageRuleMax = 140
 
@@ -103,6 +105,8 @@ export interface VersionsProposal {
 }
 
 export interface ProjectVoice {
+    /** Rules that came from their words and that somebody removed or changed since, newest first. */
+    readonly withdrawn: readonly string[]
     /** Whether something already says how the project speaks. */
     readonly known: boolean
     /** The ways taken lately, newest first, each once, as they were named. */
@@ -756,8 +760,21 @@ export function createVoiceService(options: {
         const [ripe] = [...counts].filter(
             ([way, same]) => same.length >= voiceChoicesNeeded && !asked.has(way)
         )
-        const rules = (await guidelines.stored(projectId)).some(entry => entry.topic === 'tone')
+        const kept = await guidelines.stored(projectId)
+        const rules = kept.some(entry => entry.topic === 'tone')
+        const stands = new Set(kept.map(entry => entry.statement))
+        // Their old words stay in the conversation: without this, the rule would seem to hold.
+        const withdrawn = notes
+            .filter(
+                note =>
+                    (note.state === 'kept' ||
+                        (note.kind === 'language' && note.state === 'refused')) &&
+                    note.updatedAt > now() - withdrawnFor &&
+                    !stands.has(note.statement)
+            )
+            .map(note => note.statement)
         return {
+            withdrawn: [...new Set(withdrawn)].slice(0, 3),
             known:
                 rules ||
                 choices.length >= voiceChoicesNeeded ||
