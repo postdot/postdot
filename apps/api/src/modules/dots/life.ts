@@ -2328,11 +2328,16 @@ export function createDotLife(options: DotLifeOptions) {
                     const current = await memory.requireDot(dot.id)
                     const addedSourceId =
                         call.name === addSourceToolName ? extractCreatedSourceId(result) : null
+                    const restoredName =
+                        call.name === 'restore_source'
+                            ? (/^Restored source (.+?) \(id /.exec(result)?.[1] ?? null)
+                            : null
                     await addLine(current, {
                         kind: 'did',
                         author: 'dot',
                         text: call.name,
                         cause:
+                            restoredName ??
                             snapshot?.targets[0]?.title ??
                             (typeof call.arguments.title === 'string'
                                 ? call.arguments.title
