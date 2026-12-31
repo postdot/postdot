@@ -702,7 +702,7 @@ function Conversation({
                                     layout: true,
                                 },
                             }}
-                            maintainVisibleContentPosition={{ data: true, size: true }}
+                            maintainVisibleContentPosition={{ data: true, size: !touched }}
                             onStartReached={() => void readOlder()}
                             onStartReachedThreshold={2}
                             scrollEventThrottle={48}
