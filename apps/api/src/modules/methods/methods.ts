@@ -466,6 +466,7 @@ export function createMethodService(options: {
             readonly subject: string
             readonly language?: string | undefined
             readonly length?: string | undefined
+            readonly requested?: boolean | undefined
             readonly facts: readonly string[]
             readonly channel?: string | undefined
             readonly time?: string | undefined
@@ -483,7 +484,8 @@ export function createMethodService(options: {
               )
         if (key === undefined)
             throw invalid(`No method ${input.method}. One of: ${libraryMethodKeys.join(', ')}.`)
-        const known = (await store.list(projectId)).find(record => record.key === key)
+        const records = await store.list(projectId)
+        const known = records.find(record => record.key === key)
         if (known?.state === 'kept')
             throw new MethodError(
                 409,
@@ -497,6 +499,12 @@ export function createMethodService(options: {
                 'They said no to this method. Do not propose it again: write the post without it.'
             )
         await requireRoom(projectId)
+        if (!input.requested && records.some(record => record.state === 'waiting'))
+            throw new MethodError(
+                409,
+                'method_waiting',
+                'A method already awaits an answer. Write the post without another trial unless they explicitly ask for one.'
+            )
         const facts = input.facts.map(fact => fact.trim()).filter(fact => fact !== '')
         const sheets = [librarySheet(key), libraryIn(language)[key]]
         // The first text is written by a request that does not know a method exists.
@@ -815,7 +823,9 @@ export function createMethodService(options: {
                 serves: record.serves,
             })),
             offered:
-                kept.length >= projectMethodsMax || !writer.ready()
+                kept.length >= projectMethodsMax ||
+                !writer.ready() ||
+                met.some(record => record.state === 'waiting')
                     ? []
                     : libraryMethodKeys
                           .filter(key => !met.some(record => record.key === key))

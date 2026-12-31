@@ -155,6 +155,21 @@ describe('the same post without and with a method', () => {
         })
     })
 
+    test('an unanswered trial pauses suggestions for the project', async () => {
+        world.mind = tries()
+        await say('A post about the pump?')
+        expect(await known()).not.toContain('- in_public')
+        expect(
+            (
+                await http('POST', '/methods/try', {
+                    method: 'developers',
+                    subject: 'Another post',
+                    facts,
+                })
+            ).status
+        ).toBe(409)
+    })
+
     test('facts that speak of the method are refused: the first text would know it', async () => {
         const wrong = await http('POST', '/methods/try', {
             method: 'developers',
@@ -203,7 +218,7 @@ describe('the same post without and with a method', () => {
         world.mind = tries()
         await say('A post about the pump?')
         const id = (await blocks())[0]!.methodId!
-        expect(await known()).toContain('- in_public')
+        expect(await known()).not.toContain('- in_public')
         const refused = (await answer(id, false)).body as ProjectMethod
         expect(await versions(refused.trial!.versionsId!)).toMatchObject({
             state: 'taken',

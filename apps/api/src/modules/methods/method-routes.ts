@@ -244,6 +244,7 @@ export function registerMethodRoutes<const Routes extends Record<string, unknown
                     method: Type.String({ minLength: 1, maxLength: 120 }),
                     subject: Type.String({ minLength: 1, maxLength: 200 }),
                     language: Type.Optional(Type.String({ maxLength: 100 })),
+                    requested: Type.Optional(Type.Boolean()),
                     length: Type.Optional(Type.String({ maxLength: 100 })),
                     facts: Type.Array(Type.String({ minLength: 1, maxLength: 2_000 }), {
                         minItems: 1,
