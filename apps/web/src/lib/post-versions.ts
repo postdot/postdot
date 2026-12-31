@@ -23,7 +23,7 @@ interface Live<Value> {
 }
 
 /** Something a conversation shows live: read again when the conversation moves. */
-function useLive<Value>(
+export function useLive<Value>(
     key: readonly unknown[],
     read: () => Promise<Value>,
     moved: unknown

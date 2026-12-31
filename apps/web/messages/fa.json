@@ -5036,7 +5036,6 @@
     "project_video_retention_load_failed": "نگهداشت ویدیو بارگذاری نشد.",
     "media_capacity_exhausted": "ذخیره‌سازی رسانه نصب پر است. پیش از بارگذاری دوباره فضا آزاد کنید.",
     "guideline_title": "رهنمودها",
-    "guideline_description": "صدا، زبان و سبک برای پیش‌نویس‌های دستیار.",
     "guideline_empty": "هنوز رهنمودی نیست.",
     "guideline_statement": "رهنمود",
     "guideline_example": "لحنی گرم و مستقیم داشته باشید.",
@@ -6801,7 +6800,6 @@
     "assistant_budgets_bots_label": "{bots} برای هر نفر",
     "assistant_budgets_bots_note": "بیشترین تعداد برای هر نفر، از ۱ تا ۵۰. موارد موجود می‌مانند.",
     "source_tab": "منبع‌ها",
-    "source_heading_title": "آنچه Postdot می‌تواند بخواند",
     "source_description": "دستیار و {bots}ی {project} پاسخ‌هایشان را اینجا جست‌وجو می‌کنند.",
     "source_daily_note": "هر روز دوباره خوانده می‌شود.",
     "source_address_label": "نشانی سایت یا مخزن",
@@ -6854,7 +6852,6 @@
     "source_card_elsewhere_message": "{name} به‌خاطر چیزی که جای دیگری خوانده می‌پرسد: یک صفحه، یک دیدگاه.",
     "source_card_ours_message": "{source} مال شماست: {name} دیگر به این دلیل نمی‌پرسد.",
     "source_searching_label": "جست‌وجو در منبع‌های {project}",
-    "source_known_title": "آنچه Postdot دربارهٔ {project} می‌داند",
     "chart_one_day_message": "همه در یک روز: {day}.",
     "chart_most_message": "بیشترین: {count}، {day}.",
     "source_page_count": [
@@ -7040,5 +7037,95 @@
         }
     ],
     "guideline_menu_label": "گزینه‌های «{guideline}»",
-    "dot_card_quote_label": "«{text}»"
+    "dot_card_quote_label": "«{text}»",
+    "project_bots_tab": "دستیار و ربات‌ها",
+    "project_bots_read_title": "آنچه می‌خوانند",
+    "project_bots_write_title": "چگونه می‌نویسند",
+    "project_bots_write_note": "رهنمودها همیشه بر روش‌ها مقدم‌اند.",
+    "dot_writes_title": "چگونه می‌نویسد",
+    "guideline_label": "یک رهنمود",
+    "method_label": "یک روش",
+    "method_library_title": "روش‌ها",
+    "method_library_description": "شیوه‌ای برای کار که با یک پست نشان داده می‌شود. برای خواندن، یکی را باز کنید.",
+    "method_in_project_label": "در {project}",
+    "method_add_to_button": "افزودن به {project}",
+    "method_last_post_title": "روی آخرین پست شما",
+    "method_try_button": "روی آخرین پست خود امتحان کنید",
+    "method_trying_message": "در حال نوشتن هر دو پست…",
+    "method_try_failed_message": "پست‌ها نوشته نشدند. کمی بعد دوباره تلاش کنید.",
+    "method_no_post_message": "برای دیدن اثر آن در اینجا، نخستین پست را منتشر کنید.",
+    "method_full_message": "این پروژه همین حالا چهار روش دارد. نخست یکی را بردارید.",
+    "method_without_label": "بدون آن",
+    "method_with_label": "با آن",
+    "method_with_name_label": "با «{name}»",
+    "method_lines_title": "همه آنچه می‌گوید",
+    "method_wins_note": "رهنمودهای شما همیشه مقدم‌اند.",
+    "method_origin_postdot": "نوشته Postdot",
+    "method_origin_accounts": "بر پایه {accounts}",
+    "method_origin_project": "بر پایه آنچه برای شما جواب داده",
+    "method_origin_person": "ساخته‌شده برای شما",
+    "method_keep_button": "نگه داشتن روش",
+    "method_read_button": "خواندن روش",
+    "method_kept_message": "روش نگه داشته شد: {name}",
+    "method_refused_message": "روش رد شد: {name}",
+    "method_removed_message": "روش برداشته شد: {name}",
+    "method_scope_note": "برای همه پست‌های {project} به کار می‌رود.",
+    "method_line_label": "خط {number}",
+    "method_remove_line_button": "برداشتن این خط",
+    "method_add_line_button": "افزودن خط",
+    "method_period_label": "{from} تا {to}",
+    "method_rhythm_label": "{number} در هفته",
+    "method_silent_message": "از {date} چیزی در {network} نیست.",
+    "method_measure_label": "پسند، میانگین هر پست",
+    "method_few_message": "پست‌ها برای مقایسه آنچه جواب می‌دهد بسیار کم‌اند.",
+    "method_kind_video_label": "یک ویدیو",
+    "method_kind_image_label": "یک تصویر",
+    "method_kind_link_label": "یک پیوند",
+    "method_kind_quote_label": "پست دیگران",
+    "method_kind_text_label": "فقط متن",
+    "method_network_pasted_label": "پست‌هایی که چسبانده‌اید",
+    "method_network_project_label": "کانال شما",
+    "method_reading_accounts_label": "خواندن حساب‌ها",
+    "method_posts_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{cE} پست",
+                "countPlural=other": "{cE} پست"
+            }
+        }
+    ],
+    "method_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{cE} روش",
+                "countPlural=other": "{cE} روش"
+            }
+        }
+    ],
+    "guideline_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{cE} رهنمود",
+                "countPlural=other": "{cE} رهنمود"
+            }
+        }
+    ]
 }

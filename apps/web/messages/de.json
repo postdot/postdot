@@ -5038,7 +5038,6 @@
     "project_video_retention_load_failed": "Die Videoaufbewahrung konnte nicht geladen werden.",
     "media_capacity_exhausted": "Der Medienspeicher ist voll. Geben Sie vor dem nächsten Upload Speicherplatz frei.",
     "guideline_title": "Richtlinien",
-    "guideline_description": "Stimme, Sprache und Stil der Assistentenentwürfe.",
     "guideline_empty": "Noch keine Richtlinien.",
     "guideline_statement": "Richtlinie",
     "guideline_example": "Schreiben Sie herzlich und direkt.",
@@ -6803,7 +6802,6 @@
     "assistant_budgets_bots_label": "{bots} pro Person",
     "assistant_budgets_bots_note": "Das Maximum pro Person, von 1 bis 50. Bereits vorhandene bleiben.",
     "source_tab": "Quellen",
-    "source_heading_title": "Was Postdot lesen kann",
     "source_description": "Der Assistent und die {bots} von {project} suchen hier ihre Antworten.",
     "source_daily_note": "Wird täglich neu gelesen.",
     "source_address_label": "Adresse einer Website oder eines Repositorys",
@@ -6856,7 +6854,6 @@
     "source_card_elsewhere_message": "{name} fragt wegen etwas anderswo Gelesenem: einer Seite, einem Kommentar.",
     "source_card_ours_message": "{source} ist von Ihnen: {name} fragt deswegen nicht mehr.",
     "source_searching_label": "Sucht in den Quellen von {project}",
-    "source_known_title": "Was Postdot über {project} weiß",
     "chart_one_day_message": "Alle an einem Tag: {day}.",
     "chart_most_message": "Am meisten: {count}, {day}.",
     "source_page_count": [
@@ -7042,5 +7039,95 @@
         }
     ],
     "guideline_menu_label": "Optionen für „{guideline}“",
-    "dot_card_quote_label": "„{text}“"
+    "dot_card_quote_label": "„{text}“",
+    "project_bots_tab": "Assistent und Bots",
+    "project_bots_read_title": "Was sie lesen",
+    "project_bots_write_title": "Wie sie schreiben",
+    "project_bots_write_note": "Richtlinien gehen Methoden immer vor.",
+    "dot_writes_title": "Wie er schreibt",
+    "guideline_label": "Eine Richtlinie",
+    "method_label": "Eine Methode",
+    "method_library_title": "Methoden",
+    "method_library_description": "Eine Vorgehensweise, gezeigt an einem Post. Öffnen Sie eine, um sie zu lesen.",
+    "method_in_project_label": "In {project}",
+    "method_add_to_button": "Zu {project} hinzufügen",
+    "method_last_post_title": "An Ihrem letzten Post",
+    "method_try_button": "An Ihrem letzten Post ausprobieren",
+    "method_trying_message": "Beide Posts werden geschrieben…",
+    "method_try_failed_message": "Die Posts konnten nicht geschrieben werden. Versuchen Sie es gleich noch einmal.",
+    "method_no_post_message": "Veröffentlichen Sie einen ersten Post, um die Wirkung hier zu sehen.",
+    "method_full_message": "Dieses Projekt nutzt bereits vier Methoden. Entfernen Sie zuerst eine.",
+    "method_without_label": "Ohne",
+    "method_with_label": "Mit",
+    "method_with_name_label": "Mit „{name}“",
+    "method_lines_title": "Alles, was sie sagt",
+    "method_wins_note": "Ihre Richtlinien gehen immer vor.",
+    "method_origin_postdot": "Von Postdot geschrieben",
+    "method_origin_accounts": "Nach {accounts}",
+    "method_origin_project": "Nach dem, was bei Ihnen funktioniert hat",
+    "method_origin_person": "Für Sie gemacht",
+    "method_keep_button": "Methode behalten",
+    "method_read_button": "Methode lesen",
+    "method_kept_message": "Methode behalten: {name}",
+    "method_refused_message": "Methode abgelehnt: {name}",
+    "method_removed_message": "Methode entfernt: {name}",
+    "method_scope_note": "Gilt für alle Posts von {project}.",
+    "method_line_label": "Zeile {number}",
+    "method_remove_line_button": "Diese Zeile entfernen",
+    "method_add_line_button": "Zeile hinzufügen",
+    "method_period_label": "{from} bis {to}",
+    "method_rhythm_label": "{number} pro Woche",
+    "method_silent_message": "Nichts mehr auf {network} seit dem {date}.",
+    "method_measure_label": "Likes, im Schnitt pro Post",
+    "method_few_message": "Zu wenige Posts, um zu vergleichen, was ankommt.",
+    "method_kind_video_label": "Ein Video",
+    "method_kind_image_label": "Ein Bild",
+    "method_kind_link_label": "Ein Link",
+    "method_kind_quote_label": "Der Post eines anderen",
+    "method_kind_text_label": "Nur Text",
+    "method_network_pasted_label": "Von Ihnen eingefügte Posts",
+    "method_network_project_label": "Ihr Kanal",
+    "method_reading_accounts_label": "Konten lesen",
+    "method_posts_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} Post",
+                "countPlural=other": "{c} Posts"
+            }
+        }
+    ],
+    "method_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} Methode",
+                "countPlural=other": "{c} Methoden"
+            }
+        }
+    ],
+    "guideline_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} Richtlinie",
+                "countPlural=other": "{c} Richtlinien"
+            }
+        }
+    ]
 }

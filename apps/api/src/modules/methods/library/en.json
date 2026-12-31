@@ -1,0 +1,74 @@
+{
+    "developers": {
+        "name": "Talking to developers",
+        "example": "A brand logo cannot exist in six styles. So we leave them out, on purpose. Flags too.",
+        "lines": [
+            "Start from an annoyance they know or a choice they could argue with. The name of the product can wait for the second sentence.",
+            "One idea for each post. The other facts will make other posts.",
+            "When you are told what the project does not do, put it forward. It is what people believe most.",
+            "Write as to a colleague: short sentences, exact words, a dry ending rather than a list.",
+            "Never write “is out”, “is available”, “offers”, “lets you”, “now works with”, in any language.",
+            "Add no number, promise or comparison you were not given."
+        ]
+    },
+    "neighborhood_shop": {
+        "name": "Neighborhood shop",
+        "example": "We do not repair electric bikes: we have neither the training nor the parts. Better to know before you come.",
+        "lines": [
+            "Start from the object or the trouble you are told about, as it is. The trade shows in a detail you were given, not in an adjective.",
+            "The practical information you were given fits in one line, at the end. What you were not given is not there: a wrong opening time makes somebody come for nothing.",
+            "Talk as across the counter. No “feel free to”, “come and discover”, “your workshop”, “passionate”, in any language.",
+            "What annoys a customer or makes them hesitate is a good post: say frankly how things are.",
+            "Look at the season when you were told about it: what people will need to do this week.",
+            "Tell only what happened. A customer is neither named nor mocked."
+        ]
+    },
+    "new_version": {
+        "name": "Launching a version",
+        "example": "Your files now sort themselves by project. 40,000 files take 11 seconds instead of 46.",
+        "lines": [
+            "On the day, one post: what people can do now and could not do yesterday. The version number comes after.",
+            "Before, show something half done rather than a countdown. Nothing has a date until it is certain.",
+            "On the following days, one post for each change, from the most useful to the smallest. Each stands without the others.",
+            "When you know what breaks or how long the update takes, say it before anybody asks.",
+            "A week later, show what somebody did with it, if you were told, or answer the most asked question in public.",
+            "A fact you do not have (a date, a duration, an example) stays out of the post."
+        ]
+    },
+    "when_it_breaks": {
+        "name": "When things go wrong",
+        "example": "This morning’s readings are lost, from 6 to 8. It is our fault: an update that left too early.",
+        "lines": [
+            "The first sentence says what does not work and for whom. No hello, no “we are aware”.",
+            "Then what people can do meanwhile, when you were told. Otherwise, what is being done, and nothing more.",
+            "When it is the project’s own fault, say so in one sentence, without an excuse and without drama.",
+            "A cause or a time you were not given stays out, and nobody needs to read that it is missing.",
+            "Never write “sorry for the inconvenience”, “rest assured”, “a small number of users”, “incident”, in any language.",
+            "Once it is repaired, say it as plainly, with what people have to check if you were told."
+        ]
+    },
+    "in_public": {
+        "name": "Building in public",
+        "example": "Third case printed. The lid closes, the water still gets in. We start again.",
+        "lines": [
+            "Show one thing as it is today, even half done. Say how far it got.",
+            "What failed is more interesting than what worked: start there, then say what comes next if you were told.",
+            "One step for each post. The next step will be another post.",
+            "Use the words you would say to a friend who passes by the workbench. No “journey”, “excited”, “big news”, “stay tuned”, in any language.",
+            "No date and no promise you were not given.",
+            "End on the state of things, not on a question or a call to follow."
+        ]
+    },
+    "plain_spoken": {
+        "name": "Frank and clear-cut",
+        "example": "Do not come back to the workshop. Not before you have touched your tires.",
+        "lines": [
+            "The first sentence says what others soften. No introduction.",
+            "One opinion for each post, with the reason you were given. Without a reason, make it shorter.",
+            "Aim at a habit or an idea, never at a person, a customer or a competitor.",
+            "Cut “in our opinion”, “maybe”, “a little”, and the last sentence that takes it all back.",
+            "Dry humor is welcome. It never takes the place of the information.",
+            "A firm tone on a fact nobody gave you is a lie: stay with what you were told."
+        ]
+    }
+}

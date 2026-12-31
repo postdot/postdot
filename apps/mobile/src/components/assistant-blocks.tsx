@@ -32,6 +32,7 @@ import { fontFor, RADIUS } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 import { BotReady } from './bots/BotProposal'
 import { LibraryPictures } from './bots/LibraryPictures'
+import { MethodBlock } from './bots/MethodBlock'
 import { PostVersionsBlock } from './bots/PostVersionsBlock'
 import { VoiceNoteBlock } from './bots/VoiceNoteBlock'
 import { ChannelAvatar } from './brand/ChannelAvatar'
@@ -168,6 +169,10 @@ function AssistantBlockView({
                     versionsId={block.versionsId}
                     place={place}
                 />
+            )
+        case 'method':
+            return (
+                <MethodBlock projectId={block.projectId} methodId={block.methodId} place={place} />
             )
         case 'voice-note':
             return (

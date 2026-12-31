@@ -153,6 +153,8 @@ import { registerIdentityImageRoutes } from '../identity-images/routes'
 import { registerLabsRoutes } from '../labs'
 import { registerMediaRoutes, type DemoMediaQuota } from '../media/routes'
 import type { MediaUrlImporter } from '../media/url-import'
+import { registerMethodRoutes } from '../methods/method-routes'
+import type { MethodService } from '../methods/methods'
 import { createAgentTokenAuthenticator } from '../oauth/authentication'
 import type { ClientMetadataResolver } from '../oauth/client-metadata-document'
 import { registerOAuthClientRoutes } from '../oauth/client-routes'
@@ -387,6 +389,9 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly webSearch?: WebSearchAdministration
     readonly guidelines: ProjectGuidelineService
     readonly voice: VoiceService
+    /** Ways of going about posts (ADR-122). */
+    readonly methods: MethodService
+    readonly personLanguage?: ((userId: string) => Promise<string | null>) | undefined
     /** The whole API, for a choice that makes and plans posts as the person who chooses. */
     readonly dispatch: (request: Request) => Promise<Response>
     readonly channelSets: ProjectChannelSetService
@@ -926,7 +931,16 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.voice,
         { dispatch: options.dispatch, ...(options.now === undefined ? {} : { now: options.now }) }
     )
-    const automationRoutes = registerAutomationRoutes(widenAuthenticatedElysia(voiceRoutes), {
+    const methodRoutes = registerMethodRoutes(
+        widenAuthenticatedElysia(voiceRoutes),
+        options.methods,
+        {
+            dispatch: options.dispatch,
+            language: options.personLanguage,
+            ...(options.now === undefined ? {} : { now: options.now }),
+        }
+    )
+    const automationRoutes = registerAutomationRoutes(widenAuthenticatedElysia(methodRoutes), {
         store: automationStore,
         access: options.access,
         runNow: automationRunNow,
@@ -1413,6 +1427,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
                 (typeof onboardingChecklistRoutes)['~Routes'] &
                 (typeof projectGuidelineRoutes)['~Routes'] &
                 (typeof voiceRoutes)['~Routes'] &
+                (typeof methodRoutes)['~Routes'] &
                 (typeof automationRoutes)['~Routes'] &
                 (typeof projectChannelSetRoutes)['~Routes'] &
                 (typeof projectSignatureRoutes)['~Routes'] &

@@ -118,7 +118,9 @@ export function VoiceNoteBlock({
                 ) : null}
             </View>
             {note.state === 'kept'
-                ? link(say('common_view'), () => router.push('/project-settings'))
+                ? link(say('common_view'), () =>
+                      router.push({ pathname: '/project-bots', params: { projectId } })
+                  )
                 : null}
             {!waits ? null : note.canDecide ? (
                 <View style={actionRow}>

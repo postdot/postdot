@@ -23,10 +23,11 @@ import { resolveAssistantToolProject } from '../assistant/assistant-tools'
 import type { Companion, CompanionDecision } from '../assistant/companion'
 import { readsOutside } from '../assistant/lent-tab-tools'
 import { isRecord, type AssistantApi } from '../assistant/tool-support'
+import { methodToolNames } from '../methods/method-tools'
 import { createProjectToolName } from '../projects/project-tool'
 import { addReads, readParts, type OutsideReads } from '../sources/source-reads'
 import { readSourceToolName, searchSourcesToolName } from '../sources/source-tools'
-import { proposeVersionsToolName, voiceToolNames } from '../voice/voice-tools'
+import { voiceToolNames } from '../voice/voice-tools'
 import { usesDashes } from './dashes'
 import { waitingCardsMax } from './initiative'
 import type { DotMemory } from './memory'
@@ -62,6 +63,9 @@ const elsewhere: ReadonlySet<string> = new Set([
     'reject_publication_request',
 ])
 export const offers = (tool: string) => !elsewhere.has(tool)
+
+/** What answers somebody who is there: versions, a voice, a method. */
+const answersThem: ReadonlySet<string> = new Set([...voiceToolNames, ...methodToolNames])
 
 /** Browser actions that leave the page as it is. */
 const looks: ReadonlySet<string> = new Set(['browser_read', 'browser_screenshot', 'browser_wait'])
@@ -239,13 +243,6 @@ export function createDotHands(options: {
         dot: DotRecord,
         snapshot: AssistantApprovalSnapshot
     ) => Promise<string | null>
-    /** What these posts say that nobody told the bot; empty when they stand on something it read. */
-    readonly notTheirs: (
-        dot: DotRecord,
-        turn: DotTurnRecord,
-        project: { readonly id: string; readonly name: string },
-        posts: readonly string[]
-    ) => Promise<readonly string[]>
     /** Whether something says how a project speaks (ADR-121); null when nobody can tell. */
     readonly voiceKnown: (projectId: string) => Promise<boolean | null>
     /** The switch that stops everything nobody started (ADR-105). */
@@ -378,14 +375,14 @@ export function createDotHands(options: {
                     why: 'Not done: they are not here to see it. Only tell reaches them.',
                 }
             // A search, an address or a page carries words out as surely as a post.
-            if (alone && voiceToolNames.has(call.name))
+            if (alone && answersThem.has(call.name))
                 return {
                     kind: 'refuse',
                     why: 'Not done: they are not here to choose. Write one post, and propose it.',
                 }
             if (
                 tool.write ||
-                voiceToolNames.has(call.name) ||
+                answersThem.has(call.name) ||
                 call.name.startsWith('web_') ||
                 (call.name.startsWith('browser_') && !looks.has(call.name))
             ) {
@@ -399,21 +396,8 @@ export function createDotHands(options: {
                 call.name !== readSourceToolName
             )
                 await options.readElsewhere(turn, call)
-            if (voiceToolNames.has(call.name)) {
-                const project = await resolveAssistantToolProject(api, call.arguments.project)
-                const { id } = project
-                if (call.name === proposeVersionsToolName && once(turn, 'added')) {
-                    const { versions } = call.arguments
-                    const posts = (Array.isArray(versions) ? versions : []).flatMap(version =>
-                        isRecord(version) && typeof version.text === 'string' ? [version.text] : []
-                    )
-                    const added = await options.notTheirs(dot, turn, project, posts)
-                    if (added.length > 0)
-                        return {
-                            kind: 'refuse',
-                            why: `Not shown yet: they may never have said ${added.map(part => `“${part}”`).join(', ')}. Send the same versions again and change only that: what is not theirs goes, a joke or what they did say stays.`,
-                        }
-                }
+            if (answersThem.has(call.name)) {
+                const { id } = await resolveAssistantToolProject(api, call.arguments.project)
                 return {
                     kind: 'run',
                     projectId: id,

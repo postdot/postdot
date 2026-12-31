@@ -1,0 +1,74 @@
+{
+    "developers": {
+        "name": "Praten met ontwikkelaars",
+        "example": "Een merklogo kan niet in zes stijlen bestaan. Dus laten we ze weg, met opzet. Vlaggen ook.",
+        "lines": [
+            "Begin bij een ergernis die ze kennen of een keuze waarover je kunt twisten. De naam van het product kan wachten tot de tweede zin.",
+            "Eén idee per post. De andere feiten worden andere posts.",
+            "Als je hoort wat het project niet doet, zet dat vooraan. Dat geloven mensen het snelst.",
+            "Schrijf als aan een collega: korte zinnen, precieze woorden, een droog slot in plaats van een lijst.",
+            "Schrijf nooit ‘is uit’, ‘is beschikbaar’, ‘biedt’, ‘laat je’, ‘werkt nu met’.",
+            "Voeg geen cijfer, belofte of vergelijking toe die je niet hebt gekregen."
+        ]
+    },
+    "neighborhood_shop": {
+        "name": "Winkel in de buurt",
+        "example": "Wij repareren geen elektrische fietsen: we hebben de opleiding en de onderdelen niet. Beter dat je het weet voor je komt.",
+        "lines": [
+            "Begin bij het voorwerp of het ongemak waarover je hoort, zoals het is. Het vak blijkt uit een detail dat je kreeg, niet uit een bijvoeglijk naamwoord.",
+            "De praktische informatie die je kreeg past in één regel, aan het eind. Wat je niet kreeg, staat er niet: een verkeerd uur laat iemand voor niets komen.",
+            "Praat als aan de toonbank. Geen ‘aarzel niet’, ‘kom ontdekken’, ‘jouw werkplaats’, ‘gepassioneerd’.",
+            "Wat een klant ergert of doet twijfelen, is een goede post: zeg eerlijk hoe het zit.",
+            "Kijk naar het seizoen als je erover hoorde: wat mensen deze week nodig hebben.",
+            "Vertel alleen wat er gebeurd is. Een klant wordt niet genoemd en niet belachelijk gemaakt."
+        ]
+    },
+    "new_version": {
+        "name": "Een versie uitbrengen",
+        "example": "Je bestanden ordenen zich nu per project. 40.000 bestanden kosten 11 seconden, eerst 46.",
+        "lines": [
+            "Op de dag zelf één post: wat mensen nu kunnen en gisteren niet. Het versienummer komt daarna.",
+            "Laat vooraf liever iets halfafs zien dan een aftelklok. Niets heeft een datum tot die zeker is.",
+            "De dagen erna één post per wijziging, van de nuttigste naar de kleinste. Elke post staat op zichzelf.",
+            "Weet je wat er stukgaat of hoe lang de update duurt, zeg het voordat iemand het vraagt.",
+            "Laat een week later zien wat iemand ermee deed, als je dat hoorde, of beantwoord in het openbaar de meest gestelde vraag.",
+            "Een feit dat je niet hebt (een datum, een duur, een voorbeeld) blijft buiten de post."
+        ]
+    },
+    "when_it_breaks": {
+        "name": "Als het misgaat",
+        "example": "De metingen van vanochtend zijn weg, van 6 tot 8 uur. Onze fout: een update die te vroeg vertrok.",
+        "lines": [
+            "De eerste zin zegt wat er niet werkt en voor wie. Geen hallo, geen ‘we zijn op de hoogte’.",
+            "Dan wat mensen intussen kunnen doen, als je dat hoorde. Anders wat er nu gebeurt, en niets meer.",
+            "Is het de schuld van het project zelf, zeg dat in één zin, zonder excuus en zonder drama.",
+            "Een oorzaak of tijdstip dat je niet kreeg, blijft weg, en niemand hoeft te lezen dat het ontbreekt.",
+            "Schrijf nooit ‘sorry voor het ongemak’, ‘wees gerust’, ‘een klein aantal gebruikers’, ‘incident’.",
+            "Is het hersteld, zeg het even eenvoudig, met wat mensen moeten nakijken als je dat hoorde."
+        ]
+    },
+    "in_public": {
+        "name": "Bouwen in het openbaar",
+        "example": "Derde behuizing geprint. Het deksel sluit, het water komt er nog in. We beginnen opnieuw.",
+        "lines": [
+            "Laat iets zien zoals het vandaag is, ook half af. Zeg hoe ver het is.",
+            "Wat mislukte is interessanter dan wat lukte: begin daar en zeg dan wat volgt, als je dat hoorde.",
+            "Eén stap per post. De volgende stap wordt een andere post.",
+            "Gebruik de woorden die je tegen een vriend bij de werkbank zou zeggen. Geen ‘reis’, ‘enthousiast’, ‘groot nieuws’, ‘blijf volgen’.",
+            "Geen datum en geen belofte die je niet kreeg.",
+            "Eindig bij hoe het er nu voor staat, niet met een vraag of een oproep om te volgen."
+        ]
+    },
+    "plain_spoken": {
+        "name": "Eerlijk en uitgesproken",
+        "example": "Kom niet meer naar de werkplaats. Niet voordat je aan je banden hebt gevoeld.",
+        "lines": [
+            "De eerste zin zegt wat anderen verzachten. Geen inleiding.",
+            "Eén mening per post, met de reden die je kreeg. Zonder reden wordt hij korter.",
+            "Richt je op een gewoonte of een idee, nooit op een persoon, een klant of een concurrent.",
+            "Schrap ‘volgens ons’, ‘misschien’, ‘een beetje’ en de laatste zin die alles terugneemt.",
+            "Droge humor is welkom. Hij neemt nooit de plaats van de informatie in.",
+            "Een stellige toon over een feit dat niemand je gaf, is een leugen: blijf bij wat je is verteld."
+        ]
+    }
+}

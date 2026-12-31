@@ -7,7 +7,7 @@ import { studioMessage, type StudioMessageKey } from './studio-messages'
 const words = (locale: 'en' | 'fr' | 'ar') => (key: StudioMessageKey) =>
     studioMessage(locale, key, {}, String)
 const titles = (query: string, locale: 'en' | 'fr' | 'ar' = 'fr', isAdministrator = true) =>
-    findPlaces({ isAdministrator, hasSources: true }, query, words(locale), words('en'))
+    findPlaces({ isAdministrator }, query, words(locale), words('en'))
 
 /** What Studio has and a phone does not: a web app to install, and pages the phone names otherwise. */
 const studioOnly = new Set([

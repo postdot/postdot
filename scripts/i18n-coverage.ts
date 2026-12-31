@@ -302,6 +302,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'de',
         new Set([
+            'method_in_project_label',
             'dot_name_label', // The same word as in English.
             'provider_dailydev_squad_label',
             'assistant_settings_region_china_label', // The same word as in English.
@@ -448,6 +449,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'it',
         // Brand names, technical terms and English loanwords Italian Studio copy uses as is.
         new Set([
+            'method_in_project_label',
             'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
             'csv_import_mapping_field_link_label', // Link is the loanword this locale uses too.
             'csv_import_mapping_preset_label', // Preset is the loanword this locale uses too.
@@ -695,6 +697,8 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'nl',
         // Brand names, URLs, units and words spelled the same in Dutch.
         new Set([
+            'method_in_project_label',
+            'method_posts_count',
             'source_issues_label', // Dutch developers say issues, and open is the same word.
             'dot_word_label', // The same word as in English.
             'assistant_settings_region_china_label', // The same word as in English.

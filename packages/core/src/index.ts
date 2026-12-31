@@ -64,6 +64,7 @@ export * from './assistant-memory'
 export * from './composer-assist'
 
 export * from './post-versions'
+export * from './project-methods'
 export * from './project-guidelines'
 export * from './project-sources'
 export * from './publication-days'

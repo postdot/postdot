@@ -5126,7 +5126,6 @@
     "project_video_retention_load_failed": "No se pudo cargar la conservación de vídeos.",
     "media_capacity_exhausted": "El almacenamiento de medios está lleno. Libera espacio antes de volver a subir archivos.",
     "guideline_title": "Pautas",
-    "guideline_description": "Voz, idioma y estilo de los borradores del Asistente.",
     "guideline_empty": "Aún no hay pautas.",
     "guideline_statement": "Pauta",
     "guideline_example": "Usa un tono cercano y directo.",
@@ -6899,7 +6898,6 @@
     "assistant_budgets_bots_label": "{bots} por persona",
     "assistant_budgets_bots_note": "El máximo por persona, de 1 a 50. Los que ya existen se quedan.",
     "source_tab": "Fuentes",
-    "source_heading_title": "Lo que Postdot puede leer",
     "source_description": "El Asistente y los {bots} de {project} buscan aquí sus respuestas.",
     "source_daily_note": "Se relee cada día.",
     "source_address_label": "Dirección de un sitio o de un repositorio",
@@ -6952,7 +6950,6 @@
     "source_card_elsewhere_message": "{name} pregunta por algo que ha leído en otra parte: una página, un comentario.",
     "source_card_ours_message": "{source} es de tu equipo: {name} ya no pregunta por este motivo.",
     "source_searching_label": "Buscando en las fuentes de {project}",
-    "source_known_title": "Lo que Postdot sabe de {project}",
     "chart_one_day_message": "Todas el mismo día: {day}.",
     "chart_most_message": "El máximo: {count}, {day}.",
     "source_page_count": [
@@ -7148,5 +7145,98 @@
         }
     ],
     "guideline_menu_label": "Opciones de “{guideline}”",
-    "dot_card_quote_label": "“{text}”"
+    "dot_card_quote_label": "“{text}”",
+    "project_bots_tab": "Asistente y bots",
+    "project_bots_read_title": "Lo que leen",
+    "project_bots_write_title": "Cómo escriben",
+    "project_bots_write_note": "Las pautas siempre van antes que los métodos.",
+    "dot_writes_title": "Cómo escribe",
+    "guideline_label": "Una pauta",
+    "method_label": "Un método",
+    "method_library_title": "Métodos",
+    "method_library_description": "Una manera de hacerlo, mostrada con un post. Abre uno para leerlo.",
+    "method_in_project_label": "En {project}",
+    "method_add_to_button": "Añadir a {project}",
+    "method_last_post_title": "En tu último post",
+    "method_try_button": "Probar en tu último post",
+    "method_trying_message": "Escribiendo los dos posts…",
+    "method_try_failed_message": "No se han podido escribir los posts. Vuelve a intentarlo en un momento.",
+    "method_no_post_message": "Publica un primer post para ver aquí el efecto.",
+    "method_full_message": "Este proyecto ya usa cuatro métodos. Quita uno primero.",
+    "method_without_label": "Sin",
+    "method_with_label": "Con",
+    "method_with_name_label": "Con “{name}”",
+    "method_lines_title": "Todo lo que dice",
+    "method_wins_note": "Tus pautas siempre van antes.",
+    "method_origin_postdot": "Escrito por Postdot",
+    "method_origin_accounts": "A partir de {accounts}",
+    "method_origin_project": "A partir de lo que os ha funcionado",
+    "method_origin_person": "Hecho para ti",
+    "method_keep_button": "Guardar el método",
+    "method_read_button": "Leer el método",
+    "method_kept_message": "Método guardado: {name}",
+    "method_refused_message": "Método rechazado: {name}",
+    "method_removed_message": "Método quitado: {name}",
+    "method_scope_note": "Servirá para todos los posts de {project}.",
+    "method_line_label": "Línea {number}",
+    "method_remove_line_button": "Quitar esta línea",
+    "method_add_line_button": "Añadir una línea",
+    "method_period_label": "{from} a {to}",
+    "method_rhythm_label": "{number} por semana",
+    "method_silent_message": "Nada en {network} desde el {date}.",
+    "method_measure_label": "Me gusta, de media por post",
+    "method_few_message": "Muy pocos posts para comparar lo que funciona.",
+    "method_kind_video_label": "Un vídeo",
+    "method_kind_image_label": "Una imagen",
+    "method_kind_link_label": "Un enlace",
+    "method_kind_quote_label": "El post de otra cuenta",
+    "method_kind_text_label": "Solo texto",
+    "method_network_pasted_label": "Posts que has pegado",
+    "method_network_project_label": "Tu canal",
+    "method_reading_accounts_label": "Leyendo cuentas",
+    "method_posts_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} post",
+                "countPlural=many": "{c} posts",
+                "countPlural=other": "{c} posts"
+            }
+        }
+    ],
+    "method_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} método",
+                "countPlural=many": "{c} métodos",
+                "countPlural=other": "{c} métodos"
+            }
+        }
+    ],
+    "guideline_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} pauta",
+                "countPlural=many": "{c} pautas",
+                "countPlural=other": "{c} pautas"
+            }
+        }
+    ]
 }

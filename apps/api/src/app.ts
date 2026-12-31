@@ -240,6 +240,9 @@ import { createMcpRoutes } from './modules/mcp/routes'
 import type { MediaPublicDelivery } from './modules/media/public-delivery'
 import { createPublicMediaRoutes } from './modules/media/public-routes'
 import type { MediaUrlImporter } from './modules/media/url-import'
+import { createAccountReader } from './modules/methods/account-reader'
+import { createMethodService, type MethodService } from './modules/methods/methods'
+import { createWriter } from './modules/methods/model'
 import { createMetricsRoutes } from './modules/metrics/routes'
 import { createAgentTokenAuthenticator } from './modules/oauth/authentication'
 import {
@@ -298,6 +301,7 @@ import type { PublisherRuntime } from './modules/publishers/runtime'
 import { createReviewPageRoutes } from './modules/review/routes'
 import { createSharePageRoutes } from './modules/share/routes'
 import type { OidcSettingsService } from './modules/sign-in/oidc-settings'
+import { createSourceHttpClient, type SourceHttpClient } from './modules/sources/source-http'
 import { sourceShellCommand } from './modules/sources/source-shell'
 import { createUpdateStatusReader, type UpdateStatusReader } from './modules/updates/release-check'
 import type { UsagePulseService } from './modules/usage-telemetry/pulse'
@@ -525,6 +529,8 @@ export interface PostdotAppOptions {
     readonly feedResolveHostname?: CustomHttpEgressOptions['resolveHostname']
     readonly sourceResolveHostname?: CustomHttpEgressOptions['resolveHostname']
     readonly sourceOwnOrigins?: readonly string[]
+    /** Reads the public accounts a method is drawn from. */
+    readonly accountHttp?: Pick<SourceHttpClient, 'request'>
     readonly onSourceChanged?: () => void
     readonly webhookSender?: WebhookEventSender
     readonly webhookStudioOrigin?: string | null
@@ -773,6 +779,8 @@ function createDomainApp({
     assistantSearch,
     guidelines,
     voice,
+    methods,
+    personLanguage,
     dispatch,
     channelSets,
     imageDesigns,
@@ -790,6 +798,8 @@ function createDomainApp({
     guidelines: ProjectGuidelineService
     channelSets: ProjectChannelSetService
     voice: VoiceService
+    methods: MethodService
+    personLanguage: ((userId: string) => Promise<string | null>) | undefined
     dispatch: (request: Request) => Promise<Response>
     imageDesigns: ImageDesignService
     linksPage: LinksPageService
@@ -1183,6 +1193,8 @@ function createDomainApp({
                 resourceLifecycle: createResourceLifecycleStore(database),
                 guidelines,
                 voice,
+                methods,
+                personLanguage,
                 dispatch,
                 channelSets,
                 imageDesigns,
@@ -1490,6 +1502,7 @@ export function createApp({
     feedResolveHostname,
     sourceResolveHostname,
     sourceOwnOrigins,
+    accountHttp,
     onSourceChanged,
     webhookSender,
     webhookStudioOrigin,
@@ -1616,6 +1629,28 @@ export function createApp({
         access: assistantAccess,
         ...(assistant?.dots?.now === undefined ? {} : { now: assistant.dots.now }),
         onAnswer: (set, how) => dots?.life.chose(set, how),
+    })
+    const methods = createMethodService({
+        database,
+        manual: createManualStore(database, manualStoreOptions),
+        guidelines,
+        voice,
+        writer: createWriter({
+            settings: assistantSettingsService,
+            usage: assistantUsageStore,
+            now: assistant?.dots?.now ?? Date.now,
+        }),
+        reader: createAccountReader(
+            accountHttp ??
+                createSourceHttpClient({
+                    ownOrigins: sourceOwnOrigins ?? accountOrigins ?? [],
+                    ...(sourceResolveHostname === undefined
+                        ? {}
+                        : { network: { resolveHostname: sourceResolveHostname } }),
+                })
+        ),
+        ...(assistant?.dots?.now === undefined ? {} : { now: assistant.dots.now }),
+        onAnswer: method => dots?.life.methodAnswered(method.dotId),
     })
     const channelSets = createProjectChannelSetService({
         store: createProjectChannelSetStore(database),
@@ -1757,6 +1792,8 @@ export function createApp({
             lentTabs,
             guidelines,
             voice,
+            methods,
+            personLanguage: settings.dots?.language,
             sources: {
                 store: createProjectSourceStore(database),
                 canAccessProject: (userId, projectId) =>
@@ -1859,6 +1896,7 @@ export function createApp({
             runtime: () => leadership?.current() ?? localAssistant,
             guidelines,
             voice,
+            methods,
             ...(now === undefined ? {} : { now }),
             ...(language === undefined ? {} : { language }),
             ...(reach === undefined ? {} : { reach }),
@@ -2036,6 +2074,8 @@ export function createApp({
         ...(assistant === undefined ? {} : { assistantSearch }),
         guidelines,
         voice,
+        methods,
+        personLanguage: assistant?.dots?.language,
         dispatch: (request): Promise<Response> => app.handle(request),
         channelSets,
         imageDesigns,

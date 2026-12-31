@@ -5216,7 +5216,6 @@
     "project_video_retention_load_failed": "Nie można załadować przechowywania filmów.",
     "media_capacity_exhausted": "Pamięć mediów instalacji jest pełna. Zwolnij miejsce przed ponownym przesłaniem.",
     "guideline_title": "Wytyczne",
-    "guideline_description": "Głos, język i styl szkiców Asystenta.",
     "guideline_empty": "Brak wytycznych.",
     "guideline_statement": "Wytyczna",
     "guideline_example": "Używaj ciepłego, bezpośredniego tonu.",
@@ -6997,7 +6996,6 @@
     "assistant_budgets_bots_label": "{bots} na osobę",
     "assistant_budgets_bots_note": "Najwięcej na osobę, od 1 do 50. Już istniejące pozostają.",
     "source_tab": "Źródła",
-    "source_heading_title": "Co Postdot może czytać",
     "source_description": "Asystent i {bots} projektu {project} szukają tu odpowiedzi.",
     "source_daily_note": "Czytane ponownie codziennie.",
     "source_address_label": "Adres strony lub repozytorium",
@@ -7050,7 +7048,6 @@
     "source_card_elsewhere_message": "{name} pyta z powodu treści przeczytanej gdzie indziej: strony, komentarza.",
     "source_card_ours_message": "{source} jest wasze: {name} nie pyta już z tego powodu.",
     "source_searching_label": "Szuka w źródłach projektu {project}",
-    "source_known_title": "Co Postdot wie o {project}",
     "chart_one_day_message": "Wszystkie jednego dnia: {day}.",
     "chart_most_message": "Najwięcej: {count}, {day}.",
     "source_page_count": [
@@ -7256,5 +7253,101 @@
         }
     ],
     "guideline_menu_label": "Opcje: „{guideline}”",
-    "dot_card_quote_label": "„{text}”"
+    "dot_card_quote_label": "„{text}”",
+    "project_bots_tab": "Asystent i boty",
+    "project_bots_read_title": "Co czytają",
+    "project_bots_write_title": "Jak piszą",
+    "project_bots_write_note": "Wytyczne zawsze mają pierwszeństwo przed metodami.",
+    "dot_writes_title": "Jak pisze",
+    "guideline_label": "Wytyczna",
+    "method_label": "Metoda",
+    "method_library_title": "Metody",
+    "method_library_description": "Sposób podejścia pokazany na przykładzie posta. Po otwarciu można ją przeczytać.",
+    "method_in_project_label": "W projekcie {project}",
+    "method_add_to_button": "Dodaj do {project}",
+    "method_last_post_title": "Na ostatnim poście",
+    "method_try_button": "Wypróbuj na ostatnim poście",
+    "method_trying_message": "Pisanie obu postów…",
+    "method_try_failed_message": "Nie udało się napisać postów. Można spróbować ponownie za chwilę.",
+    "method_no_post_message": "Po opublikowaniu pierwszego posta będzie tu widać efekt.",
+    "method_full_message": "Ten projekt używa już czterech metod. Najpierw trzeba usunąć jedną.",
+    "method_without_label": "Bez",
+    "method_with_label": "Z metodą",
+    "method_with_name_label": "Z metodą „{name}”",
+    "method_lines_title": "Cała treść",
+    "method_wins_note": "Wytyczne projektu zawsze mają pierwszeństwo.",
+    "method_origin_postdot": "Napisana przez Postdot",
+    "method_origin_accounts": "Na podstawie: {accounts}",
+    "method_origin_project": "Na podstawie tego, co się sprawdziło",
+    "method_origin_person": "Przygotowana dla tego projektu",
+    "method_keep_button": "Zachowaj metodę",
+    "method_read_button": "Przeczytaj metodę",
+    "method_kept_message": "Zachowano metodę: {name}",
+    "method_refused_message": "Odrzucono metodę: {name}",
+    "method_removed_message": "Usunięto metodę: {name}",
+    "method_scope_note": "Będzie służyć wszystkim postom projektu {project}.",
+    "method_line_label": "Wiersz {number}",
+    "method_remove_line_button": "Usuń ten wiersz",
+    "method_add_line_button": "Dodaj wiersz",
+    "method_period_label": "{from} - {to}",
+    "method_rhythm_label": "{number} na tydzień",
+    "method_silent_message": "Nic nowego w {network} od {date}.",
+    "method_measure_label": "Polubienia, średnio na post",
+    "method_few_message": "Za mało postów, aby porównać, co działa.",
+    "method_kind_video_label": "Film",
+    "method_kind_image_label": "Obraz",
+    "method_kind_link_label": "Link",
+    "method_kind_quote_label": "Cudzy post",
+    "method_kind_text_label": "Sam tekst",
+    "method_network_pasted_label": "Wklejone posty",
+    "method_network_project_label": "Kanał projektu",
+    "method_reading_accounts_label": "Czytanie kont",
+    "method_posts_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} post",
+                "countPlural=few": "{c} posty",
+                "countPlural=many": "{c} postów",
+                "countPlural=other": "{c} posta"
+            }
+        }
+    ],
+    "method_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} metoda",
+                "countPlural=few": "{c} metody",
+                "countPlural=many": "{c} metod",
+                "countPlural=other": "{c} metody"
+            }
+        }
+    ],
+    "guideline_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} wytyczna",
+                "countPlural=few": "{c} wytyczne",
+                "countPlural=many": "{c} wytycznych",
+                "countPlural=other": "{c} wytycznej"
+            }
+        }
+    ]
 }

@@ -5216,7 +5216,6 @@
     "project_video_retention_load_failed": "Не удалось загрузить срок хранения видео.",
     "media_capacity_exhausted": "Хранилище медиа установки заполнено. Освободите место, прежде чем загружать снова.",
     "guideline_title": "Рекомендации",
-    "guideline_description": "Голос, язык и стиль для черновиков ассистента.",
     "guideline_empty": "Рекомендаций пока нет.",
     "guideline_statement": "Рекомендация",
     "guideline_example": "Используйте тёплый, прямой тон.",
@@ -6997,7 +6996,6 @@
     "assistant_budgets_bots_label": "{bots} на человека",
     "assistant_budgets_bots_note": "Максимум на человека, от 1 до 50. Уже созданные остаются.",
     "source_tab": "Источники",
-    "source_heading_title": "Что может читать Postdot",
     "source_description": "Ассистент и {bots} проекта {project} ищут здесь ответы.",
     "source_daily_note": "Перечитывается каждый день.",
     "source_address_label": "Адрес сайта или репозитория",
@@ -7050,7 +7048,6 @@
     "source_card_elsewhere_message": "{name} спрашивает из-за прочитанного в другом месте: страницы, комментария.",
     "source_card_ours_message": "{source}: это ваше. {name} больше не спрашивает по этой причине.",
     "source_searching_label": "Поиск в источниках {project}",
-    "source_known_title": "Что Postdot знает о {project}",
     "chart_one_day_message": "Все в один день: {day}.",
     "chart_most_message": "Больше всего: {count}, {day}.",
     "source_page_count": [
@@ -7256,5 +7253,101 @@
         }
     ],
     "guideline_menu_label": "Действия: «{guideline}»",
-    "dot_card_quote_label": "«{text}»"
+    "dot_card_quote_label": "«{text}»",
+    "project_bots_tab": "Ассистент и боты",
+    "project_bots_read_title": "Что они читают",
+    "project_bots_write_title": "Как они пишут",
+    "project_bots_write_note": "Рекомендации всегда важнее методов.",
+    "dot_writes_title": "Как пишет",
+    "guideline_label": "Рекомендация",
+    "method_label": "Метод",
+    "method_library_title": "Методы",
+    "method_library_description": "Способ подойти к делу на примере поста. Откройте метод, чтобы прочитать его.",
+    "method_in_project_label": "В проекте {project}",
+    "method_add_to_button": "Добавить в {project}",
+    "method_last_post_title": "На вашем последнем посте",
+    "method_try_button": "Попробовать на последнем посте",
+    "method_trying_message": "Пишем оба поста…",
+    "method_try_failed_message": "Не удалось написать посты. Попробуйте ещё раз через минуту.",
+    "method_no_post_message": "Опубликуйте первый пост, чтобы увидеть здесь результат.",
+    "method_full_message": "В этом проекте уже четыре метода. Сначала уберите один.",
+    "method_without_label": "Без метода",
+    "method_with_label": "С методом",
+    "method_with_name_label": "С методом «{name}»",
+    "method_lines_title": "Весь текст",
+    "method_wins_note": "Ваши рекомендации всегда важнее.",
+    "method_origin_postdot": "Написан Postdot",
+    "method_origin_accounts": "По примеру: {accounts}",
+    "method_origin_project": "По тому, что сработало у вас",
+    "method_origin_person": "Сделан для вас",
+    "method_keep_button": "Оставить метод",
+    "method_read_button": "Прочитать метод",
+    "method_kept_message": "Метод оставлен: {name}",
+    "method_refused_message": "Метод отклонён: {name}",
+    "method_removed_message": "Метод убран: {name}",
+    "method_scope_note": "Будет действовать для всех постов проекта {project}.",
+    "method_line_label": "Строка {number}",
+    "method_remove_line_button": "Убрать эту строку",
+    "method_add_line_button": "Добавить строку",
+    "method_period_label": "{from} - {to}",
+    "method_rhythm_label": "{number} в неделю",
+    "method_silent_message": "В {network} ничего нет с {date}.",
+    "method_measure_label": "Отметки «Нравится», в среднем на пост",
+    "method_few_message": "Слишком мало постов, чтобы сравнить, что работает.",
+    "method_kind_video_label": "Видео",
+    "method_kind_image_label": "Изображение",
+    "method_kind_link_label": "Ссылка",
+    "method_kind_quote_label": "Чужой пост",
+    "method_kind_text_label": "Только текст",
+    "method_network_pasted_label": "Посты, которые вы вставили",
+    "method_network_project_label": "Ваш канал",
+    "method_reading_accounts_label": "Чтение аккаунтов",
+    "method_posts_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} пост",
+                "countPlural=few": "{c} поста",
+                "countPlural=many": "{c} постов",
+                "countPlural=other": "{c} поста"
+            }
+        }
+    ],
+    "method_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} метод",
+                "countPlural=few": "{c} метода",
+                "countPlural=many": "{c} методов",
+                "countPlural=other": "{c} метода"
+            }
+        }
+    ],
+    "guideline_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} рекомендация",
+                "countPlural=few": "{c} рекомендации",
+                "countPlural=many": "{c} рекомендаций",
+                "countPlural=other": "{c} рекомендации"
+            }
+        }
+    ]
 }

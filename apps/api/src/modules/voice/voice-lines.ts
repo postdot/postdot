@@ -12,8 +12,8 @@ export function voiceLines(
     const named = ways.map(way => `“${plain(way)}”`)
     return [
         known
-            ? `How ${project} speaks is known: write one post, and propose_versions only when they ask for several.`
-            : `Nothing says yet how ${project} speaks: when they want a post, call propose_versions at once, with what they told you, rather than one draft. Write first and ask after: at most one question, once they see the versions.`,
+            ? `How ${project} speaks is known: one text is enough, and propose_versions only when they ask for several.`
+            : `Nothing says yet how ${project} speaks: when they want a post, call propose_versions at once, with what they told you, rather than one draft; a method that serves, named below, comes before it. Write first and ask after: at most one question, once they see the versions.`,
         named.length === 0
             ? ''
             : `Ways they took lately, newest first: ${named.join(', ')}. When you show versions, put ${named[0]} first, under that very name, with other ways after it. One choice is no rule.`,

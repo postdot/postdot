@@ -27,6 +27,8 @@ export interface PostVersionsRecord {
     readonly wantedUntil: number | null
     readonly revision: number
     readonly createdBy: string | null
+    /** The method these are without and with (ADR-122). */
+    readonly methodId: string | null
     readonly createdAt: number
     readonly updatedAt: number
 }
@@ -55,7 +57,8 @@ export interface VoiceNoteRecord {
 const versionColumns = `id, project_id as "projectId", dot_id as "dotId", subject, channels, media,
     versions, post_id as "postId", publications, made, chosen, way, chosen_at as "chosenAt",
     left_at as "leftAt", wanted, wanted_until as "wantedUntil", revision,
-    created_by as "createdBy", created_at as "createdAt", updated_at as "updatedAt"`
+    created_by as "createdBy", method_id as "methodId", created_at as "createdAt",
+    updated_at as "updatedAt"`
 const noteColumns = `id, project_id as "projectId", kind, way, statement, origins, state,
     guideline_id as "guidelineId", guideline_revision as "guidelineRevision", previous,
     created_at as "createdAt", updated_at as "updatedAt"`
@@ -124,13 +127,14 @@ export function createPostVersionsStore({ sql }: DatabaseHandle) {
                 | 'postId'
                 | 'publications'
                 | 'createdBy'
+                | 'methodId'
                 | 'createdAt'
             >
         ) =>
             run(
                 `insert into post_versions (id, project_id, subject, channels, media, versions,
-                    post_id, publications, created_by, created_at, updated_at)
-                 values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?10) on conflict (id) do nothing`,
+                    post_id, publications, created_by, created_at, updated_at, method_id)
+                 values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?10, ?11) on conflict (id) do nothing`,
                 value.id,
                 value.projectId,
                 value.subject,
@@ -140,7 +144,8 @@ export function createPostVersionsStore({ sql }: DatabaseHandle) {
                 value.postId,
                 JSON.stringify(value.publications),
                 value.createdBy,
-                value.createdAt
+                value.createdAt,
+                value.methodId
             ),
         heldBy: (id: string, dotId: string) =>
             run('update post_versions set dot_id = ?2 where id = ?1', id, dotId),

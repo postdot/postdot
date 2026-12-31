@@ -6,7 +6,7 @@ import * as m from '@/paraglide/messages.js'
 
 const TABS = [
     ['settings', () => m.project_settings_general_tab()],
-    ['sources', () => m.source_tab()],
+    ['bots', () => m.project_bots_tab()],
     ['access', () => m.nav_access()],
     ['tags', () => m.taxonomy_tags()],
     ['links-page', () => m.links_page_title()],

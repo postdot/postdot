@@ -1,0 +1,74 @@
+{
+    "developers": {
+        "name": "Parler aux développeurs",
+        "example": "Un logo de marque ne peut pas exister en six styles. On n’en met donc pas, exprès. Les drapeaux non plus.",
+        "lines": [
+            "Pars d’un agacement qu’ils connaissent ou d’un choix discutable. Le nom du produit peut attendre la deuxième phrase.",
+            "Une seule idée par post. Les autres faits feront d’autres posts.",
+            "Quand on te dit ce que le projet ne fait pas, mets-le en avant. C’est ce qu’on croit le plus.",
+            "Écris comme à un collègue : phrases courtes, mots précis, une chute sèche plutôt qu’une liste.",
+            "N’écris pas « est sorti », « est disponible », « propose », « permet de », « fonctionne désormais ».",
+            "N’ajoute ni chiffre, ni promesse, ni comparaison qu’on ne t’a pas donnés."
+        ]
+    },
+    "neighborhood_shop": {
+        "name": "Commerce de quartier",
+        "example": "On ne répare pas les vélos électriques : on n’a ni la formation ni les pièces. Autant le savoir avant de venir.",
+        "lines": [
+            "Pars de l’objet ou de la gêne dont on te parle, tel quel. Le métier se voit dans un détail qu’on t’a donné, pas dans un adjectif.",
+            "L’information pratique qu’on t’a donnée tient en une ligne, à la fin. Celle qu’on ne t’a pas donnée n’y est pas : un horaire faux fait venir quelqu’un pour rien.",
+            "Parle comme au comptoir. Pas de « n’hésitez pas », « venez découvrir », « votre atelier », « passionnés ».",
+            "Ce qui agace ou fait hésiter un client fait un bon post : dis franchement ce qu’il en est.",
+            "Regarde la saison quand on t’en a parlé : ce que les gens auront besoin de faire cette semaine.",
+            "Ne raconte que ce qui est arrivé. Un client n’est ni nommé ni moqué."
+        ]
+    },
+    "new_version": {
+        "name": "Lancer une version",
+        "example": "Vos fichiers se rangent maintenant par projet. 40 000 fichiers prennent 11 secondes, contre 46 avant.",
+        "lines": [
+            "Le jour même, un seul post : ce que les gens peuvent faire maintenant et qu’ils ne pouvaient pas faire hier. Le numéro de version vient après.",
+            "Avant, montre une chose à moitié faite plutôt qu’un compte à rebours. Rien n’a de date tant qu’elle n’est pas sûre.",
+            "Les jours suivants, un post par changement, du plus utile au plus petit. Chacun se comprend sans les autres.",
+            "Quand tu sais ce qui casse ou combien de temps prend la mise à jour, dis-le avant qu’on le demande.",
+            "Une semaine après, montre ce que quelqu’un en a fait, si on te l’a dit, ou réponds en public à la question la plus posée.",
+            "Un fait que tu n’as pas (une date, une durée, un exemple) reste hors du post."
+        ]
+    },
+    "when_it_breaks": {
+        "name": "Quand ça va mal",
+        "example": "Les relevés de ce matin sont perdus, entre 6 h et 8 h. C’est notre faute : une mise à jour partie trop vite.",
+        "lines": [
+            "La première phrase dit ce qui ne marche pas et pour qui. Pas de bonjour, pas de « nous avons connaissance ».",
+            "Puis ce que les gens peuvent faire en attendant, si on te l’a dit. Sinon ce qui est en cours, et rien de plus.",
+            "Quand c’est la faute du projet, dis-le en une phrase, sans excuse et sans drame.",
+            "Une cause ou une heure qu’on ne t’a pas donnée reste dehors, et personne n’a besoin de lire qu’elle manque.",
+            "N’écris pas « désolés pour la gêne occasionnée », « soyez rassurés », « un petit nombre d’utilisateurs », « incident ».",
+            "Une fois réparé, dis-le aussi simplement, avec ce que les gens doivent vérifier si on te l’a dit."
+        ]
+    },
+    "in_public": {
+        "name": "Construire en public",
+        "example": "Troisième boîtier imprimé. Le couvercle ferme, l’eau rentre encore. On recommence.",
+        "lines": [
+            "Montre une chose telle qu’elle est aujourd’hui, même à moitié faite. Dis où elle en est.",
+            "Ce qui a raté intéresse plus que ce qui a marché : commence par là, puis dis la suite si on te l’a donnée.",
+            "Une étape par post. La suivante fera un autre post.",
+            "Prends les mots que tu dirais à un ami qui passe devant l’établi. Pas de « aventure », « ravis », « grande nouvelle », « restez connectés ».",
+            "Ni date ni promesse qu’on ne t’a pas données.",
+            "Finis sur l’état des choses, pas sur une question ni un appel à suivre."
+        ]
+    },
+    "plain_spoken": {
+        "name": "Franc et tranché",
+        "example": "Ne venez plus à l’atelier. Pas avant d’avoir touché vos pneus.",
+        "lines": [
+            "La première phrase dit ce que les autres adoucissent. Pas d’introduction.",
+            "Un avis par post, avec la raison qu’on t’a donnée. Sans raison, fais plus court.",
+            "Vise une habitude ou une idée, jamais une personne, un client ou un concurrent.",
+            "Coupe « à notre avis », « peut-être », « un peu », et la dernière phrase qui retire tout.",
+            "L’humour sec est bienvenu. Il ne remplace jamais l’information.",
+            "Un ton ferme sur un fait qu’on ne t’a pas donné est un mensonge : reste à ce qu’on t’a dit."
+        ]
+    }
+}

@@ -1,0 +1,74 @@
+{
+    "developers": {
+        "name": "Rozmowa z programistami",
+        "example": "Logo marki nie może istnieć w sześciu stylach. Dlatego ich nie dodajemy, celowo. Flag też nie.",
+        "lines": [
+            "Zacznij od irytacji, którą znają, albo od wyboru, z którym można się spierać. Nazwa produktu może poczekać do drugiego zdania.",
+            "Jedna myśl na post. Pozostałe fakty będą innymi postami.",
+            "Gdy słyszysz, czego projekt nie robi, daj to na początek. W to ludzie wierzą najbardziej.",
+            "Pisz jak do kolegi z pracy: krótkie zdania, dokładne słowa, sucha puenta zamiast listy.",
+            "Nie pisz „już jest”, „jest dostępne”, „oferuje”, „pozwala”, „teraz działa z”.",
+            "Nie dodawaj liczby, obietnicy ani porównania, których nie podano."
+        ]
+    },
+    "neighborhood_shop": {
+        "name": "Sklep w okolicy",
+        "example": "Nie naprawiamy rowerów elektrycznych: nie mamy przeszkolenia ani części. Lepiej wiedzieć przed przyjściem.",
+        "lines": [
+            "Zacznij od przedmiotu lub kłopotu, o którym mowa, takiego, jaki jest. Fach widać w podanym szczególe, nie w przymiotniku.",
+            "Podana informacja praktyczna mieści się w jednym wierszu, na końcu. Niepodanej nie ma: zła godzina sprawi, że ktoś przyjdzie na próżno.",
+            "Mów jak przy ladzie. Bez „nie wahaj się”, „odkryj”, „Twój warsztat”, „pasjonaci”.",
+            "To, co drażni klienta albo budzi wątpliwości, to dobry post: powiedz szczerze, jak jest.",
+            "Zwróć uwagę na porę roku, jeśli była o niej mowa: czego ludzie będą potrzebować w tym tygodniu.",
+            "Opowiadaj tylko o tym, co się wydarzyło. Klienta się nie wymienia i nie wyśmiewa."
+        ]
+    },
+    "new_version": {
+        "name": "Premiera wersji",
+        "example": "Pliki układają się teraz według projektów. 40 000 plików zajmuje 11 sekund, wcześniej 46.",
+        "lines": [
+            "W dniu premiery jeden post: co można zrobić teraz, a czego nie można było wczoraj. Numer wersji idzie potem.",
+            "Wcześniej pokaż coś w połowie gotowego zamiast odliczania. Nic nie ma daty, dopóki nie jest pewna.",
+            "W kolejnych dniach jeden post na zmianę, od najbardziej przydatnej do najmniejszej. Każdy jest zrozumiały bez innych.",
+            "Gdy wiesz, co przestanie działać albo ile trwa aktualizacja, powiedz to, zanim ktoś zapyta.",
+            "Tydzień później pokaż, co ktoś z tym zrobił, jeśli o tym wiesz, albo odpowiedz publicznie na najczęstsze pytanie.",
+            "Fakt, którego nie masz (data, czas trwania, przykład), zostaje poza postem."
+        ]
+    },
+    "when_it_breaks": {
+        "name": "Gdy coś idzie źle",
+        "example": "Dzisiejsze poranne odczyty przepadły, od 6 do 8. To nasza wina: aktualizacja wyszła za wcześnie.",
+        "lines": [
+            "Pierwsze zdanie mówi, co nie działa i u kogo. Bez powitania, bez „jesteśmy świadomi”.",
+            "Potem, co można zrobić w międzyczasie, jeśli to wiesz. Jeśli nie, co się teraz robi, i nic więcej.",
+            "Gdy to wina projektu, powiedz to jednym zdaniem, bez wymówek i bez dramatu.",
+            "Niepodana przyczyna lub godzina zostaje poza postem i nikt nie musi czytać, że jej brakuje.",
+            "Nie pisz „przepraszamy za niedogodności”, „zapewniamy”, „niewielka liczba użytkowników”, „incydent”.",
+            "Po naprawie powiedz to równie prosto, razem z tym, co trzeba sprawdzić, jeśli to wiesz."
+        ]
+    },
+    "in_public": {
+        "name": "Budowanie na widoku",
+        "example": "Trzecia obudowa wydrukowana. Pokrywa się zamyka, woda nadal wchodzi. Zaczynamy od nowa.",
+        "lines": [
+            "Pokaż jedną rzecz taką, jaka jest dziś, nawet w połowie gotową. Powiedz, na jakim jest etapie.",
+            "To, co się nie udało, ciekawi bardziej niż sukces: zacznij od tego, potem powiedz, co dalej, jeśli to wiesz.",
+            "Jeden krok na post. Następny będzie kolejnym postem.",
+            "Używaj słów, które powiesz znajomemu przy warsztacie. Bez „podróży”, „ekscytacji”, „wielkich wieści”, „bądźcie na bieżąco”.",
+            "Żadnej daty ani obietnicy, których nie podano.",
+            "Skończ na stanie rzeczy, nie na pytaniu ani prośbie o obserwowanie."
+        ]
+    },
+    "plain_spoken": {
+        "name": "Szczerze i dobitnie",
+        "example": "Nie przychodź więcej do warsztatu. Nie, zanim nie dotkniesz swoich opon.",
+        "lines": [
+            "Pierwsze zdanie mówi to, co inni łagodzą. Bez wstępu.",
+            "Jedna opinia na post, z podanym powodem. Bez powodu skróć tekst.",
+            "Celuj w nawyk albo pomysł, nigdy w osobę, klienta czy konkurenta.",
+            "Wytnij „naszym zdaniem”, „może”, „trochę” i ostatnie zdanie, które wszystko cofa.",
+            "Suchy humor jest mile widziany. Nigdy nie zastępuje informacji.",
+            "Stanowczy ton przy fakcie, którego nikt nie podał, to kłamstwo: trzymaj się tego, co wiesz."
+        ]
+    }
+}

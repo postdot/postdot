@@ -5036,7 +5036,6 @@
     "project_video_retention_load_failed": "Video saklama yüklenemedi.",
     "media_capacity_exhausted": "Kurulumun medya depolaması dolu. Yeniden yüklemeden önce yer açın.",
     "guideline_title": "Yönergeler",
-    "guideline_description": "Asistan taslakları için ses, dil ve stil.",
     "guideline_empty": "Henüz yönerge yok.",
     "guideline_statement": "Yönerge",
     "guideline_example": "Sıcak ve doğrudan bir ton kullan.",
@@ -6801,7 +6800,6 @@
     "assistant_budgets_bots_label": "Kişi başına {bots}",
     "assistant_budgets_bots_note": "Bir kişinin sahip olabileceği en fazla sayı, 1 ile 50 arası. Var olanlar kalır.",
     "source_tab": "Kaynaklar",
-    "source_heading_title": "Postdot’un okuyabildikleri",
     "source_description": "Asistan ve {project} projesindeki {bots} yanıtlarını burada arar.",
     "source_daily_note": "Her gün yeniden okunur.",
     "source_address_label": "Bir sitenin veya deponun adresi",
@@ -6854,7 +6852,6 @@
     "source_card_elsewhere_message": "{name}, başka yerde okudukları nedeniyle soruyor: bir sayfa, bir yorum.",
     "source_card_ours_message": "{source} sizin: {name} artık bu nedenle sormuyor.",
     "source_searching_label": "{project} kaynaklarında aranıyor",
-    "source_known_title": "Postdot’un {project} hakkında bildikleri",
     "chart_one_day_message": "Hepsi aynı gün: {day}.",
     "chart_most_message": "En çok: {count}, {day}.",
     "source_page_count": [
@@ -7040,5 +7037,95 @@
         }
     ],
     "guideline_menu_label": "“{guideline}” seçenekleri",
-    "dot_card_quote_label": "“{text}”"
+    "dot_card_quote_label": "“{text}”",
+    "project_bots_tab": "Asistan ve botlar",
+    "project_bots_read_title": "Okudukları",
+    "project_bots_write_title": "Nasıl yazdıkları",
+    "project_bots_write_note": "Yönergeler her zaman yöntemlerden önce gelir.",
+    "dot_writes_title": "Nasıl yazdığı",
+    "guideline_label": "Bir yönerge",
+    "method_label": "Bir yöntem",
+    "method_library_title": "Yöntemler",
+    "method_library_description": "Bir gönderiyle gösterilen bir çalışma biçimi. Okumak için birini açın.",
+    "method_in_project_label": "{project} içinde",
+    "method_add_to_button": "{project} projesine ekle",
+    "method_last_post_title": "Son gönderinizde",
+    "method_try_button": "Son gönderinizde deneyin",
+    "method_trying_message": "İki gönderi yazılıyor…",
+    "method_try_failed_message": "Gönderiler yazılamadı. Birazdan yeniden deneyin.",
+    "method_no_post_message": "Etkisini burada görmek için ilk gönderinizi yayınlayın.",
+    "method_full_message": "Bu proje zaten dört yöntem kullanıyor. Önce birini kaldırın.",
+    "method_without_label": "Yöntemsiz",
+    "method_with_label": "Yöntemle",
+    "method_with_name_label": "“{name}” ile",
+    "method_lines_title": "Tüm söyledikleri",
+    "method_wins_note": "Yönergeleriniz her zaman önce gelir.",
+    "method_origin_postdot": "Postdot tarafından yazıldı",
+    "method_origin_accounts": "Kaynak: {accounts}",
+    "method_origin_project": "Sizde işe yarayanlardan",
+    "method_origin_person": "Sizin için hazırlandı",
+    "method_keep_button": "Yöntemi sakla",
+    "method_read_button": "Yöntemi oku",
+    "method_kept_message": "Yöntem saklandı: {name}",
+    "method_refused_message": "Yöntem reddedildi: {name}",
+    "method_removed_message": "Yöntem kaldırıldı: {name}",
+    "method_scope_note": "{project} projesinin tüm gönderilerinde kullanılacak.",
+    "method_line_label": "Satır {number}",
+    "method_remove_line_button": "Bu satırı kaldır",
+    "method_add_line_button": "Satır ekle",
+    "method_period_label": "{from} - {to}",
+    "method_rhythm_label": "haftada {number}",
+    "method_silent_message": "{date} tarihinden beri {network} üzerinde bir şey yok.",
+    "method_measure_label": "Beğeni, gönderi başına ortalama",
+    "method_few_message": "Neyin işe yaradığını karşılaştırmak için çok az gönderi var.",
+    "method_kind_video_label": "Bir video",
+    "method_kind_image_label": "Bir görsel",
+    "method_kind_link_label": "Bir bağlantı",
+    "method_kind_quote_label": "Başkasının gönderisi",
+    "method_kind_text_label": "Yalnızca metin",
+    "method_network_pasted_label": "Yapıştırdığınız gönderiler",
+    "method_network_project_label": "Kanalınız",
+    "method_reading_accounts_label": "Hesaplar okunuyor",
+    "method_posts_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} gönderi",
+                "countPlural=other": "{c} gönderi"
+            }
+        }
+    ],
+    "method_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} yöntem",
+                "countPlural=other": "{c} yöntem"
+            }
+        }
+    ],
+    "guideline_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} yönerge",
+                "countPlural=other": "{c} yönerge"
+            }
+        }
+    ]
 }

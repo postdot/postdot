@@ -1,0 +1,74 @@
+{
+    "developers": {
+        "name": "Falar com programadores",
+        "example": "Um logótipo de marca não pode existir em seis estilos. Por isso não os incluímos, de propósito. As bandeiras também não.",
+        "lines": [
+            "Comece por um incómodo que eles conhecem ou por uma escolha discutível. O nome do produto pode esperar pela segunda frase.",
+            "Uma ideia por post. Os outros factos darão outros posts.",
+            "Quando lhe dizem o que o projeto não faz, ponha-o à frente. É aquilo em que mais se acredita.",
+            "Escreva como a um colega: frases curtas, palavras exatas, um final seco em vez de uma lista.",
+            "Não escreva «já saiu», «está disponível», «oferece», «permite», «agora funciona com».",
+            "Não acrescente números, promessas nem comparações que não lhe deram."
+        ]
+    },
+    "neighborhood_shop": {
+        "name": "Comércio de bairro",
+        "example": "Não reparamos bicicletas elétricas: não temos nem a formação nem as peças. Mais vale saber antes de vir.",
+        "lines": [
+            "Comece pelo objeto ou pelo problema de que lhe falam, tal como é. O ofício vê-se num pormenor que lhe deram, não num adjetivo.",
+            "A informação prática que lhe deram cabe numa linha, no fim. A que não lhe deram não aparece: um horário errado faz alguém vir para nada.",
+            "Fale como ao balcão. Nada de «não hesite», «venha descobrir», «a sua oficina», «apaixonados».",
+            "O que aborrece um cliente ou o faz hesitar dá um bom post: diga com franqueza como é.",
+            "Olhe para a estação, se lhe falaram dela: o que as pessoas vão precisar de fazer esta semana.",
+            "Conte apenas o que aconteceu. Um cliente não é nomeado nem ridicularizado."
+        ]
+    },
+    "new_version": {
+        "name": "Lançar uma versão",
+        "example": "Os seus ficheiros arrumam-se agora por projeto. 40 000 ficheiros demoram 11 segundos, antes eram 46.",
+        "lines": [
+            "No próprio dia, um só post: o que as pessoas podem fazer agora e não podiam ontem. O número da versão vem depois.",
+            "Antes, mostre uma coisa a meio em vez de uma contagem decrescente. Nada tem data enquanto não for certa.",
+            "Nos dias seguintes, um post por alteração, da mais útil à mais pequena. Cada um entende-se sem os outros.",
+            "Quando souber o que deixa de funcionar ou quanto demora a atualização, diga-o antes que perguntem.",
+            "Uma semana depois, mostre o que alguém fez com ela, se lho contaram, ou responda em público à pergunta mais feita.",
+            "Um facto que não tem (uma data, uma duração, um exemplo) fica fora do post."
+        ]
+    },
+    "when_it_breaks": {
+        "name": "Quando algo corre mal",
+        "example": "As leituras desta manhã perderam-se, das 6h às 8h. A culpa é nossa: uma atualização que saiu cedo demais.",
+        "lines": [
+            "A primeira frase diz o que não funciona e para quem. Sem olá, sem «temos conhecimento».",
+            "Depois, o que as pessoas podem fazer entretanto, se lho disseram. Senão, o que está a ser feito, e nada mais.",
+            "Quando a culpa é do próprio projeto, diga-o numa frase, sem desculpas e sem drama.",
+            "Uma causa ou uma hora que não lhe deram fica de fora, e ninguém precisa de ler que falta.",
+            "Não escreva «lamentamos o incómodo», «fiquem descansados», «um pequeno número de utilizadores», «incidente».",
+            "Depois de reparado, diga-o com a mesma simplicidade, com o que é preciso verificar se lho disseram."
+        ]
+    },
+    "in_public": {
+        "name": "Construir em público",
+        "example": "Terceira caixa impressa. A tampa fecha, a água ainda entra. Recomeçamos.",
+        "lines": [
+            "Mostre uma coisa como está hoje, mesmo a meio. Diga até onde chegou.",
+            "O que falhou interessa mais do que o que resultou: comece por aí e diga depois o que se segue, se lho disseram.",
+            "Um passo por post. O seguinte dará outro post.",
+            "Use as palavras que diria a um amigo que passa pela bancada. Nada de «aventura», «entusiasmados», «grande notícia», «fiquem atentos».",
+            "Nenhuma data e nenhuma promessa que não lhe deram.",
+            "Termine no estado das coisas, não numa pergunta nem num apelo a seguir."
+        ]
+    },
+    "plain_spoken": {
+        "name": "Franco e direto",
+        "example": "Não volte à oficina. Não antes de ter tocado nos seus pneus.",
+        "lines": [
+            "A primeira frase diz o que os outros suavizam. Sem introdução.",
+            "Uma opinião por post, com a razão que lhe deram. Sem razão, faça mais curto.",
+            "Aponte a um hábito ou a uma ideia, nunca a uma pessoa, um cliente ou um concorrente.",
+            "Corte «na nossa opinião», «talvez», «um pouco» e a última frase que desdiz tudo.",
+            "O humor seco é bem-vindo. Nunca ocupa o lugar da informação.",
+            "Um tom firme sobre um facto que ninguém lhe deu é uma mentira: fique pelo que lhe disseram."
+        ]
+    }
+}

@@ -7,7 +7,6 @@ import { IdentityImageSection } from '@/components/identity-image-section'
 import { ProjectArchivesSection } from '@/components/project-archives-section'
 import { ProjectClientSection } from '@/components/project-client-section'
 import { ProjectFeedsSection } from '@/components/project-feeds-section'
-import { ProjectGuidelinesSection } from '@/components/project-guidelines-section'
 import { ProjectMarketingSection } from '@/components/project-marketing-section'
 import { ProjectPostPolicySection } from '@/components/project-post-policy-section'
 import { ProjectSettingsTabs } from '@/components/project-settings-tabs'
@@ -50,9 +49,8 @@ export function ProjectSettingsPage() {
                 />
                 <ProjectClientSection />
 
-                {/* 2. Publishing: time zone, guidelines, approval policy */}
+                {/* 2. Publishing: time zone, approval policy */}
                 <ProjectTimeZoneSection />
-                <ProjectGuidelinesSection key={`guidelines:${project.id}`} />
                 <ProjectPostPolicySection key={`policy:${project.id}`} projectId={project.id} />
 
                 {/* 3. Optional tools: share links, marketing, feeds, webhooks */}

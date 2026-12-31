@@ -5036,7 +5036,6 @@
     "project_video_retention_load_failed": "Video retention could not be loaded.",
     "media_capacity_exhausted": "The installation’s media storage is full. Free up space before uploading again.",
     "guideline_title": "Guidelines",
-    "guideline_description": "Voice, language and style for Assistant drafts.",
     "guideline_empty": "No guidelines yet.",
     "guideline_statement": "Guideline",
     "guideline_example": "Use a warm, direct tone.",
@@ -6801,7 +6800,6 @@
     "assistant_budgets_bots_label": "{bots} per person",
     "assistant_budgets_bots_note": "The most one person may have, from 1 to 50. Those that already exist stay.",
     "source_tab": "Sources",
-    "source_heading_title": "What Postdot can read",
     "source_description": "The Assistant and the {bots} of {project} look for their answers here.",
     "source_daily_note": "Read again every day.",
     "source_address_label": "Address of a site or a repository",
@@ -6854,7 +6852,6 @@
     "source_card_elsewhere_message": "{name} asks because of something it read elsewhere: a page, a comment.",
     "source_card_ours_message": "{source} is yours: {name} no longer asks because of it.",
     "source_searching_label": "Looking in the sources of {project}",
-    "source_known_title": "What Postdot knows about {project}",
     "chart_one_day_message": "All on one day: {day}.",
     "chart_most_message": "The most: {count}, {day}.",
     "source_page_count": [
@@ -7040,5 +7037,95 @@
         }
     ],
     "guideline_menu_label": "Options for “{guideline}”",
-    "dot_card_quote_label": "“{text}”"
+    "dot_card_quote_label": "“{text}”",
+    "project_bots_tab": "Assistant and bots",
+    "project_bots_read_title": "What they read",
+    "project_bots_write_title": "How they write",
+    "project_bots_write_note": "Guidelines always come before methods.",
+    "dot_writes_title": "How it writes",
+    "guideline_label": "A guideline",
+    "method_label": "A method",
+    "method_library_title": "Methods",
+    "method_library_description": "A way of going about it, shown by a post. Open one to read it.",
+    "method_in_project_label": "In {project}",
+    "method_add_to_button": "Add to {project}",
+    "method_last_post_title": "On your latest post",
+    "method_try_button": "Try it on your latest post",
+    "method_trying_message": "Writing both posts…",
+    "method_try_failed_message": "The posts could not be written. Try again in a moment.",
+    "method_no_post_message": "Publish a first post to see it here.",
+    "method_full_message": "This project already uses four methods. Remove one first.",
+    "method_without_label": "Without",
+    "method_with_label": "With",
+    "method_with_name_label": "With “{name}”",
+    "method_lines_title": "All it says",
+    "method_wins_note": "Your guidelines always come first.",
+    "method_origin_postdot": "Written by Postdot",
+    "method_origin_accounts": "From {accounts}",
+    "method_origin_project": "From what worked for you",
+    "method_origin_person": "Made for you",
+    "method_keep_button": "Keep the method",
+    "method_read_button": "Read the method",
+    "method_kept_message": "Method kept: {name}",
+    "method_refused_message": "Method refused: {name}",
+    "method_removed_message": "Method removed: {name}",
+    "method_scope_note": "Will serve for every post of {project}.",
+    "method_line_label": "Line {number}",
+    "method_remove_line_button": "Remove this line",
+    "method_add_line_button": "Add a line",
+    "method_period_label": "{from} to {to}",
+    "method_rhythm_label": "{number} a week",
+    "method_silent_message": "Nothing on {network} since {date}.",
+    "method_measure_label": "Likes, on average for each post",
+    "method_few_message": "Too few posts to compare what works.",
+    "method_kind_video_label": "A video",
+    "method_kind_image_label": "A picture",
+    "method_kind_link_label": "A link",
+    "method_kind_quote_label": "Another post",
+    "method_kind_text_label": "Text alone",
+    "method_network_pasted_label": "Posts you pasted",
+    "method_network_project_label": "Your channel",
+    "method_reading_accounts_label": "Reading accounts",
+    "method_posts_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} post",
+                "countPlural=other": "{c} posts"
+            }
+        }
+    ],
+    "method_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} method",
+                "countPlural=other": "{c} methods"
+            }
+        }
+    ],
+    "guideline_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} guideline",
+                "countPlural=other": "{c} guidelines"
+            }
+        }
+    ]
 }

@@ -182,7 +182,7 @@ export function loadApprovalDetails(approval: ApprovalRequest): ApprovalDetails 
         case 'set_source_ours':
             url = snapshot.url
             canApprove = targets.length > 0 || snapshot.sourceOurs !== undefined
-            path = 'sources'
+            path = 'bots'
             break
         default:
             canApprove = targets.length > 0

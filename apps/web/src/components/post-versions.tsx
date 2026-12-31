@@ -17,7 +17,7 @@ const wide = 560
 const textOf = (version: PostVersion, channelId: string) => version.texts[channelId] ?? ''
 
 /** Whether the element has room for columns; read before the first paint. */
-function useRoom() {
+export function useRoom() {
     const ref = useRef<HTMLDivElement>(null)
     const [room, setRoom] = useState(false)
     useLayoutEffect(() => {

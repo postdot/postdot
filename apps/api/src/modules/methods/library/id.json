@@ -1,0 +1,74 @@
+{
+    "developers": {
+        "name": "Bicara dengan pengembang",
+        "example": "Logo merek tidak bisa ada dalam enam gaya. Jadi sengaja tidak kami sertakan. Bendera juga.",
+        "lines": [
+            "Mulai dari kejengkelan yang mereka kenal atau pilihan yang bisa diperdebatkan. Nama produk bisa menunggu kalimat kedua.",
+            "Satu gagasan per postingan. Fakta lain menjadi postingan lain.",
+            "Jika diberi tahu apa yang tidak dilakukan proyek, taruh di depan. Itulah yang paling dipercaya orang.",
+            "Tulis seperti kepada rekan kerja: kalimat pendek, kata yang tepat, penutup singkat alih-alih daftar.",
+            "Jangan tulis “sudah rilis”, “tersedia”, “menawarkan”, “memungkinkan”, “kini berfungsi dengan”.",
+            "Jangan tambahkan angka, janji, atau perbandingan yang tidak diberikan."
+        ]
+    },
+    "neighborhood_shop": {
+        "name": "Toko di lingkungan",
+        "example": "Kami tidak memperbaiki sepeda listrik: tidak punya pelatihan maupun suku cadangnya. Lebih baik tahu sebelum datang.",
+        "lines": [
+            "Mulai dari benda atau masalah yang diceritakan, apa adanya. Keahlian terlihat pada detail yang diberikan, bukan pada kata sifat.",
+            "Informasi praktis yang diberikan muat dalam satu baris, di akhir. Yang tidak diberikan tidak ada: jam yang salah membuat orang datang sia-sia.",
+            "Bicara seperti di meja kasir. Tanpa “jangan ragu”, “ayo temukan”, “bengkel Anda”, “penuh semangat”.",
+            "Hal yang mengganggu atau membuat pelanggan ragu adalah postingan yang bagus: katakan terus terang keadaannya.",
+            "Lihat musimnya bila diceritakan: apa yang akan dibutuhkan orang minggu ini.",
+            "Ceritakan hanya yang terjadi. Pelanggan tidak disebut namanya dan tidak diejek."
+        ]
+    },
+    "new_version": {
+        "name": "Merilis versi",
+        "example": "File Anda kini tertata menurut proyek. 40.000 file butuh 11 detik, sebelumnya 46.",
+        "lines": [
+            "Pada harinya, satu postingan: apa yang kini bisa dilakukan orang dan kemarin belum. Nomor versi menyusul.",
+            "Sebelumnya, tunjukkan sesuatu yang setengah jadi, bukan hitung mundur. Tidak ada tanggal sebelum pasti.",
+            "Hari-hari berikutnya, satu postingan per perubahan, dari yang paling berguna ke yang terkecil. Masing-masing bisa dipahami sendiri.",
+            "Jika tahu apa yang rusak atau berapa lama pembaruannya, katakan sebelum ditanya.",
+            "Seminggu kemudian, tunjukkan apa yang dilakukan seseorang dengannya, bila diceritakan, atau jawab pertanyaan tersering di depan umum.",
+            "Fakta yang tidak Anda punya (tanggal, durasi, contoh) tetap di luar postingan."
+        ]
+    },
+    "when_it_breaks": {
+        "name": "Saat ada masalah",
+        "example": "Data pagi ini hilang, dari pukul 6 sampai 8. Ini salah kami: pembaruan yang terlalu cepat dikirim.",
+        "lines": [
+            "Kalimat pertama menyebut apa yang tidak berfungsi dan bagi siapa. Tanpa halo, tanpa “kami mengetahui”.",
+            "Lalu apa yang bisa dilakukan sementara itu, bila diberi tahu. Jika tidak, apa yang sedang dikerjakan, tidak lebih.",
+            "Bila itu salah proyek sendiri, katakan dalam satu kalimat, tanpa dalih dan tanpa drama.",
+            "Penyebab atau waktu yang tidak diberikan tetap di luar, dan tak seorang pun perlu membaca bahwa itu tidak ada.",
+            "Jangan tulis “maaf atas ketidaknyamanannya”, “tenang saja”, “sejumlah kecil pengguna”, “insiden”.",
+            "Setelah diperbaiki, katakan sesederhana itu juga, dengan apa yang perlu diperiksa bila diberi tahu."
+        ]
+    },
+    "in_public": {
+        "name": "Membangun di depan umum",
+        "example": "Casing ketiga tercetak. Tutupnya rapat, air masih masuk. Kami mulai lagi.",
+        "lines": [
+            "Tunjukkan satu hal seperti adanya hari ini, walau setengah jadi. Katakan sudah sampai mana.",
+            "Yang gagal lebih menarik daripada yang berhasil: mulai dari situ, lalu sebut langkah berikutnya bila diberi tahu.",
+            "Satu langkah per postingan. Langkah berikutnya menjadi postingan lain.",
+            "Pakai kata yang akan Anda ucapkan kepada teman yang mampir ke meja kerja. Tanpa “perjalanan”, “antusias”, “kabar besar”, “nantikan terus”.",
+            "Tanpa tanggal dan janji yang tidak diberikan.",
+            "Akhiri dengan keadaan sekarang, bukan dengan pertanyaan atau ajakan mengikuti."
+        ]
+    },
+    "plain_spoken": {
+        "name": "Jujur dan tegas",
+        "example": "Jangan datang lagi ke bengkel. Jangan sebelum Anda memegang ban sepeda Anda.",
+        "lines": [
+            "Kalimat pertama mengatakan hal yang dihaluskan orang lain. Tanpa pembukaan.",
+            "Satu pendapat per postingan, dengan alasan yang diberikan. Tanpa alasan, buat lebih pendek.",
+            "Sasar kebiasaan atau gagasan, jangan pernah orang, pelanggan, atau pesaing.",
+            "Buang “menurut kami”, “mungkin”, “sedikit”, dan kalimat terakhir yang menarik semuanya kembali.",
+            "Humor kering boleh saja. Humor tidak pernah menggantikan informasi.",
+            "Nada tegas atas fakta yang tidak pernah diberikan adalah kebohongan: tetaplah pada yang diceritakan."
+        ]
+    }
+}

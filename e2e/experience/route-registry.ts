@@ -207,12 +207,20 @@ export const experienceRoutes: readonly ExperienceRoute[] = [
         job: 'Write the public links page of a project',
     },
     {
-        id: 'project-sources',
-        path: ({ projectId }) => `/dashboard/projects/${projectId}/sources`,
+        id: 'project-bots',
+        path: ({ projectId }) => `/dashboard/projects/${projectId}/bots`,
         scope: 'project',
         shell: 'product',
         widthClass: 'reading-column',
-        job: 'Say what Postdot may read for a project',
+        job: 'Say what the Assistant and the bots of a project read, and how they write',
+    },
+    {
+        id: 'project-methods',
+        path: ({ projectId }) => `/dashboard/projects/${projectId}/methods`,
+        scope: 'project',
+        shell: 'product',
+        widthClass: 'reading-column',
+        job: 'Choose a way of going about posts',
     },
     {
         id: 'project-people',

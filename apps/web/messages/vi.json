@@ -5036,7 +5036,6 @@
     "project_video_retention_load_failed": "Không tải được thời gian giữ video.",
     "media_capacity_exhausted": "Kho phương tiện của bản cài đã đầy. Giải phóng chỗ trước khi tải lên lại.",
     "guideline_title": "Hướng dẫn",
-    "guideline_description": "Giọng điệu, ngôn ngữ và phong cách cho bản nháp của trợ lý.",
     "guideline_empty": "Chưa có hướng dẫn nào.",
     "guideline_statement": "Hướng dẫn",
     "guideline_example": "Dùng giọng ấm áp, trực tiếp.",
@@ -6801,7 +6800,6 @@
     "assistant_budgets_bots_label": "Số {bots} mỗi người",
     "assistant_budgets_bots_note": "Tối đa cho mỗi người, từ 1 đến 50. Những cái đã có vẫn được giữ.",
     "source_tab": "Nguồn",
-    "source_heading_title": "Những gì Postdot có thể đọc",
     "source_description": "Trợ lý và {bots} của {project} tìm câu trả lời ở đây.",
     "source_daily_note": "Đọc lại mỗi ngày.",
     "source_address_label": "Địa chỉ trang web hoặc kho mã",
@@ -6854,7 +6852,6 @@
     "source_card_elsewhere_message": "{name} hỏi vì nội dung đã đọc ở nơi khác: một trang, một bình luận.",
     "source_card_ours_message": "{source} là của bạn: {name} không còn hỏi vì lý do này.",
     "source_searching_label": "Đang tìm trong nguồn của {project}",
-    "source_known_title": "Những gì Postdot biết về {project}",
     "chart_one_day_message": "Tất cả trong một ngày: {day}.",
     "chart_most_message": "Nhiều nhất: {count}, {day}.",
     "source_page_count": [
@@ -7040,5 +7037,95 @@
         }
     ],
     "guideline_menu_label": "Tùy chọn cho “{guideline}”",
-    "dot_card_quote_label": "“{text}”"
+    "dot_card_quote_label": "“{text}”",
+    "project_bots_tab": "Trợ lý và bot",
+    "project_bots_read_title": "Những gì chúng đọc",
+    "project_bots_write_title": "Cách chúng viết",
+    "project_bots_write_note": "Hướng dẫn luôn được ưu tiên hơn phương pháp.",
+    "dot_writes_title": "Cách bot viết",
+    "guideline_label": "Một hướng dẫn",
+    "method_label": "Một phương pháp",
+    "method_library_title": "Phương pháp",
+    "method_library_description": "Một cách làm, thể hiện qua một bài. Mở ra để đọc.",
+    "method_in_project_label": "Trong {project}",
+    "method_add_to_button": "Thêm vào {project}",
+    "method_last_post_title": "Trên bài gần nhất của bạn",
+    "method_try_button": "Thử trên bài gần nhất của bạn",
+    "method_trying_message": "Đang viết cả hai bài…",
+    "method_try_failed_message": "Không viết được các bài. Hãy thử lại sau giây lát.",
+    "method_no_post_message": "Hãy đăng bài đầu tiên để xem hiệu quả tại đây.",
+    "method_full_message": "Dự án này đã dùng bốn phương pháp. Hãy gỡ bớt một trước.",
+    "method_without_label": "Không có",
+    "method_with_label": "Có",
+    "method_with_name_label": "Với “{name}”",
+    "method_lines_title": "Toàn bộ nội dung",
+    "method_wins_note": "Hướng dẫn của bạn luôn được ưu tiên.",
+    "method_origin_postdot": "Do Postdot viết",
+    "method_origin_accounts": "Theo {accounts}",
+    "method_origin_project": "Theo những gì đã hiệu quả với bạn",
+    "method_origin_person": "Làm riêng cho bạn",
+    "method_keep_button": "Giữ phương pháp",
+    "method_read_button": "Đọc phương pháp",
+    "method_kept_message": "Đã giữ phương pháp: {name}",
+    "method_refused_message": "Đã từ chối phương pháp: {name}",
+    "method_removed_message": "Đã gỡ phương pháp: {name}",
+    "method_scope_note": "Sẽ dùng cho mọi bài của {project}.",
+    "method_line_label": "Dòng {number}",
+    "method_remove_line_button": "Bỏ dòng này",
+    "method_add_line_button": "Thêm dòng",
+    "method_period_label": "{from} đến {to}",
+    "method_rhythm_label": "{number} mỗi tuần",
+    "method_silent_message": "Không có gì trên {network} từ {date}.",
+    "method_measure_label": "Lượt thích, trung bình mỗi bài",
+    "method_few_message": "Quá ít bài để so sánh điều gì hiệu quả.",
+    "method_kind_video_label": "Một video",
+    "method_kind_image_label": "Một hình ảnh",
+    "method_kind_link_label": "Một liên kết",
+    "method_kind_quote_label": "Bài của người khác",
+    "method_kind_text_label": "Chỉ có chữ",
+    "method_network_pasted_label": "Các bài bạn đã dán",
+    "method_network_project_label": "Kênh của bạn",
+    "method_reading_accounts_label": "Đang đọc các tài khoản",
+    "method_posts_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} bài",
+                "countPlural=other": "{c} bài"
+            }
+        }
+    ],
+    "method_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} phương pháp",
+                "countPlural=other": "{c} phương pháp"
+            }
+        }
+    ],
+    "guideline_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} hướng dẫn",
+                "countPlural=other": "{c} hướng dẫn"
+            }
+        }
+    ]
 }

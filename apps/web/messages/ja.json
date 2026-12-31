@@ -5030,7 +5030,6 @@
     "project_video_retention_load_failed": "動画の保持を読み込めませんでした。",
     "media_capacity_exhausted": "このインストールのメディアストレージがいっぱいです。空きを作ってから再度アップロードしてください。",
     "guideline_title": "ガイドライン",
-    "guideline_description": "アシスタントの下書きの文体、言語、スタイル。",
     "guideline_empty": "ガイドラインはまだありません。",
     "guideline_statement": "ガイドライン",
     "guideline_example": "温かく率直な文体で書く。",
@@ -6795,7 +6794,6 @@
     "assistant_budgets_bots_label": "1人あたりの{bots}数",
     "assistant_budgets_bots_note": "1人あたりの上限、1から50まで。すでにあるものは残ります。",
     "source_tab": "ソース",
-    "source_heading_title": "Postdotが読めるもの",
     "source_description": "アシスタントと{project}の{bots}は、ここで答えを探します。",
     "source_daily_note": "毎日読み直します。",
     "source_address_label": "サイトまたはリポジトリのアドレス",
@@ -6848,7 +6846,6 @@
     "source_card_elsewhere_message": "ほかで読んだページやコメントがあるため、{name}が確認しています。",
     "source_card_ours_message": "{source}は自分たちのものです。{name}はこの理由ではもう確認しません。",
     "source_searching_label": "{project}のソースを検索中",
-    "source_known_title": "Postdotが{project}について知っていること",
     "chart_one_day_message": "すべて同じ日: {day}。",
     "chart_most_message": "最多: {count}、{day}。",
     "source_page_count": [
@@ -7034,5 +7031,95 @@
         }
     ],
     "guideline_menu_label": "「{guideline}」の操作",
-    "dot_card_quote_label": "「{text}」"
+    "dot_card_quote_label": "「{text}」",
+    "project_bots_tab": "アシスタントとボット",
+    "project_bots_read_title": "読むもの",
+    "project_bots_write_title": "書き方",
+    "project_bots_write_note": "ガイドラインは常にメソッドより優先されます。",
+    "dot_writes_title": "書き方",
+    "guideline_label": "ガイドライン",
+    "method_label": "メソッド",
+    "method_library_title": "メソッド",
+    "method_library_description": "進め方を1件の投稿で示したものです。開くと全文を読めます。",
+    "method_in_project_label": "{project}で使用中",
+    "method_add_to_button": "{project}に追加",
+    "method_last_post_title": "直近の投稿で見る",
+    "method_try_button": "直近の投稿で試す",
+    "method_trying_message": "2つの投稿を書いています…",
+    "method_try_failed_message": "投稿を書けませんでした。少ししてからもう一度お試しください。",
+    "method_no_post_message": "最初の投稿を公開すると、ここで効果を見られます。",
+    "method_full_message": "このプロジェクトではすでに4つのメソッドを使っています。先に1つ外してください。",
+    "method_without_label": "なし",
+    "method_with_label": "あり",
+    "method_with_name_label": "「{name}」あり",
+    "method_lines_title": "全文",
+    "method_wins_note": "ガイドラインが常に優先されます。",
+    "method_origin_postdot": "Postdot作成",
+    "method_origin_accounts": "{accounts}をもとに作成",
+    "method_origin_project": "うまくいった投稿をもとに作成",
+    "method_origin_person": "あなたのために作成",
+    "method_keep_button": "メソッドを残す",
+    "method_read_button": "メソッドを読む",
+    "method_kept_message": "メソッドを残しました：{name}",
+    "method_refused_message": "メソッドを見送りました：{name}",
+    "method_removed_message": "メソッドを外しました：{name}",
+    "method_scope_note": "{project}のすべての投稿に使われます。",
+    "method_line_label": "{number}行目",
+    "method_remove_line_button": "この行を外す",
+    "method_add_line_button": "行を追加",
+    "method_period_label": "{from}から{to}",
+    "method_rhythm_label": "週{number}件",
+    "method_silent_message": "{network}では{date}以降、投稿がありません。",
+    "method_measure_label": "1投稿あたりの平均いいね数",
+    "method_few_message": "投稿が少なく、何が響くかは比べられません。",
+    "method_kind_video_label": "動画",
+    "method_kind_image_label": "画像",
+    "method_kind_link_label": "リンク",
+    "method_kind_quote_label": "ほかの人の投稿",
+    "method_kind_text_label": "テキストのみ",
+    "method_network_pasted_label": "貼り付けた投稿",
+    "method_network_project_label": "あなたのチャンネル",
+    "method_reading_accounts_label": "アカウントを読んでいます",
+    "method_posts_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c}件の投稿",
+                "countPlural=other": "{c}件の投稿"
+            }
+        }
+    ],
+    "method_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "メソッド{c}件",
+                "countPlural=other": "メソッド{c}件"
+            }
+        }
+    ],
+    "guideline_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "ガイドライン{c}件",
+                "countPlural=other": "ガイドライン{c}件"
+            }
+        }
+    ]
 }

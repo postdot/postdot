@@ -28,6 +28,7 @@ import { registerPastPostsCommands } from './past-posts-commands'
 import { registerPersonalNotificationCommands } from './personal-notification-commands'
 import { registerProjectChannelSetCommands } from './project-channel-set-commands'
 import { registerProjectGuidelineCommands } from './project-guideline-commands'
+import { registerProjectMethodCommands } from './project-method-commands'
 import { registerProjectOperations } from './project-operations'
 import { registerProjectSignatureCommands } from './project-signature-commands'
 import { registerProviderSetupCommands } from './provider-setup-commands'
@@ -107,6 +108,7 @@ export function createProgram({
     registerProjectOperations(program)
     registerMarketingCommands(program)
     registerProjectGuidelineCommands(program)
+    registerProjectMethodCommands(program)
     registerProjectChannelSetCommands(program)
     registerProjectSignatureCommands(program)
     registerLinksPageCommands(program)

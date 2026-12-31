@@ -37,6 +37,7 @@ const toolSubjects = {
     ],
     inbox: ['list_inbox_comments', 'reply_to_comment'],
     voice: ['propose_voice'],
+    methods: ['read_accounts', 'propose_method'],
     all_projects_analytics: ['read_workspace_analytics'],
 } as const satisfies Record<string, readonly string[]>
 
@@ -57,6 +58,8 @@ const subjectNotes: Partial<Record<ToolSubject, string>> = {
         '(project websites, pages, public GitHub/GitLab repositories, library files and notes: list, add, rename, read again, remove, mark as ours; not social profiles)',
     inbox: '(public comments under published posts, and replies)',
     voice: '(propose a sentence that says how a project speaks)',
+    methods:
+        '(read how accounts they admire communicate, or what worked for the project, and make a method of it)',
 }
 
 /** `offers` says which tools this kind of conversation may use: a subject without one is left out. */

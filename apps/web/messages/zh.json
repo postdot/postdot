@@ -5030,7 +5030,6 @@
     "project_video_retention_load_failed": "无法加载视频保留设置。",
     "media_capacity_exhausted": "此安装的媒体存储已满。请先释放空间再上传。",
     "guideline_title": "准则",
-    "guideline_description": "助手草稿的语气、语言和风格。",
     "guideline_empty": "还没有准则。",
     "guideline_statement": "准则",
     "guideline_example": "使用温和、直接的语气。",
@@ -6795,7 +6794,6 @@
     "assistant_budgets_bots_label": "每人的{bots}数量",
     "assistant_budgets_bots_note": "每人最多可拥有的数量，1 到 50。已有的会保留。",
     "source_tab": "来源",
-    "source_heading_title": "Postdot 可以阅读的内容",
     "source_description": "助手和{project}的{bots}会在这里寻找答案。",
     "source_daily_note": "每天重新阅读。",
     "source_address_label": "网站或代码仓库的地址",
@@ -6848,7 +6846,6 @@
     "source_card_elsewhere_message": "{name}询问你，是因为它读了别处的内容：网页或评论。",
     "source_card_ours_message": "{source}是你们的：{name}不再因此询问。",
     "source_searching_label": "正在{project}的来源中查找",
-    "source_known_title": "Postdot 对{project}的了解",
     "chart_one_day_message": "全部在同一天：{day}。",
     "chart_most_message": "最多：{count}，{day}。",
     "source_page_count": [
@@ -7034,5 +7031,95 @@
         }
     ],
     "guideline_menu_label": "“{guideline}”的选项",
-    "dot_card_quote_label": "“{text}”"
+    "dot_card_quote_label": "“{text}”",
+    "project_bots_tab": "助手和机器人",
+    "project_bots_read_title": "它们阅读的内容",
+    "project_bots_write_title": "它们的写法",
+    "project_bots_write_note": "准则始终优先于方法。",
+    "dot_writes_title": "它的写法",
+    "guideline_label": "一条准则",
+    "method_label": "一种方法",
+    "method_library_title": "方法",
+    "method_library_description": "一种做事的方式，用一条帖子来展示。打开即可阅读。",
+    "method_in_project_label": "已用于{project}",
+    "method_add_to_button": "添加到{project}",
+    "method_last_post_title": "用在你最近的帖子上",
+    "method_try_button": "用最近的帖子试试",
+    "method_trying_message": "正在写两条帖子…",
+    "method_try_failed_message": "没能写出帖子。请稍后再试。",
+    "method_no_post_message": "先发布一条帖子，就能在这里看到效果。",
+    "method_full_message": "这个项目已经在用四种方法。请先移除一种。",
+    "method_without_label": "不用",
+    "method_with_label": "使用",
+    "method_with_name_label": "使用“{name}”",
+    "method_lines_title": "全部内容",
+    "method_wins_note": "你的准则始终优先。",
+    "method_origin_postdot": "由Postdot编写",
+    "method_origin_accounts": "参考{accounts}",
+    "method_origin_project": "来自你们效果好的帖子",
+    "method_origin_person": "为你定制",
+    "method_keep_button": "保留方法",
+    "method_read_button": "阅读方法",
+    "method_kept_message": "已保留方法：{name}",
+    "method_refused_message": "已拒绝方法：{name}",
+    "method_removed_message": "已移除方法：{name}",
+    "method_scope_note": "将用于{project}的所有帖子。",
+    "method_line_label": "第{number}行",
+    "method_remove_line_button": "去掉这一行",
+    "method_add_line_button": "添加一行",
+    "method_period_label": "{from}至{to}",
+    "method_rhythm_label": "每周{number}条",
+    "method_silent_message": "自{date}起，{network}上没有新内容。",
+    "method_measure_label": "平均每条帖子的点赞数",
+    "method_few_message": "帖子太少，无法比较什么有效。",
+    "method_kind_video_label": "视频",
+    "method_kind_image_label": "图片",
+    "method_kind_link_label": "链接",
+    "method_kind_quote_label": "别人的帖子",
+    "method_kind_text_label": "纯文字",
+    "method_network_pasted_label": "你粘贴的帖子",
+    "method_network_project_label": "你的频道",
+    "method_reading_accounts_label": "正在阅读账号",
+    "method_posts_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} 条帖子",
+                "countPlural=other": "{c} 条帖子"
+            }
+        }
+    ],
+    "method_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} 种方法",
+                "countPlural=other": "{c} 种方法"
+            }
+        }
+    ],
+    "guideline_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} 条准则",
+                "countPlural=other": "{c} 条准则"
+            }
+        }
+    ]
 }
