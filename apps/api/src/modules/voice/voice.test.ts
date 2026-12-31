@@ -445,6 +445,26 @@ describe('how a project speaks', () => {
         expect(await guidelines()).toEqual([])
     })
 
+    test('a manual correction replaces the old quotation with editor attribution', async () => {
+        world.mind = once('keep_language', () => ({
+            project: 'Rainfall',
+            statement: 'The posts are in English.',
+            basis: 'in English',
+        }))
+        await say('Write everything in English')
+        const [rule] = (await http('GET', '/guidelines')).body.guidelines
+        expect(rule.basis).toBeTruthy()
+        const edited = await http('PATCH', `/guidelines/${rule.id}`, {
+            revision: rule.revision,
+            statement: 'Write in French.',
+        })
+        expect(edited.body).toMatchObject({
+            basis: null,
+            updatedBy: world.ada.id,
+            updatedAt: expect.any(Number),
+        })
+    })
+
     test('a language they ask for is kept at once, and one post only puts the old one back', async () => {
         await http('POST', '/guidelines', {
             topic: 'language',

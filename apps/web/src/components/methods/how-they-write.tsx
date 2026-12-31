@@ -223,6 +223,8 @@ function provenance(entry: Entry, timeZone: string, locale: string) {
     const date = formatDate(entry.updatedAt, timeZone, locale)
     const author = entry.createdByName
     const editor = entry.updatedByName
+    if (entry.revision > 1 && editor !== null && editor === author)
+        return m.guideline_updated({ name: editor, date })
     if (author === null) return editor === null ? date : m.guideline_updated({ name: editor, date })
     if (editor === null || editor === author) return m.guideline_added({ author, date })
     return m.guideline_added_and_edited({ author, editor, date })
@@ -570,7 +572,8 @@ export function HowTheyWrite() {
                                             origin(entry, project.timeZone, locale)
                                         )}
                                         people={
-                                            entry.conversationSource === undefined
+                                            entry.conversationSource === undefined ||
+                                            (entry.basis === null && entry.origins.length === 0)
                                                 ? null
                                                 : provenance(entry, project.timeZone, locale)
                                         }

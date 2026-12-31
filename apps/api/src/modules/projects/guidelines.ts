@@ -206,7 +206,9 @@ export function createProjectGuidelineService({
                     sourceConversationId:
                         input.sourceConversationId ?? current?.sourceConversationId ?? null,
                     basisMessageId: input.basisMessageId ?? current?.basisMessageId ?? null,
-                    basis: input.basis ?? current?.basis ?? null,
+                    basis:
+                        input.basis ??
+                        (input.source === 'studio' ? null : (current?.basis ?? null)),
                     origins: input.origins ?? current?.origins ?? [],
                     createdBy: current?.createdBy ?? (current ? null : userId),
                     updatedBy: userId,
