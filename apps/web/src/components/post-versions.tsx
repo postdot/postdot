@@ -1,4 +1,10 @@
-import type { BlockPlace, PostVersion, PostVersionChannel, PostVersions } from '@postdot/core'
+import {
+    namedVersions,
+    type BlockPlace,
+    type PostVersion,
+    type PostVersionChannel,
+    type PostVersions,
+} from '@postdot/core'
 import { Button, buttonVariants } from '@postdot/ui/components/button'
 import { cn } from '@postdot/ui/lib/utils'
 import { AltArrowDownIcon } from '@solar-icons/react/linear/alt-arrow-down'
@@ -395,7 +401,12 @@ export function PostVersionsBlock({
 }) {
     const live = usePostVersions(projectId, versionsId, place.moved)
     const region = useRef<HTMLElement>(null)
-    const set = live.value
+    const set =
+        live.value &&
+        namedVersions(live.value, {
+            without: m.method_without_label(),
+            with: m.method_with_label(),
+        })
     if (live.missing)
         return <p className="text-[13px] text-muted-foreground">{m.versions_missing_message()}</p>
     if (set === undefined)

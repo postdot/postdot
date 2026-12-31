@@ -63,9 +63,9 @@ export function MethodPair({
                 'flex min-w-0 flex-col gap-1.5 rounded-md p-3.5 text-sm leading-6',
                 plain ? 'bg-surface-inset text-muted-foreground' : 'bg-surface-raised'
             )}>
-            <h3 id={`${id}-${key}`} className="font-medium">
+            <p id={`${id}-${key}`} className="font-medium">
                 {withFixedSpaces(title)}
-            </h3>
+            </p>
             <p dir="auto" className="break-words whitespace-pre-wrap">
                 {withFixedSpaces(text)}
             </p>
@@ -165,7 +165,7 @@ export function MethodPortraitCard({ portrait }: { readonly portrait: MethodPort
         <section
             aria-labelledby={id}
             className="flex min-w-0 flex-col gap-3 rounded-md bg-surface-raised p-3.5 text-sm leading-6">
-            <h3 id={id} className="font-medium break-words">
+            <p id={id} className="font-medium break-words">
                 <bdi>{portrait.name}</bdi>{' '}
                 <span className="text-[13px] font-normal text-muted-foreground">
                     {portrait.url === null ? (
@@ -180,7 +180,7 @@ export function MethodPortraitCard({ portrait }: { readonly portrait: MethodPort
                         </a>
                     )}
                 </span>
-            </h3>
+            </p>
             <div dir="auto" className="flex flex-col gap-1.5 break-words">
                 {[portrait.does, portrait.sounds, portrait.never]
                     .filter(text => text !== '')
@@ -204,7 +204,7 @@ export function MethodPortraitCard({ portrait }: { readonly portrait: MethodPort
                             </>
                         )
                         return (
-                            <li key={index} className="border-s-2 border-border ps-3">
+                            <li key={index} className="rounded-md bg-surface-inset px-3 py-2">
                                 {moment.url === null ? (
                                     words
                                 ) : (

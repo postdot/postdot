@@ -25,7 +25,7 @@
     },
     "new_version": {
         "name": "Lançar uma versão",
-        "example": "Os seus ficheiros arrumam-se agora por projeto. 40 000 ficheiros demoram 11 segundos, antes eram 46.",
+        "example": "Os seus ficheiros arrumam-se agora por projeto. 40 000 ficheiros demoram 11 segundos, antes eram 46.",
         "lines": [
             "No próprio dia, um só post: o que as pessoas podem fazer agora e não podiam ontem. O número da versão vem depois.",
             "Antes, mostre uma coisa a meio em vez de uma contagem decrescente. Nada tem data enquanto não for certa.",

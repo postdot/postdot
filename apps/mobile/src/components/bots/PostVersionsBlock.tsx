@@ -1,4 +1,10 @@
-import type { BlockPlace, PostVersion, PostVersionChannel, PostVersions } from '@postdot/core'
+import {
+    namedVersions,
+    type BlockPlace,
+    type PostVersion,
+    type PostVersionChannel,
+    type PostVersions,
+} from '@postdot/core'
 import { useState, type ReactNode } from 'react'
 import { Pressable, Text, View } from 'react-native'
 
@@ -28,7 +34,12 @@ function useVersions(projectId: string, id: string, moved: unknown) {
         moved
     )
     const { say, t } = useApp()
-    const set = live.value
+    const set =
+        live.value &&
+        namedVersions(live.value, {
+            without: say('method_without_label'),
+            with: say('method_with_label'),
+        })
     const plan = async (confirmation?: string): Promise<void> => {
         await live.change(async connection => {
             try {
@@ -66,6 +77,7 @@ function useVersions(projectId: string, id: string, moved: unknown) {
     }
     return {
         ...live,
+        value: set,
         plan: () => void plan(),
         take: (position: number) =>
             void live.change(connection =>

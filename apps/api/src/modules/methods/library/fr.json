@@ -25,7 +25,7 @@
     },
     "new_version": {
         "name": "Lancer une version",
-        "example": "Vos fichiers se rangent maintenant par projet. 40 000 fichiers prennent 11 secondes, contre 46 avant.",
+        "example": "Vos fichiers se rangent maintenant par projet. 40 000 fichiers prennent 11 secondes, contre 46 avant.",
         "lines": [
             "Le jour même, un seul post : ce que les gens peuvent faire maintenant et qu’ils ne pouvaient pas faire hier. Le numéro de version vient après.",
             "Avant, montre une chose à moitié faite plutôt qu’un compte à rebours. Rien n’a de date tant qu’elle n’est pas sûre.",
@@ -37,7 +37,7 @@
     },
     "when_it_breaks": {
         "name": "Quand ça va mal",
-        "example": "Les relevés de ce matin sont perdus, entre 6 h et 8 h. C’est notre faute : une mise à jour partie trop vite.",
+        "example": "Les relevés de ce matin sont perdus, entre 6 h et 8 h. C’est notre faute : une mise à jour partie trop vite.",
         "lines": [
             "La première phrase dit ce qui ne marche pas et pour qui. Pas de bonjour, pas de « nous avons connaissance ».",
             "Puis ce que les gens peuvent faire en attendant, si on te l’a dit. Sinon ce qui est en cours, et rien de plus.",

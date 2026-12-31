@@ -60,6 +60,22 @@ export interface PostVersions {
     readonly createdAt: number
 }
 
+/** The two texts of a method, named by what they are and not by whoever wrote them. */
+export const namedVersions = (
+    set: PostVersions,
+    names: { readonly without: string; readonly with: string }
+): PostVersions =>
+    set.methodId == null
+        ? set
+        : {
+              ...set,
+              versions: set.versions.map((version, index) =>
+                  index > 1
+                      ? version
+                      : { ...version, name: index === 0 ? names.without : names.with }
+              ),
+          }
+
 /** Something a project may keep of how it speaks. */
 export interface VoiceNote {
     readonly id: string

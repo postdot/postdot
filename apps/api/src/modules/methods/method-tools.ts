@@ -164,7 +164,9 @@ export const methodTools: readonly AssistantToolSpec<DisplayResult | string>[] =
                                 'Their strategy, in one or two sentences: what they talk about, to whom, in which order.'
                             ),
                             sounds: text('How they speak, in one sentence somebody would say.'),
-                            never: text('What they never do, in one sentence.'),
+                            never: text(
+                                'What one never sees in their posts, in one sentence about them.'
+                            ),
                             moments: {
                                 type: 'array',
                                 maxItems: 3,
@@ -199,7 +201,7 @@ export const methodTools: readonly AssistantToolSpec<DisplayResult | string>[] =
             const project = await resolveProject(api, wanted)
             const made = await ok(api, 'POST', `${pathOf(project.id)}/propose`, input)
             return display(
-                `They see each account, then the method (id ${String(made.id)}) with three answers. In one or two short sentences: what struck you, on which network you read it and since when it is silent there if it is, and the rhythm when it is worth holding: offer to hold it with them, they decide. Repeat no line of the method. It is used only once they keep it.`,
+                `They see each account, then the method (id ${String(made.id)}) with three answers. In one or two short sentences: what struck you, on which network you read it and since when it is silent there if it is, and their rhythm as it is, offering to hold it with them. Being few or alone is no reason for less: you are there to help, and they decide. Repeat no line of the method. It is used only once they keep it.`,
                 methodBlock(project.id, made)
             )
         },

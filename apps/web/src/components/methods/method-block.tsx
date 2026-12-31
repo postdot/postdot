@@ -19,7 +19,7 @@ import * as m from '@/paraglide/messages.js'
 const link = buttonVariants({
     variant: 'link',
     size: 'sm',
-    className: 'h-auto p-0 pointer-coarse:min-h-10',
+    className: 'h-auto p-0 px-0 pointer-coarse:min-h-10',
 })
 
 /** What became of a method, in one line. */
@@ -64,7 +64,7 @@ function Answered({
                         type="button"
                         variant="link"
                         size="sm"
-                        className="h-auto p-0 pointer-coarse:min-h-10"
+                        className="h-auto p-0 px-0 pointer-coarse:min-h-10"
                         disabled={pending}
                         onClick={onRemove}>
                         {m.common_undo()}
@@ -157,9 +157,9 @@ function Method({ projectId, methodId, place, room }: Shown & { readonly room: b
             aria-labelledby={id}
             className="flex min-w-0 flex-col gap-2.5 rounded-md bg-surface-raised p-3.5">
             <div>
-                <h3 id={id} className="font-medium break-words">
+                <p id={id} className="font-medium break-words">
                     <bdi>{name}</bdi>
-                </h3>
+                </p>
                 <p className="text-[13px] break-words text-muted-foreground">
                     {methodOrigin(method, locale)}
                 </p>
@@ -193,19 +193,22 @@ function Method({ projectId, methodId, place, room }: Shown & { readonly room: b
                 />
             ) : (
                 <>
+                    {/* Accounts stand beside each other; one alone stands beside its method. */}
                     <div
                         className={cn(
                             'grid items-start gap-2',
                             room && method.portraits.length > 0 && 'grid-cols-2'
                         )}>
-                        {method.portraits.length === 0 ? null : (
-                            <div className="flex min-w-0 flex-col gap-2">
-                                {method.portraits.map(portrait => (
-                                    <MethodPortraitCard key={portrait.id} portrait={portrait} />
-                                ))}
-                            </div>
-                        )}
-                        {words}
+                        {method.portraits.map(portrait => (
+                            <MethodPortraitCard key={portrait.id} portrait={portrait} />
+                        ))}
+                        <div
+                            className={cn(
+                                'min-w-0',
+                                method.portraits.length > 1 && 'col-span-full'
+                            )}>
+                            {words}
+                        </div>
                     </div>
                     {answers(m.voice_keep_button(), true, m.voice_refuse_button())}
                 </>

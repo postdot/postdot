@@ -55,6 +55,11 @@ async function companion() {
                         ],
                     })
                 }
+                // Both texts of a trial: only the second request knows the method.
+                if (text(messages[0]?.content).startsWith('You write one post for'))
+                    return text(messages[0]?.content).includes('goes about its posts')
+                        ? 'We tried sleeping in. The bread did not.'
+                        : 'The bakery now opens at seven.'
                 if (turn.includes('They have just created you'))
                     return 'Hello, I am Mo. Who is the bakery for?'
                 if (turn.includes('For the neighbors')) return 'They will smell it first.'
@@ -97,6 +102,18 @@ async function companion() {
                         : last.includes('marked W')
                           ? 'In the port marked W.'
                           : 'I do not know.'
+                if (turn.includes('We open at seven'))
+                    return steps === 0
+                        ? {
+                              name: 'try_method',
+                              arguments: {
+                                  project,
+                                  method: 'neighborhood_shop',
+                                  subject: 'The new hours',
+                                  facts: ['We open at seven now'],
+                              },
+                          }
+                        : 'You are a shop, so this one may suit you.'
                 if (turn.includes('Several ways'))
                     return steps === 0
                         ? {
@@ -469,6 +486,60 @@ test('one version is taken among several, replaced, planned, and still there aft
         await page.reload()
         await expect(versions).toContainText('The first batch is ready at seven')
         await expect(versions).toHaveAttribute('data-post-versions', 'planned')
+    } finally {
+        await removeBots(page, headers)
+        model.close()
+    }
+})
+
+test('a method is chosen between two posts, corrected on the page, and removed', async ({
+    page,
+}) => {
+    test.setTimeout(90_000)
+    const model = await companion()
+    const { projectId, headers } = await prepare(page, model.url)
+    try {
+        const made = await page.request.post('/api/assistant/dots', {
+            headers,
+            data: { name: 'Mo', face: 'moss', projects: [projectId] },
+        })
+        const { id } = (await made.json()) as { id: string }
+        await page.goto(`/dashboard/bots/${id}`)
+        await expect(page.getByRole('log', { name: 'Mo' })).toContainText('Who is the bakery for?')
+        const composer = page.getByRole('textbox', { name: named(en.dot_write_label) })
+        await composer.fill('We open at seven now. A post?')
+        await composer.press('Enter')
+        const keep = page.getByRole('button', { name: en.method_keep_button })
+        await expect(keep).toBeVisible()
+        await expect(
+            page.getByRole('region', { name: en.method_without_label, exact: true })
+        ).toContainText('opens at seven')
+        await audit(page)
+
+        // The post goes on with the text of the method they keep.
+        await keep.click()
+        const post = page.locator('[data-post-versions="taken"]')
+        await expect(post).toContainText('The bread did not')
+        await page.getByRole('link', { name: en.common_view, exact: true }).first().click()
+        const lines = page.getByRole('region', { name: en.method_lines_title })
+        await expect(lines.getByRole('listitem')).toHaveCount(6)
+
+        // An address kept from before leads to the page where both questions are.
+        await page.goto(`/dashboard/projects/${projectId}/sources`)
+        await expect(page).toHaveURL(new RegExp(`/projects/${projectId}/bots$`, 'u'))
+        const writing = page.getByRole('region', { name: en.project_bots_write_title })
+        await expect(writing.getByRole('listitem')).toHaveCount(2)
+        await audit(page)
+        await writing.getByRole('link', { name: 'Neighborhood shop' }).click()
+        await page.getByRole('button', { name: en.voice_correct_button }).click()
+        await page.getByRole('button', { name: /^Talk as across the counter/u }).click()
+        await page
+            .getByRole('textbox', { name: en.method_line_label.replace('{number}', '3') })
+            .fill('Talk as to a neighbor.')
+        await page.getByRole('button', { name: en.common_save, exact: true }).click()
+        await expect(lines).toContainText('Talk as to a neighbor.')
+        await page.getByRole('button', { name: en.common_remove, exact: true }).click()
+        await expect(writing.getByRole('listitem')).toHaveCount(1)
     } finally {
         await removeBots(page, headers)
         model.close()

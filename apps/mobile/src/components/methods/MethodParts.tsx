@@ -248,7 +248,13 @@ export function MethodPortraitCard({ portrait }: { readonly portrait: MethodPort
                     accessibilityRole={moment.url?.startsWith('https://') ? 'link' : 'text'}
                     disabled={moment.url?.startsWith('https://') !== true}
                     onPress={() => open(moment.url!)}
-                    style={{ paddingStart: 12, borderStartWidth: 2, borderColor: theme.border }}>
+                    style={{
+                        paddingHorizontal: 12,
+                        paddingVertical: 8,
+                        borderRadius: RADIUS,
+                        borderCurve: 'continuous',
+                        backgroundColor: theme.recessed,
+                    }}>
                     <Words small>{moment.shows}</Words>
                     <Words muted small>
                         {moment.excerpt}

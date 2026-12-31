@@ -25,7 +25,7 @@
     },
     "new_version": {
         "name": "Premiera wersji",
-        "example": "Pliki układają się teraz według projektów. 40 000 plików zajmuje 11 sekund, wcześniej 46.",
+        "example": "Pliki układają się teraz według projektów. 40 000 plików zajmuje 11 sekund, wcześniej 46.",
         "lines": [
             "W dniu premiery jeden post: co można zrobić teraz, a czego nie można było wczoraj. Numer wersji idzie potem.",
             "Wcześniej pokaż coś w połowie gotowego zamiast odliczania. Nic nie ma daty, dopóki nie jest pewna.",

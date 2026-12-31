@@ -2994,9 +2994,9 @@ test('edits project guidelines in settings and confirms and undoes an Assistant 
         limits: current.limits,
     })
 
-    await page.goto(`${base}/settings`)
-    const section = page.getByRole('region', { name: en.guideline_title })
-    await section.getByRole('button', { name: en.guideline_add }).click()
+    await page.goto(`${base}/bots`)
+    const section = page.getByRole('region', { name: en.project_bots_write_title })
+    await section.getByRole('button', { name: en.guideline_label }).click()
     await section
         .getByRole('textbox', { name: en.guideline_statement })
         .fill('Use a warm, direct tone.')

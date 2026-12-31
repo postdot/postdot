@@ -908,7 +908,7 @@ function LineRow({
                 className={
                     'w-full rounded-md outline-none ' +
                     // Versions stand side by side when there is room.
-                    (line.block.kind === 'versions' ? '' : 'max-w-[30rem]')
+                    (['versions', 'method'].includes(line.block.kind) ? '' : 'max-w-[30rem]')
                 }>
                 {projectName === null || line.block.kind === 'bot' ? null : (
                     <p className="mb-1.5 truncate text-[13px] text-muted-foreground">
