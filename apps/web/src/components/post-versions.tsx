@@ -443,7 +443,9 @@ export function PostVersionsBlock({
     // The post they ended with is further down, or they answered with words.
     const quiet = place.again || (!taken && (place.followed || set.state === 'left'))
     const others = taken
-        ? m.versions_others_label({ name: set.versions[set.chosen]!.name, count: count - 1 })
+        ? set.edited
+            ? m.activity_post_edited_message()
+            : m.versions_others_label({ name: set.versions[set.chosen]!.name, count: count - 1 })
         : set.state === 'left'
           ? m.versions_none_label({ count })
           : m.versions_count_label({ count })

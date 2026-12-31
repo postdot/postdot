@@ -111,7 +111,7 @@ const refusals: Readonly<Record<string, StudioMessageKey>> = {
     source_erased: studioKey('source_erased_message'),
     invalid_url: studioKey('source_error_address_message'),
     blocked_address: studioKey('source_error_private_message'),
-    unreachable_address: studioKey('source_error_unreachable_message'),
+    unreachable_address: studioKey('source_not_added_message'),
     unsupported: studioKey('source_error_unsupported_message'),
     empty: studioKey('source_error_unsupported_message'),
     too_large: studioKey('source_error_large_message'),

@@ -582,10 +582,12 @@ export function PostVersionsBlock({
     const quiet = place.again || (!taken && (place.followed || set.state === 'left'))
     const others =
         taken && !place.again
-            ? say('versions_others_label', {
-                  name: set.versions[set.chosen]!.name,
-                  count: count - 1,
-              })
+            ? set.edited
+                ? say('activity_post_edited_message')
+                : say('versions_others_label', {
+                      name: set.versions[set.chosen]!.name,
+                      count: count - 1,
+                  })
             : set.state === 'left'
               ? say('versions_none_label', { count })
               : say('versions_count_label', { count })

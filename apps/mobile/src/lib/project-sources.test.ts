@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 
-import { readSources, sourceState, type ProjectSource } from './project-sources'
+import { MobileApiError } from './api'
+import { sourceRefusal, readSources, sourceState, type ProjectSource } from './project-sources'
 import { studioMessage, type Say } from './studio-messages'
 
 const say: Say = (key, params = {}) => studioMessage('en', key, params, String)
@@ -41,6 +42,9 @@ describe('the sources of a project on the phone', () => {
     })
 
     test('a failure is said apart, with what still serves', () => {
+        expect(sourceRefusal(new MobileApiError(422, 'unreachable_address', ''))).toBe(
+            'source_not_added_message'
+        )
         const state = sourceState(
             { ...source, state: 'failed', problem: 'unreachable' },
             say,

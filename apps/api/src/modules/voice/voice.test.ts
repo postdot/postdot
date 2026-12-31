@@ -115,6 +115,22 @@ describe('versions of one post', () => {
         expect(await posts()).toHaveLength(1)
     })
 
+    test('writing another proposal into the draft switches the choice without losing the first', async () => {
+        const taken: PostVersions = (await take(await propose(), 1)).body
+        world.mind = once('edit_draft', () => ({
+            project: 'Rainfall',
+            post: taken.postId,
+            text: pump[2]!.text,
+        }))
+        await say('The third one instead')
+        expect(JSON.stringify(await textOf(taken.channels[0]!.publicationId!))).toContain(
+            'Two tours'
+        )
+        const switched = await read(taken.id)
+        expect(switched.chosen).toBe(2)
+        expect(switched.versions[0]).toEqual(taken.versions[0])
+    })
+
     test('what they changed by hand is still there when they come back to it', async () => {
         const taken: PostVersions = (await take(await propose(), 1)).body
         const id = taken.channels[0]!.publicationId!
@@ -123,6 +139,7 @@ describe('versions of one post', () => {
             expectedRevision: editor.draft.revision,
             targetContent: { ...editor.draft.content, body: 'My own words about the pump.' },
         })
+        expect((await read(taken.id)).edited).toBe(true)
         const other: PostVersions = (await take(await read(taken.id), 2)).body
         const back: PostVersions = (await take(other, 1)).body
         expect(Object.values(back.versions[0]!.texts)).toEqual(['My own words about the pump.'])
@@ -426,6 +443,53 @@ describe('how a project speaks', () => {
         expect(await guidelines()).toEqual([])
     })
 
+    test('a shared rule is read during learning and its earlier duplicate ends on removal', async () => {
+        let prompt = ''
+        world.small = async call => {
+            prompt = call.user
+            return {
+                text: JSON.stringify({
+                    changes: [
+                        {
+                            op: 'add',
+                            kind: 'preference',
+                            project: 'p1',
+                            m: 1,
+                            text: 'Ada wants posts in English.',
+                            quote: 'Always in English',
+                        },
+                    ],
+                }),
+            }
+        }
+        world.mind = once('keep_language', () => ({
+            project: 'Rainfall',
+            statement: 'The posts are in English.',
+            basis: 'Always in English',
+        }))
+        await say('Always in English')
+        await world.server.work.learn(dotId)
+        const entries = () => world.server.memory.entries(world.ada.id, dotId)
+        expect(prompt).toContain('The posts are in English.')
+        expect(await entries()).toHaveLength(0)
+        const messageId = (await world.server.life.lines(world.ada.id, dotId)).lines.find(
+            line => line.author === 'person'
+        )!.id
+        await world.server.memory.apply(dotId, [
+            {
+                op: 'add',
+                kind: 'preference',
+                projectId: garden.id,
+                messageId,
+                statement: 'Ada wants posts in English.',
+                quote: 'Always in English',
+            },
+        ])
+        expect((await entries())[0]!.closedAt).toBeNull()
+        const [rule] = (await http('GET', '/guidelines')).body.guidelines
+        await http('DELETE', `/guidelines/${rule.id}?revision=${rule.revision}`)
+        expect((await entries())[0]!.closedAt).not.toBeNull()
+    })
     test('only the people of the guidelines keep a sentence', async () => {
         await choose(3)
         const { id } = (await note())!
@@ -443,6 +507,42 @@ describe('how a project speaks', () => {
         })
         expect((await answer(id, { keep: true }, eve.cookie)).status).toBe(403)
         expect(await guidelines()).toEqual([])
+    })
+
+    test('a manual correction replaces the old quotation with editor attribution', async () => {
+        world.mind = once('keep_language', () => ({
+            project: 'Rainfall',
+            statement: 'The posts are in English.',
+            basis: 'in English',
+        }))
+        await say('Write everything in English')
+        const [rule] = (await http('GET', '/guidelines')).body.guidelines
+        expect(rule.basis).toBeTruthy()
+        const messageId = (await world.server.life.lines(world.ada.id, dotId)).lines.find(
+            line => line.author === 'person'
+        )!.id
+        await world.server.memory.apply(dotId, [
+            {
+                op: 'add',
+                kind: 'preference',
+                projectId: garden.id,
+                messageId,
+                statement: 'Ada wants posts in English.',
+                quote: 'everything in English',
+            },
+        ])
+        const learned = async () => (await world.server.memory.entries(world.ada.id, dotId))[0]!
+        expect((await learned()).closedAt).toBeNull()
+        const edited = await http('PATCH', `/guidelines/${rule.id}`, {
+            revision: rule.revision,
+            statement: 'Write in French.',
+        })
+        expect((await learned()).closedAt).not.toBeNull()
+        expect(edited.body).toMatchObject({
+            basis: null,
+            updatedBy: world.ada.id,
+            updatedAt: expect.any(Number),
+        })
     })
 
     test('a language they ask for is kept at once, and one post only puts the old one back', async () => {

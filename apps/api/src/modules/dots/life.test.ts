@@ -681,6 +681,24 @@ describe('what it may do', () => {
         expect(await world.rows.waitingCards(dotId)).toEqual([])
     })
 
+    test('a card whose post went to the trash is taken back', async () => {
+        const publicationId = await world.post(garden, 'The frost alert is here')
+        schedule(publicationId)
+        await say('Plan the frost post')
+        const { body } = await world.server.request(
+            world.ada.cookie,
+            'GET',
+            `/api/projects/${garden.id}/publications/${publicationId}/editor`
+        )
+        const trashed = await world.server.request(
+            world.ada.cookie,
+            'DELETE',
+            `/api/projects/${garden.id}/posts/${body.editor.post.id}`
+        )
+        expect(trashed.status).toBeLessThan(300)
+        expect(await cards()).toMatchObject([{ state: 'withdrawn', texts: [] }])
+    })
+
     test('a card that waits for what the person planned themselves is taken back too', async () => {
         const publicationId = await world.post(garden, 'The frost alert is here')
         schedule(publicationId)
@@ -842,6 +860,13 @@ describe('what it may do', () => {
                 },
             ][results.length] ?? 'Done.'
         await say('Another text for the news, then plan it')
+        expect(await cards()).toContainEqual(
+            expect.objectContaining({
+                tool: 'edit_draft',
+                state: 'done',
+                texts: [expect.objectContaining({ text: 'Only for the news' })],
+            })
+        )
         expect((await cards()).at(-1)).toMatchObject({
             tool: 'schedule_publications',
             texts: [{ text: 'Only for the news', thread: [], media: [] }],

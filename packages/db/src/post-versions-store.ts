@@ -114,6 +114,14 @@ export function createPostVersionsStore({ sql }: DatabaseHandle) {
             )
             return row === undefined ? null : readVersions(row)
         },
+        async forPost(projectId: string, postId: string) {
+            const row = await one(
+                `select ${versionColumns} from post_versions where project_id = ?1 and post_id = ?2 and chosen is not null order by chosen_at desc, id limit 1`,
+                projectId,
+                postId
+            )
+            return row === undefined ? null : readVersions(row)
+        },
         /** Keeps a set once: the same call made again finds the one it made. */
         add: (
             value: Pick<

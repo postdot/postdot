@@ -262,6 +262,10 @@ test('a call written wrong then right is one quiet step; a refused action still 
     const result = (toolCallId: string, text: string, isError = true) =>
         ({ id: `${toolCallId}-result`, role: 'tool', text, toolCallId, isError }) as const
     const rows = assistantTranscriptRows([
+        call('x', 'propose_versions'),
+        result('x', 'Not done: Too close: write it anew.'),
+        call('y', 'propose_versions'),
+        result('y', 'Done', false),
         call('a', 'edit_design'),
         result('a', '<harness>\nValidation failed\n</harness>'),
         call('b', 'edit_design'),
@@ -275,7 +279,7 @@ test('a call written wrong then right is one quiet step; a refused action still 
     ])
     expect(
         rows.map(row => ('call' in row ? row.status : 'entry' in row && row.entry.text))
-    ).toEqual(['done', 'failed', 'Not done: the channel is archived.', 'done', 'failed'])
+    ).toEqual(['done', 'done', 'failed', 'Not done: the channel is archived.', 'done', 'failed'])
 })
 
 test('tells a daily limit from a refusal that passes', () => {

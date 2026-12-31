@@ -22,7 +22,7 @@ import {
     type AssistantReasoningLevel,
 } from '@postdot/core/assistant-models'
 import type { BotProposal } from '@postdot/core/bots'
-import { Button } from '@postdot/ui/components/button'
+import { Button, buttonVariants } from '@postdot/ui/components/button'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { cn } from '@postdot/ui/lib/utils'
 import { m as motion, MotionConfig, MotionLazy, useReducedMotion } from '@postdot/ui/motion'
@@ -33,6 +33,7 @@ import { CheckIcon } from '@solar-icons/react/linear/check'
 import { CopyIcon } from '@solar-icons/react/linear/copy'
 import { GlobalIcon } from '@solar-icons/react/linear/global'
 import { StopIcon } from '@solar-icons/react/linear/stop'
+import { Link } from '@tanstack/react-router'
 import {
     Fragment,
     useEffect,
@@ -86,6 +87,7 @@ import {
 import { copyToClipboard } from '@/lib/clipboard'
 import { composerBridgeCandidateText } from '@/lib/composer-assistant-bridge'
 import { useDashboardGlobal, useIsLabsFeatureEnabled } from '@/lib/dashboard-context'
+import { newBotLabel, useDots } from '@/lib/dots'
 import {
     isInExtensionPanel,
     quotedFromPage,
@@ -1162,6 +1164,7 @@ function CopyAnswerButton({ text }: { readonly text: string }) {
 
 /** An empty conversation shows what can be asked. A press writes it; the person sends it. */
 function AssistantWelcome({ onSuggest }: { readonly onSuggest: (text: string) => void }) {
+    const bots = useDots(!isInExtensionPanel())
     const tab = usePanelTab()
     const suggestions =
         tab === null
@@ -1200,6 +1203,14 @@ function AssistantWelcome({ onSuggest }: { readonly onSuggest: (text: string) =>
                     </li>
                 ))}
             </ul>
+            {!isInExtensionPanel() && bots.data?.dots.length === 0 ? (
+                <Link
+                    className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+                    to="/dashboard/bots/new">
+                    <AddIcon aria-hidden="true" />
+                    {newBotLabel()}
+                </Link>
+            ) : null}
         </div>
     )
 }

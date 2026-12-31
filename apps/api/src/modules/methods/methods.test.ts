@@ -122,7 +122,7 @@ afterEach(async () => {
 describe('the same post without and with a method', () => {
     test('two requests that know nothing of each other write them from the same facts', async () => {
         await world.post(garden, 'The first frost is for Thursday.', 'published')
-        world.mind = tries()
+        world.mind = tries({ language: 'Spanish', length: 'two sentences' })
         await say('we put a free pump in front of the workshop, a post? be brutally honest')
         const requests = world.seen.filter(isTrial)
         expect(requests).toHaveLength(2)
@@ -140,6 +140,8 @@ describe('the same post without and with a method', () => {
         expect(using.system.replace(added, '')).toBe(without.system)
         for (const { system, all, tools } of requests) {
             expect(all).toContain(facts[0]!)
+            expect(all).toContain('Spanish')
+            expect(all).toContain('two sentences')
             expect(system).toContain('Plain words.')
             expect(system).toContain('The first frost is for Thursday.')
             // Nothing of the conversation comes with them.
@@ -151,6 +153,21 @@ describe('the same post without and with a method', () => {
             without: plainPost,
             with: methodPost,
         })
+    })
+
+    test('an unanswered trial pauses suggestions for the project', async () => {
+        world.mind = tries()
+        await say('A post about the pump?')
+        expect(await known()).not.toContain('- in_public')
+        expect(
+            (
+                await http('POST', '/methods/try', {
+                    method: 'developers',
+                    subject: 'Another post',
+                    facts,
+                })
+            ).status
+        ).toBe(409)
     })
 
     test('facts that speak of the method are refused: the first text would know it', async () => {
@@ -201,7 +218,7 @@ describe('the same post without and with a method', () => {
         world.mind = tries()
         await say('A post about the pump?')
         const id = (await blocks())[0]!.methodId!
-        expect(await known()).toContain('- in_public')
+        expect(await known()).not.toContain('- in_public')
         const refused = (await answer(id, false)).body as ProjectMethod
         expect(await versions(refused.trial!.versionsId!)).toMatchObject({
             state: 'taken',
@@ -247,6 +264,16 @@ describe('the same post without and with a method', () => {
 })
 
 describe('the methods of a project', () => {
+    test('a trial version carries the language of the conversation', async () => {
+        world.mind = tries()
+        await world.server.life.write(world.ada.id, dotId, 'A post about the pump?', {
+            language: 'fr',
+        })
+        await settle()
+        const trial = (await read((await blocks())[0]!.methodId!)).trial!
+        expect((await versions(trial.versionsId!)).versions[1]!.name).toBe(fr.developers.name)
+    })
+
     test('ours are read in the language of the person, and added in one gesture', async () => {
         const { library } = await list('fr')
         expect(library.find(item => item.key === 'developers')!.name).toBe(fr.developers.name)
@@ -267,6 +294,13 @@ describe('the methods of a project', () => {
         const [first] = (await list()).methods
         expect((await http('DELETE', `/methods/${first!.id}`)).status).toBe(200)
         expect((await http('POST', '/methods', { name: 'Ours', lines })).status).toBe(201)
+    })
+
+    test('undo restores the same custom method', async () => {
+        const { body } = await http('POST', '/methods', { name: 'Ours', lines })
+        await http('DELETE', `/methods/${body.id}`)
+        const restored = await http('POST', '/methods', { restore: body.id })
+        expect(restored.body).toMatchObject({ id: body.id, state: 'kept', lines })
     })
 
     test('removed, nobody writes with it, and it is not proposed again', async () => {
@@ -364,7 +398,7 @@ describe('the methods of a project', () => {
         await http('POST', '/methods/try', { method: 'in_public', subject: 'The pump', facts })
         for (const { system } of world.seen.filter(isTrial)) {
             expect(system).toContain('Always end with a rhyme.')
-            expect(system).toContain('which win over everything else here')
+            expect(system).toContain('subject to the requested language and length')
         }
     })
 

@@ -62,6 +62,18 @@ export const addMethod = (
         body: { key },
     }) as Promise<ProjectMethod>
 
+export const restoreMethod = (
+    connection: SharedConnection,
+    projectId: string,
+    restore: string,
+    language: string
+) =>
+    sharedJson(connection, at(projectId, '', language), {
+        method: 'POST',
+        withOrigin: true,
+        body: { restore },
+    }) as Promise<ProjectMethod>
+
 export const removeMethod = async (
     connection: SharedConnection,
     projectId: string,

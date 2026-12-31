@@ -80,3 +80,19 @@ export function isProjectGuidelineSnapshot(value: unknown): value is ProjectGuid
 export function projectGuidelineReference(id: string) {
     return `g${id.slice(0, 8)}`
 }
+
+/** Two excerpts may include different amounts of the same instruction. */
+export function sameGuidelineEvidence(basis: string, quote: string) {
+    const words = (value: string) =>
+        value
+            .toLowerCase()
+            .replace(/[^\p{L}\p{N}]+/gu, ' ')
+            .trim()
+    const a = words(basis),
+        b = words(quote)
+    return (
+        a !== '' &&
+        b !== '' &&
+        (a === b || (Math.min(a.length, b.length) >= 8 && (a.includes(b) || b.includes(a))))
+    )
+}

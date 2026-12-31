@@ -226,7 +226,6 @@ function About({ bot, onClose }: { readonly bot: Dot; readonly onClose: () => vo
                         )}
                     </Loaded>
                     <Sources projects={projects} />
-                    <Writing projects={projects} />
                     <Loaded query={memory} title={say('dot_memory_title')}>
                         {data => (
                             <Memory
@@ -289,23 +288,6 @@ function Sources({
                     project={project}
                     onNone={() => setWithout(now => new Set([...now, project.id]))}
                 />
-            ))}
-        </GroupedSection>
-    )
-}
-
-/** The methods and guidelines it writes with, which are the project's too. */
-function Writing({
-    projects,
-}: {
-    readonly projects: readonly { readonly id: string; readonly name: string }[]
-}) {
-    const { say } = useApp()
-    if (projects.length === 0) return null
-    return (
-        <GroupedSection title={say('dot_writes_title')}>
-            {projects.map(project => (
-                <WritingRow key={project.id} project={project} />
             ))}
         </GroupedSection>
     )
@@ -695,6 +677,7 @@ function Memory({
     readonly change: Change
 }) {
     const { say } = useApp()
+    const projects = useBotProjects(bot)
     const [every, setEvery] = useState(false)
     // What the person said or wrote; their answers to cards and what became of posts are summed up.
     const entries = memory.entries
@@ -704,7 +687,11 @@ function Memory({
     return (
         <View style={{ gap: 8 }}>
             <GroupedSection title={say('dot_memory_title')}>
-                {entries.length === 0 ? (
+                {projects.length > 0 ? <Empty>{say('dot_writes_title')}</Empty> : null}
+                {projects.map(project => (
+                    <WritingRow key={project.id} project={project} />
+                ))}
+                {entries.length === 0 && projects.length === 0 ? (
                     <Empty>{say('dot_memory_empty', { name: bot.name })}</Empty>
                 ) : null}
                 {shown.map(entry => (

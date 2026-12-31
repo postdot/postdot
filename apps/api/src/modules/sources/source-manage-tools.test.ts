@@ -8,6 +8,7 @@ import { openDotWorld, type DotWorld, type Reply } from '../dots/life-fixture'
 import { DotError } from '../dots/memory'
 import { canApiKeyAccessRequest, permissionsForCapabilities } from '../projects/api-key-permissions'
 import type { SourceHttpClient } from './source-http'
+import { captureSourceApprovalSnapshot } from './source-manage-tools'
 import { createSourceRuntime } from './source-runtime'
 
 /**
@@ -234,6 +235,19 @@ describe('sources by talking: lazy loading, CRUD, undo, duplicates, social profi
         expect(await sources.list(garden.id)).toHaveLength(0)
 
         // Undo after 5 minutes (still inside the 10-minute window) puts the source back.
+        const snapshot = await captureSourceApprovalSnapshot(
+            'restore_source',
+            { sourceId: added.id },
+            {
+                now: () => world.clock,
+                call: (method, path) => world.server.request(world.ada.cookie, method, path),
+                removedSourceName: (projectId, id) =>
+                    sources.removedName(projectId, id, world.clock - sourceRemovalGraceMs),
+            },
+            { id: garden.id, name: 'Rainfall', timeZone: 'UTC' },
+            {}
+        )
+        expect(snapshot.targets[0]?.title).toBe('Field Blog')
         world.clock += 5 * 60_000
         await say(
             'Restore that source',
@@ -723,6 +737,7 @@ describe('"It is ours" by talking, through the person session (bots and Assistan
             },
             'Added it, tap the card to confirm it is yours.'
         )
+        expect(world.seen.flatMap(turn => turn.results).join(' ')).toContain('one question remains')
         const beforeTap = await sources.list(garden.id)
         expect(beforeTap).toHaveLength(1)
         expect(beforeTap[0]!.address).toBe('https://ours.rainfall.example/')

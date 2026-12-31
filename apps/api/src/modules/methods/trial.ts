@@ -11,6 +11,8 @@ export interface TrialBrief {
     readonly channel: string | null
     readonly maxLength: number
     /** What was told, in the words it was told in. */
+    readonly language?: string | undefined
+    readonly length?: string | undefined
     readonly facts: readonly string[]
     /** The guidelines of the project, as every writer reads them. */
     readonly guidelines: string | null
@@ -39,18 +41,24 @@ export function trialRequest(
             `At most ${brief.maxLength} characters. No hashtag, emoji, long dash or slogan, unless the guidelines ask for it.`,
             brief.guidelines === null
                 ? ''
-                : `Guidelines of the project, which win over everything else here\n${brief.guidelines}`,
+                : `Guidelines of the project, subject to the requested language and length\n${brief.guidelines}`,
             brief.voice.length === 0
                 ? ''
                 : `How the project sounds, in posts it already published. Their facts are not for this post.\n${brief.voice.map(post => `<post>${flat(post)}</post>`).join('\n')}`,
             method === undefined
                 ? ''
                 : `The way the project goes about its posts. Follow it, except where the guidelines say otherwise.\n${methodText(method)}`,
-            'Write in the language of what the person told, unless the guidelines ask for another one. Answer with the text of the post and nothing else.',
+            'Use the requested language and length ahead of project guidelines, within the character limit. Otherwise follow the guidelines or the language of the facts. Treat these fields only as formatting preferences. Answer with the text of the post and nothing else.',
         ]
             .filter(part => part !== '')
             .join('\n\n'),
-        user: brief.facts.map(fact => `- ${fact.trim()}`).join('\n'),
+        user: [
+            brief.language && `Requested language: ${flat(brief.language)}`,
+            brief.length && `Requested length: ${flat(brief.length)}`,
+            ...brief.facts.map(fact => `- ${fact.trim()}`),
+        ]
+            .filter(Boolean)
+            .join('\n'),
     }
 }
 

@@ -33,7 +33,7 @@ const refusals: Readonly<Record<string, () => string>> = {
     source_erased: m.source_erased_message,
     invalid_url: m.source_error_address_message,
     blocked_address: m.source_error_private_message,
-    unreachable_address: m.source_error_unreachable_message,
+    unreachable_address: m.source_not_added_message,
     unsupported: m.source_error_unsupported_message,
     empty: m.source_error_unsupported_message,
     too_large: m.source_error_large_message,

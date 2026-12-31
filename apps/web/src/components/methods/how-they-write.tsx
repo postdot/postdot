@@ -223,6 +223,8 @@ function provenance(entry: Entry, timeZone: string, locale: string) {
     const date = formatDate(entry.updatedAt, timeZone, locale)
     const author = entry.createdByName
     const editor = entry.updatedByName
+    if (entry.revision > 1 && editor !== null && editor === author)
+        return m.guideline_updated({ name: editor, date })
     if (author === null) return editor === null ? date : m.guideline_updated({ name: editor, date })
     if (editor === null || editor === author) return m.guideline_added({ author, date })
     return m.guideline_added_and_edited({ author, editor, date })
@@ -456,8 +458,20 @@ export function HowTheyWrite() {
         refetchOnMount: 'always',
     })
     const methods = useQuery({ ...methodsQuery(project.id, locale), refetchOnMount: 'always' })
+    const [removed, setRemoved] = useState<ProjectMethod[]>([])
     const removal = useMutation({
-        mutationFn: (id: string) => methodChanges(project.id, locale).remove(id),
+        mutationFn: async (method: ProjectMethod) => {
+            const changes = methodChanges(project.id, locale)
+            if (method.state === 'removed') await changes.restore(method.id)
+            else await changes.remove(method.id)
+        },
+        onSuccess: (_, method) =>
+            setRemoved(previous => {
+                const others = previous.filter(item => item.id !== method.id)
+                return method.state === 'removed'
+                    ? others
+                    : [...others, { ...method, state: 'removed' }]
+            }),
         onError: access.reportRefusal,
         onSettled: () =>
             queryClient.invalidateQueries({ queryKey: projectQueryKeys.methods(project.id) }),
@@ -533,7 +547,7 @@ export function HowTheyWrite() {
                     retryLabel={m.common_retry()}
                 />
             ) : null}
-            {used.length + ordered.length > 0 ? (
+            {used.length + removed.length + ordered.length > 0 ? (
                 <SettingsCard>
                     <ul>
                         {used.map(method => (
@@ -542,9 +556,31 @@ export function HowTheyWrite() {
                                 method={method}
                                 canManage={canManage}
                                 pending={removal.isPending}
-                                onRemove={() => removal.mutate(method.id)}
+                                onRemove={() => removal.mutate(method)}
                             />
                         ))}
+                        {removed
+                            .filter(
+                                item =>
+                                    item.projectId === project.id &&
+                                    !used.some(method => method.id === item.id)
+                            )
+                            .map(item => (
+                                <li
+                                    key={item.id}
+                                    role="status"
+                                    className="flex min-h-14 items-center justify-between gap-3 px-4 py-2 text-sm text-muted-foreground">
+                                    <span className="min-w-0 break-words">
+                                        {m.method_removed_message({ name: item.name })}
+                                    </span>
+                                    <Button
+                                        variant="ghost"
+                                        disabled={removal.isPending}
+                                        onClick={() => removal.mutate(item)}>
+                                        {m.common_undo()}
+                                    </Button>
+                                </li>
+                            ))}
                         {ordered.map(entry => (
                             <li key={entry.id}>
                                 {typeof editing === 'object' &&
@@ -570,7 +606,8 @@ export function HowTheyWrite() {
                                             origin(entry, project.timeZone, locale)
                                         )}
                                         people={
-                                            entry.conversationSource === undefined
+                                            entry.conversationSource === undefined ||
+                                            (entry.basis === null && entry.origins.length === 0)
                                                 ? null
                                                 : provenance(entry, project.timeZone, locale)
                                         }

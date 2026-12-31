@@ -9,6 +9,7 @@ import {
     methodProblem,
     readMethod,
     removeMethod,
+    restoreMethod,
     type MethodWords,
 } from '../../lib/methods'
 import { queryKeys } from '../../lib/query-cache'
@@ -124,6 +125,15 @@ export function MethodBlock({
                         )}
                     </Quiet>
                 )}
+                {method.state === 'removed' && method.canDecide
+                    ? link(
+                          say('common_undo'),
+                          () =>
+                              void live.change(connection =>
+                                  restoreMethod(connection, projectId, methodId, locale)
+                              )
+                      )
+                    : null}
                 {trial?.versionsId == null ? null : (
                     <PostVersionsBlock
                         projectId={projectId}

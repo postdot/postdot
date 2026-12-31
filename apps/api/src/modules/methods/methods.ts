@@ -249,12 +249,20 @@ export function createMethodService(options: {
     async function add(
         userId: string,
         projectId: string,
-        input: { readonly key: LibraryMethodKey } | MethodText,
+        input: { readonly key: LibraryMethodKey } | { readonly restore: string } | MethodText,
         language?: string | null
     ): Promise<ProjectMethod> {
         await managedBy(userId, projectId)
         const id = randomUUID()
         const kept = await store.transaction(async () => {
+            if ('restore' in input) {
+                const record = await recordOf(projectId, input.restore)
+                if (record.state !== 'removed') throw moved()
+                await requireRoom(projectId)
+                if (!(await store.change(record, { state: 'kept', decidedBy: userId }, now())))
+                    throw moved()
+                return record.id
+            }
             const known =
                 'key' in input
                     ? (await store.list(projectId)).find(record => record.key === input.key)
@@ -464,6 +472,9 @@ export function createMethodService(options: {
             /** Its key, or its name as they read it. */
             readonly method: string
             readonly subject: string
+            readonly postLanguage?: string | undefined
+            readonly length?: string | undefined
+            readonly requested?: boolean | undefined
             readonly facts: readonly string[]
             readonly channel?: string | undefined
             readonly time?: string | undefined
@@ -481,7 +492,8 @@ export function createMethodService(options: {
               )
         if (key === undefined)
             throw invalid(`No method ${input.method}. One of: ${libraryMethodKeys.join(', ')}.`)
-        const known = (await store.list(projectId)).find(record => record.key === key)
+        const records = await store.list(projectId)
+        const known = records.find(record => record.key === key)
         if (known?.state === 'kept')
             throw new MethodError(
                 409,
@@ -495,6 +507,12 @@ export function createMethodService(options: {
                 'They said no to this method. Do not propose it again: write the post without it.'
             )
         await requireRoom(projectId)
+        if (!input.requested && records.some(record => record.state === 'waiting'))
+            throw new MethodError(
+                409,
+                'method_waiting',
+                'A method already awaits an answer. Write the post without another trial unless they explicitly ask for one.'
+            )
         const facts = input.facts.map(fact => fact.trim()).filter(fact => fact !== '')
         const sheets = [librarySheet(key), libraryIn(language)[key]]
         // The first text is written by a request that does not know a method exists.
@@ -514,7 +532,12 @@ export function createMethodService(options: {
             )
         const { brief, channels } = await briefOf(userId, project, facts, input.channel)
         if (channels.length === 0) throw invalid('This project has no channel to write for yet.')
-        const texts = await write(userId, brief, librarySheet(key), input.by)
+        const texts = await write(
+            userId,
+            { ...brief, language: input.postLanguage, length: input.length },
+            librarySheet(key),
+            input.by
+        )
         // Shown side by side, the same text twice would be a choice about nothing. In the trials, two
         // that a reader tells apart stay under 0.6.
         if (postTextLikeness(texts.without, texts.with) >= 0.7)
@@ -808,7 +831,9 @@ export function createMethodService(options: {
                 serves: record.serves,
             })),
             offered:
-                kept.length >= projectMethodsMax || !writer.ready()
+                kept.length >= projectMethodsMax ||
+                !writer.ready() ||
+                met.some(record => record.state === 'waiting')
                     ? []
                     : libraryMethodKeys
                           .filter(key => !met.some(record => record.key === key))

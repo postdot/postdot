@@ -2483,13 +2483,21 @@ export function createDotLife(options: DotLifeOptions) {
     }
 
     /** What a draft is now, to tell whether somebody changed it since its card was made. */
-    async function draftMark(userId: string, card: DotCardRecord): Promise<string | null> {
+    async function draftMark(
+        userId: string,
+        card: DotCardRecord,
+        after?: AssistantApprovalSnapshot
+    ): Promise<string | null> {
         const { targets } = card.snapshot as unknown as AssistantApprovalSnapshot
         if (!sendsDraft.has(card.tool) || targets.length === 0) return null
         const drafts = []
         for (const { id } of targets) {
             const editor = await manual.getPublicationEditorState(card.projectId, id, userId)
             if (editor === null || editor.publication.state !== 'draft') return null
+            if (after) {
+                const revision = after.targets.find(target => target.id === id)?.draftRevision
+                if (revision == null || editor.draft.revision !== revision + 1) return null
+            }
             const { title, sourceContent } = editor.post
             drafts.push([id, title, sourceContent, editor.draft.content])
         }
@@ -2586,6 +2594,33 @@ export function createDotLife(options: DotLifeOptions) {
             )
             return {
                 ...scoped,
+                async beforeDraftEdit(snapshot) {
+                    const { userId } = await memory.requireDot(dotId)
+                    const untouched: DotCardRecord[] = []
+                    for (const card of await life.waitingCards(dotId)) {
+                        if (
+                            card.seen === null ||
+                            card.projectId !== snapshot.project.id ||
+                            !sendsDraft.has(card.tool)
+                        )
+                            continue
+                        const { targets } = card.snapshot as unknown as AssistantApprovalSnapshot
+                        if (
+                            !targets.every(item =>
+                                snapshot.targets.some(target => target.id === item.id)
+                            )
+                        )
+                            continue
+                        if (card.seen === (await draftMark(userId, card))) untouched.push(card)
+                    }
+                    return async () => {
+                        for (const card of untouched) {
+                            const mark = await draftMark(userId, card, snapshot)
+                            if (mark !== null) await life.cardSeen(card.id, mark)
+                        }
+                    }
+                },
+                readingLanguage: async () => languageOf(await memory.requireDot(dotId)),
                 hasReminders: true,
                 alertChannels: async () =>
                     (await options.rings?.(await memory.requireDot(dotId))) ?? [],
@@ -2723,6 +2758,31 @@ export function createDotLife(options: DotLifeOptions) {
                 },
                 async did(call, snapshot, result, block, source, connectionLink) {
                     const current = await memory.requireDot(dot.id)
+                    if (call.name === 'edit_draft' && snapshot && current.turnId !== null) {
+                        const cardId = fingerprint([current.turnId, call.id, 'completed'])
+                        await life.addCard({
+                            id: cardId,
+                            dotId: dot.id,
+                            turnId: current.turnId,
+                            projectId: snapshot.project.id,
+                            tool: call.name,
+                            arguments: call.arguments,
+                            snapshot: snapshot as unknown as Record<string, unknown>,
+                            remember: null,
+                            createdAt: now(),
+                            completed: true,
+                        })
+                        await addLine(current, {
+                            kind: 'card',
+                            author: 'dot',
+                            text: '',
+                            cardId,
+                            projectId: snapshot.project.id,
+                            turnId: current.turnId,
+                            callId: `did:${call.id}`,
+                        })
+                        return
+                    }
                     const addedSourceId =
                         call.name === addSourceToolName ? (source?.id ?? null) : null
                     const createdLinkId =
@@ -2821,7 +2881,7 @@ export function createDotLife(options: DotLifeOptions) {
                                 oursSnapshot
                             )
                             if (decision.kind === 'answer')
-                                return 'A confirmation card is already waiting in the conversation asking only whether this source is theirs. If they ignore or decline it, the source stays in place (not marked as ours). Do not call set_source_ours again.'
+                                return 'Tell them the source was added and one question remains on the card: is this source theirs? Do not imply ownership was confirmed. If they ignore or decline it, the source stays in place (not marked as ours). Do not call set_source_ours again.'
                         }
                     }
                 },
@@ -3248,7 +3308,7 @@ export function createDotLife(options: DotLifeOptions) {
         if (posts.length === 0) return false
         for (const { id } of posts) {
             const editor = await manual.getPublicationEditorState(card.projectId, id, dot.userId)
-            if (editor === null) continue
+            if (editor === null || (await life.inTrash(id))) continue
             if (!sendsDraft.has(card.tool) || editor.publication.state === 'draft') return false
         }
         return true
@@ -3274,7 +3334,7 @@ export function createDotLife(options: DotLifeOptions) {
                 target.id === 'new'
                     ? null
                     : await manual.getPublicationEditorState(card.projectId, target.id, userId)
-            if (editor === null) continue
+            if (editor === null || (await life.inTrash(target.id))) continue
             const profile = editor.profile.profile
             const { content } = editor.draft
             // A card that changes a text shows the new one: that is what they agree to.

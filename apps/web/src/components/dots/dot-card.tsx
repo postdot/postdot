@@ -1,3 +1,4 @@
+import { refusedDraftStayed } from '@postdot/core/bot-conversation'
 import type { DotCardReason, OutsideSight } from '@postdot/core/bot-conversation'
 import { Button, buttonVariants } from '@postdot/ui/components/button'
 import {
@@ -364,6 +365,9 @@ export function DotCardView({
                         ? m.dot_card_unplanned_label()
                         : m.dot_card_undone_label()}
                 </p>
+            ) : null}
+            {refusedDraftStayed(card) ? (
+                <p className="text-[13px] text-muted-foreground">{m.dot_card_stays_note()}</p>
             ) : null}
             {card.kept ? (
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-muted-foreground">

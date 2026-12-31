@@ -645,6 +645,14 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
             return (await listStmt.all(projectId)).map(presentSource)
         },
 
+        async removedName(projectId: string, id: string, since: number) {
+            const row = await sql
+                .statement<{ name: string }, [string, string, number]>(
+                    'select name from project_sources where project_id = ?1 and id = ?2 and removed_at > ?3'
+                )
+                .get(projectId, id, since)
+            return row?.name ?? null
+        },
         async get(projectId: string, sourceId: string): Promise<ProjectSource | null> {
             const row = await getStmt.get(projectId, sourceId)
             return row === null ? null : presentSource(row)

@@ -367,7 +367,13 @@ export async function captureSourceApprovalSnapshot(
             project,
             ...cross,
             targets: [
-                { id: sourceId, title: sourceId, channelName: '', state: '', scheduledAt: null },
+                {
+                    id: sourceId,
+                    title: (await api.removedSourceName?.(project.id, sourceId)) ?? '',
+                    channelName: '',
+                    state: '',
+                    scheduledAt: null,
+                },
             ],
         }
     }

@@ -45,6 +45,7 @@ export const postVersionsSchema = Type.Object({
     versions: Type.Array(
         Type.Object({ name: Type.String(), texts: Type.Record(Type.String(), Type.String()) })
     ),
+    edited: Type.Optional(Type.Boolean()),
     chosen: Type.Union([Type.Integer(), Type.Null()], {
         description: 'The position of the version that was taken, from 0.',
     }),

@@ -44,7 +44,16 @@ export const methodTools: readonly AssistantToolSpec<DisplayResult | string>[] =
             properties: {
                 project: projectParameter,
                 method: { type: 'string', description: 'Its id, or its key such as developers.' },
+                requested: {
+                    type: 'boolean',
+                    description: 'Only true when they explicitly ask to try a method again.',
+                },
                 subject: text('What the post is about, in a few words of their language.', 120),
+                language: text(
+                    'Output language they requested for this post, even when different from the guidelines.',
+                    100
+                ),
+                length: text('Length they requested for this post.', 100),
                 facts: {
                     type: 'array',
                     items: { type: 'string', maxLength: 1_000 },
@@ -61,7 +70,7 @@ export const methodTools: readonly AssistantToolSpec<DisplayResult | string>[] =
             required: ['project', 'method', 'subject', 'facts'],
             additionalProperties: false,
         },
-        async run({ project: wanted, ...input }, api) {
+        async run({ project: wanted, language, ...input }, api) {
             const project = await resolveProject(api, wanted)
             const used = await api.call(
                 'GET',
@@ -73,7 +82,13 @@ export const methodTools: readonly AssistantToolSpec<DisplayResult | string>[] =
                 throw new AssistantToolError(
                     'the project does not use this method, and it is for them to choose. Write the post without it.'
                 )
-            const made = await ok(api, 'POST', `${pathOf(project.id)}/try`, input)
+            const locale = await api.readingLanguage?.()
+            const made = await ok(
+                api,
+                'POST',
+                `${pathOf(project.id)}/try${locale ? `?language=${encode(locale)}` : ''}`,
+                { ...input, postLanguage: language }
+            )
             return display(
                 'They see both posts, and two buttons: keep the method or not. In one short sentence, say why this method may suit them. Never repeat a text, write no other post, and do not say that one is better.',
                 methodBlock(project.id, made)

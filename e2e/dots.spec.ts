@@ -540,6 +540,8 @@ test('a method is chosen between two posts, corrected on the page, and removed',
         await expect(lines).toContainText('Talk as to a neighbor.')
         await page.getByRole('button', { name: en.common_remove, exact: true }).click()
         await expect(writing.getByRole('listitem')).toHaveCount(1)
+        await page.getByRole('button', { name: en.common_undo, exact: true }).click()
+        await expect(writing.getByRole('link', { name: 'Neighborhood shop' })).toBeVisible()
     } finally {
         await removeBots(page, headers)
         model.close()
@@ -586,6 +588,11 @@ test('a refused draft goes away and can be taken back, and a reminder is on its 
         await composer.press('Enter')
         await expect(log).toContainText('In an hour and a half.')
         await page.goto(`/dashboard/bots/${id}/about`)
+        await expect(
+            page
+                .getByRole('region', { name: en.dot_memory_title })
+                .getByRole('link', { name: /1 guideline/i })
+        ).toBeVisible()
         await expect(page.getByText('Light the oven')).toBeVisible()
         await expect(page.getByText(en.dot_reminder_label)).toBeVisible()
         await audit(page)
@@ -684,6 +691,37 @@ test('a bot proposed in the Assistant is changed on its card, created, and one p
         await expect(page.getByRole('log', { name: 'Mina' })).toContainText('Hello')
         await page.getByRole('link', { name: named(en.dot_page_label, 'Mina') }).click()
         await expect(page.getByText('The comments', { exact: true })).toBeVisible()
+    } finally {
+        await removeBots(page, headers)
+        model.close()
+    }
+})
+
+test('the selected project settings tab is in view on a narrow screen', async ({ page }) => {
+    const { projectId } = await createAuthenticatedProject(page)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(`/dashboard/projects/${projectId}/activity`)
+    const tabs = page.getByRole('navigation', { name: en.nav_project_configuration })
+    await expect(tabs.getByRole('link', { name: en.project_settings_activity_tab })).toBeInViewport(
+        { ratio: 1 }
+    )
+})
+
+test('the empty Assistant offers the first bot on a narrow screen', async ({ page }) => {
+    const model = await companion()
+    const { projectId, headers } = await prepare(page, model.url)
+    try {
+        await page.setViewportSize({ width: 390, height: 844 })
+        await page.goto(`/dashboard/projects/${projectId}/overview`)
+        await page.getByRole('button', { name: en.assistant_title, exact: true }).first().click()
+        await page.getByRole('button', { name: en.nav_show_menu, exact: true }).click()
+        await page.getByRole('button', { name: en.assistant_new_conversation, exact: true }).click()
+        const log = page
+            .getByRole('log')
+            .filter({ has: page.getByRole('list', { name: en.assistant_suggestions_label }) })
+        await expect(log).toBeVisible()
+        await log.getByRole('link', { name: /new bot/i }).click()
+        await expect(page).toHaveURL(/\/dashboard\/bots\/new$/u)
     } finally {
         await removeBots(page, headers)
         model.close()

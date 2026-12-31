@@ -1,5 +1,6 @@
 import type { LibraryMethod, ProjectMethod } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
+import { toast } from '@postdot/ui/components/toast'
 import { cn } from '@postdot/ui/lib/utils'
 import { ArrowLeftIcon } from '@solar-icons/react/linear/arrow-left'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -150,11 +151,27 @@ function OneMethod({
     const remove = useMutation({
         mutationFn: changes.remove,
         ...after,
-        onSuccess: () =>
+        onSuccess: (_, removedId) => {
+            toast.add({
+                title: m.method_removed_message({ name: used!.name }),
+                type: 'success',
+                timeout: 10_000,
+                actionProps: {
+                    children: m.common_undo(),
+                    onClick: () =>
+                        void changes
+                            .restore(removedId)
+                            .then(after.onSettled)
+                            .catch(error =>
+                                toast.add({ title: methodProblem(error), type: 'error' })
+                            ),
+                },
+            })
             void navigate({
                 to: '/dashboard/projects/$projectId/bots',
                 params: { projectId: project.id },
-            }),
+            })
+        },
     })
     const preview = useMutation({ mutationFn: changes.preview })
     const id = used?.id ?? ours!.key

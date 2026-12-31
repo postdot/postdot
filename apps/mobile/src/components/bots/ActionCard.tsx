@@ -1,3 +1,4 @@
+import { refusedDraftStayed } from '@postdot/core/bot-conversation'
 import {
     versionsOf,
     type Dot,
@@ -337,6 +338,7 @@ export function ActionCard({
                           : say('dot_card_undone_label')}
                 </Quiet>
             ) : null}
+            {refusedDraftStayed(card) ? <Quiet>{say('dot_card_stays_note')}</Quiet> : null}
             {card.kept ? (
                 <>
                     <Quiet>{say('dot_card_gone_note')}</Quiet>
