@@ -29,9 +29,12 @@ import { useMutation } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import {
     Fragment,
+    memo,
+    useCallback,
     useEffect,
     useEffectEvent,
     useLayoutEffect,
+    useMemo,
     useRef,
     useState,
     type ReactNode,
@@ -45,6 +48,14 @@ import { AssistantPaneControls } from '@/components/assistant-workspace-controls
 import { FaceOf } from '@/components/dot-face'
 import { DotCardView } from '@/components/dots/dot-card'
 import { DotComposer } from '@/components/dots/dot-composer'
+import {
+    estimateLineHeight,
+    lineGapPx,
+    mergeRanges,
+    prefixOffsets,
+    windowRange,
+    type LineRange,
+} from '@/components/dots/dot-line-window'
 import { RemoveDot } from '@/components/dots/dot-remove'
 import { useDotConversation, useOnline } from '@/components/dots/use-dot-conversation'
 import { EmptyState } from '@/components/empty-state'
@@ -65,6 +76,7 @@ import {
     DotRequestError,
     dotsKey,
     newBotLabel,
+    readLinesAround,
     sameCause,
     shownLines,
     useDotChange,
@@ -72,6 +84,7 @@ import {
     useDots,
     wentSilent,
     type Dot,
+    type DotCard,
     type DotCardAnswer,
     type DotCauseKind,
     type DotConversation,
@@ -224,10 +237,11 @@ interface Place {
 const readingPlaces = new Map<string, Place>()
 
 function placeIn(element: HTMLElement, fromEnd: number): Place {
-    const edge = element.getBoundingClientRect().top
+    const rect = element.getBoundingClientRect()
     for (const line of element.querySelectorAll<HTMLElement>('[data-line]')) {
         const { top, bottom } = line.getBoundingClientRect()
-        if (bottom > edge) return { line: line.dataset.line!, top: top - edge, fromEnd }
+        if (bottom > rect.top && top < rect.bottom)
+            return { line: line.dataset.line!, top: top - rect.top, fromEnd }
     }
     return { line: '', top: 0, fromEnd }
 }
@@ -250,16 +264,25 @@ function Conversation({
     const { userId, split } = workspace
     const watches = useIsLabsFeatureEnabled('assistant-browser') && workspace.browserEnabled
     const browses = dot.browser.projectId !== null
-    const { lines, readOlder, live, connected } = useDotConversation(dot.id)
+    const { lines, readOlder, readNewer, jumpToLine, goNewest, live, connected } =
+        useDotConversation(dot.id)
     const online = useOnline()
     const change = useDotChange(dot.id)
     const projects = useDotProjects(dot)
     const known = lines.data
-    const shown = shownLines(known?.lines ?? [])
-    const places = placesOf(
-        shown,
-        line => ({ block: line.block, theirs: line.author === 'person' && line.kind === 'said' }),
-        lines.dataUpdatedAt
+    const knownLines = known?.lines
+    const shown = useMemo(() => shownLines(knownLines ?? []), [knownLines])
+    const places = useMemo(
+        () =>
+            placesOf(
+                shown,
+                line => ({
+                    block: line.block,
+                    theirs: line.author === 'person' && line.kind === 'said',
+                }),
+                lines.dataUpdatedAt
+            ),
+        [shown, lines.dataUpdatedAt]
     )
     const scroller = useRef<HTMLDivElement>(null)
     /** How far from the end the person reads; the end follows what arrives. */
@@ -273,31 +296,154 @@ function Conversation({
     const project = projects.find(item => item.id === remembered) ?? projects[0]
     const running = live.running || dot.working !== null
     const last = known?.lines.at(-1)
+    const atNewest = known?.hasNewer !== true
 
-    // Older lines came in above: what the person looks at stays where it is.
-    const oldest = known?.lines[0]?.id
+    // Only the lines near the screen are drawn. The heights of drawn lines are
+    // measured and kept; the rest is held by spacers of their estimated height.
+    const [viewTop, setViewTop] = useState(0)
+    const [viewHeight, setViewHeight] = useState(0)
+    const [heightVersion, setHeightVersion] = useState(0)
+    const heights = useRef(new Map<number, number>())
+    const heightsOf = useRef(dot.id)
+    if (heightsOf.current !== dot.id) {
+        heightsOf.current = dot.id
+        heights.current = new Map()
+    }
+    /** The line the window is placed on: a linked line, or where reading was left. */
+    const [around, setAround] = useState<number | undefined>(() =>
+        target === undefined ? Number(readingPlaces.get(dot.id)?.line) || undefined : target
+    )
+    const aroundRef = useRef(around)
+    /** A jump or a coming back is under way: the jump sets the place, nothing keeps another. */
+    const jumping = useRef(false)
+    const [focusLine, setFocusLine] = useState<number | null>(null)
+    const [selectionLines, setSelectionLines] = useState<readonly [number, number] | null>(null)
+    const selectionKept = useRef<readonly [number, number] | null>(null)
+    /**
+     * The line at the top of the screen. The window follows this line, not a
+     * pixel count, so lines arriving above by a page keep the same lines drawn.
+     */
+    const [anchorId, setAnchorId] = useState<number | null>(null)
+    const viewTopRef = useRef(0)
+    const viewHeightRef = useRef(0)
+    const renderedRange = useRef<LineRange>({ start: 0, end: 0 })
+    const offsetsRef = useRef<readonly number[]>([])
+    const heightsListRef = useRef<readonly number[]>([])
+    const shownRef = useRef<readonly DotLine[]>([])
+
+    function syncViewTop(element: HTMLElement, anchorLine?: number) {
+        viewTopRef.current = element.scrollTop
+        setViewTop(element.scrollTop)
+        if (anchorLine !== undefined) setAnchorId(anchorLine)
+        else {
+            const place = placeIn(element, fromEnd.current)
+            if (place.line !== '') setAnchorId(Number(place.line))
+        }
+    }
+
+    function overscanFor(viewport: number) {
+        return Math.max(1500, viewport * 2.5)
+    }
+
+    /** Draws the window for a new scroll position, only when the drawn lines change. */
+    function updateWindow(element: HTMLElement) {
+        const wasAround = aroundRef.current !== undefined && !jumping.current
+        if (wasAround) setAround(undefined)
+        if (jumping.current) return
+        const offsets = offsetsRef.current
+        const heightsList = heightsListRef.current
+        let index = offsets.findIndex((offset, at) => offset + heightsList[at]! > element.scrollTop)
+        if (index === -1) index = shownRef.current.length - 1
+        const range =
+            index < 0
+                ? { start: 0, end: 0 }
+                : windowRange(
+                      offsets,
+                      heightsList,
+                      offsets[index]!,
+                      element.clientHeight,
+                      overscanFor(element.clientHeight)
+                  )
+        const rendered = renderedRange.current
+        if (wasAround || rendered.start !== range.start || rendered.end !== range.end)
+            syncViewTop(element, index >= 0 ? shownRef.current[index]!.id : undefined)
+    }
+
+    /** Remembers how tall the drawn lines are; true when any of them changed. */
+    function measureRows(element: HTMLElement): boolean {
+        let changed = false
+        for (const row of element.querySelectorAll<HTMLElement>('[data-line]')) {
+            const id = Number(row.dataset.line)
+            if (!Number.isSafeInteger(id) || id <= 0) continue
+            let height = row.offsetHeight + lineGapPx
+            const before = row.previousElementSibling
+            if (before instanceof HTMLElement && before.dataset.day !== undefined)
+                height += before.offsetHeight + lineGapPx
+            if (Math.abs((heights.current.get(id) ?? -1) - height) > 0.5) {
+                heights.current.set(id, height)
+                changed = true
+            }
+        }
+        return changed
+    }
+
     useLayoutEffect(() => {
         const element = scroller.current
-        if (element === null) return
-        element.scrollTop = element.scrollHeight - element.clientHeight - fromEnd.current
-    }, [oldest])
+        if (element !== null && measureRows(element)) setHeightVersion(version => version + 1)
+    })
+
+    // What the person looks at stays where it is. After every drawing, the line
+    // recorded on the last scroll is put back at its offset: older lines arriving
+    // above, a picture loading, a narrower frame beside, all pass through here.
+    // At the end, the end stays.
+    function lineAt(element: HTMLElement, place: Place): boolean {
+        const row =
+            place.line === ''
+                ? null
+                : element.querySelector<HTMLElement>(`[data-line="${CSS.escape(place.line)}"]`)
+        if (row === null) return false
+        element.scrollTop +=
+            row.getBoundingClientRect().top - element.getBoundingClientRect().top - place.top
+        return true
+    }
+    useLayoutEffect(() => {
+        const element = scroller.current
+        if (element === null || jumping.current) return
+        if (fromEnd.current === 0 && known?.hasNewer !== true) {
+            const end = element.scrollHeight - element.clientHeight
+            if (element.scrollTop !== end) element.scrollTop = end
+            return
+        }
+        const place = readingPlaces.get(dot.id)
+        if (place !== undefined) lineAt(element, place)
+    })
+
     /** Where it was last: at the end, only moving up is leaving it. */
     const lastTop = useRef(0)
     // The width changes when a page opens beside, and the frame is drawn again with another page:
-    // the line the person was reading stays where it was.
+    // the line the person was reading stays where it was, and its height is measured again.
     const width = useRef(0)
     function keepPlace(element: HTMLElement) {
         const place = readingPlaces.get(dot.id)
-        const line =
-            place && element.querySelector<HTMLElement>(`[data-line="${CSS.escape(place.line)}"]`)
-        if (!place || !line || fromEnd.current === 0) return
-        element.scrollTop +=
-            line.getBoundingClientRect().top - element.getBoundingClientRect().top - place.top
+        if (!place || fromEnd.current === 0) return
+        lineAt(element, place)
     }
     const onResize = useEffectEvent((element: HTMLElement) => {
         if (element.clientWidth === 0) return
-        if (fromEnd.current === 0) element.scrollTop = element.scrollHeight
-        else if (width.current !== element.clientWidth) keepPlace(element)
+        const resized = width.current !== 0 && width.current !== element.clientWidth
+        if (element.clientHeight !== viewHeightRef.current) {
+            viewHeightRef.current = element.clientHeight
+            setViewHeight(element.clientHeight)
+        }
+        if (resized) {
+            heights.current.clear()
+            setHeightVersion(version => version + 1)
+        }
+        if (measureRows(element)) setHeightVersion(version => version + 1)
+        if (fromEnd.current === 0 && !jumping.current && known?.hasNewer !== true)
+            element.scrollTop = element.scrollHeight
+        else keepPlace(element)
+        if (resized) syncViewTop(element)
         width.current = element.clientWidth
     })
     // At the end, it stays there: a new line, an answer being written, a picture that loads.
@@ -326,6 +472,54 @@ function Conversation({
         return () => observer.disconnect()
     }, [more, known?.lines[0]?.id])
 
+    // And the newest is read as the person goes down from a page they jumped to.
+    const future = useRef<HTMLDivElement>(null)
+    const onFuture = useEffectEvent(() => void readNewer().catch(() => {}))
+    const hasNewer = known?.hasNewer === true
+    useEffect(() => {
+        const element = future.current
+        if (element === null || !hasNewer) return
+        const observer = new IntersectionObserver(
+            entries => entries.some(entry => entry.isIntersecting) && onFuture(),
+            { root: scroller.current, rootMargin: '0px 0px 600px' }
+        )
+        observer.observe(element)
+        return () => observer.disconnect()
+    }, [hasNewer, known?.lines.at(-1)?.id])
+
+    // A selection over several lines keeps those lines drawn while it stands,
+    // so the window cannot take the text being selected away.
+    useEffect(() => {
+        function lineOf(node: Node | null): number | undefined {
+            const element = node instanceof HTMLElement ? node : (node?.parentElement ?? null)
+            const row = element?.closest<HTMLElement>('[data-line]')
+            const id = row === null || row === undefined ? NaN : Number(row.dataset.line)
+            return Number.isSafeInteger(id) && id > 0 ? id : undefined
+        }
+        function onSelection() {
+            const selection = document.getSelection()
+            const root = scroller.current
+            if (selection === null || root === null) return
+            let next: readonly [number, number] | null = null
+            if (!selection.isCollapsed) {
+                const from = lineOf(selection.anchorNode)
+                const to = lineOf(selection.focusNode)
+                const inside = (id: number | undefined) =>
+                    id !== undefined && root.querySelector(`[data-line="${id}"]`) !== null
+                const first = inside(from) ? from : inside(to) ? to : undefined
+                const second = inside(to) ? to : inside(from) ? from : undefined
+                if (first !== undefined && second !== undefined)
+                    next = [Math.min(first, second), Math.max(first, second)]
+            }
+            const kept = selectionKept.current
+            if (kept?.[0] === next?.[0] && kept?.[1] === next?.[1]) return
+            selectionKept.current = next
+            setSelectionLines(next)
+        }
+        document.addEventListener('selectionchange', onSelection)
+        return () => document.removeEventListener('selectionchange', onSelection)
+    }, [])
+
     // What is on screen is read.
     const newest = last?.id
     const unread = dot.unread !== null
@@ -342,33 +536,113 @@ function Conversation({
         return () => document.removeEventListener('visibilitychange', read)
     }, [visible, unread, newest, address, client])
 
-    /** Goes to a line, reading the past until it is there; false when it no longer exists. */
-    async function show(
-        find: (conversation: DotConversation) => number | undefined,
-        over: (conversation: DotConversation) => boolean = () => false
-    ) {
-        for (;;) {
-            const current = client.getQueryData<DotConversation>(dotLinesKey(dot.id))
-            if (current === undefined) return false
-            const id = find(current)
-            if (id !== undefined) {
-                // Once the page that holds it is drawn.
-                await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 30)))
-                const element = scroller.current?.querySelector<HTMLElement>(`[data-line="${id}"]`)
-                element?.scrollIntoView({ block: 'center' })
-                element?.focus({ preventScroll: true })
-                return element != null
+    /** Once the line is drawn, center it and give it the focus. */
+    async function bringToView(id: number): Promise<boolean> {
+        for (let tries = 0; tries < 12; tries++) {
+            const element = scroller.current?.querySelector<HTMLElement>(`[data-line="${id}"]`)
+            if (element !== null && element !== undefined) {
+                element.scrollIntoView({ block: 'center' })
+                element.focus({ preventScroll: true })
+                return true
             }
-            if (over(current) || !(await readOlder().catch(() => false))) return false
+            await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 30)))
+        }
+        return false
+    }
+
+    /** Goes to a line already read, placing the window on it first. */
+    async function goToLine(id: number): Promise<boolean> {
+        jumping.current = true
+        setAround(id)
+        try {
+            return await bringToView(id)
+        } finally {
+            jumping.current = false
+            setAround(undefined)
+            const element = scroller.current
+            if (element !== null) syncViewTop(element)
         }
     }
+
+    /**
+     * Goes to a line found by searching what is read, then the past, then towards
+     * the newest: a card answered long ago is reached whichever way it lies.
+     */
+    async function show(find: (conversation: DotConversation) => number | undefined) {
+        const loadedId = () => {
+            const current = client.getQueryData<DotConversation>(dotLinesKey(dot.id))
+            return current === undefined ? undefined : find(current)
+        }
+        jumping.current = true
+        try {
+            let id = loadedId()
+            if (id !== undefined) {
+                setAround(id)
+                return await bringToView(id)
+            }
+            for (;;) {
+                const current = client.getQueryData<DotConversation>(dotLinesKey(dot.id))
+                if (current === undefined || current.complete) break
+                if (!(await readOlder().catch(() => false))) break
+                id = loadedId()
+                if (id !== undefined) {
+                    setAround(id)
+                    return await bringToView(id)
+                }
+            }
+            for (;;) {
+                const current = client.getQueryData<DotConversation>(dotLinesKey(dot.id))
+                if (current === undefined || current.hasNewer !== true) break
+                if (!(await readNewer().catch(() => false))) break
+                id = loadedId()
+                if (id !== undefined) {
+                    setAround(id)
+                    return await bringToView(id)
+                }
+            }
+            return false
+        } finally {
+            jumping.current = false
+            setAround(undefined)
+            const element = scroller.current
+            if (element !== null) syncViewTop(element)
+        }
+    }
+
+    /**
+     * A link to a line reads the page that holds it directly. From there the
+     * past and the newest are read page by page, as the person goes.
+     */
     const reached = useRef<number | undefined>(undefined)
     const onTarget = useEffectEvent((id: number) => {
-        void show(
-            ({ lines: all }) => all.find(item => item.id === id)?.id,
-            // Lines around it are here and it is not: it was erased.
-            ({ lines: all }) => (all[0]?.id ?? 0) < id
-        ).then(found => setGone(!found))
+        void (async () => {
+            const current = client.getQueryData<DotConversation>(dotLinesKey(dot.id))
+            if (current?.lines.some(line => line.id === id)) {
+                setGone(false)
+                await goToLine(id)
+                return
+            }
+            jumping.current = true
+            setAround(id)
+            const page = await jumpToLine(id)
+            if (page === null) {
+                jumping.current = false
+                setAround(undefined)
+                return
+            }
+            // The page asked for holds the line or its neighbors: it was erased.
+            const near =
+                page.lines.find(line => line.id === id) ??
+                page.lines.find(line => line.id > id) ??
+                page.lines.at(-1)
+            setGone(near?.id !== id)
+            if (near === undefined) {
+                jumping.current = false
+                setAround(undefined)
+                return
+            }
+            await goToLine(near.id)
+        })()
     })
     const loaded = known !== undefined
     useEffect(() => {
@@ -376,6 +650,19 @@ function Conversation({
         reached.current = target
         onTarget(target)
     }, [target, loaded])
+
+    /** Comes back to the newest page from a page that was jumped to. */
+    async function goToNewest() {
+        jumping.current = true
+        setAround(undefined)
+        const ok = await goNewest().catch(() => false)
+        await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 30)))
+        const element = scroller.current
+        if (element !== null && ok) element.scrollTop = element.scrollHeight
+        fromEnd.current = 0
+        jumping.current = false
+        if (element !== null) syncViewTop(element)
+    }
 
     /** Says something for them, from a button that holds the whole answer. */
     const writing = useMutation({
@@ -385,69 +672,141 @@ function Conversation({
                 body: { text, language: locale },
             })
             fromEnd.current = 0
-            await client.invalidateQueries({ queryKey: dotLinesKey(dot.id) })
+            const current = client.getQueryData<DotConversation>(dotLinesKey(dot.id))
+            if (current?.hasNewer === true) await goNewest()
+            else await client.invalidateQueries({ queryKey: dotLinesKey(dot.id) })
         },
     })
+    const writeMore = writing.mutate
+    const moreMessage = useCallback(() => writeMore(m.versions_more_message()), [locale, writeMore])
 
-    async function answer(cardId: string, value: DotCardAnswer): Promise<string | null> {
-        try {
-            await dotRequest(`${address}/cards/${encodeURIComponent(cardId)}`, {
-                method: 'POST',
-                body: value,
-            })
-            return null
-        } catch (error) {
-            return error instanceof DotRequestError ? error.code : ''
-        } finally {
-            await client.invalidateQueries({ queryKey: dotLinesKey(dot.id) })
-            void client.invalidateQueries({ queryKey: dotsKey })
-        }
-    }
+    /**
+     * A card answered where it stands: its new state is read from the page that
+     * holds it. Reading the newest page would not bring it, however far back
+     * the person is.
+     */
+    const refreshCardsOf = useCallback(
+        async (cardId: string) => {
+            const current = client.getQueryData<DotConversation>(dotLinesKey(dot.id))
+            const line = current?.lines.find(item => item.cardId === cardId)
+            if (current?.hasNewer !== true || line === undefined) {
+                await client.invalidateQueries({ queryKey: dotLinesKey(dot.id) })
+                return
+            }
+            const page = await readLinesAround(dot.id, line.id).catch(() => null)
+            if (page !== null)
+                client.setQueryData<DotConversation>(dotLinesKey(dot.id), existing =>
+                    existing === undefined
+                        ? existing
+                        : {
+                              ...existing,
+                              cards: new Map([
+                                  ...existing.cards,
+                                  ...page.cards.map(card => [card.id, card] as const),
+                              ]),
+                          }
+                )
+            else await client.invalidateQueries({ queryKey: dotLinesKey(dot.id) })
+        },
+        [client, dot.id]
+    )
+
+    const answerCard = useCallback(
+        async (cardId: string, value: DotCardAnswer): Promise<string | null> => {
+            try {
+                await dotRequest(`${address}/cards/${encodeURIComponent(cardId)}`, {
+                    method: 'POST',
+                    body: value,
+                })
+                return null
+            } catch (error) {
+                return error instanceof DotRequestError ? error.code : ''
+            } finally {
+                await refreshCardsOf(cardId)
+                void client.invalidateQueries({ queryKey: dotsKey })
+            }
+        },
+        [address, client, dot.id, refreshCardsOf]
+    )
 
     /** Puts a refused draft back, and opens it. */
-    async function takeBack(cardId: string): Promise<boolean> {
-        try {
-            const draft = await dotRequest<{ projectId: string; publicationId: string }>(
-                `${address}/cards/${encodeURIComponent(cardId)}/restore`,
-                { method: 'POST' }
-            )
-            void workspace.openBeside(
-                assistantProjectPath(
-                    draft.projectId,
-                    `publications/${encodeURIComponent(draft.publicationId)}`
+    const takeBackCard = useCallback(
+        async (cardId: string): Promise<boolean> => {
+            try {
+                const draft = await dotRequest<{ projectId: string; publicationId: string }>(
+                    `${address}/cards/${encodeURIComponent(cardId)}/restore`,
+                    { method: 'POST' }
                 )
-            )
-            return true
-        } catch {
-            return false
-        } finally {
-            await client.invalidateQueries({ queryKey: dotLinesKey(dot.id) })
-        }
-    }
+                void workspace.openBeside(
+                    assistantProjectPath(
+                        draft.projectId,
+                        `publications/${encodeURIComponent(draft.publicationId)}`
+                    )
+                )
+                return true
+            } catch {
+                return false
+            } finally {
+                await refreshCardsOf(cardId)
+            }
+        },
+        [address, client, dot.id, refreshCardsOf, workspace]
+    )
 
     /** Says, from a card, that everything in a source is theirs. */
-    async function sayOurs(cardId: string, sourceId: string): Promise<boolean> {
-        const card = known?.cards.get(cardId)
-        if (card === undefined) return false
-        try {
-            await api.setProjectSourceOurs(card.projectId, sourceId, true)
-            return true
-        } catch {
-            return false
-        } finally {
-            await client.invalidateQueries({ queryKey: dotLinesKey(dot.id) })
-        }
-    }
+    const sayOursCard = useCallback(
+        async (cardId: string, sourceId: string): Promise<boolean> => {
+            const current = client.getQueryData<DotConversation>(dotLinesKey(dot.id))
+            const card = current?.cards.get(cardId)
+            if (card === undefined) return false
+            try {
+                await api.setProjectSourceOurs(card.projectId, sourceId, true)
+                return true
+            } catch {
+                return false
+            } finally {
+                await refreshCardsOf(cardId)
+            }
+        },
+        [client, dot.id, refreshCardsOf]
+    )
+
+    const eraseRequest = useCallback((line: DotLine) => setErasing(line), [])
 
     async function erase(line: DotLine) {
+        const current = client.getQueryData<DotConversation>(dotLinesKey(dot.id))
+        const neighbour =
+            current?.lines.find(item => item.id > line.id)?.id ??
+            current?.lines.findLast(item => item.id < line.id)?.id
         await change.mutateAsync({ path: `/lines/${line.id}`, method: 'DELETE' })
         client.setQueryData<DotConversation>(
             dotLinesKey(dot.id),
-            current =>
-                current && { ...current, lines: current.lines.filter(({ id }) => id !== line.id) }
+            existing =>
+                existing && {
+                    ...existing,
+                    lines: existing.lines.filter(({ id }) => id !== line.id),
+                }
         )
         setErasing(undefined)
+        // The line that held the focus is gone: its neighbour takes it, so the
+        // keyboard is never left with nowhere to land.
+        requestAnimationFrame(() => {
+            if (document.activeElement !== document.body) return
+            const row =
+                (neighbour === undefined
+                    ? null
+                    : scroller.current?.querySelector<HTMLElement>(`[data-line="${neighbour}"]`)) ??
+                scroller.current?.querySelector<HTMLElement>('[data-line]')
+            row?.focus({ preventScroll: true })
+        })
     }
+
+    const onSent = useCallback(async () => {
+        fromEnd.current = 0
+        const current = client.getQueryData<DotConversation>(dotLinesKey(dot.id))
+        if (current?.hasNewer === true) await goNewest()
+        else await client.invalidateQueries({ queryKey: dotLinesKey(dot.id) })
+    }, [client, dot.id, goNewest])
 
     const waiting = shown.filter(
         line => line.cardId !== null && known?.cards.get(line.cardId)?.state === 'waiting'
@@ -456,8 +815,12 @@ function Conversation({
         dot.waitingCards > 0 &&
         (waiting.length === 0 || shown.indexOf(waiting.at(-1)!) < shown.length - 6)
     const seen =
-        !running && last?.author === 'person' && last.kind === 'said' && dot.seenLineId >= last.id
-    const failed = last?.notice === 'failed' && !running
+        atNewest &&
+        !running &&
+        last?.author === 'person' &&
+        last.kind === 'said' &&
+        dot.seenLineId >= last.id
+    const failed = atNewest && last?.notice === 'failed' && !running
     const nameOf = (projectId: string | null) =>
         projects.length > 1 ? (projects.find(({ id }) => id === projectId)?.name ?? null) : null
     const names = projects.map(({ name }) => name)
@@ -471,6 +834,107 @@ function Conversation({
               : dot.working?.kind === 'wake' || dot.working?.kind === 'event'
                 ? m.dot_working_alone_label({ name: dot.name })
                 : m.dot_working_label({ name: dot.name })
+
+    // The drawn lines: the window around the screen, a line holding the focus,
+    // and the lines a selection stands over. Everything else is a spacer.
+    const newDays = useMemo(
+        () =>
+            shown.map(
+                (line, index) =>
+                    index === 0 || dayOf(shown[index - 1]!.saidAt) !== dayOf(line.saidAt)
+            ),
+        [shown]
+    )
+    const unitHeights = useMemo(
+        () =>
+            shown.map(
+                (line, index) =>
+                    heights.current.get(line.id) ?? estimateLineHeight(line, newDays[index]!)
+            ),
+        // heightVersion stands for the measured heights, which live in a ref.
+        [shown, newDays, heightVersion]
+    )
+    const offsets = useMemo(() => prefixOffsets(unitHeights), [unitHeights])
+    const aroundIndex = around === undefined ? -1 : shown.findIndex(line => line.id === around)
+    const anchorIndex = anchorId === null ? -1 : shown.findIndex(line => line.id === anchorId)
+    const viewport = Math.max(viewHeight, 600)
+    const totalHeight = shown.length === 0 ? 0 : offsets.at(-1)! + unitHeights.at(-1)!
+    const mainRange: LineRange =
+        aroundIndex >= 0
+            ? windowRange(
+                  offsets,
+                  unitHeights,
+                  Math.max(0, offsets[aroundIndex]! + unitHeights[aroundIndex]! / 2 - viewport / 2),
+                  viewport,
+                  overscanFor(viewport)
+              )
+            : anchorIndex >= 0
+              ? windowRange(
+                    offsets,
+                    unitHeights,
+                    offsets[anchorIndex]!,
+                    viewport,
+                    overscanFor(viewport)
+                )
+              : windowRange(
+                    offsets,
+                    unitHeights,
+                    fromEnd.current === 0 ? Math.max(0, totalHeight - viewport) : viewTop,
+                    viewport,
+                    overscanFor(viewport)
+                )
+    const extraRanges: LineRange[] = []
+    if (focusLine !== null) {
+        const index = shown.findIndex(line => line.id === focusLine)
+        if (index >= 0) extraRanges.push({ start: index, end: index + 1 })
+    }
+    if (selectionLines !== null) {
+        const from = shown.findIndex(line => line.id === selectionLines[0])
+        const to = shown.findIndex(line => line.id === selectionLines[1])
+        if (from >= 0 && to >= 0) {
+            const start = Math.min(from, to)
+            const end = Math.max(from, to) + 1
+            // A selection over a few lines keeps them all; over hundreds, its ends.
+            if (end - start <= 200) extraRanges.push({ start, end })
+            else extraRanges.push({ start, end: start + 1 }, { start: end - 1, end })
+        }
+    }
+    const drawnRanges = mergeRanges([mainRange, ...extraRanges])
+    useLayoutEffect(() => {
+        aroundRef.current = around
+        offsetsRef.current = offsets
+        heightsListRef.current = unitHeights
+        shownRef.current = shown
+        renderedRange.current = mainRange
+        // A jump lands on its line before anything is painted, not at whatever
+        // scroll position the page it replaces had left behind.
+        const element = scroller.current
+        if (element === null) return
+        if (jumping.current && aroundIndex >= 0) {
+            element.scrollTop = Math.max(
+                0,
+                offsets[aroundIndex]! - element.clientHeight / 2 + unitHeights[aroundIndex]! / 2
+            )
+            return
+        }
+        // An instant jump (Home, the scroll bar) can land where no line was
+        // drawn, so no place was recorded there. The window's own anchor line
+        // stands in until a real place can be read from the screen.
+        if (jumping.current || fromEnd.current === 0 || anchorIndex < 0) return
+        const stored = readingPlaces.get(dot.id)
+        if (
+            stored?.line &&
+            element.querySelector(`[data-line="${CSS.escape(stored.line)}"]`) !== null
+        )
+            return
+        const row = element.querySelector<HTMLElement>(`[data-line="${anchorId}"]`)
+        if (row === null) return
+        const expected = offsets[anchorIndex]! - element.scrollTop + (more ? 44 : 0) + 8
+        element.scrollTop +=
+            row.getBoundingClientRect().top - element.getBoundingClientRect().top - expected
+        const fresh = placeIn(element, fromEnd.current)
+        if (fresh.line !== '') readingPlaces.set(dot.id, fresh)
+    })
 
     return (
         <section
@@ -562,19 +1026,38 @@ function Conversation({
                 ref={scroller}
                 tabIndex={-1}
                 className="min-h-0 flex-1 overflow-y-auto overscroll-contain outline-none"
+                onFocusCapture={event => {
+                    const row = (event.target as HTMLElement).closest<HTMLElement>('[data-line]')
+                    const id = row === null ? NaN : Number(row.dataset.line)
+                    if (Number.isSafeInteger(id) && id > 0)
+                        setFocusLine(current => (current === id ? current : id))
+                }}
+                onBlurCapture={event => {
+                    const next = event.relatedTarget
+                    if (next instanceof Node && scroller.current?.contains(next)) return
+                    setFocusLine(null)
+                }}
                 onScroll={({ currentTarget: element }) => {
                     if (element.clientWidth === 0 || element.clientWidth !== width.current) return
                     const distance = element.scrollHeight - element.scrollTop - element.clientHeight
                     const wentUp = element.scrollTop < lastTop.current - 1
                     lastTop.current = element.scrollTop
                     // A picture made the conversation longer before this was told: still at the end.
-                    if (fromEnd.current === 0 && !wentUp && distance >= 24) {
+                    if (
+                        fromEnd.current === 0 &&
+                        !wentUp &&
+                        distance >= 24 &&
+                        known?.hasNewer !== true
+                    ) {
                         element.scrollTop = element.scrollHeight
+                        updateWindow(element)
                         return
                     }
                     fromEnd.current = distance < 24 ? 0 : distance
                     setAway(distance > 600)
-                    readingPlaces.set(dot.id, placeIn(element, fromEnd.current))
+                    const place = placeIn(element, fromEnd.current)
+                    if (place.line !== '') readingPlaces.set(dot.id, place)
+                    updateWindow(element)
                 }}>
                 <div
                     ref={content}
@@ -613,69 +1096,86 @@ function Conversation({
                     ) : null}
                     <div role="log" aria-label={dot.name}>
                         <ol className="flex flex-col gap-3">
-                            {shown.map((line, index) => {
-                                const before = shown[index - 1]
-                                const newDay =
-                                    before === undefined ||
-                                    dayOf(before.saidAt) !== dayOf(line.saidAt)
-                                return (
-                                    <Fragment key={line.id}>
-                                        {newDay ? (
-                                            <li className="pt-3 text-[13px] font-medium text-muted-foreground first:pt-0">
-                                                <time dateTime={dayOf(line.saidAt)}>
-                                                    {dayLabel(line.saidAt, locale)}
-                                                </time>
-                                            </li>
-                                        ) : null}
-                                        <LineRow
-                                            line={line}
-                                            dot={dot}
-                                            cause={
-                                                line.cause !== null &&
-                                                (newDay ||
-                                                    !sameCause(line.cause, before?.cause ?? null))
-                                                    ? line.cause
-                                                    : null
-                                            }
-                                            place={places.of(index)}
-                                            silent={!running && wentSilent(shown, index)}
-                                            projectName={nameOf(
-                                                line.block && 'projectId' in line.block
-                                                    ? (line.block.projectId ?? line.projectId)
-                                                    : line.projectId
-                                            )}
-                                            onErase={() => setErasing(line)}>
-                                            {line.cardId === null ||
-                                            line.kind !== 'card' ||
-                                            !known?.cards.has(line.cardId) ? null : (
-                                                <DotCardView
-                                                    card={known.cards.get(line.cardId)!}
+                            {(() => {
+                                const blocks: ReactNode[] = []
+                                let cursor = 0
+                                const spacer = (from: number, to: number, key: string) => {
+                                    const height =
+                                        offsets[to - 1]! +
+                                        unitHeights[to - 1]! -
+                                        offsets[from]! -
+                                        lineGapPx
+                                    blocks.push(
+                                        <li
+                                            key={key}
+                                            aria-hidden="true"
+                                            style={{ height: Math.max(0, height) }}
+                                        />
+                                    )
+                                }
+                                for (const range of drawnRanges) {
+                                    if (range.start > cursor)
+                                        spacer(cursor, range.start, `up-${range.start}`)
+                                    for (let index = range.start; index < range.end; index++) {
+                                        const line = shown[index]!
+                                        const before = shown[index - 1]
+                                        const newDay = newDays[index]!
+                                        blocks.push(
+                                            <Fragment key={line.id}>
+                                                {newDay ? (
+                                                    <li
+                                                        data-day={dayOf(line.saidAt)}
+                                                        className="pt-3 text-[13px] font-medium text-muted-foreground first:pt-0">
+                                                        <time dateTime={dayOf(line.saidAt)}>
+                                                            {dayLabel(line.saidAt, locale)}
+                                                        </time>
+                                                    </li>
+                                                ) : null}
+                                                <LineRow
+                                                    line={line}
                                                     dot={dot}
-                                                    projectName={nameOf(line.projectId)}
-                                                    onAnswer={value => answer(line.cardId!, value)}
-                                                    onTakeBack={() => takeBack(line.cardId!)}
-                                                    onMore={
-                                                        running || writing.isPending
-                                                            ? undefined
-                                                            : () =>
-                                                                  writing.mutate(
-                                                                      m.versions_more_message()
-                                                                  )
+                                                    cause={
+                                                        line.cause !== null &&
+                                                        (newDay ||
+                                                            !sameCause(
+                                                                line.cause,
+                                                                before?.cause ?? null
+                                                            ))
+                                                            ? line.cause
+                                                            : null
                                                     }
-                                                    onOurs={sourceId =>
-                                                        sayOurs(line.cardId!, sourceId)
-                                                    }
-                                                    onSeePage={
-                                                        watches
-                                                            ? () => workspace.openBrowser('person')
+                                                    place={places.of(index)}
+                                                    silent={!running && wentSilent(shown, index)}
+                                                    projectName={nameOf(
+                                                        line.block && 'projectId' in line.block
+                                                            ? (line.block.projectId ??
+                                                                  line.projectId)
+                                                            : line.projectId
+                                                    )}
+                                                    card={
+                                                        line.cardId !== null && line.kind === 'card'
+                                                            ? known?.cards.get(line.cardId)
                                                             : undefined
                                                     }
+                                                    cardProjectName={nameOf(line.projectId)}
+                                                    cardActionsEnabled={
+                                                        !running && !writing.isPending
+                                                    }
+                                                    seePage={watches}
+                                                    onAnswer={answerCard}
+                                                    onTakeBack={takeBackCard}
+                                                    onOurs={sayOursCard}
+                                                    onMore={moreMessage}
+                                                    onErase={eraseRequest}
                                                 />
-                                            )}
-                                        </LineRow>
-                                    </Fragment>
-                                )
-                            })}
+                                            </Fragment>
+                                        )
+                                    }
+                                    cursor = range.end
+                                }
+                                if (cursor < shown.length) spacer(cursor, shown.length, 'down-end')
+                                return blocks
+                            })()}
                             {live.partial === '' ? null : (
                                 <li className="max-w-[34rem]">
                                     <AssistantMarkdown
@@ -685,6 +1185,7 @@ function Conversation({
                             )}
                         </ol>
                     </div>
+                    {hasNewer ? <div ref={future} aria-hidden="true" /> : null}
                     {running && live.partial === '' && shown.length > 0 ? (
                         <p
                             role="status"
@@ -701,7 +1202,7 @@ function Conversation({
                             ) : null}
                         </p>
                     ) : null}
-                    {places.last === null || running ? null : (
+                    {places.last === null || running || !atNewest ? null : (
                         <VersionsLeftAnswers
                             projectId={places.last.projectId}
                             versionsId={places.last.versionsId}
@@ -760,8 +1261,11 @@ function Conversation({
                                 variant="secondary"
                                 size="sm"
                                 onClick={() => {
-                                    const element = scroller.current
-                                    if (element) element.scrollTop = element.scrollHeight
+                                    if (hasNewer) void goToNewest()
+                                    else {
+                                        const element = scroller.current
+                                        if (element) element.scrollTop = element.scrollHeight
+                                    }
                                 }}>
                                 {m.dot_newest_button()}
                             </Button>
@@ -780,10 +1284,7 @@ function Conversation({
                     dot={dot}
                     projectId={project?.id ?? null}
                     running={running}
-                    onSent={() => {
-                        fromEnd.current = 0
-                        return client.invalidateQueries({ queryKey: dotLinesKey(dot.id) })
-                    }}
+                    onSent={onSent}
                 />
             </div>
             <RemoveDot dot={dot} open={removing} onClose={() => setRemoving(false)} />
@@ -877,14 +1378,21 @@ function DotNotice({
     )
 }
 
-function LineRow({
+const LineRow = memo(function LineRow({
     line,
     dot,
     cause,
     silent,
     projectName,
     place: blockPlace,
-    children,
+    card,
+    cardProjectName,
+    cardActionsEnabled,
+    seePage,
+    onAnswer,
+    onTakeBack,
+    onOurs,
+    onMore,
     onErase,
 }: {
     readonly line: DotLine
@@ -895,10 +1403,18 @@ function LineRow({
     readonly silent: boolean
     /** Named when the bot takes care of several projects. */
     readonly projectName: string | null
-    readonly children: ReactNode
-    readonly onErase: () => void
+    readonly card: DotCard | undefined
+    readonly cardProjectName: string | null
+    readonly cardActionsEnabled: boolean
+    readonly seePage: boolean
+    readonly onAnswer: (cardId: string, value: DotCardAnswer) => Promise<string | null>
+    readonly onTakeBack: (cardId: string) => Promise<boolean>
+    readonly onOurs: (cardId: string, sourceId: string) => Promise<boolean>
+    readonly onMore: () => void
+    readonly onErase: (line: DotLine) => void
 }) {
     const { locale } = useLanguage()
+    const workspace = useAssistantWorkspace()
     const place = { 'data-line': line.id, tabIndex: -1 }
     const time = formatViewerDateTime(line.saidAt, locale)
     if (line.block)
@@ -945,7 +1461,18 @@ function LineRow({
         return (
             <li {...place} className="flex flex-col gap-2 rounded-md outline-none">
                 {cause === null ? null : <Cause cause={cause} saidAt={line.saidAt} />}
-                {children}
+                {card === undefined ? null : (
+                    <DotCardView
+                        card={card}
+                        dot={dot}
+                        projectName={cardProjectName}
+                        onAnswer={value => onAnswer(card.id, value)}
+                        onTakeBack={() => onTakeBack(card.id)}
+                        onMore={cardActionsEnabled ? onMore : undefined}
+                        onOurs={sourceId => onOurs(card.id, sourceId)}
+                        onSeePage={seePage ? () => workspace.openBrowser('person') : undefined}
+                    />
+                )}
             </li>
         )
     const mine = line.author === 'person'
@@ -987,7 +1514,7 @@ function LineRow({
                         <DropdownMenuItem onClick={() => void copyToClipboard(text)}>
                             {m.common_copy()}
                         </DropdownMenuItem>
-                        <DropdownMenuItem variant="destructive" onClick={onErase}>
+                        <DropdownMenuItem variant="destructive" onClick={() => onErase(line)}>
                             {m.common_clear()}
                         </DropdownMenuItem>
                     </DropdownMenuContent>
@@ -1008,4 +1535,4 @@ function LineRow({
             ) : null}
         </li>
     )
-}
+})

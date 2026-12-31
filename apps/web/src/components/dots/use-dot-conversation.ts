@@ -1,6 +1,6 @@
 import { looksInSources, type ActivityView } from '@postdot/core/assistant-conversation'
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import {
     dotLinesKey,
@@ -92,22 +92,25 @@ export function useDotConversation(dotId: string) {
      * Reads the page that holds a line directly, and reads from there. Null when
      * a newer jump took its place while it was asked for.
      */
-    async function jumpToLine(line: number): Promise<DotLinesPage | null> {
-        const token = ++jumped.current
-        const page = await readLinesAround(dotId, line).catch(() => null)
-        if (page === null || token !== jumped.current) return null
-        client.setQueryData<DotConversation>(key, () => mergeAround(page))
-        return page
-    }
+    const jumpToLine = useCallback(
+        async (line: number): Promise<DotLinesPage | null> => {
+            const token = ++jumped.current
+            const page = await readLinesAround(dotId, line).catch(() => null)
+            if (page === null || token !== jumped.current) return null
+            client.setQueryData<DotConversation>(key, () => mergeAround(page))
+            return page
+        },
+        [client, dotId, key]
+    )
 
     /** Comes back to the newest page, letting the page that was read go. */
-    async function goNewest(): Promise<boolean> {
+    const goNewest = useCallback(async (): Promise<boolean> => {
         const token = ++jumped.current
         const page = await readLines(dotId, undefined).catch(() => null)
         if (page === null || token !== jumped.current) return false
         client.setQueryData<DotConversation>(key, () => mergeNewest(undefined, page))
         return true
-    }
+    }, [client, dotId, key])
 
     const [live, setLive] = useState(quiet)
     const [connected, setConnected] = useState(true)
