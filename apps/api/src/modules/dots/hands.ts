@@ -208,7 +208,12 @@ export function createDotHands(options: {
     /** What the person wrote for this turn, newest first. */
     readonly said: (dot: DotRecord, turn: DotTurnRecord) => Promise<string>
     /** Whether that only says yes to the one question the bot had just asked. */
-    readonly agreed: (dot: DotRecord, turn: DotTurnRecord) => Promise<string | null>
+    readonly agreed: (
+        dot: DotRecord,
+        turn: DotTurnRecord,
+        projectId: string,
+        tool: string
+    ) => Promise<string | null>
     /** What came from outside in the turns that the model still reads. */
     readonly outsideInView: (dot: DotRecord) => Promise<OutsideReads>
     /** Notes that a turn read something else than a source of its projects. */
@@ -319,10 +324,14 @@ export function createDotHands(options: {
                 why: 'Not done: they want few proposals, and nobody asked for this one. When it must not wait, tell them in a few words; otherwise leave it.',
             }
         const most = waitingCardsMax[dot.initiative]
-        if (alone && waiting.length - same.length >= most)
+        // Limit unsolicited turns, without cutting a task off halfway through its proposals.
+        const pending = new Set(
+            waiting.filter(card => !same.includes(card)).map(card => card.turnId)
+        )
+        if (alone && !pending.has(turn.id) && pending.size >= most)
             return {
                 kind: 'refuse',
-                why: `Not done: ${most === 1 ? 'a card already waits' : `${most} cards already wait`} for their answer. Another one now would only pile up.`,
+                why: `Not done: ${most === 1 ? 'one proposal already waits' : `${most} proposals already wait`} for their answer. Another one now would only pile up.`,
             }
         // One turn, one call, one card: a restart finds the one it made.
         const id = createHash('sha256').update(`${turn.id}:${call.id}`).digest('hex').slice(0, 32)
@@ -357,7 +366,7 @@ export function createDotHands(options: {
                     : 'Leave the page as it is until they answer: anything you do on it takes this card back. '
             }NOT DONE. ${
                 snapshot.targets.length > 0 ? 'Nothing is planned, moved or public. ' : ''
-            }A card with the exact content now waits for them in the conversation, as long as needed, and you will know what they answer. ${why}${
+            }A card waits. Call every other independent tool for this task now so they can decide together. Only steps that need this result must wait. ${why}${
                 alone
                     ? 'If they should hear about it now, tell them why in a few words. '
                     : 'Say why in a few words. '
@@ -475,7 +484,8 @@ export function createDotHands(options: {
                 free: !tool.approval,
                 crossProject: false,
                 said,
-                agreed: async () => (alone ? null : options.agreed(dot, turn)),
+                agreed: async () =>
+                    alone ? null : options.agreed(dot, turn, project.id, call.name),
                 unattended: false,
                 initiative: alone,
                 standing: true,

@@ -531,3 +531,18 @@ describe('what its projects say about themselves', () => {
         await settle()
     })
 })
+
+test('accepting a picture resumes the requested plan without a second card', async () => {
+    await open({ pictures: true })
+    const post = await world.post(garden, 'Frost tonight')
+    world.mind = once('generate_image', () => ({ project: 'Rainfall', prompt: 'A frozen leaf' }))
+    await say('Make a picture and plan the frost post for tomorrow')
+    world.mind = once('schedule_publications', () => ({
+        project: 'Rainfall',
+        publications: [post],
+        time: '2027-01-06 09:30',
+    }))
+    await answers(true)
+    expect((await world.rows.publication(post))!.state).toBe('scheduled')
+    expect(await world.rows.waitingCards(dotId)).toHaveLength(0)
+})

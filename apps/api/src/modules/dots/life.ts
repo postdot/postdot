@@ -332,8 +332,36 @@ export function createDotLife(options: DotLifeOptions) {
             .reverse()
             .join('\n')
     /** Whether they only said yes to the question just before. */
-    const agreedIn = async (dot: DotRecord, turn: DotTurnRecord) => {
+    const agreedIn = async (
+        dot: DotRecord,
+        turn: DotTurnRecord,
+        projectId: string,
+        tool: string
+    ) => {
         const [first, ...more] = await theirLines(dot, turn)
+        // A successful prerequisite resumes the person's request, never a later conversation.
+        if (!first && ['schedule_publications', 'attach_media', 'edit_draft'].includes(tool)) {
+            const events = await life.turnHappenings(dot.id, turn.id)
+            if (
+                events.length === 0 ||
+                events.some(
+                    item =>
+                        item.kind !== 'card' ||
+                        item.projectId !== projectId ||
+                        !item.id.startsWith('card:')
+                )
+            )
+                return null
+            for (const item of events) {
+                const card = await life.card(dot.id, item.id.slice(5))
+                if (card?.state !== 'done' || card.projectId !== projectId) return null
+                const original = await life.turn(card.turnId)
+                if (original?.kind !== 'person' || original.heardLineId !== turn.heardLineId)
+                    return null
+            }
+            const request = await life.line(dot.id, turn.heardLineId)
+            return request?.author === 'person' ? request.text : null
+        }
         if (first === undefined || more.length > 0 || !saysYes(first.text)) return null
         const [before] = await life.linesBefore(dot.id, first.id, 1)
         return before?.author === 'dot' && before.kind === 'said' ? onlyQuestion(before.text) : null
