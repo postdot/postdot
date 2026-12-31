@@ -85,7 +85,10 @@ const settings = {
     projects: Type.Optional(Type.Union([Type.Literal('all'), Type.Array(Type.String())])),
     purpose: Type.Optional(nullableText),
     manner: Type.Optional(nullableText),
-    initiative: Type.Optional(Type.Enum(botInitiatives)),
+    // Keep the existing 400 dot_invalid response from readInitiative.
+    initiative: Type.Optional(
+        Type.String({ description: `Choose one of ${botInitiatives.join(', ')}.` })
+    ),
     timeZone: Type.Optional(nullableText),
     quiet: Type.Optional(
         Type.Union([Type.Null(), Type.Object({ from: minute, to: minute })], {
