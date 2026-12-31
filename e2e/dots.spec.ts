@@ -714,11 +714,14 @@ test('the empty Assistant offers the first bot on a narrow screen', async ({ pag
         await page.setViewportSize({ width: 390, height: 844 })
         await page.goto(`/dashboard/projects/${projectId}/overview`)
         await page.getByRole('button', { name: en.assistant_title, exact: true }).first().click()
+        await page.getByRole('button', { name: en.nav_show_menu, exact: true }).click()
+        await page.getByRole('button', { name: en.assistant_new_conversation, exact: true }).click()
         const log = page
             .getByRole('log')
             .filter({ has: page.getByRole('list', { name: en.assistant_suggestions_label }) })
         await expect(log).toBeVisible()
-        await expect(log.getByRole('link', { name: /new bot/i })).toBeVisible()
+        await log.getByRole('link', { name: /new bot/i }).click()
+        await expect(page).toHaveURL(/\/dashboard\/bots\/new$/u)
     } finally {
         await removeBots(page, headers)
         model.close()
