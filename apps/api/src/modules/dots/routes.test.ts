@@ -46,6 +46,10 @@ test('the person makes a dot, writes to it, reads the conversation and erases a 
     ])
     const { body: older } = await call('GET', `/${id}/lines?before=${written.lineId}`)
     expect(older.lines).toHaveLength(1)
+    const replyId = page.lines[1].id as number
+    const { body: after } = await call('GET', `/${id}/lines?after=${written.lineId}&limit=1`)
+    expect(after.lines).toMatchObject([{ id: replyId, author: 'dot' }])
+    expect((await call('GET', `/${id}/lines?after=${replyId}`)).body.lines).toHaveLength(0)
     expect((await call('DELETE', `/${id}/lines/${written.lineId}`)).status).toBe(200)
     expect((await call('GET', `/${id}/lines`)).body.lines).toHaveLength(2)
 })

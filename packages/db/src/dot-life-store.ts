@@ -268,12 +268,19 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                 )
             ).reverse()
         },
-        linesAfter: (dotId: string, after: number) =>
-            all<DotLineRecord>(
-                `select ${lineColumns} from dot_lines where dot_id = ?1 and id > ?2 order by id`,
-                dotId,
-                after
-            ),
+        linesAfter: (dotId: string, after: number, limit?: number) =>
+            limit === undefined
+                ? all<DotLineRecord>(
+                      `select ${lineColumns} from dot_lines where dot_id = ?1 and id > ?2 order by id`,
+                      dotId,
+                      after
+                  )
+                : all<DotLineRecord>(
+                      `select ${lineColumns} from dot_lines where dot_id = ?1 and id > ?2 order by id limit ?3`,
+                      dotId,
+                      after,
+                      limit
+                  ),
         /** What waits for the person: the first line they did not read, how many, and the cards. */
         async waitingForThem(dotId: string) {
             const unread = await all<DotLineRecord>(
