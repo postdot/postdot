@@ -237,7 +237,7 @@ test('the stream says what changed and carries the answer being written', async 
     await reader.cancel()
 })
 
-async function withKey(actionAccess: string[], projectIds?: string[]) {
+async function withKey(actionAccess: string[], projectIds?: string[], base = root) {
     const made = await world.server.request(world.ada.cookie, 'POST', '/api/api-keys', {
         name: 'Bot client',
         actionAccess,
@@ -246,7 +246,7 @@ async function withKey(actionAccess: string[], projectIds?: string[]) {
     expect(made.status).toBe(201)
     return async (method: string, path: string, body?: unknown) =>
         world.server.app.handle(
-            new Request('http://localhost:3000' + root + path, {
+            new Request('http://localhost:3000' + base + path, {
                 method,
                 headers: {
                     authorization: 'Bearer ' + made.body.token,
@@ -292,4 +292,35 @@ test('even an unrestricted key cannot grant a bot standing permission', async ()
     expect(
         (await key('POST', '/' + id + '/cards/one', { allow: true, remember: true })).status
     ).toBe(403)
+})
+
+test('MCP discovers bot tools and delivers a message through the scoped API', async () => {
+    const key = await withKey(['bot:read', 'bot:write'], [garden.id], '/mcp')
+    const tool = async (name: string, args: object) => {
+        const response = await key('POST', '', {
+            jsonrpc: '2.0',
+            id: 1,
+            method: 'tools/call',
+            params: { name, arguments: args },
+        })
+        const reply = (await response.json()) as {
+            result: { isError: boolean; content: { text: string }[] }
+        }
+        expect(reply.result).toMatchObject({ isError: false })
+        return JSON.parse(reply.result.content[0]!.text)
+    }
+    expect((await tool('find_tools', { query: 'send bot message' })).tools).toContainEqual(
+        expect.objectContaining({ name: 'send_bot_message' })
+    )
+    world.mind = () => 'On Tuesday.'
+    const sent = await tool('run_tool', {
+        name: 'send_bot_message',
+        arguments: { id, text: 'When?' },
+    })
+    await world.server.life.settled()
+    const page = await tool('run_read_tool', { name: 'list_bot_lines', arguments: { id } })
+    expect(page.lines).toContainEqual(expect.objectContaining({ id: sent.lineId, text: 'When?' }))
+    expect(page.lines).toContainEqual(
+        expect.objectContaining({ author: 'dot', text: 'On Tuesday.' })
+    )
 })
