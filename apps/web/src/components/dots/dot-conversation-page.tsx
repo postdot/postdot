@@ -48,6 +48,7 @@ import { AssistantPaneControls } from '@/components/assistant-workspace-controls
 import { FaceOf } from '@/components/dot-face'
 import { DotCardView } from '@/components/dots/dot-card'
 import { DotComposer } from '@/components/dots/dot-composer'
+import { DotDayFinder } from '@/components/dots/dot-day-finder'
 import {
     estimateLineHeight,
     lineGapPx,
@@ -288,6 +289,10 @@ function Conversation({
     /** How far from the end the person reads; the end follows what arrives. */
     const fromEnd = useRef(target === undefined ? (readingPlaces.get(dot.id)?.fromEnd ?? 0) : 0)
     const [away, setAway] = useState(false)
+    /** When the line at the top of the screen was said, once they went up. */
+    const [topAt, setTopAt] = useState<number>()
+    /** Where the unread lines started when they came in; it stays while they are here. */
+    const [unreadFrom] = useState(() => dot.unread?.lineId)
     const [erasing, setErasing] = useState<DotLine>()
     const [gone, setGone] = useState(false)
     const [removing, setRemoving] = useState(false)
@@ -296,6 +301,11 @@ function Conversation({
     const project = projects.find(item => item.id === remembered) ?? projects[0]
     const running = live.running || dot.working !== null
     const last = known?.lines.at(-1)
+    // Under what they had read; nothing to tell apart when all of it is new.
+    const unreadLine =
+        unreadFrom === undefined || (shown[0]?.id ?? Infinity) >= unreadFrom
+            ? undefined
+            : shown.find(line => line.id >= unreadFrom && line.author !== 'person')?.id
     const atNewest = known?.hasNewer !== true
 
     // Only the lines near the screen are drawn. The heights of drawn lines are
@@ -536,13 +546,15 @@ function Conversation({
         return () => document.removeEventListener('visibilitychange', read)
     }, [visible, unread, newest, address, client])
 
-    /** Once the line is drawn, center it and give it the focus. */
-    async function bringToView(id: number): Promise<boolean> {
+    /** Once the line is drawn, center it and give it the focus, or read on from it. */
+    async function bringToView(id: number, atTop = false): Promise<boolean> {
         for (let tries = 0; tries < 12; tries++) {
             const element = scroller.current?.querySelector<HTMLElement>(`[data-line="${id}"]`)
             if (element !== null && element !== undefined) {
-                element.scrollIntoView({ block: 'center' })
-                element.focus({ preventScroll: true })
+                element.scrollIntoView({ block: atTop ? 'start' : 'center' })
+                // Its day, or the mark of what is new, stays visible over it.
+                if (atTop) scroller.current!.scrollTop -= 46
+                else element.focus({ preventScroll: true })
                 return true
             }
             await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 30)))
@@ -551,11 +563,11 @@ function Conversation({
     }
 
     /** Goes to a line already read, placing the window on it first. */
-    async function goToLine(id: number): Promise<boolean> {
+    async function goToLine(id: number, atTop = false): Promise<boolean> {
         jumping.current = true
         setAround(id)
         try {
-            return await bringToView(id)
+            return await bringToView(id, atTop)
         } finally {
             jumping.current = false
             setAround(undefined)
@@ -650,6 +662,52 @@ function Conversation({
         reached.current = target
         onTarget(target)
     }, [target, loaded])
+
+    /** Goes to the first line said from the start of a day on. */
+    async function goToDay(at: number) {
+        const current = client.getQueryData<DotConversation>(dotLinesKey(dot.id))
+        const loaded = current?.lines ?? []
+        const from = (all: readonly DotLine[]) =>
+            shownLines(all).find(line => line.saidAt >= at) ?? shownLines(all).at(-1)
+        const read =
+            current !== undefined &&
+            ((loaded[0]?.saidAt ?? Infinity) < at || current.complete) &&
+            ((loaded.at(-1)?.saidAt ?? 0) >= at || current.hasNewer !== true)
+        let line = read ? from(loaded) : undefined
+        if (!read) {
+            jumping.current = true
+            const page = await jumpToLine({ at })
+            line = page === null ? undefined : from(page.lines)
+        }
+        if (line === undefined) {
+            jumping.current = false
+            return
+        }
+        // Nothing to say that a line is missing: a day without a word leads to the next one.
+        await goToLine(line.id, true)
+    }
+
+    // Coming back after a while, they read on from the first line they did not see. When all of it
+    // fits on the screen, the end shows too.
+    const resumed = useRef(target !== undefined || unreadFrom === undefined)
+    const onResume = useEffectEvent((id: number) => {
+        void (async () => {
+            if (!shown.some(line => line.id >= id && line.id !== shown[0]?.id)) return
+            if ((shown[0]?.id ?? Infinity) > id) {
+                jumping.current = true
+                if ((await jumpToLine(id)) === null) {
+                    jumping.current = false
+                    return
+                }
+            }
+            await goToLine(id, true)
+        })()
+    })
+    useEffect(() => {
+        if (resumed.current || !loaded || unreadFrom === undefined) return
+        resumed.current = true
+        onResume(unreadFrom)
+    }, [loaded, unreadFrom])
 
     /** Comes back to the newest page from a page that was jumped to. */
     async function goToNewest() {
@@ -1022,6 +1080,17 @@ function Conversation({
                 </DropdownMenu>
                 {split ? <AssistantPaneControls onCollapse={() => {}} /> : null}
             </header>
+            {away && topAt !== undefined ? (
+                <div className="relative z-10">
+                    <div className="pointer-events-none absolute inset-x-0 top-1 flex justify-center [&>*]:pointer-events-auto">
+                        <DotDayFinder
+                            at={topAt}
+                            since={dot.createdAt}
+                            onDay={day => void goToDay(day)}
+                        />
+                    </div>
+                </div>
+            ) : null}
             <div
                 ref={scroller}
                 tabIndex={-1}
@@ -1057,6 +1126,11 @@ function Conversation({
                     setAway(distance > 600)
                     const place = placeIn(element, fromEnd.current)
                     if (place.line !== '') readingPlaces.set(dot.id, place)
+                    const top = shown.find(line => String(line.id) === place.line)
+                    if (top !== undefined)
+                        setTopAt(now =>
+                            now !== undefined && dayOf(now) === dayOf(top.saidAt) ? now : top.saidAt
+                        )
                     updateWindow(element)
                 }}>
                 <div
@@ -1129,6 +1203,13 @@ function Conversation({
                                                         <time dateTime={dayOf(line.saidAt)}>
                                                             {dayLabel(line.saidAt, locale)}
                                                         </time>
+                                                    </li>
+                                                ) : null}
+                                                {line.id === unreadLine ? (
+                                                    <li
+                                                        role="separator"
+                                                        className="flex items-center gap-3 text-[13px] font-medium text-primary before:h-px before:flex-1 before:bg-primary/40 after:h-px after:flex-1 after:bg-primary/40">
+                                                        {m.dot_unread_label()}
                                                     </li>
                                                 ) : null}
                                                 <LineRow

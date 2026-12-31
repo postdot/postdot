@@ -6702,6 +6702,8 @@
     "dot_memory_off_message": "Bir yönetici belleği kapattı: {name} yeni bir şey öğrenmez.",
     "dot_save_failed_label": "Hiçbir şey değişmedi. Birazdan yeniden deneyin.",
     "dot_newest_button": "Son mesajlar",
+    "dot_unread_label": "New messages",
+    "dot_day_button": "{day}, go to another date",
     "dot_card_schedule_button": "Planla",
     "dot_card_publish_button": "Yayımla",
     "dot_card_reply_button": "Yanıtla",

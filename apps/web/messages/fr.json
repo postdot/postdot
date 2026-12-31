@@ -6800,6 +6800,8 @@
     "dot_memory_off_message": "Un administrateur a coupé la mémoire : {name} n’apprend rien de nouveau.",
     "dot_save_failed_label": "Rien n’a changé. Réessayez dans un instant.",
     "dot_newest_button": "Derniers messages",
+    "dot_unread_label": "Nouveaux messages",
+    "dot_day_button": "{day}, aller à une autre date",
     "dot_card_schedule_button": "Planifier",
     "dot_card_publish_button": "Publier",
     "dot_card_reply_button": "Répondre",

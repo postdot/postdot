@@ -6800,6 +6800,8 @@
     "dot_memory_off_message": "Un amministratore ha spento la memoria: {name} non impara nulla di nuovo.",
     "dot_save_failed_label": "Non è cambiato nulla. Riprova tra un momento.",
     "dot_newest_button": "Ultimi messaggi",
+    "dot_unread_label": "New messages",
+    "dot_day_button": "{day}, go to another date",
     "dot_card_schedule_button": "Programma",
     "dot_card_publish_button": "Pubblica",
     "dot_card_reply_button": "Rispondi",

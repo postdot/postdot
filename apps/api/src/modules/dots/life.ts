@@ -3347,8 +3347,18 @@ export function createDotLife(options: DotLifeOptions) {
             return Promise.all((await life.waitingCards(dotId)).map(card => cardView(userId, card)))
         },
         /** The conversation, a page at a time: before a line backwards, or after one forwards. */
-        async lines(userId: string, dotId: string, before?: number, limit = 50, after?: number) {
+        async lines(
+            userId: string,
+            dotId: string,
+            asked?: number,
+            limit = 50,
+            after?: number,
+            /** Around the first line said from this moment on. */
+            at?: number
+        ) {
             await tidyCards(await memory.read(userId, dotId))
+            const from = at === undefined ? null : await life.lineFrom(dotId, at)
+            const before = from === null ? asked : from + Math.ceil(limit / 2)
             const lines =
                 after === undefined
                     ? await life.linesBefore(dotId, before ?? Number.MAX_SAFE_INTEGER, limit)

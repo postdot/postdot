@@ -6702,6 +6702,8 @@
     "dot_memory_off_message": "منتظم نے یادداشت بند کر دی ہے: {name} کچھ نیا نہیں سیکھتا۔",
     "dot_save_failed_label": "کچھ نہیں بدلا۔ تھوڑی دیر میں دوبارہ کوشش کریں۔",
     "dot_newest_button": "تازہ ترین پیغامات",
+    "dot_unread_label": "New messages",
+    "dot_day_button": "{day}, go to another date",
     "dot_card_schedule_button": "شیڈول کریں",
     "dot_card_publish_button": "شائع کریں",
     "dot_card_reply_button": "جواب دیں",

@@ -6696,6 +6696,8 @@
     "dot_memory_off_message": "Administrator mematikan ingatan: {name} tidak mempelajari hal baru.",
     "dot_save_failed_label": "Tidak ada yang berubah. Coba lagi sebentar lagi.",
     "dot_newest_button": "Pesan terbaru",
+    "dot_unread_label": "New messages",
+    "dot_day_button": "{day}, go to another date",
     "dot_card_schedule_button": "Jadwalkan",
     "dot_card_publish_button": "Terbitkan",
     "dot_card_reply_button": "Balas",

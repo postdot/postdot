@@ -6702,6 +6702,8 @@
     "dot_memory_off_message": "Quản trị viên đã tắt bộ nhớ: {name} không học thêm điều gì.",
     "dot_save_failed_label": "Chưa có gì thay đổi. Hãy thử lại sau giây lát.",
     "dot_newest_button": "Tin nhắn mới nhất",
+    "dot_unread_label": "New messages",
+    "dot_day_button": "{day}, go to another date",
     "dot_card_schedule_button": "Lên lịch",
     "dot_card_publish_button": "Đăng",
     "dot_card_reply_button": "Trả lời",

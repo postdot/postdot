@@ -6696,6 +6696,8 @@
     "dot_memory_off_message": "管理员已关闭记忆：{name}不会学到新内容。",
     "dot_save_failed_label": "未作任何更改。请稍后重试。",
     "dot_newest_button": "最新消息",
+    "dot_unread_label": "New messages",
+    "dot_day_button": "{day}, go to another date",
     "dot_card_schedule_button": "安排发布",
     "dot_card_publish_button": "发布",
     "dot_card_reply_button": "回复",

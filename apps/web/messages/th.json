@@ -6696,6 +6696,8 @@
     "dot_memory_off_message": "ผู้ดูแลปิดความจำแล้ว {name} จะไม่เรียนรู้สิ่งใหม่",
     "dot_save_failed_label": "ไม่มีอะไรเปลี่ยนแปลง ลองอีกครั้งในอีกสักครู่",
     "dot_newest_button": "ข้อความล่าสุด",
+    "dot_unread_label": "New messages",
+    "dot_day_button": "{day}, go to another date",
     "dot_card_schedule_button": "ตั้งเวลา",
     "dot_card_publish_button": "เผยแพร่",
     "dot_card_reply_button": "ตอบ",

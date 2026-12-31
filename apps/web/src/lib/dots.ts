@@ -172,6 +172,10 @@ export const readLinesAfter = (id: string, after: number, signal?: AbortSignal) 
 export const readLinesAround = (id: string, line: number, signal?: AbortSignal) =>
     readLines(id, line + linesPerPage / 2, signal)
 
+/** The page around the first line said from a moment on. */
+export const readLinesAt = (id: string, at: number) =>
+    dotRequest<DotLinesPage>(`${address(id)}/lines?limit=${linesPerPage}&at=${at}`)
+
 export const dotLinesKey = (id: string) => ['dot-lines', id] as const
 
 /** The day a line was said on, for whoever reads. */

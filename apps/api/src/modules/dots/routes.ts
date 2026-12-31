@@ -702,6 +702,12 @@ export function createDotRoutes(app: AuthenticatedElysia, services?: DotRoutesOp
                 query: Type.Object({
                     before: Type.Optional(Type.String()),
                     after: Type.Optional(Type.String()),
+                    at: Type.Optional(
+                        Type.String({
+                            description:
+                                'A time in milliseconds: the page around the first line said from then on.',
+                        })
+                    ),
                     limit: Type.Optional(Type.String()),
                 }),
             },
@@ -719,7 +725,10 @@ export function createDotRoutes(app: AuthenticatedElysia, services?: DotRoutesOp
                         whole(Number(query.get('limit') ?? 50), 1, 100, 'a limit'),
                         after === null
                             ? undefined
-                            : whole(Number(after), 0, Number.MAX_SAFE_INTEGER, 'a line')
+                            : whole(Number(after), 0, Number.MAX_SAFE_INTEGER, 'a line'),
+                        query.get('at') === null
+                            ? undefined
+                            : whole(Number(query.get('at')), 0, Number.MAX_SAFE_INTEGER, 'a time')
                     )
                     const { name, language } = await options.memory.read(userId, ctx.params.id)
                     const locale = (await options.language?.(userId)) ?? language

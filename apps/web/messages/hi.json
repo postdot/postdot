@@ -6702,6 +6702,8 @@
     "dot_memory_off_message": "एडमिन ने याददाश्त बंद की है: {name} कुछ नया नहीं सीखता।",
     "dot_save_failed_label": "कुछ नहीं बदला। थोड़ी देर में फिर कोशिश करें।",
     "dot_newest_button": "नए संदेश",
+    "dot_unread_label": "New messages",
+    "dot_day_button": "{day}, go to another date",
     "dot_card_schedule_button": "शेड्यूल करें",
     "dot_card_publish_button": "प्रकाशित करें",
     "dot_card_reply_button": "जवाब दें",

@@ -6696,6 +6696,8 @@
     "dot_memory_off_message": "管理者が記憶をオフにしました。{name}は新しいことを覚えません。",
     "dot_save_failed_label": "変更されませんでした。少ししてからもう一度お試しください。",
     "dot_newest_button": "最新のメッセージ",
+    "dot_unread_label": "New messages",
+    "dot_day_button": "{day}, go to another date",
     "dot_card_schedule_button": "予約する",
     "dot_card_publish_button": "公開する",
     "dot_card_reply_button": "返信する",

@@ -6898,6 +6898,8 @@
     "dot_memory_off_message": "Администратор выключил память: {name} не узнаёт ничего нового.",
     "dot_save_failed_label": "Ничего не изменилось. Попробуйте ещё раз чуть позже.",
     "dot_newest_button": "Последние сообщения",
+    "dot_unread_label": "New messages",
+    "dot_day_button": "{day}, go to another date",
     "dot_card_schedule_button": "Запланировать",
     "dot_card_publish_button": "Опубликовать",
     "dot_card_reply_button": "Ответить",

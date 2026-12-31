@@ -6800,6 +6800,8 @@
     "dot_memory_off_message": "Um administrador desligou a memória: {name} não aprende nada de novo.",
     "dot_save_failed_label": "Nada mudou. Tente de novo dentro de momentos.",
     "dot_newest_button": "Últimas mensagens",
+    "dot_unread_label": "New messages",
+    "dot_day_button": "{day}, go to another date",
     "dot_card_schedule_button": "Agendar",
     "dot_card_publish_button": "Publicar",
     "dot_card_reply_button": "Responder",

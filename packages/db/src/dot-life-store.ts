@@ -281,6 +281,15 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                       after,
                       limit
                   ),
+        /** The first line said from a moment on; null when nothing was. */
+        async lineFrom(dotId: string, at: number): Promise<number | null> {
+            const found = await one<{ id: number }>(
+                `select id from dot_lines where dot_id = ?1 and said_at >= ?2 order by id limit 1`,
+                dotId,
+                at
+            )
+            return found === null ? null : Number(found.id)
+        },
         /** What waits for the person: the first line they did not read, how many, and the cards. */
         async waitingForThem(dotId: string) {
             const unread = await all<DotLineRecord>(
