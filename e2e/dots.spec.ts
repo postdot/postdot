@@ -540,6 +540,8 @@ test('a method is chosen between two posts, corrected on the page, and removed',
         await expect(lines).toContainText('Talk as to a neighbor.')
         await page.getByRole('button', { name: en.common_remove, exact: true }).click()
         await expect(writing.getByRole('listitem')).toHaveCount(1)
+        await page.getByRole('button', { name: en.common_undo, exact: true }).click()
+        await expect(writing.getByRole('link', { name: 'Neighborhood shop' })).toBeVisible()
     } finally {
         await removeBots(page, headers)
         model.close()

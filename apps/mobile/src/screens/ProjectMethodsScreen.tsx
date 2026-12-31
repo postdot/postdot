@@ -24,6 +24,7 @@ import {
     previewMethod,
     readMethods,
     removeMethod,
+    restoreMethod,
     type ProjectMethods,
 } from '../lib/methods'
 import { queryCache, queryKeys } from '../lib/query-cache'
@@ -145,6 +146,7 @@ export function ProjectMethodScreen({
 }) {
     const { say, locale, connection, expireSession } = useApp()
     const query = useMethods(project.id)
+    const [removed, setRemoved] = useState<ProjectMethods['methods'][number] | null>(null)
     const [writing, setWriting] = useState(correct)
     const [busy, setBusy] = useState(false)
     const [trying, setTrying] = useState(false)
@@ -176,7 +178,23 @@ export function ProjectMethodScreen({
     return (
         <Page title={one?.name ?? say('method_library_title')} onClose={onClose} query={query}>
             {({ canManage, canTry, library }) =>
-                one === undefined ? (
+                removed !== null ? (
+                    <PageScroll contentContainerStyle={{ padding: 16, gap: 12 }}>
+                        {error === null ? null : <ErrorBanner message={error} />}
+                        <Words>{say('method_removed_message', { name: removed.name })}</Words>
+                        <ActionButton
+                            label={say('common_undo')}
+                            disabled={busy}
+                            onPress={() =>
+                                void act(connection =>
+                                    restoreMethod(connection, project.id, removed.id, locale)
+                                ).then(done => {
+                                    if (done) setRemoved(null)
+                                })
+                            }
+                        />
+                    </PageScroll>
+                ) : one === undefined ? (
                     // It is no longer there: the others are.
                     <Library project={project} library={library} />
                 ) : (
@@ -279,7 +297,7 @@ export function ProjectMethodScreen({
                                         void act(connection =>
                                             removeMethod(connection, project.id, used.id)
                                         ).then(done => {
-                                            if (done) onClose()
+                                            if (done) setRemoved(used)
                                         })
                                     }
                                 />
