@@ -1,3 +1,4 @@
+// cspell:ignore insta dimanche lundi mardi mercredi jeudi vendredi samedi
 import {
     isValidProjectTimeZone,
     looksLikeAssistantMemoryCredential,
