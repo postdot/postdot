@@ -78,6 +78,8 @@ export const sharedExcludedToolNames: ReadonlySet<string> = new Set([
     seeDesignToolName,
     // Marking a source as "ours" requires a signed-in person's own session, never a delegated key.
     'set_source_ours',
+    // A project opens the workspace of one person: they do it in their own conversation.
+    'create_project',
 ])
 
 /** The shared project-memory tool. The shared runtime executes it; it never parks for a card. */

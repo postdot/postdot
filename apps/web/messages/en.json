@@ -6921,6 +6921,8 @@
         }
     ],
     "assistant_action_list_sources_label": "List sources",
+    "assistant_action_create_project_label": "Create a project",
+    "dot_card_project_access_message": "{name} will work there too.",
     "assistant_action_add_source_label": "Add a source",
     "assistant_action_rename_source_label": "Rename a source",
     "assistant_action_refresh_source_label": "Read a source again",

@@ -6923,6 +6923,8 @@
         }
     ],
     "assistant_action_list_sources_label": "Quellen auflisten",
+    "assistant_action_create_project_label": "Projekt erstellen",
+    "dot_card_project_access_message": "{name} arbeitet dort ebenfalls.",
     "assistant_action_add_source_label": "Quelle hinzufügen",
     "assistant_action_rename_source_label": "Quelle umbenennen",
     "assistant_action_refresh_source_label": "Quelle neu lesen",

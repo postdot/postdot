@@ -110,6 +110,7 @@ export interface CompanionOutcome {
     readonly text: string
     readonly block?: AssistantBlock
     readonly source?: SourceToolMetadata
+    readonly createdProjectId?: string
 }
 
 export interface CompanionHost {

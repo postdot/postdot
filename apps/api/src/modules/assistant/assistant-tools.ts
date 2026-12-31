@@ -27,6 +27,11 @@ import {
     assistantAnalyticsUnavailable,
 } from '../../providers/operation-registry'
 import {
+    captureProjectSnapshot,
+    createProjectTool,
+    createProjectToolName,
+} from '../projects/project-tool'
+import {
     captureSourceApprovalSnapshot,
     sourceManageToolNames,
     sourceManageTools,
@@ -1839,6 +1844,7 @@ export async function captureApprovalSnapshot(
             }
         }
         default: {
+            if (name === createProjectToolName) return captureProjectSnapshot(input, api, project)
             if (sourceManageToolNames.has(name))
                 return captureSourceApprovalSnapshot(name, input, api, project, cross)
             const design = await designApprovalSnapshot(name, input, api, project)
@@ -5161,6 +5167,7 @@ export const assistantAllTools: readonly AssistantToolSpec<unknown>[] = [
     ...designTools,
     ...commentTools,
     ...sourceManageTools,
+    createProjectTool,
     ...voiceTools,
 ]
 

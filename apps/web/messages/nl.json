@@ -6921,6 +6921,8 @@
         }
     ],
     "assistant_action_list_sources_label": "Bronnen tonen",
+    "assistant_action_create_project_label": "Een project maken",
+    "dot_card_project_access_message": "{name} werkt daar ook aan.",
     "assistant_action_add_source_label": "Bron toevoegen",
     "assistant_action_rename_source_label": "Bron hernoemen",
     "assistant_action_refresh_source_label": "Bron opnieuw lezen",

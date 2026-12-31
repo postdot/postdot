@@ -7333,6 +7333,8 @@
         }
     ],
     "assistant_action_list_sources_label": "عرض المصادر",
+    "assistant_action_create_project_label": "إنشاء مشروع",
+    "dot_card_project_access_message": "سيعمل {name} فيه أيضًا.",
     "assistant_action_add_source_label": "إضافة مصدر",
     "assistant_action_rename_source_label": "إعادة تسمية مصدر",
     "assistant_action_refresh_source_label": "إعادة قراءة مصدر",

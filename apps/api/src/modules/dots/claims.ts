@@ -105,3 +105,34 @@ export const claimsDone = (text: string): boolean =>
         .some(sentence =>
             done.some(([says, unless]) => says.test(sentence) && !unless.test(sentence))
         )
+
+const segmenter = new Intl.Segmenter(undefined, { granularity: 'word' })
+
+/** The words that carry a question: short ones say little, except where words are short. */
+const wordsOf = (text: string): ReadonlySet<string> =>
+    new Set(
+        [...segmenter.segment(text.toLowerCase())]
+            .filter(item => item.isWordLike === true)
+            .map(item => item.segment)
+            .filter(
+                word =>
+                    word.length >= (/^[\p{Script=Latin}\p{Script=Cyrillic}]/u.test(word) ? 4 : 2)
+            )
+    )
+
+const questionsOf = (text: string): readonly ReadonlySet<string>[] =>
+    text
+        .split(/(?<=[.!?…؟])\s+|(?<=[。！？])|\n+/u)
+        .filter(sentence => /[?？؟]\s*$/u.test(sentence))
+        .map(wordsOf)
+
+/** Whether an answer asks again what the bot had asked before, in the same words or nearly. */
+export function asksAgain(text: string, before: readonly string[]): boolean {
+    const asked = before.flatMap(questionsOf)
+    return questionsOf(text).some(question =>
+        asked.some(earlier => {
+            const shared = [...question].filter(word => earlier.has(word)).length
+            return shared >= 3 && shared * 5 >= Math.min(question.size, earlier.size) * 2
+        })
+    )
+}

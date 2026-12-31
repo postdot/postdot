@@ -6921,6 +6921,8 @@
         }
     ],
     "assistant_action_list_sources_label": "فهرست منابع",
+    "assistant_action_create_project_label": "ساخت پروژه",
+    "dot_card_project_access_message": "{name} آنجا هم کار خواهد کرد.",
     "assistant_action_add_source_label": "افزودن منبع",
     "assistant_action_rename_source_label": "تغییر نام منبع",
     "assistant_action_refresh_source_label": "خواندن دوباره منبع",

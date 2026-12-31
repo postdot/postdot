@@ -85,7 +85,7 @@ import { projectSourcesContextSection } from '../sources/source-tools'
 import type { ProjectVoice, VoiceService } from '../voice/voice'
 import { versionsText, voiceLines } from '../voice/voice-lines'
 import { acceptedBot, createBotTool, proposeBot, type BotAuthor } from './bots'
-import { asksForPost, asksForReminder, claimsDone } from './claims'
+import { asksAgain, asksForPost, asksForReminder, claimsDone } from './claims'
 import { seenMark, shortEntryId } from './context'
 import { asksForDashes, usesDashes, withoutDashes } from './dashes'
 import { guideText, guideTopics, openGuideDescription } from './guides'
@@ -1526,6 +1526,19 @@ export function createDotLife(options: DotLifeOptions) {
             wrong.push(
                 'They asked to be reminded of something and no reminder was set. Set it now with remind; when it cannot be, say so. If they only wanted to know what was said before, your answer was right.'
             )
+        const [heard] = (await life.linesAfter(dot.id, dot.heardLineId)).filter(
+            line => line.author === 'person' && line.id <= turn.heardLineId
+        )
+        const earlier =
+            heard === undefined
+                ? []
+                : (await life.linesBefore(dot.id, heard.id, 12))
+                      .filter(line => line.author === 'dot' && line.kind === 'said')
+                      .map(line => line.text)
+        if (asksAgain(text, earlier))
+            wrong.push(
+                'You ask again something you had already asked. They saw it and went on: leave that question out, and do not mention it. If it is another question, your answer was right.'
+            )
         if (holdsAddress(asked) && !(await touched(dot, turn)))
             wrong.push(
                 'They wrote a web address and you did nothing with it. If it is theirs or to be used from now on, keep it now: open_tools "sources", then add_source. If they want to know or write about what it holds, read it now. Otherwise your answer was right.'
@@ -2216,9 +2229,22 @@ export function createDotLife(options: DotLifeOptions) {
             )
             const createdSourceId =
                 card.tool === addSourceToolName ? (result.source?.id ?? null) : null
+            // The bot that proposed a project works there too: the card said so.
+            if (result.createdProjectId !== undefined) {
+                const mine = await memory.requireDot(dotId)
+                if (!mine.allProjects)
+                    await memory.update(userId, dotId, {
+                        projects: [...mine.projectIds, result.createdProjectId],
+                    })
+                changed(mine, 'dot')
+            }
             await life.settleCard(cardId, 'done', createdSourceId ?? result.text.slice(0, 1_000))
             await memory.record(dotId, { ...recorded, type: 'card_accepted' })
-            if (snapshot.generation !== undefined || snapshot.browserSubmit !== undefined)
+            if (
+                snapshot.generation !== undefined ||
+                snapshot.browserSubmit !== undefined ||
+                result.createdProjectId !== undefined
+            )
                 await cardMade(dot, card, result.text, result.block)
             if (answer.remember === true && card.remember !== null)
                 await setPermissions(userId, dotId, card.projectId, { [card.remember]: 'alone' })

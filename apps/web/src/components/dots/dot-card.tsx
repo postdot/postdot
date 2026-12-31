@@ -102,7 +102,7 @@ function ChannelLine({
 }
 
 /** What the card is about when it is not a post as its channels receive it. */
-function OtherDetails({ card }: { readonly card: DotCard }) {
+function OtherDetails({ card, name }: { readonly card: DotCard; readonly name: string }) {
     const { snapshot } = card
     const firstTarget = snapshot.targets[0]
     const title =
@@ -136,6 +136,11 @@ function OtherDetails({ card }: { readonly card: DotCard }) {
                     <bdi>{withFixedSpaces(line)}</bdi>
                 </p>
             ))}
+            {card.tool === 'create_project' ? (
+                <p className="text-[13px] text-muted-foreground">
+                    {m.dot_card_project_access_message({ name })}
+                </p>
+            ) : null}
             {ours !== undefined && words !== null ? (
                 <div className="space-y-0.5">
                     {ours.ours ? (
@@ -289,7 +294,7 @@ export function DotCardView({
             {title === '' ? null : <p className="text-[13px] text-muted-foreground">{title}</p>}
             {versions.length === 0 ? (
                 <div className="flex flex-col gap-2 rounded-md bg-surface-raised p-3.5 text-sm leading-6">
-                    <OtherDetails card={card} />
+                    <OtherDetails card={card} name={dot.name} />
                     {snapshot.targets.map(target => (
                         <ChannelLine
                             key={target.id}

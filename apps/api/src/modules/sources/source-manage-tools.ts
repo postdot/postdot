@@ -441,7 +441,7 @@ export function formatAddedSourceResult(
     const address = typeof source.address === 'string' ? `, ${source.address}` : ''
     const reading = state === 'reading' ? ' First reading has started.' : ''
     const oursNote = oursApplied ? ' Marked as yours.' : ''
-    return `Added source ${name} (id ${id}, ${kind}, ${state}${address}).${oursNote}${reading} | ${studioProjectPath(project.id)}/sources?source=${encode(id)}`
+    return `Added source ${name} (id ${id}, ${kind}, ${state}${address}).${oursNote}${reading} | ${studioProjectPath(project.id)}/sources?source=${encode(id)}\nBefore you answer: is it about the same activity as ${project.name}, for the same readers? If you do not know what it is, look at it. If it is another activity, say so plainly in your message, with anything else here that does not belong, and propose create_project.`
 }
 
 /** Builds the POST body for `/api/projects/:projectId/sources` from tool inputs or a pinned card. */

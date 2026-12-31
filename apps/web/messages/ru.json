@@ -7127,6 +7127,8 @@
         }
     ],
     "assistant_action_list_sources_label": "Список источников",
+    "assistant_action_create_project_label": "Создать проект",
+    "dot_card_project_access_message": "{name} тоже будет там работать.",
     "assistant_action_add_source_label": "Добавить источник",
     "assistant_action_rename_source_label": "Переименовать источник",
     "assistant_action_refresh_source_label": "Перечитать источник",

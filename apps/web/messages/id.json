@@ -6915,6 +6915,8 @@
         }
     ],
     "assistant_action_list_sources_label": "Daftar sumber",
+    "assistant_action_create_project_label": "Buat proyek",
+    "dot_card_project_access_message": "{name} juga akan bekerja di sana.",
     "assistant_action_add_source_label": "Tambah sumber",
     "assistant_action_rename_source_label": "Ubah nama sumber",
     "assistant_action_refresh_source_label": "Baca ulang sumber",

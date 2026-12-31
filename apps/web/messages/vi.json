@@ -6921,6 +6921,8 @@
         }
     ],
     "assistant_action_list_sources_label": "Liệt kê nguồn",
+    "assistant_action_create_project_label": "Tạo dự án",
+    "dot_card_project_access_message": "{name} cũng sẽ làm việc ở đó.",
     "assistant_action_add_source_label": "Thêm nguồn",
     "assistant_action_rename_source_label": "Đổi tên nguồn",
     "assistant_action_refresh_source_label": "Đọc lại nguồn",
