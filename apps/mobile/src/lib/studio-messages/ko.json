@@ -1489,7 +1489,6 @@
     "dot_working_alone_label": "{name}, 스스로 살펴보는 중",
     "dot_working_label": "{name}, 생각하는 중",
     "dot_write_label": "{name}에게 쓰기",
-    "dot_writes_title": "쓰는 방식",
     "editor_constraint_at_least": "최소 {count}",
     "editor_constraint_at_least_characters": "최소 {count}자",
     "editor_constraint_at_least_values": "최소 {count}개 값",

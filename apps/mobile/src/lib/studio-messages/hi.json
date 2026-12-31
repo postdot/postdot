@@ -1489,7 +1489,6 @@
     "dot_working_alone_label": "{name} खुद कुछ देख रहा है",
     "dot_working_label": "{name} सोच रहा है",
     "dot_write_label": "{name} को लिखें",
-    "dot_writes_title": "यह कैसे लिखता है",
     "editor_constraint_at_least": "कम से कम {count}",
     "editor_constraint_at_least_characters": "कम से कम {count} वर्ण",
     "editor_constraint_at_least_values": "कम से कम {count} मान",

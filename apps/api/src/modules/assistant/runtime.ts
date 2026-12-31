@@ -935,12 +935,18 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
 
     /** Runs one of Postdot's tools; those on a whole post share one transaction with their check. */
     async function runTool(
+        userId: string,
         tool: (typeof assistantAllTools)[number],
         args: Record<string, unknown>,
         api: AssistantApi,
         snapshot: AssistantApprovalSnapshot | undefined
     ) {
-        const run = () => tool.run(args, api, snapshot)
+        const run = async () => {
+            const result = await tool.run(args, api, snapshot)
+            if (tool.name === 'edit_draft' && snapshot?.post)
+                await options.voice?.editedPost(userId, snapshot.project.id, snapshot.post.id)
+            return result
+        }
         return postActionTools.has(tool.name) && options.postActionTransaction
             ? options.postActionTransaction(
                   run,
@@ -1202,6 +1208,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                 `Not done: “${copied.passage}” is word for word what ${copied.name} wrote. The method takes their way of doing, never their sentences: say it another way.`
                             )
                         const result = await runTool(
+                            userId,
                             tool,
                             // Both texts of a trial come from the model of this conversation.
                             tool.name === useMethodToolName
@@ -3709,6 +3716,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                     snapshot?.sourceProposal?.wantOurs === true
                                 ) {
                                     const added = await runTool(
+                                        userId,
                                         spec,
                                         { ...call.arguments, project: project.id },
                                         client.api,
@@ -5190,7 +5198,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 const current = await captureApprovalSnapshot(name, args, api, { project })
                 if (companion.agreed(current)) shown = current
             }
-            const result = await runTool(tool, args, api, shown)
+            const result = await runTool(userId, tool, args, api, shown)
             return {
                 text:
                     typeof result === 'string'

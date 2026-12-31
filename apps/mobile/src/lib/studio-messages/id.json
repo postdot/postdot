@@ -1489,7 +1489,6 @@
     "dot_working_alone_label": "{name} sedang memeriksa sesuatu",
     "dot_working_label": "{name} sedang berpikir",
     "dot_write_label": "Tulis kepada {name}",
-    "dot_writes_title": "Cara menulisnya",
     "editor_constraint_at_least": "Minimal {count}",
     "editor_constraint_at_least_characters": "Minimal {count} karakter",
     "editor_constraint_at_least_values": "Minimal {count} nilai",

@@ -115,6 +115,22 @@ describe('versions of one post', () => {
         expect(await posts()).toHaveLength(1)
     })
 
+    test('writing another proposal into the draft switches the choice without losing the first', async () => {
+        const taken: PostVersions = (await take(await propose(), 1)).body
+        world.mind = once('edit_draft', () => ({
+            project: 'Rainfall',
+            post: taken.postId,
+            text: pump[2]!.text,
+        }))
+        await say('The third one instead')
+        expect(JSON.stringify(await textOf(taken.channels[0]!.publicationId!))).toContain(
+            'Two tours'
+        )
+        const switched = await read(taken.id)
+        expect(switched.chosen).toBe(2)
+        expect(switched.versions[0]).toEqual(taken.versions[0])
+    })
+
     test('what they changed by hand is still there when they come back to it', async () => {
         const taken: PostVersions = (await take(await propose(), 1)).body
         const id = taken.channels[0]!.publicationId!
@@ -123,6 +139,7 @@ describe('versions of one post', () => {
             expectedRevision: editor.draft.revision,
             targetContent: { ...editor.draft.content, body: 'My own words about the pump.' },
         })
+        expect((await read(taken.id)).edited).toBe(true)
         const other: PostVersions = (await take(await read(taken.id), 2)).body
         const back: PostVersions = (await take(other, 1)).body
         expect(Object.values(back.versions[0]!.texts)).toEqual(['My own words about the pump.'])

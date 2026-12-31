@@ -248,6 +248,13 @@ export function createVoiceService(options: {
             }),
             media: record.media.map(item => item.id),
             versions: asWritten(record, publications),
+            edited:
+                record.chosen !== null &&
+                [...publications].some(
+                    ([channel, post]) =>
+                        post.text !== null &&
+                        post.text !== record.versions[record.chosen!]!.texts[channel]
+                ),
             chosen: taken ? record.chosen : null,
             state,
             postId: publications.size === 0 ? null : record.postId,
@@ -461,6 +468,28 @@ export function createVoiceService(options: {
         const after = await recordOf(projectId, id)
         options.onAnswer?.(after, await voiceOf(projectId))
         return view(userId, projectId, id)
+    }
+
+    /** The editor already wrote the text. Record the choice without rewriting the draft. */
+    async function editedPost(userId: string, projectId: string, postId: string) {
+        const record = await store.forPost(projectId, postId)
+        if (!record || record.wantedUntil !== null) return
+        const publications = await live(userId, record)
+        if (!publications.size || publications.size !== record.channels.length) return
+        const chosen = record.versions.findIndex(version =>
+            [...publications].every(([channel, post]) => post.text === version.texts[channel])
+        )
+        if (chosen < 0 || chosen === record.chosen) return
+        const at = now()
+        const way = record.methodId == null ? voiceWayKey(record.versions[chosen]!.name) : null
+        const updated = await store.transaction(async () => {
+            if (!(await store.claim(projectId, record.id, record.revision, null, at, at + hold)))
+                return false
+            await store.settle(record.id, { chosen, way, versions: record.versions, at })
+            return true
+        })
+        if (updated)
+            options.onAnswer?.(await recordOf(projectId, record.id), await voiceOf(projectId))
     }
 
     /** Takes a version, or another one in its place, until the post is on its way. */
@@ -938,6 +967,7 @@ export function createVoiceService(options: {
         view,
         propose,
         take,
+        editedPost,
         place,
         waiting,
         leave,

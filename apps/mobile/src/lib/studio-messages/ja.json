@@ -1489,7 +1489,6 @@
     "dot_working_alone_label": "{name}が何かを確認しています",
     "dot_working_label": "{name}が考えています",
     "dot_write_label": "{name}に書く",
-    "dot_writes_title": "書き方",
     "editor_constraint_at_least": "{count}以上",
     "editor_constraint_at_least_characters": "{count}文字以上",
     "editor_constraint_at_least_values": "{count}件以上",

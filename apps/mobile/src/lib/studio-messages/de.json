@@ -1489,7 +1489,6 @@
     "dot_working_alone_label": "{name} sieht sich gerade etwas an",
     "dot_working_label": "{name} denkt nach",
     "dot_write_label": "{name} schreiben",
-    "dot_writes_title": "Wie er schreibt",
     "editor_constraint_at_least": "Mindestens {count}",
     "editor_constraint_at_least_characters": "Mindestens {count} Zeichen",
     "editor_constraint_at_least_values": "Mindestens {count} Werte",

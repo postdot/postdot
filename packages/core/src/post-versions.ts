@@ -52,6 +52,7 @@ export interface PostVersions {
     readonly versions: PostVersion[]
     /** The position of the taken one, from 0. */
     readonly chosen: number | null
+    readonly edited?: boolean
     readonly state: PostVersionsState
     readonly postId: string | null
     /** The method these show without and with (ADR-122); null for plain versions. */

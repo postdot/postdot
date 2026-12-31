@@ -1489,7 +1489,6 @@
     "dot_working_alone_label": "{name} đang tự xem một việc",
     "dot_working_label": "{name} đang suy nghĩ",
     "dot_write_label": "Viết cho {name}",
-    "dot_writes_title": "Cách bot viết",
     "editor_constraint_at_least": "Ít nhất {count}",
     "editor_constraint_at_least_characters": "Ít nhất {count} ký tự",
     "editor_constraint_at_least_values": "Ít nhất {count} giá trị",
