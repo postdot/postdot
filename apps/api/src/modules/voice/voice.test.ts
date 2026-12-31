@@ -443,6 +443,53 @@ describe('how a project speaks', () => {
         expect(await guidelines()).toEqual([])
     })
 
+    test('a shared rule is read during learning and its earlier duplicate ends on correction', async () => {
+        let prompt = ''
+        world.small = async call => {
+            prompt = call.user
+            return {
+                text: JSON.stringify({
+                    changes: [
+                        {
+                            op: 'add',
+                            kind: 'preference',
+                            project: 'p1',
+                            m: 1,
+                            text: 'Ada wants posts in English.',
+                            quote: 'Always in English',
+                        },
+                    ],
+                }),
+            }
+        }
+        world.mind = once('keep_language', () => ({
+            project: 'Rainfall',
+            statement: 'The posts are in English.',
+            basis: 'Always in English',
+        }))
+        await say('Always in English')
+        await world.server.work.learn(dotId)
+        const entries = () => world.server.memory.entries(world.ada.id, dotId)
+        expect(prompt).toContain('The posts are in English.')
+        expect(await entries()).toHaveLength(0)
+        const messageId = (await world.server.life.lines(world.ada.id, dotId)).lines.find(
+            line => line.author === 'person'
+        )!.id
+        await world.server.memory.apply(dotId, [
+            {
+                op: 'add',
+                kind: 'preference',
+                projectId: garden.id,
+                messageId,
+                statement: 'Ada wants posts in English.',
+                quote: 'Always in English',
+            },
+        ])
+        expect((await entries())[0]!.closedAt).toBeNull()
+        const [rule] = (await http('GET', '/guidelines')).body.guidelines
+        await http('DELETE', `/guidelines/${rule.id}?revision=${rule.revision}`)
+        expect((await entries())[0]!.closedAt).not.toBeNull()
+    })
     test('only the people of the guidelines keep a sentence', async () => {
         await choose(3)
         const { id } = (await note())!

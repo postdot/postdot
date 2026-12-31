@@ -1912,6 +1912,7 @@ export function createApp({
     function startDots(host: NonNullable<PostdotAppOptions['assistant']>) {
         const { now, language, reach, rings, complete } = host.dots ?? {}
         const work = createDotWork({
+            guidelines,
             store: createDotStore(database),
             memory: dotMemory,
             settings: host.settings,

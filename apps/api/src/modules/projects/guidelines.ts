@@ -192,6 +192,7 @@ export function createProjectGuidelineService({
                         'guidelines_full',
                         'The project guidelines are full.'
                     )
+                if (current && current.statement !== statement) await store.closeLearned(current)
                 const now = Date.now()
                 const id = current?.id ?? crypto.randomUUID()
                 await store.save({
@@ -245,6 +246,7 @@ export function createProjectGuidelineService({
                 const current = (await store.list(projectId)).find(entry => entry.id === id)
                 if (!current) return false
                 if (revision !== undefined && current.revision !== revision) throw changed()
+                await store.closeLearned(current)
                 await store.remove(projectId, id)
                 return true
             })
@@ -272,6 +274,7 @@ export function createProjectGuidelineService({
                 // A second Undo is a no-op: the entry it would remove is already gone.
                 if (current === undefined) return false
                 if (current.revision !== revision.revision) throw changed()
+                await store.closeLearned(current)
                 if (previous === null) await store.remove(projectId, revision.id)
                 else
                     await store.save({
