@@ -3032,7 +3032,7 @@
     "provider_telegram_channel_invalid": "Nhập tên người dùng của kênh (@name) hoặc ID kênh dạng số.",
     "provider_telegram_channel_placeholder": "@your_channel / -1001234567890",
     "provider_telegram_token_help": "Tạo bot Telegram bằng BotFather rồi thêm bot làm quản trị viên kênh có quyền đăng.",
-    "provider_telegram_token_help_label": "Tìm token bot Telegram ở đâu?",
+    "provider_telegram_token_help_label": "Tìm mã bot Telegram ở đâu?",
     "provider_apps_provider_instagram": "Instagram",
     "provider_instagram_app_id": "Instagram App ID",
     "provider_instagram_app_secret": "Mã bí mật ứng dụng Instagram",
