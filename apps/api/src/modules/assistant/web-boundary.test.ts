@@ -240,11 +240,11 @@ test('the labs switch offers the web tools, which keep fetched text in one untru
         const settled = (turn: number) => nextFrame(() => answers >= turn && running !== true)
 
         try {
-            // Labs switch off: no web tools, no web instructions.
+            // Labs switch off: no searching, only the pages the person points at.
             expect((await send('Hello')).status).toBe(200)
             await settled(1)
             expect(requests[0]!.tools).not.toContain('web_search')
-            expect(requests[0]!.tools).not.toContain('web_fetch')
+            expect(requests[0]!.tools).toContain('web_fetch')
             expect(requests[0]!.system).not.toContain('Web access')
 
             await labs.write([{ id: 'assistant-web-search', enabled: true }])
@@ -277,12 +277,12 @@ test('the labs switch offers the web tools, which keep fetched text in one untru
             expect(await draftResult.promise).toContain('1 source address(es) were not retrieved')
             await settled(3)
 
-            // Switched off again: the next message no longer offers the tools.
+            // Switched off again: the next message no longer offers to search.
             await labs.write([{ id: 'assistant-web-search', enabled: false }])
             const before = requests.length
             expect((await send('Hello again')).status).toBe(200)
             await settled(4)
-            expect(requests[before]!.tools).not.toContain('web_fetch')
+            expect(requests[before]!.tools).not.toContain('web_search')
         } finally {
             await stream.cancel()
         }

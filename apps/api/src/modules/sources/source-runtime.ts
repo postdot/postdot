@@ -36,6 +36,8 @@ export interface SourceRuntimeOptions {
     readonly now?: () => number
     readonly newId?: () => string
     readonly onError?: (error: unknown, context: { readonly sourceId?: string }) => void
+    /** Called after a source finishes reading (ready, partly_read, unchanged or failed). */
+    readonly onSourceFinished?: (source: ProjectSource) => void
 }
 
 export interface SourceRefreshReport {
@@ -333,6 +335,8 @@ export function createSourceRuntime(options: SourceRuntimeOptions) {
                 const outcome = await refreshSource(source)
                 if (outcome === 'unchanged') unchanged += 1
                 else updated += 1
+                const current = await options.store.get(source.projectId, source.id)
+                if (current !== null) options.onSourceFinished?.(current)
             } catch (error) {
                 if (stopped) break
                 failed += 1
@@ -348,6 +352,8 @@ export function createSourceRuntime(options: SourceRuntimeOptions) {
                         nextRefreshAt: source.kind === 'file' ? null : now() + backoffMs(failures),
                         failures,
                     })
+                    const current = await options.store.get(source.projectId, source.id)
+                    if (current !== null) options.onSourceFinished?.(current)
                 } catch (recordError) {
                     options.onError?.(recordError, { sourceId: source.id })
                 }

@@ -6913,5 +6913,12 @@
                 "countPlural=other": "{day}から{c}日間に公開。"
             }
         }
-    ]
+    ],
+    "assistant_action_list_sources_label": "ソースを一覧表示",
+    "assistant_action_add_source_label": "ソースを追加",
+    "assistant_action_rename_source_label": "ソース名を変更",
+    "assistant_action_refresh_source_label": "ソースを再読み込み",
+    "assistant_action_remove_source_label": "ソースを削除",
+    "assistant_action_restore_source_label": "ソースを復元",
+    "assistant_action_set_source_ours_label": "ソースを自社所有に設定"
 }

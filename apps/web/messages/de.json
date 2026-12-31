@@ -6921,5 +6921,12 @@
                 "countPlural=other": "An {c} Tagen, seit {day}."
             }
         }
-    ]
+    ],
+    "assistant_action_list_sources_label": "Quellen auflisten",
+    "assistant_action_add_source_label": "Quelle hinzufügen",
+    "assistant_action_rename_source_label": "Quelle umbenennen",
+    "assistant_action_refresh_source_label": "Quelle neu lesen",
+    "assistant_action_remove_source_label": "Quelle entfernen",
+    "assistant_action_restore_source_label": "Quelle wiederherstellen",
+    "assistant_action_set_source_ours_label": "Quelle als eigene markieren"
 }

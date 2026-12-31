@@ -1,8 +1,10 @@
 import {
+    projectSourceKinds,
     readAssistantBlock,
     type AssistantApprovalSnapshot,
     type AssistantApprovalTarget,
     type AssistantBlock,
+    type ProjectSourceKind,
 } from '@postdot/core'
 
 /** What every tool of the assistant is made of: the API as the person, projects and records. */
@@ -269,6 +271,33 @@ export function studioProjectPath(projectId: string) {
 export interface DisplayResult {
     readonly text: string
     readonly block: AssistantBlock
+}
+
+export interface SourceToolMetadata {
+    readonly id: string
+    readonly kind: ProjectSourceKind
+    readonly name: string
+    readonly address: string | null
+    readonly state: string
+}
+
+export interface SourceToolResult {
+    readonly text: string
+    readonly source: SourceToolMetadata
+}
+
+export function isSourceToolResult(value: unknown): value is SourceToolResult {
+    return (
+        isRecord(value) &&
+        typeof value.text === 'string' &&
+        isRecord(value.source) &&
+        typeof value.source.id === 'string' &&
+        typeof value.source.name === 'string' &&
+        typeof value.source.kind === 'string' &&
+        projectSourceKinds.includes(value.source.kind as ProjectSourceKind) &&
+        (value.source.address === null || typeof value.source.address === 'string') &&
+        typeof value.source.state === 'string'
+    )
 }
 
 export function display(text: string, value: AssistantBlock): DisplayResult {

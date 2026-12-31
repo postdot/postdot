@@ -6919,5 +6919,12 @@
                 "countPlural=other": "Trong {c} ngày, từ {day}."
             }
         }
-    ]
+    ],
+    "assistant_action_list_sources_label": "Liệt kê nguồn",
+    "assistant_action_add_source_label": "Thêm nguồn",
+    "assistant_action_rename_source_label": "Đổi tên nguồn",
+    "assistant_action_refresh_source_label": "Đọc lại nguồn",
+    "assistant_action_remove_source_label": "Gỡ nguồn",
+    "assistant_action_restore_source_label": "Khôi phục nguồn",
+    "assistant_action_set_source_ours_label": "Đánh dấu nguồn của bạn"
 }

@@ -170,6 +170,16 @@ export function loadApprovalDetails(approval: ApprovalRequest): ApprovalDetails 
             canApprove = true
             path = 'settings'
             break
+        case 'add_source':
+        case 'rename_source':
+        case 'refresh_source':
+        case 'remove_source':
+        case 'restore_source':
+        case 'set_source_ours':
+            url = snapshot.url
+            canApprove = targets.length > 0 || snapshot.sourceOurs !== undefined
+            path = 'sources'
+            break
         default:
             canApprove = targets.length > 0
             path = targets.length === 1 ? `publications/${targets[0]!.id}` : 'queue'

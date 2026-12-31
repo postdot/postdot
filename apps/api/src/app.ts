@@ -1741,6 +1741,8 @@ export function createApp({
                 store: createProjectSourceStore(database),
                 canAccessProject: (userId, projectId) =>
                     assistantAccess.canAccessProject(projectId, userId, 'viewer'),
+                canManageProject: (userId, projectId) =>
+                    assistantAccess.canAccessProject(projectId, userId, 'editor'),
                 shellEnabled: async () =>
                     sourceShellCommand() !== null &&
                     (await isLabsFeatureEnabled(resolvedLabsSettings, 'assistant-source-shell')),

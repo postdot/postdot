@@ -6919,5 +6919,12 @@
                 "countPlural=other": "{c} günde, ilk gün: {day}."
             }
         }
-    ]
+    ],
+    "assistant_action_list_sources_label": "Kaynakları listele",
+    "assistant_action_add_source_label": "Kaynak ekle",
+    "assistant_action_rename_source_label": "Kaynağı yeniden adlandır",
+    "assistant_action_refresh_source_label": "Kaynağı yeniden oku",
+    "assistant_action_remove_source_label": "Kaynağı kaldır",
+    "assistant_action_restore_source_label": "Kaynağı geri yükle",
+    "assistant_action_set_source_ours_label": "Kaynağı size ait işaretle"
 }

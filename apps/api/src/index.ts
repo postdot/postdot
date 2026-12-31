@@ -609,6 +609,7 @@ export async function assembleProductionApp(
     const dotLife = createDotLifeStore(database)
     const onDotError = () => console.error('[postdot-dots] runtime error')
     let dotReach: DotReach | undefined
+    let dotsLife: { readonly sourceReads: () => Promise<void> } | undefined
     let dotScheduler: ReturnType<typeof createDotScheduler> | undefined
     let assistantLeadership: AssistantLeadership | undefined
     const assistantCipher = createSecretCipher({
@@ -1487,6 +1488,9 @@ export async function assembleProductionApp(
         http: createSourceHttpClient({ ownOrigins: sourceOwnOrigins }),
         mediaAssets: media,
         mediaStore: objectStorage,
+        onSourceFinished: () => {
+            void dotsLife?.sourceReads().catch(onDotError)
+        },
         onError: (error, context) => {
             console.error('[postdot-sources] source refresh failed', context.sourceId ?? '', error)
             problemRecorder.record({
@@ -1619,6 +1623,7 @@ export async function assembleProductionApp(
                 rings: async dot => (await dotReach?.rings(dot)) ?? [],
                 language: userId => personalNotificationStore.resolveUserLanguage(userId),
                 onReady: ({ life, work, memory }) => {
+                    dotsLife = life
                     dotScheduler = createDotScheduler({
                         memory,
                         work,

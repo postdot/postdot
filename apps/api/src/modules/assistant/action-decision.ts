@@ -1,4 +1,8 @@
-import { parseAssistantReferences, type AssistantApprovalSnapshot } from '@postdot/core'
+import {
+    parseAssistantReferences,
+    personGaveSourceAddress,
+    type AssistantApprovalSnapshot,
+} from '@postdot/core'
 import {
     canRemember,
     defaultPermissions,
@@ -8,7 +12,7 @@ import {
 import type { PageAutonomy } from '@postdot/core/page-actions'
 
 import type { OutsideReads } from '../sources/source-reads'
-import { personRequests, type PersonRequest } from './person-request'
+import { personRequests, personWords, type PersonRequest } from './person-request'
 import { contextPrefix } from './view'
 
 /**
@@ -37,6 +41,7 @@ const reaches: Readonly<Record<string, Reach>> = {
     delete_channel_set: 'remove',
     delete_signature: 'remove',
     archive_tag: 'remove',
+    remove_source: 'remove',
     edit_draft: 'change',
     attach_media: 'change',
     duplicate_post: 'change',
@@ -50,6 +55,10 @@ const reaches: Readonly<Record<string, Reach>> = {
     rename_channel_set: 'change',
     create_signature: 'change',
     edit_signature: 'change',
+    add_source: 'change',
+    rename_source: 'change',
+    refresh_source: 'change',
+    restore_source: 'change',
     reply_to_comment: 'reply',
 }
 
@@ -82,6 +91,26 @@ function levelAllows(level: PageAutonomy, action: PersonAction): boolean {
     return !(level === 'sending' && leaves) && personAsked(action)
 }
 
+const sourceManageWriteTools: ReadonlySet<string> = new Set([
+    'add_source',
+    'rename_source',
+    'refresh_source',
+    'remove_source',
+    'restore_source',
+])
+
+function personNamedSource(said: string, snapshot: AssistantApprovalSnapshot): boolean {
+    if (snapshot.url !== undefined && personGaveSourceAddress(said, snapshot.url)) return true
+    const [target] = snapshot.targets
+    if (target === undefined) return false
+    if (parseAssistantReferences(said).some(reference => reference.id === target.id)) return true
+    const title = target.title?.trim()
+    if (title === undefined || title.length < 2) return false
+    const words = personWords(said).toLowerCase()
+    const escaped = title.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    return new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, 'u').test(words)
+}
+
 /** Whether the person asked for this action in their own words, about these posts. */
 function personAsked(action: PersonAction): boolean {
     const { tool, said, snapshot, now } = action
@@ -102,6 +131,11 @@ function personAsked(action: PersonAction): boolean {
 
     // What a reply answers was always written by somebody else: the request alone counts.
     if (reach === 'reply') return true
+    if (sourceManageWriteTools.has(tool)) {
+        if (tool === 'add_source' && snapshot.sourceProposal?.address)
+            return personGaveSourceAddress(said, snapshot.sourceProposal.address)
+        return !readSomething(action) || personNamedSource(said, snapshot)
+    }
     // A page, or a quotation of one, may name other posts: only what was made here, or what the
     // person pointed at, goes on from there.
     return !readSomething(action) || snapshot.targets.every(({ id }) => ours(id, action))
@@ -116,6 +150,7 @@ export function familyOf(
     snapshot: AssistantApprovalSnapshot,
     now: number
 ): PermissionFamily | null {
+    if (snapshot.sourceOurs !== undefined) return null
     if (spends.has(tool)) return 'spend'
     const reach = reaches[tool]
     if (reach === undefined) return null
@@ -218,6 +253,18 @@ export async function decideAction(facts: ActionFacts): Promise<ActionDecision> 
         return { kind: 'run' }
 
     const { snapshot, ...work } = await facts.look()
+    // Setting "It is ours" on a source is always a one-tap card through the person's session.
+    if (snapshot.sourceOurs !== undefined) return { kind: 'ask', snapshot }
+    // An address the person did not write themselves (found by a bot or inside outside content)
+    // is proposed on a card and never added without them, and accepting it never marks it ours.
+    if (
+        tool === 'add_source' &&
+        snapshot.sourceProposal?.address &&
+        !personGaveSourceAddress(said, snapshot.sourceProposal.address)
+    ) {
+        const { wantOurs: _dropped, ...proposal } = snapshot.sourceProposal
+        return { kind: 'ask', snapshot: { ...snapshot, sourceProposal: proposal } }
+    }
     // Past the limit of a channel is for the person to agree to.
     if (!mayStayQuiet || snapshot.exceedCadence === true) return { kind: 'ask', snapshot }
     const now = facts.now()
@@ -229,6 +276,19 @@ export async function decideAction(facts: ActionFacts): Promise<ActionDecision> 
     if (family === null || unattended) return { kind: 'ask', snapshot }
     const choice = await facts.choice(family)
     if (choice !== 'ask' && levelNow !== null && levelAllows(levelNow, action))
+        return { kind: 'run', snapshot }
+    // An address they wrote themselves is kept at once, whatever was read before: it can be undone.
+    if (tool === 'add_source' && snapshot.sourceProposal?.address && choice !== 'ask' && !inPanel)
+        return { kind: 'run', snapshot }
+    // Removing a project source has a 10-minute restore window (Class A): done at once when the
+    // person asks for it, unless they set write actions to ask each time. On a bot's own initiative
+    // it follows the delete permission like other removals.
+    if (
+        tool === 'remove_source' &&
+        (await facts.choice('write')) !== 'ask' &&
+        personRequests(said).asks.has('remove') &&
+        (!(work.everReadOutside || readSomething(action)) || personNamedSource(said, snapshot))
+    )
         return { kind: 'run', snapshot }
     if ((choice ?? (inPanel ? 'ask' : defaultPermissions[family])) === 'alone') {
         // What was read from outside may ask for things too. Then the words of the person decide.

@@ -11,12 +11,15 @@ import type { ReactNode } from 'react'
 
 import { AssistantGesture } from '@/components/assistant-gesture'
 import { ChannelAvatar } from '@/components/identity-visuals'
+import { assistantActionLabel } from '@/lib/assistant-action-labels'
 import { loadApprovalDetails } from '@/lib/assistant-approval'
 import { assistantProjectPath } from '@/lib/assistant-block-navigation'
 import { permissionScope } from '@/lib/assistant-permissions'
 import { formatProjectDateTime } from '@/lib/date-time'
+import { botWords } from '@/lib/dots'
 import { formatNumber } from '@/lib/format'
 import { formatMessageNumber } from '@/lib/message-number'
+import { withFixedSpaces } from '@/lib/typography'
 import * as m from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
 
@@ -213,7 +216,11 @@ export function ApprovalCard({
                 <AssistantGesture gesture="waiting" />
                 <h3 className="text-sm font-medium">{m.assistant_approval_title()}</h3>
             </div>
-            <p className="mt-1 text-sm">{label}</p>
+            <p className="mt-1 text-sm">
+                {snapshot?.sourceOurs !== undefined
+                    ? assistantActionLabel('set_source_ours')
+                    : label}
+            </p>
             {notice ? <p className="text-sm text-muted-foreground">{notice}</p> : null}
             {project && project.id !== 'browser' ? (
                 <p className="text-sm break-words text-muted-foreground">
@@ -343,6 +350,30 @@ export function ApprovalCard({
                                     <bdi>{line}</bdi>
                                 </p>
                             ))}
+                        </div>
+                    ) : null}
+                    {snapshot.sourceOurs !== undefined ? (
+                        <div className="space-y-0.5 pt-1">
+                            {snapshot.sourceOurs.ours ? (
+                                <p className="font-medium">{m.source_ours_label()}</p>
+                            ) : null}
+                            <p className="text-muted-foreground">
+                                {withFixedSpaces(
+                                    !snapshot.sourceOurs.ours
+                                        ? m.source_ours_off_hint({
+                                              bot: botWords().bot,
+                                          })
+                                        : snapshot.sourceOurs.kind === 'repository'
+                                          ? m.source_ours_repository_description({
+                                                bot: botWords().bot,
+                                                level: m.permission_level_alone_label(),
+                                            })
+                                          : m.source_ours_description({
+                                                bot: botWords().bot,
+                                                level: m.permission_level_alone_label(),
+                                            })
+                                )}
+                            </p>
                         </div>
                     ) : null}
                 </div>

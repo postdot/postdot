@@ -60,6 +60,7 @@ export type DotHappeningKind =
     | 'results'
     | 'article'
     | 'card'
+    | 'source'
 
 export interface DotHappeningRecord {
     /** Names the happening: the same one is kept once. */
@@ -355,12 +356,47 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
         made: async (dotId: string): Promise<string> =>
             (
                 await all<{ made: string }>(
-                    'select made from dot_lines where dot_id = ?1 and made is not null',
+                    `select made from dot_lines
+                     where dot_id = ?1 and made is not null and body <> 'add_source'`,
                     dotId
                 )
             )
                 .map(row => row.made)
                 .join(' '),
+        /** Sources added by a dot whose first reading ended or failed and has not been reported yet. */
+        addedSourcesFinished: (since: number) =>
+            all<{
+                readonly dotId: string
+                readonly projectId: string
+                readonly sourceId: string
+            }>(
+                `select distinct added.dot_id as "dotId", added.project_id as "projectId",
+                    added.source_id as "sourceId"
+                 from (
+                     select dot_id, project_id, made as source_id
+                     from dot_lines
+                     where kind = 'did' and body = 'add_source' and made is not null
+                        and project_id is not null and said_at >= ?1
+                     union all
+                     select dot_id, project_id, answer as source_id
+                     from dot_cards
+                     where tool = 'add_source' and state = 'done' and answer is not null
+                        and decided_at >= ?1
+                 ) added
+                 join dots on dots.id = added.dot_id
+                 join project_sources sources
+                     on sources.id = added.source_id
+                     and sources.project_id = added.project_id
+                     and sources.removed_at is null
+                     and sources.kind <> 'note'
+                     and sources.state <> 'reading'
+                 left join dot_happenings told
+                     on told.dot_id = added.dot_id
+                     and told.id = 'source-read:' || added.source_id
+                 where told.id is null
+                 limit 50`,
+                since
+            ),
         /** Where a comment is read on its network, or the post it is under; null when unknown. */
         async commentAddress(
             projectId: string,

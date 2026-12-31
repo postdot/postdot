@@ -22,6 +22,7 @@ import { permissionScope } from '@/lib/assistant-permissions'
 import { formatProjectDateTime } from '@/lib/date-time'
 import {
     botLimitMessage,
+    botWords,
     comingDay,
     useDots,
     versionsOf,
@@ -129,7 +130,12 @@ function ChannelLine({
 /** What the card is about when it is not a post as its channels receive it. */
 function OtherDetails({ card }: { readonly card: DotCard }) {
     const { snapshot } = card
-    const title = snapshot.post?.title ?? snapshot.draftTitle
+    const firstTarget = snapshot.targets[0]
+    const title =
+        snapshot.post?.title ??
+        snapshot.draftTitle ??
+        snapshot.sourceOurs?.name ??
+        (firstTarget !== undefined && firstTarget.channelName === '' ? firstTarget.title : null)
     const lines = [
         snapshot.browserSubmit?.summary,
         snapshot.browserSubmit?.targetLabel,
@@ -138,6 +144,9 @@ function OtherDetails({ card }: { readonly card: DotCard }) {
         ...(card.tool === 'edit_draft' ? [] : (snapshot.summaryLines ?? [])),
         snapshot.url,
     ].filter((line): line is string => typeof line === 'string' && line !== '')
+    const ours = snapshot.sourceOurs
+    const words =
+        ours === undefined ? null : { bot: botWords().bot, level: m.permission_level_alone_label() }
     return (
         <>
             {title ? (
@@ -146,10 +155,24 @@ function OtherDetails({ card }: { readonly card: DotCard }) {
                 </p>
             ) : null}
             {lines.map((line, index) => (
-                <p key={index} dir="auto" className="whitespace-pre-wrap break-words">
-                    {withFixedSpaces(line)}
+                <p key={index} className="whitespace-pre-wrap break-words">
+                    <bdi>{withFixedSpaces(line)}</bdi>
                 </p>
             ))}
+            {ours !== undefined && words !== null ? (
+                <div className="space-y-0.5 border-t border-border/60 pt-2">
+                    {ours.ours ? <p className="font-medium">{m.source_ours_label()}</p> : null}
+                    <p className="text-[13px] text-muted-foreground">
+                        {withFixedSpaces(
+                            !ours.ours
+                                ? m.source_ours_off_hint({ bot: words.bot })
+                                : ours.kind === 'repository'
+                                  ? m.source_ours_repository_description(words)
+                                  : m.source_ours_description(words)
+                        )}
+                    </p>
+                </div>
+            ) : null}
         </>
     )
 }

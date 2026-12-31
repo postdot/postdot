@@ -737,7 +737,12 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
         async updateNote(
             projectId: string,
             sourceId: string,
-            input: { readonly name?: string; readonly text?: string; readonly now: number }
+            input: {
+                readonly name?: string
+                readonly text?: string
+                readonly clearOurs?: boolean
+                readonly now: number
+            }
         ): Promise<ProjectSource | null> {
             let updated: SourceRow | null = null
             await sql.transaction(async () => {
@@ -781,6 +786,8 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
                         byteSize,
                         null
                     )
+                    if (input.clearOurs === true)
+                        await oursStmt.run(projectId, sourceId, null, null)
                 }
                 updated = await getStmt.get(projectId, sourceId)
             }, 'immediate')

@@ -7125,5 +7125,12 @@
                 "countPlural=other": "W {c} dnia, od: {day}."
             }
         }
-    ]
+    ],
+    "assistant_action_list_sources_label": "Lista źródeł",
+    "assistant_action_add_source_label": "Dodaj źródło",
+    "assistant_action_rename_source_label": "Zmień nazwę źródła",
+    "assistant_action_refresh_source_label": "Przeczytaj źródło ponownie",
+    "assistant_action_remove_source_label": "Usuń źródło",
+    "assistant_action_restore_source_label": "Przywróć źródło",
+    "assistant_action_set_source_ours_label": "Oznacz źródło jako własne"
 }

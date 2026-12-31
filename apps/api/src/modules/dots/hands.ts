@@ -253,11 +253,15 @@ export function createDotHands(options: {
                 ? card.tool === call.name
                 : snapshot.browserSubmit !== undefined
                   ? card.projectId === snapshot.project.id && card.tool.startsWith('browser_')
-                  : target !== undefined &&
-                    target !== 'new' &&
-                    card.tool === call.name &&
-                    (card.snapshot as unknown as AssistantApprovalSnapshot).targets[0]?.id ===
-                        target
+                  : call.name === 'add_source' && snapshot.url !== undefined
+                    ? card.projectId === snapshot.project.id &&
+                      card.tool === call.name &&
+                      (card.snapshot as unknown as AssistantApprovalSnapshot).url === snapshot.url
+                    : target !== undefined &&
+                      target !== 'new' &&
+                      card.tool === call.name &&
+                      (card.snapshot as unknown as AssistantApprovalSnapshot).targets[0]?.id ===
+                          target
         )
         const alone = turn.kind === 'wake' || turn.kind === 'event'
         if (alone && waiting.length - same.length >= waitingCardsMax)

@@ -6919,5 +6919,12 @@
                 "countPlural=other": "{c} दिनों में, {day} से।"
             }
         }
-    ]
+    ],
+    "assistant_action_list_sources_label": "स्रोत सूचीबद्ध करें",
+    "assistant_action_add_source_label": "स्रोत जोड़ें",
+    "assistant_action_rename_source_label": "स्रोत का नाम बदलें",
+    "assistant_action_refresh_source_label": "स्रोत फिर पढ़ें",
+    "assistant_action_remove_source_label": "स्रोत हटाएँ",
+    "assistant_action_restore_source_label": "स्रोत पुनर्स्थापित करें",
+    "assistant_action_set_source_ours_label": "स्रोत को अपना चिह्नित करें"
 }

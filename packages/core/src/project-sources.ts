@@ -44,7 +44,7 @@ export const sourceIssuesPath = '_issues.md'
 export const sourceReleasesPath = '_releases.md'
 
 /** How long a removed source can be taken back. Nobody reads it meanwhile. */
-export const sourceRemovalGraceMs = 15_000
+export const sourceRemovalGraceMs = 10 * 60_000
 
 export interface ProjectSourceLimits {
     /** Maximum sources attached to one project. */

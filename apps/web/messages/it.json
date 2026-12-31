@@ -7022,5 +7022,12 @@
                 "countPlural=other": "In {c} giorni, dal {day}."
             }
         }
-    ]
+    ],
+    "assistant_action_list_sources_label": "Elenca le fonti",
+    "assistant_action_add_source_label": "Aggiungi una fonte",
+    "assistant_action_rename_source_label": "Rinomina una fonte",
+    "assistant_action_refresh_source_label": "Rileggi una fonte",
+    "assistant_action_remove_source_label": "Rimuovi una fonte",
+    "assistant_action_restore_source_label": "Ripristina una fonte",
+    "assistant_action_set_source_ours_label": "Segna una fonte come tua"
 }

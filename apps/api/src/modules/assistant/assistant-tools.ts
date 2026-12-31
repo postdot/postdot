@@ -26,6 +26,11 @@ import {
     assistantAnalyticsMetricDescription,
     assistantAnalyticsUnavailable,
 } from '../../providers/operation-registry'
+import {
+    captureSourceApprovalSnapshot,
+    sourceManageToolNames,
+    sourceManageTools,
+} from '../sources/source-manage-tools'
 import { commentTools, findInboxComment } from './comment-tools'
 import { designApprovalSnapshot, designTools } from './design-tools'
 import { untrustedData } from './prompt'
@@ -1833,6 +1838,8 @@ export async function captureApprovalSnapshot(
             }
         }
         default: {
+            if (sourceManageToolNames.has(name))
+                return captureSourceApprovalSnapshot(name, input, api, project, cross)
             const design = await designApprovalSnapshot(name, input, api, project)
             if (design !== null) return { project, ...cross, ...design }
             throw new AssistantToolError(`Action ${name} cannot be snapshotted for approval.`)
@@ -5151,6 +5158,7 @@ export const assistantAllTools: readonly AssistantToolSpec<unknown>[] = [
     ...assistantDisplayTools,
     ...designTools,
     ...commentTools,
+    ...sourceManageTools,
 ]
 
 export const assistantApprovalToolNames: ReadonlySet<string> = new Set(

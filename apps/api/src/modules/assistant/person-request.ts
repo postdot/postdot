@@ -49,7 +49,7 @@ const verbs: Readonly<Record<PersonRequest, string>> = {
     ].join('|'),
     remove: [
         'delete|remove|erase|trash|cancel|unschedule|archive|revoke',
-        'supprime|supprimes|supprimez|supprimer|efface|effacez|effacer|retire|retirez|retirer|annule|annules|annulez|annuler|archive-(?:le|la|les)|archiver|archivez|déprogramme|déprogrammer',
+        'supprime|supprimes|supprimez|supprimer|efface|effacez|effacer|retire|retirez|retirer|enlève|enlèves|enlevez|enlever|annule|annules|annulez|annuler|archive-(?:le|la|les)|archiver|archivez|déprogramme|déprogrammer',
         'lösche|löschen|lösch|entferne|entfernen|storniere|stornieren|abbrechen|archiviere|archivieren',
         'elimina|elimínalo|eliminar|borra|bórralo|borrar|quita|quitar|cancela|cancélalo|cancelar|archiva|archivar',
         'eliminalo|eliminare|cancella|cancellalo|cancellare|rimuovi|rimuovere|annulla|annullare|archivia|archiviare',
@@ -60,8 +60,8 @@ const verbs: Readonly<Record<PersonRequest, string>> = {
         'sil|silin|kaldır|iptal et|arşivle|hapus|batalkan|arsipkan|xóa|xoá|hủy|huỷ|lưu trữ',
     ].join('|'),
     change: [
-        'create|add|write|edit|modify|update|rename|replace|shorten|rewrite|correct|fix|translate|attach|duplicate|restore|assign|put|turn|prepare|draft (?:a|an|the|it|this)|make (?:a|an|it|this|the|me|them)|change (?:it|this|the|my|its)|copy (?:it|this|the)|tag (?:it|this|the|them)',
-        'crée|crées|créez|créer|ajoute|ajoutes|ajoutez|ajouter|écris|écrivez|écrire|modifie|modifiez|modifier|change|changez|changer|renomme|renommer|remplace|remplacez|remplacer|raccourcis|raccourcir|réécris|réécrire|corrige|corrigez|corriger|traduis|traduire|joins|joindre|duplique|dupliquer|restaure|restaurer|prépare|préparer|fais|faites|mets|mettre|rédige|rédiger',
+        'create|add|write|edit|modify|update|rename|replace|shorten|rewrite|correct|fix|translate|attach|duplicate|restore|assign|put|turn|refresh|re-?read|prepare|draft (?:a|an|the|it|this)|make (?:a|an|it|this|the|me|them)|change (?:it|this|the|my|its)|copy (?:it|this|the)|tag (?:it|this|the|them)',
+        "crée|crées|créez|créer|ajoute|ajoutes|ajoutez|ajouter|écris|écrivez|écrire|modifie|modifiez|modifier|change|changez|changer|renomme|renommer|remplace|remplacez|remplacer|raccourcis|raccourcir|réécris|réécrire|corrige|corrigez|corriger|traduis|traduire|joins|joindre|duplique|dupliquer|restaure|restaurer|relis|relire|relisez|rafraîchis|rafraîchir|rafraîchissez|actualise|actualiser|utilise|utiliser|utilisez|sers-?toi|sers-?t['’]en|servir|prends|prenez|prendre|prépare|préparer|fais|faites|mets|mettre|rédige|rédiger",
         'erstelle|erstellen|füge|hinzufügen|schreibe|schreib|schreiben|ändere|ändern|bearbeite|bearbeiten|benenne|umbenennen|ersetze|ersetzen|kürze|kürzen|korrigiere|korrigieren|übersetze|übersetzen|dupliziere|duplizieren|mach|mache',
         'crea|crear|añade|añadir|agrega|agregar|escribe|escribir|edita|editar|cambia|cambiar|renombra|reemplaza|acorta|acortar|corrige|corregir|traduce|traducir|adjunta|duplica|duplicar|restaura|haz',
         'creare|aggiungi|aggiungere|scrivi|scrivere|modifica|modificare|cambiare|rinomina|sostituisci|accorcia|accorciare|correggi|correggere|traduci|tradurre|allega|duplicare|ripristina|fai|prepara',
