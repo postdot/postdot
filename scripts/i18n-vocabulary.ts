@@ -725,6 +725,11 @@ export const VOCABULARY_ALLOWLIST = new Map<string, string>([
                 'Project source management actions (ADR-119), not a post',
             ] as const
     ),
+    [
+        'project_archive_export_description',
+        'The archive includes the project source list (ADR-119)',
+    ],
+    ['project_archive_skipped_sources_message', 'Import skips project sources (ADR-119)'],
     ['help_source', 'Help page names the open source code repository, not a post'],
     ['account_profile', 'Account settings section legitimately names the user profile'],
     ['account_saved', 'Account settings confirmation legitimately refers to the user profile'],

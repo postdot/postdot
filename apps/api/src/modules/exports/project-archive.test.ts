@@ -157,6 +157,24 @@ describe('project archive', () => {
                     values ('tag-1', ?1, 'Launch', 'launch', 'active', 1, 1)`
                 )
                 .run(project.id)
+            await database.sql
+                .statement(
+                    `insert into project_sources (id, project_id, kind, name, address, created_by_actor_id, created_at, updated_at)
+                 values ('source', ?1, 'page', 'Garden', 'https://garden.example', ?2, 1, 1)`
+                )
+                .run(project.id, actor.id)
+            await database.sql
+                .statement(
+                    `insert into project_methods (id, project_id, origin, name, serves, lines, state, created_at, updated_at)
+                 values ('method', ?1, 'project', 'Harvest report', 'News', '[]', 'kept', 1, 1)`
+                )
+                .run(project.id)
+            await database.sql
+                .statement(
+                    `insert into project_guidelines (id, project_id, topic, statement, source, created_at, updated_at)
+                 values ('guide', ?1, 'tone', 'Write in a warm voice', 'studio', 1, 1)`
+                )
+                .run(project.id)
             for (let index = 0; index < 3; index += 1) {
                 await database.sql
                     .statement(
@@ -231,6 +249,17 @@ describe('project archive', () => {
             })
             expect(imported.counts).toMatchObject({ tags: 1, posts: 3, postTags: 3 })
             expect(imported.projectId).not.toBe(project.id)
+            expect(imported.skipped).toContain('sources')
+            const entries = await readZipEntries([archive])
+            const contents = entries.map(entry => new TextDecoder().decode(entry.bytes)).join('')
+            expect(contents).toContain('https://garden.example')
+            expect(contents).not.toContain('Harvest report')
+            expect(contents).not.toContain('Write in a warm voice')
+            for (const table of ['project_sources', 'project_methods', 'project_guidelines']) {
+                expect(
+                    await database.sql.statement(`select project_id from ${table}`).all()
+                ).toEqual([{ project_id: project.id }])
+            }
 
             const posts = await database.sql
                 .statement<{ readonly count: number }, [string]>(
