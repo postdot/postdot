@@ -504,7 +504,7 @@ export const sourceManageTools: readonly AssistantToolSpec<string | SourceToolRe
     {
         name: addSourceToolName,
         description:
-            'Add a knowledge source to a project: a public website, a single web page, a public GitHub or GitLab repository, a text/Markdown/CSV/PDF file from the media library, or a written note. Social media profiles and private repositories cannot be read as sources yet: tell the person plainly instead of calling this tool. When the person also says the source is theirs ("this site is ours"), set ours: true: Postdot adds the source right away and shows a confirmation card asking only whether it is theirs. When you propose an address the person did not give, explain why in reason: Postdot asks them on a card first.',
+            'Add a lasting knowledge source to a project (public site, page, public GitHub or GitLab repository, library file or note) when the person wants it kept or calls it theirs. Never add an article, competitor, or link meant only for one post or a quick look. Social media profiles and private repositories cannot be read as sources yet: tell the person plainly instead of calling this tool. When the person also says the source is theirs ("this site is ours"), set ours: true: Postdot adds the source right away and shows a confirmation card asking only whether it is theirs. When you propose an address the person did not give, explain why in reason: Postdot asks them on a card first.',
         parameters: {
             type: 'object',
             properties: {

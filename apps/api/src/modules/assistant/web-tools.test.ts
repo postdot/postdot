@@ -70,6 +70,15 @@ describe('assistant web tools', () => {
         expect(off.text).toContain('Web search is off')
         expect(calls.search).toBe(0)
 
+        // A page the person points at is read all the same, and no other.
+        const said = async () => 'Write a post about news.example/a, please.'
+        const read = (url: string) =>
+            runAssistantWebTool(webFetchToolName, { url }, web, () => day, undefined, said)
+        expect((await read('https://news.example/a')).text).toContain('Version 2.')
+        expect((await read('https://news.example/a?leak=secret')).text).toStartWith('Not done:')
+        expect((await read('https://other.example/a')).text).toStartWith('Not done:')
+        expect(calls.page).toBe(1)
+
         state.enabled = true
         expect(await web.current()).toEqual({
             config,

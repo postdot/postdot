@@ -18,6 +18,7 @@ import {
     type ProjectGuideline,
     pagesOfAnswer,
     type SourcePage,
+    holdsAddress,
 } from '@postdot/core'
 import {
     choicesOfLevel,
@@ -1386,6 +1387,20 @@ export function createDotLife(options: DotLifeOptions) {
         return before?.author === 'dot' && asksSomething(before.text)
     }
 
+    /** Whether this turn read something from outside, did something, or left a card. */
+    async function touched(dot: DotRecord, turn: DotTurnRecord): Promise<boolean> {
+        const now = await life.turn(turn.id)
+        const reads = decodeOutsideReads(now?.reads ?? null)
+        return (
+            now?.outside === true ||
+            reads.elsewhere ||
+            reads.sources.length > 0 ||
+            (await life.linesAfter(dot.id, turn.heardLineId)).some(
+                line => line.turnId === turn.id && (line.kind === 'did' || line.cardId !== null)
+            )
+        )
+    }
+
     /** What is wrong with an answer, for its author to look at once more; null when nothing is. */
     async function toLookAt(
         dot: DotRecord,
@@ -1405,6 +1420,10 @@ export function createDotLife(options: DotLifeOptions) {
         )
             wrong.push(
                 'They asked to be reminded of something and no reminder was set. Set it now with remind; when it cannot be, say so. If they only wanted to know what was said before, your answer was right.'
+            )
+        if (holdsAddress(asked) && !(await touched(dot, turn)))
+            wrong.push(
+                'They wrote a web address and you did nothing with it. If it is theirs or to be used from now on, keep it now: open_tools "sources", then add_source. If they want to know or write about what it holds, read it now. Otherwise your answer was right.'
             )
         const cards = (await life.waitingCards(dot.id)).filter(card => sendsDraft.has(card.tool))
         if (cards.length > 0 && claimsDone(text)) {
@@ -2286,6 +2305,13 @@ export function createDotLife(options: DotLifeOptions) {
                 ...scopeOf(dot.id),
                 before: hands.before(dot.id),
                 onPage: hands.onPage(dot.id),
+                async said() {
+                    const current = await memory.requireDot(dot.id)
+                    return (await life.linesAfter(dot.id, current.conversationFrom - linesKept))
+                        .filter(line => line.author === 'person')
+                        .map(line => line.text)
+                        .join('\n')
+                },
                 async browsing(project, action) {
                     const current = await memory.requireDot(dot.id)
                     if (await hands.pageMoves(dot.id, project.id, action)) changed(current, 'lines')

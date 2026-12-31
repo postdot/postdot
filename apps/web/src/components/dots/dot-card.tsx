@@ -155,8 +155,8 @@ function OtherDetails({ card }: { readonly card: DotCard }) {
                 </p>
             ) : null}
             {lines.map((line, index) => (
-                <p key={index} dir="auto" className="whitespace-pre-wrap break-words">
-                    {withFixedSpaces(line)}
+                <p key={index} className="whitespace-pre-wrap break-words">
+                    <bdi>{withFixedSpaces(line)}</bdi>
                 </p>
             ))}
             {ours !== undefined && words !== null ? (

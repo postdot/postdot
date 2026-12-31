@@ -139,6 +139,28 @@ afterEach(async () => {
 })
 
 describe('sources by talking: lazy loading, CRUD, undo, duplicates, social profiles', () => {
+    test('an address left untouched is looked at once more, and an answer without address is not', async () => {
+        await say('How are you?', 'Well.')
+        const calls: string[] = []
+        world.mind = ({ results, turn }) => {
+            calls.push(turn)
+            if (calls.length === 1) return 'I keep it.'
+            if (results.length === 0) return openSources
+            if (results.length === 1)
+                return {
+                    call: 'add_source',
+                    args: { project: 'Rainfall', address: 'https://rainfall.example', ours: true },
+                }
+            return 'Added.'
+        }
+        await world.server.life.write(world.ada.id, dotId, 'rainfall.example is our site')
+        await settle()
+        expect(await sources.list(garden.id)).toHaveLength(1)
+        const { lines, cards } = await linesOf()
+        expect(cards.map(card => card.tool)).toEqual(['set_source_ours'])
+        expect(lines.some(line => line.text === 'I keep it.')).toBe(false)
+    })
+
     test('tools load only via open_tools, add at once with a did line, rename, refresh, remove and undo', async () => {
         const offeredBefore: string[] = []
         world.mind = ({ tools }) => {

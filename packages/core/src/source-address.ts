@@ -136,6 +136,39 @@ const addressTokenPattern =
 
 const trailingPunctuation = /[.,;:!?)]+$/u
 
+/** What they typed, without quoted blocks, code and references. */
+const ownTyped = (said: string) =>
+    said
+        .replace(/^[ \t]*>.*$/gmu, ' ')
+        .replace(/```[\s\S]*?(?:```|$)|`[^`\n]*`/gu, ' ')
+        .replace(/@\[[^\]\n]*\]\([^)\n]*\)/gu, ' ')
+
+function pageKey(address: string): string | null {
+    try {
+        const url = new URL(/^https?:\/\//iu.test(address) ? address : `https://${address}`)
+        return `${url.host}${url.pathname.replace(/\/+$/u, '')}${url.search}`
+    } catch {
+        return null
+    }
+}
+
+/** Whether what they typed holds a web address. */
+export const holdsAddress = (said: string): boolean =>
+    [...ownTyped(said).matchAll(addressTokenPattern)].some(
+        match => readSourceAddress(match[0].replace(trailingPunctuation, '')) !== null
+    )
+
+/** Whether the person wrote the address of exactly this page. */
+export function personGavePage(said: string, url: string): boolean {
+    const wanted = pageKey(url)
+    return (
+        wanted !== null &&
+        [...ownTyped(said).matchAll(addressTokenPattern)].some(
+            match => pageKey(match[0].replace(trailingPunctuation, '')) === wanted
+        )
+    )
+}
+
 /**
  * Whether the person themselves wrote this source address in their own message (outside quoted
  * blocks and code). An address that only appeared in a page, comment or issue never passes.
@@ -143,10 +176,7 @@ const trailingPunctuation = /[.,;:!?)]+$/u
 export function personGaveSourceAddress(said: string, targetAddress: string): boolean {
     const target = readSourceAddress(targetAddress)
     if (target === null) return false
-    const own = said
-        .replace(/^[ \t]*>.*$/gmu, ' ')
-        .replace(/```[\s\S]*?(?:```|$)|`[^`\n]*`/gu, ' ')
-        .replace(/@\[[^\]\n]*\]\([^)\n]*\)/gu, ' ')
+    const own = ownTyped(said)
     for (const match of own.matchAll(addressTokenPattern)) {
         const candidate = readSourceAddress(match[0].replace(trailingPunctuation, ''))
         if (candidate === null) continue

@@ -222,6 +222,8 @@ import {
     citedSources,
     readWebSources,
     runAssistantWebTool,
+    givenPagePromptSection,
+    givenPageToolDeclaration,
     webToolsPromptSection,
     type AssistantWebAccess,
     type WebSource,
@@ -555,6 +557,8 @@ function companionHands(has: {
     readonly web: boolean
     readonly images: boolean
     readonly videos: boolean
+    /** Without a search service, the pages whose address the person wrote. */
+    readonly pages: boolean
     readonly sources: boolean
     readonly canManageSources: boolean
     readonly sourceShell: boolean
@@ -574,7 +578,7 @@ function companionHands(has: {
             : 'making videos (Settings, Labs, then a Google connection in Settings, Assistant)',
     ].filter(item => item !== '')
     return [
-        has.web ? webToolsPromptSection : '',
+        has.web ? webToolsPromptSection : has.pages ? givenPagePromptSection : '',
         has.sources
             ? projectSourcesPromptSection
             : has.canManageSources
@@ -1255,20 +1259,24 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         const webToolDefinitions =
             web === undefined
                 ? []
-                : assistantWebToolDeclarations.map(tool =>
+                : [...assistantWebToolDeclarations, givenPageToolDeclaration].map(tool =>
                       lib.durable.defineTool({
                           name: tool.name,
                           description: tool.description,
                           parameters: tool.parameters as unknown as Record<string, unknown>,
                           async execute(
-                              args: Record<string, unknown>
+                              args: Record<string, unknown>,
+                              _api: unknown,
+                              context: Pi['chord']['BACKGROUND_CONTEXT']
                           ): Promise<ToolExecutionResult> {
                               try {
                                   const result = await runAssistantWebTool(
                                       tool.name,
                                       args,
                                       web,
-                                      now
+                                      now,
+                                      undefined,
+                                      () => personSaid(context)
                                   )
                                   const output = [{ type: 'text' as const, text: result.text }]
                                   if (result.sources.length === 0)
@@ -1290,6 +1298,19 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                           },
                       })
                   )
+        /** Searching where it is set up; else only the pages the person points at. */
+        const offeredWebTools = () =>
+            webToolDefinitions.filter((_, index) =>
+                webTools
+                    ? index < assistantWebToolDeclarations.length
+                    : !due && index >= assistantWebToolDeclarations.length
+            )
+        const personSaid = async (context: Pi['chord']['BACKGROUND_CONTEXT']): Promise<string> =>
+            companion !== undefined
+                ? companion.said()
+                : transcript === undefined
+                  ? ''
+                  : ownWords(await storedUserTexts(transcript, context)).join('\n')
         /** The project the conversation is in, as its last message said. */
         const memoryContext: { projectId: string | null } = { projectId: null }
         const sourcesAccess = options.sources
@@ -3846,6 +3867,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                             companionHands({
                                 browser: browserAvailability,
                                 web: webTools,
+                                pages: web !== undefined,
                                 images: imageTools,
                                 videos: videoTools,
                                 sources: sourceToolsOffered,
@@ -3877,7 +3899,12 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 ),
                 lib.durable.section(
                     'postdot-web',
-                    () => (webTools ? webToolsPromptSection : undefined),
+                    () =>
+                        webTools
+                            ? webToolsPromptSection
+                            : web !== undefined && !due
+                              ? givenPagePromptSection
+                              : undefined,
                     { tag: false }
                 ),
                 ...(memory === undefined
@@ -3999,7 +4026,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                         ...postdotTools,
                         openTools,
                         ...(browserToolsEnabled ? browserTools : []),
-                        ...(webTools ? webToolDefinitions : []),
+                        ...offeredWebTools(),
                         ...(sourceToolsOffered ? sourceToolDefinitions : []),
                         ...(sourceShellTools ? exploreSourceToolDefinition : []),
                         ...(imageTools ? imageToolDefinitions : []),
@@ -4017,7 +4044,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                     ...(due ? [] : memoryToolDefinitions).filter(
                         tool => memoryTools || tool.name === guidelineToolName
                     ),
-                    ...(webTools ? webToolDefinitions : []),
+                    ...offeredWebTools(),
                     ...(sourceToolsOffered ? sourceToolDefinitions : []),
                     ...(sourceShellTools ? exploreSourceToolDefinition : []),
                     ...(due ? [] : imageTools ? imageToolDefinitions : []),

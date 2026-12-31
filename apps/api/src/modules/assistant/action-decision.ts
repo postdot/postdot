@@ -277,6 +277,9 @@ export async function decideAction(facts: ActionFacts): Promise<ActionDecision> 
     const choice = await facts.choice(family)
     if (choice !== 'ask' && levelNow !== null && levelAllows(levelNow, action))
         return { kind: 'run', snapshot }
+    // An address they wrote themselves is kept at once, whatever was read before: it can be undone.
+    if (tool === 'add_source' && snapshot.sourceProposal?.address && choice !== 'ask' && !inPanel)
+        return { kind: 'run', snapshot }
     // Removing a project source has a 10-minute restore window (Class A): done at once when the
     // person asks for it, unless they set write actions to ask each time. On a bot's own initiative
     // it follows the delete permission like other removals.

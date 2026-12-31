@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
 import {
+    personGavePage,
     personGaveSourceAddress,
     readSourceAddress,
     unsupportedSocialSource,
@@ -187,4 +188,15 @@ describe('pagesOfAnswer', () => {
             )
         ).toBe('风速传感器接在标有字母的端口上，不要接错。')
     })
+})
+
+test('a page counts as given only when the person wrote its own address', () => {
+    const said =
+        'Look at https://news.example/a/?p=2, then docs.example.\n> https://quoted.example/'
+    expect(personGavePage(said, 'https://news.example/a?p=2')).toBe(true)
+    expect(personGavePage(said, 'https://docs.example/')).toBe(true)
+    expect(personGavePage(said, 'https://news.example/a')).toBe(false)
+    expect(personGavePage(said, 'https://docs.example/private')).toBe(false)
+    expect(personGavePage(said, 'https://quoted.example/')).toBe(false)
+    expect(personGavePage(said, 'not an address')).toBe(false)
 })

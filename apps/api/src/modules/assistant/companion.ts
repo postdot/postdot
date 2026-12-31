@@ -87,6 +87,8 @@ export interface Companion {
         project: AssistantProject,
         submit: AssistantBrowserSubmitSnapshot
     ): Promise<CompanionDecision>
+    /** What the person wrote in the conversation it still has in view. */
+    said(): Promise<string>
     /** Told where its browser is at work, before each action there. */
     browsing(project: AssistantProject, action: string): Promise<void>
     /** Told what a search or a reading showed of the sources of a project, before the model reads it. */
