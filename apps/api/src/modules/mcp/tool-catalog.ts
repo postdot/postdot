@@ -381,6 +381,8 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
             'Two to four versions of one post, for one choice by a person. Three ideas, not three tones of one text, and only known facts. No draft is made until one is taken.',
     },
     { operationId: 'getPostVersions' },
+    { operationId: 'listWaitingPostVersions' },
+    { operationId: 'placePostVersionsOnChannels' },
     { operationId: 'takePostVersion' },
     { operationId: 'leavePostVersions', destructive: true },
     { operationId: 'planPostVersion', confirm: true },
