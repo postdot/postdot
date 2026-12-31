@@ -687,6 +687,7 @@ function Memory({
     return (
         <View style={{ gap: 8 }}>
             <GroupedSection title={say('dot_memory_title')}>
+                {projects.length > 0 ? <Empty>{say('dot_writes_title')}</Empty> : null}
                 {projects.map(project => (
                     <WritingRow key={project.id} project={project} />
                 ))}

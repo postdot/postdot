@@ -1490,6 +1490,7 @@
     "dot_working_alone_label": "{name} bekijkt zelf iets",
     "dot_working_label": "{name} denkt na",
     "dot_write_label": "Schrijf aan {name}",
+    "dot_writes_title": "Hoe hij schrijft",
     "editor_constraint_at_least": "Minstens {count}",
     "editor_constraint_at_least_characters": "Minstens {count} tekens",
     "editor_constraint_at_least_values": "Minstens {count} waarden",

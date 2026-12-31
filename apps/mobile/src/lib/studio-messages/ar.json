@@ -1534,6 +1534,7 @@
     "dot_working_alone_label": "{name} يطّلع على أمر من تلقاء نفسه",
     "dot_working_label": "{name} يفكر",
     "dot_write_label": "اكتب إلى {name}",
+    "dot_writes_title": "كيف يكتب",
     "editor_constraint_at_least": "{count} على الأقل",
     "editor_constraint_at_least_characters": "{count} حرف على الأقل",
     "editor_constraint_at_least_values": "{count} قيمة على الأقل",

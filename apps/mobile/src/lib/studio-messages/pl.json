@@ -1512,6 +1512,7 @@
     "dot_working_alone_label": "{name} czemuś się przygląda",
     "dot_working_label": "{name} myśli",
     "dot_write_label": "Napisz do: {name}",
+    "dot_writes_title": "Jak pisze",
     "editor_constraint_at_least": "Co najmniej {count}",
     "editor_constraint_at_least_characters": "Co najmniej {count} znaków",
     "editor_constraint_at_least_values": "Co najmniej {count} wartości",

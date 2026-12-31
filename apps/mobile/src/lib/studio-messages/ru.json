@@ -1512,6 +1512,7 @@
     "dot_working_alone_label": "{name} сам что-то изучает",
     "dot_working_label": "{name} думает",
     "dot_write_label": "Написать: {name}",
+    "dot_writes_title": "Как пишет",
     "editor_constraint_at_least": "Не менее {count}",
     "editor_constraint_at_least_characters": "Не менее {count} символов",
     "editor_constraint_at_least_values": "Не менее {count} значений",

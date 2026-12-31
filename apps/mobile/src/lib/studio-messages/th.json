@@ -1490,6 +1490,7 @@
     "dot_working_alone_label": "{name} กำลังดูบางอย่างอยู่",
     "dot_working_label": "{name} กำลังคิด",
     "dot_write_label": "เขียนถึง {name}",
+    "dot_writes_title": "วิธีเขียน",
     "editor_constraint_at_least": "อย่างน้อย {count}",
     "editor_constraint_at_least_characters": "อย่างน้อย {count} ตัวอักษร",
     "editor_constraint_at_least_values": "อย่างน้อย {count} ค่า",

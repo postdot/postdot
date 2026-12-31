@@ -1490,6 +1490,7 @@
     "dot_working_alone_label": "{name} خودش در حال بررسی چیزی است",
     "dot_working_label": "{name} در حال فکر کردن است",
     "dot_write_label": "نوشتن به {name}",
+    "dot_writes_title": "چگونه می‌نویسد",
     "editor_constraint_at_least": "دست‌کم {count}",
     "editor_constraint_at_least_characters": "دست‌کم {count} نویسه",
     "editor_constraint_at_least_values": "دست‌کم {count} مقدار",

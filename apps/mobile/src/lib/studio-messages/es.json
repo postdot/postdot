@@ -1501,6 +1501,7 @@
     "dot_working_alone_label": "{name} está mirando algo por su cuenta",
     "dot_working_label": "{name} está pensando",
     "dot_write_label": "Escribir a {name}",
+    "dot_writes_title": "Cómo escribe",
     "editor_constraint_at_least": "Al menos {count}",
     "editor_constraint_at_least_characters": "Al menos {count} caracteres",
     "editor_constraint_at_least_values": "Al menos {count} valores",
