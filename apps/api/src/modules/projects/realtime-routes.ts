@@ -93,6 +93,8 @@ const recentReplayWindowMs = 60_000
  * instead of after the first heartbeat.
  */
 const streamConnectedComment = ': connected\n\n'
+/** A project came, left or changed its name: whoever lists projects reads them again. */
+const projectsChangedFrame = 'event: user.projects-changed\ndata: {}\n\n'
 
 const humanOnlyResponse = {
     error: {
@@ -607,6 +609,7 @@ export function createUserEventStream({
 }: UserEventStreamInput): ReadableStream<Uint8Array> {
     const streamOptions = normalizeStreamOptions(options)
     const encoder = new TextEncoder()
+    let knownProjects: string | undefined
     let scanCursor = after
     let lastSequence = after === null ? 0 : eventJournalCursorSequence(after)
     let heartbeatAt = Date.now() + streamOptions.heartbeatIntervalMs
@@ -765,10 +768,14 @@ export function createUserEventStream({
                     return
                 }
                 if (closed) return
+                const listed = [...projectIds].sort().join(' ')
+                const projectsChanged = knownProjects !== undefined && knownProjects !== listed
+                knownProjects = listed
                 const frames: string[] = [...pendingApiKeyUses.values()].map(
                     signal => `event: user.api-key-used\ndata: ${JSON.stringify(signal)}\n\n`
                 )
                 pendingApiKeyUses.clear()
+                if (projectsChanged) frames.push(projectsChangedFrame)
                 if (pendingInboxChange) {
                     pendingInboxChange = false
                     frames.push('event: user.resync-required\ndata: {"reason":"inbox_changed"}\n\n')
@@ -796,6 +803,12 @@ export function createUserEventStream({
                     scanCursor = entry.cursor
                     if (entry.projectId === null) continue
                     const event = toProjectRealtimeEvent(entry)
+                    if (
+                        entry.name === 'project.renamed' &&
+                        projectIds.has(entry.projectId) &&
+                        !frames.includes(projectsChangedFrame)
+                    )
+                        frames.push(projectsChangedFrame)
                     if (
                         event !== null &&
                         projectIds.has(event.projectId) &&

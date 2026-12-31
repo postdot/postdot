@@ -6700,6 +6700,7 @@
     "dot_card_jump_button": "ดูการ์ดที่รออยู่",
     "dot_card_refused_label": "ปฏิเสธแล้ว",
     "dot_card_running_label": "กำลังดำเนินการ",
+    "dot_card_draft_gone_message": "ลบฉบับร่างแล้ว จึงไม่มีอะไรต้องตัดสินใจอีก",
     "dot_card_withdrawn_message": "ข้อเสนอนี้ใช้ไม่ได้แล้ว",
     "dot_card_changed_message": "ทำไม่สำเร็จ {name} กำลังหาสาเหตุ",
     "dot_menu_label": "การทำงานกับ {name}",

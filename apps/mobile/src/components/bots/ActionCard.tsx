@@ -170,7 +170,17 @@ export function ActionCard({
             </Text>
         )
 
-    if (state === 'withdrawn') return <Quiet>{say('dot_card_withdrawn_message')}</Quiet>
+    if (state === 'withdrawn') {
+        // Its post was deleted meanwhile: there is nothing left to decide.
+        const draftGone =
+            card.texts.length === 0 &&
+            snapshot.targets.some(({ id, channelName }) => id !== 'new' && channelName !== '')
+        return (
+            <Quiet>
+                {draftGone ? say('dot_card_draft_gone_message') : say('dot_card_withdrawn_message')}
+            </Quiet>
+        )
+    }
     if (snapshot.bot !== undefined && state !== 'refused')
         return (
             <View style={{ gap: 10 }}>

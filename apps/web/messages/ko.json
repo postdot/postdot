@@ -6700,6 +6700,7 @@
     "dot_card_jump_button": "기다리는 카드 보기",
     "dot_card_refused_label": "거절함",
     "dot_card_running_label": "진행 중",
+    "dot_card_draft_gone_message": "초안이 삭제되어 더 이상 결정할 것이 없습니다.",
     "dot_card_withdrawn_message": "이 제안은 더 이상 유효하지 않습니다.",
     "dot_card_changed_message": "하지 못했습니다. {name}이(가) 이유를 알아보는 중입니다.",
     "dot_menu_label": "{name} 작업",

@@ -6706,6 +6706,7 @@
     "dot_card_jump_button": "Show the card that waits",
     "dot_card_refused_label": "Refused",
     "dot_card_running_label": "Under way",
+    "dot_card_draft_gone_message": "The draft was deleted: nothing left to decide.",
     "dot_card_withdrawn_message": "This proposal no longer stands.",
     "dot_card_changed_message": "It could not be done. {name} is finding out why.",
     "dot_menu_label": "Actions for {name}",

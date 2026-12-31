@@ -73,6 +73,7 @@ export type UserRealtimeSignal =
     | { readonly kind: 'update'; readonly event: UserRealtimeEvent }
     | { readonly kind: 'api-key-used'; readonly use: ApiKeyUsedSignal }
     | { readonly kind: 'mentions-changed' }
+    | { readonly kind: 'projects-changed' }
     | { readonly kind: 'resync-required'; readonly reason: string }
     | { readonly kind: 'access-revoked' }
 
@@ -363,6 +364,9 @@ class BrowserUserRealtimeEventSource implements UserRealtimeEventSource {
             }
             for (const listener of this.listeners) listener({ kind: 'api-key-used', use })
         })
+        this.eventSource.addEventListener('user.projects-changed', () => {
+            for (const listener of this.listeners) listener({ kind: 'projects-changed' })
+        })
         this.eventSource.addEventListener('user.mentions-changed', () => {
             for (const listener of this.listeners) listener({ kind: 'mentions-changed' })
         })
@@ -433,6 +437,16 @@ function setUserRealtimeStatus(status: ProjectRealtimeStatus): void {
     for (const listener of userRealtimeStatusListeners) listener(status)
 }
 
+const projectsChangedListeners = new Set<() => void>()
+
+/** Told when a project came, left or changed its name, whoever did it and wherever. */
+export function subscribeProjectsChanged(listener: () => void): () => void {
+    projectsChangedListeners.add(listener)
+    return () => {
+        projectsChangedListeners.delete(listener)
+    }
+}
+
 function UserRealtimeBridge() {
     const queryClient = useQueryClient()
 
@@ -456,6 +470,10 @@ function UserRealtimeBridge() {
 
         const unsubscribe = source.subscribe(
             signal => {
+                if (signal.kind === 'projects-changed') {
+                    for (const listener of projectsChangedListeners) listener()
+                    return
+                }
                 if (signal.kind === 'mentions-changed') {
                     void queryClient.invalidateQueries({
                         queryKey: ['shared-assistant', 'inbox'],

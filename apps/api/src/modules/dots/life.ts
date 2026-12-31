@@ -68,10 +68,12 @@ import {
 import type { AssistantActiveConfig } from '../assistant/settings'
 import { AssistantToolError, isRecord, organizerTarget } from '../assistant/tool-support'
 import { AssistantBudgetError, checkAssistantBudget } from '../assistant/usage'
+import { createProjectToolName } from '../projects/project-tool'
 import {
     addSourceToolName,
     restoreSourceToolName,
     setSourceOursToolName,
+    sourceManageToolNames,
 } from '../sources/source-manage-tools'
 import {
     addReads,
@@ -1851,6 +1853,10 @@ export function createDotLife(options: DotLifeOptions) {
         await lookAround()
         await clips()
         await sourceReads()
+        for (const dotId of await life.dotsWithCards()) {
+            const dot = await store.read(dotId)
+            if (dot !== null) await tidyCards(dot)
+        }
         for (const dotId of await life.waitingDots(now())) await wake(dotId)
         if (now() - lookedAt >= day) {
             lookedAt = now()
@@ -2200,6 +2206,8 @@ export function createDotLife(options: DotLifeOptions) {
         if (!(await life.decideCard(dotId, cardId, 'running', null, at))) throw gone()
         await life.answered(dotId, at)
         const model = modelOf(dot)
+        // What a card deletes is still read on it afterwards.
+        const leaving = card.tool.startsWith('delete_') ? (await cardView(userId, card)).texts : []
         try {
             // They may have changed the text themselves since: they agree to what they see now.
             const agreed =
@@ -2238,7 +2246,19 @@ export function createDotLife(options: DotLifeOptions) {
                     })
                 changed(mine, 'dot')
             }
+            if (leaving.length > 0)
+                await life.keepDraft(
+                    cardId,
+                    JSON.stringify({
+                        texts: leaving,
+                        title: null,
+                        source: { media: [] },
+                        publications: [],
+                        taken: true,
+                    } satisfies KeptDraft)
+                )
             await life.settleCard(cardId, 'done', createdSourceId ?? result.text.slice(0, 1_000))
+            await tidyCards(await memory.requireDot(dotId))
             await memory.record(dotId, { ...recorded, type: 'card_accepted' })
             if (
                 snapshot.generation !== undefined ||
@@ -2787,7 +2807,7 @@ export function createDotLife(options: DotLifeOptions) {
         },
         /** The conversation, a page at a time, newest page first. */
         async lines(userId: string, dotId: string, before?: number, limit = 50) {
-            await memory.read(userId, dotId)
+            await tidyCards(await memory.read(userId, dotId))
             const lines = await life.linesBefore(dotId, before ?? Number.MAX_SAFE_INTEGER, limit)
             const ids = [...new Set(lines.flatMap(line => line.cardId ?? []))]
             const cards = (await life.cards(dotId, ids)).sort(
@@ -2965,6 +2985,42 @@ export function createDotLife(options: DotLifeOptions) {
                 })
         }
         return shown
+    }
+
+    /** Whether what a waiting card is about went away, or was settled elsewhere meanwhile. */
+    async function outdated(dot: DotRecord, card: DotCardRecord): Promise<boolean> {
+        const open = await memory.openProjects(dot)
+        if (!open.has(card.projectId)) return true
+        const { targets, sourceOurs } = card.snapshot as unknown as AssistantApprovalSnapshot
+        if (card.tool === createProjectToolName)
+            return [...open.values()].some(
+                name => name.toLowerCase() === targets[0]?.title?.toLowerCase()
+            )
+        if (sourceManageToolNames.has(card.tool) && card.tool !== addSourceToolName) {
+            if (card.tool === restoreSourceToolName) return false
+            const id = sourceOurs?.sourceId ?? targets[0]?.id
+            const source = id === undefined ? null : await sourceStore.get(card.projectId, id)
+            return source === null || sourceOurs?.ours === (source.oursAt !== null)
+        }
+        // Only a publication has a channel.
+        const posts = targets.filter(({ id, channelName }) => id !== 'new' && channelName !== '')
+        if (posts.length === 0) return false
+        for (const { id } of posts) {
+            const editor = await manual.getPublicationEditorState(card.projectId, id, dot.userId)
+            if (editor === null) continue
+            if (!sendsDraft.has(card.tool) || editor.publication.state === 'draft') return false
+        }
+        return true
+    }
+
+    /** Takes back the cards that nobody can answer any more: they would only fail. */
+    async function tidyCards(dot: DotRecord): Promise<boolean> {
+        let gone = false
+        for (const card of await life.waitingCards(dot.id))
+            if (await outdated(dot, card))
+                gone = (await life.decideCard(dot.id, card.id, 'withdrawn', null, now())) || gone
+        if (gone) changed(dot, 'lines')
+        return gone
     }
 
     /** A card with what each channel would really receive: its own text and its pictures. */

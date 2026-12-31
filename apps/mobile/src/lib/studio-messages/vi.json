@@ -1335,6 +1335,7 @@
     "dot_card_back_button": "Lấy lại bản nháp",
     "dot_card_changed_message": "Chưa thực hiện được. {name} đang tìm hiểu lý do.",
     "dot_card_comment_label": "Bình luận của {author}",
+    "dot_card_draft_gone_message": "Bản nháp đã bị xóa: không còn gì để quyết định.",
     "dot_card_gone_note": "Bản nháp cũng được gỡ theo.",
     "dot_card_jump_button": "Xem thẻ đang chờ",
     "dot_card_more_label": "Lựa chọn khác",

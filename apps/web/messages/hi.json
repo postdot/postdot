@@ -6706,6 +6706,7 @@
     "dot_card_jump_button": "इंतज़ार करता कार्ड देखें",
     "dot_card_refused_label": "अस्वीकार किया",
     "dot_card_running_label": "जारी है",
+    "dot_card_draft_gone_message": "ड्राफ़्ट हटा दिया गया: अब कुछ तय करना बाकी नहीं है।",
     "dot_card_withdrawn_message": "यह सुझाव अब मान्य नहीं है।",
     "dot_card_changed_message": "यह नहीं हो सका। {name} वजह देख रहा है।",
     "dot_menu_label": "{name} के विकल्प",

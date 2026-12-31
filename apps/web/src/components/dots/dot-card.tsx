@@ -163,6 +163,11 @@ function OtherDetails({ card, name }: { readonly card: DotCard; readonly name: s
     )
 }
 
+/** Its post was deleted meanwhile: there is nothing left to decide. */
+const draftGone = ({ snapshot, texts }: DotCard) =>
+    texts.length === 0 &&
+    snapshot.targets.some(({ id, channelName }) => id !== 'new' && channelName !== '')
+
 const outcome = (card: DotCard, dot: Dot): string | null => {
     switch (card.state) {
         case 'done':
@@ -172,7 +177,9 @@ const outcome = (card: DotCard, dot: Dot): string | null => {
         case 'refused':
             return m.dot_card_refused_label()
         case 'withdrawn':
-            return m.dot_card_withdrawn_message()
+            return draftGone(card)
+                ? m.dot_card_draft_gone_message()
+                : m.dot_card_withdrawn_message()
         case 'failed':
             return m.dot_card_changed_message({ name: dot.name })
         case 'running':
@@ -227,7 +234,6 @@ export function DotCardView({
     const planned = snapshot.scheduledAt ?? null
     const past = waits && planned !== null && planned < Date.now()
     const action = plainly[card.tool]
-    const title = [titleOf(card, locale), projectName].filter(part => part !== null).join(', ')
     const ours = snapshot.sourceOurs?.ours === true ? snapshot.sourceOurs : undefined
     const adds = card.tool === 'add_source'
     const accept =
@@ -240,6 +246,9 @@ export function DotCardView({
               ? m.source_add_refuse_button()
               : m.assistant_decline()
     const plans = card.tool === 'schedule_publications' && versions.length > 0
+    // A new project does not belong to the one the conversation was in.
+    const place = card.tool === 'create_project' ? null : projectName
+    const title = [titleOf(card, locale), place].filter(part => part !== null).join(', ')
     const always =
         card.remember === null ? undefined : permissionScope(card.remember, snapshot.project.name)
     const [first] = snapshot.targets

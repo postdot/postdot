@@ -6706,6 +6706,7 @@
     "dot_card_jump_button": "دیدن کارت منتظر",
     "dot_card_refused_label": "رد شد",
     "dot_card_running_label": "در حال انجام",
+    "dot_card_draft_gone_message": "پیش‌نویس حذف شد؛ دیگر چیزی برای تصمیم‌گیری نمانده است.",
     "dot_card_withdrawn_message": "این پیشنهاد دیگر معتبر نیست.",
     "dot_card_changed_message": "انجام نشد. {name} دلیلش را بررسی می‌کند.",
     "dot_menu_label": "کارهای {name}",

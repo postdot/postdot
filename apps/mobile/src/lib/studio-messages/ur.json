@@ -1335,6 +1335,7 @@
     "dot_card_back_button": "مسودہ واپس لیں",
     "dot_card_changed_message": "یہ نہ ہو سکا۔ {name} وجہ دیکھ رہا ہے۔",
     "dot_card_comment_label": "{author} کا تبصرہ",
+    "dot_card_draft_gone_message": "مسودہ حذف ہو گیا: اب فیصلہ کرنے کو کچھ باقی نہیں۔",
     "dot_card_gone_note": "مسودہ بھی ساتھ ہٹا دیا گیا۔",
     "dot_card_jump_button": "منتظر کارڈ دیکھیں",
     "dot_card_more_label": "مزید انتخاب",

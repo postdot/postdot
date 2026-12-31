@@ -1335,6 +1335,7 @@
     "dot_card_back_button": "Entwurf zurückholen",
     "dot_card_changed_message": "Das ging nicht. {name} sieht nach, warum.",
     "dot_card_comment_label": "Ein Kommentar von {author}",
+    "dot_card_draft_gone_message": "Der Entwurf wurde gelöscht: Es gibt nichts mehr zu entscheiden.",
     "dot_card_gone_note": "Der Entwurf wurde mit entfernt.",
     "dot_card_jump_button": "Wartende Karte anzeigen",
     "dot_card_more_label": "Weitere Möglichkeiten",

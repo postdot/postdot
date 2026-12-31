@@ -1335,6 +1335,7 @@
     "dot_card_back_button": "Take the draft back",
     "dot_card_changed_message": "It could not be done. {name} is finding out why.",
     "dot_card_comment_label": "A comment from {author}",
+    "dot_card_draft_gone_message": "The draft was deleted: nothing left to decide.",
     "dot_card_gone_note": "The draft went away with it.",
     "dot_card_jump_button": "Show the card that waits",
     "dot_card_more_label": "More choices",

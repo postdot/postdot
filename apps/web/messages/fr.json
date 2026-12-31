@@ -6804,6 +6804,7 @@
     "dot_card_jump_button": "Voir la carte qui attend",
     "dot_card_refused_label": "Refusé",
     "dot_card_running_label": "En cours",
+    "dot_card_draft_gone_message": "Le brouillon a été supprimé : il n’y a plus rien à décider.",
     "dot_card_withdrawn_message": "Cette proposition ne tient plus.",
     "dot_card_changed_message": "Ça n’a pas pu se faire. {name} regarde pourquoi.",
     "dot_menu_label": "Actions pour {name}",

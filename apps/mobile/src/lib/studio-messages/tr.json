@@ -1335,6 +1335,7 @@
     "dot_card_back_button": "Taslağı geri al",
     "dot_card_changed_message": "Yapılamadı. {name} nedenine bakıyor.",
     "dot_card_comment_label": "{author} adlı kişinin yorumu",
+    "dot_card_draft_gone_message": "Taslak silindi: karar verilecek bir şey kalmadı.",
     "dot_card_gone_note": "Taslak da onunla birlikte kaldırıldı.",
     "dot_card_jump_button": "Bekleyen kartı göster",
     "dot_card_more_label": "Diğer seçenekler",
