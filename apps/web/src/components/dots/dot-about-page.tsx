@@ -230,15 +230,6 @@ function About({ dot }: { readonly dot: Dot }) {
                     </SettingsCard>
                 </Section>
             )}
-            {projects.length === 0 ? null : (
-                <Section title={m.dot_writes_title()}>
-                    <SettingsCard>
-                        {projects.map(project => (
-                            <WritingRow key={project.id} project={project} />
-                        ))}
-                    </SettingsCard>
-                </Section>
-            )}
             <Section title={m.dot_memory_title()} anchor="memory">
                 <Loaded query={memory}>
                     {data => (
@@ -587,6 +578,7 @@ function Memory({
     readonly several: boolean
     readonly change: Change
 }) {
+    const projects = useDotProjects(dot)
     const [every, setEvery] = useState(false)
     // What the person said or wrote; their answers to cards and what became of posts are summed up.
     const entries = memory.entries
@@ -596,7 +588,10 @@ function Memory({
     return (
         <>
             <SettingsCard>
-                {entries.length === 0 ? (
+                {projects.map(project => (
+                    <WritingRow key={project.id} project={project} />
+                ))}
+                {entries.length === 0 && projects.length === 0 ? (
                     <p className="px-4 py-3 text-sm text-muted-foreground">
                         {m.dot_memory_empty({ name: dot.name })}
                     </p>

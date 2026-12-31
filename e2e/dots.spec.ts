@@ -586,6 +586,11 @@ test('a refused draft goes away and can be taken back, and a reminder is on its 
         await composer.press('Enter')
         await expect(log).toContainText('In an hour and a half.')
         await page.goto(`/dashboard/bots/${id}/about`)
+        await expect(
+            page
+                .getByRole('region', { name: en.dot_memory_title })
+                .getByRole('link', { name: /1 guideline/i })
+        ).toBeVisible()
         await expect(page.getByText('Light the oven')).toBeVisible()
         await expect(page.getByText(en.dot_reminder_label)).toBeVisible()
         await audit(page)
