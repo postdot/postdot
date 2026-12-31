@@ -1133,6 +1133,7 @@
     "common_setup_guide": "Kurulum kılavuzu",
     "common_undo": "Geri al",
     "common_unsaved_changes": "Kaydedilmemiş değişiklikleriniz var",
+    "common_view": "Görüntüle",
     "common_view_all": "Tümünü gör",
     "composer_assist_accept": "Kabul et",
     "composer_assist_accept_all": "Tümünü kabul et",
@@ -1332,6 +1333,7 @@
     "dot_browsing_label": "{name} tarayıcısını kullanıyor",
     "dot_card_back_button": "Taslağı geri al",
     "dot_card_changed_message": "Yapılamadı. {name} nedenine bakıyor.",
+    "dot_card_comment_label": "{author} adlı kişinin yorumu",
     "dot_card_gone_note": "Taslak da onunla birlikte kaldırıldı.",
     "dot_card_jump_button": "Bekleyen kartı göster",
     "dot_card_more_label": "Diğer seçenekler",
@@ -1341,11 +1343,15 @@
     "dot_card_new_time_text_label": "Saat geçti. Başka bir saat öner.",
     "dot_card_past_message": "Planlanan saat geçti.",
     "dot_card_publish_button": "Yayımla",
+    "dot_card_quote_label": "“{text}”",
+    "dot_card_read_note": "Bunu başkaları yazdı. Bir metin başka bir şey yayımlatmaya çalışabilir.",
+    "dot_card_read_title": "{name} okuduğu şey yüzünden soruyor",
     "dot_card_reason_label": "Neden? İsteğe bağlı",
     "dot_card_refused_label": "Reddedildi",
     "dot_card_reply_button": "Yanıtla",
     "dot_card_running_label": "Sürüyor",
     "dot_card_schedule_button": "Planla",
+    "dot_card_under_label": "“{post}” altında",
     "dot_card_undone_label": "Henüz yapılmadı",
     "dot_card_unplanned_label": "Henüz planlanmadı",
     "dot_card_withdrawn_message": "Bu öneri artık geçerli değil.",
@@ -1583,6 +1589,7 @@
     "gif_settings_title": "GIF seçici",
     "guideline_action": "Yönerge öner",
     "guideline_add": "Yönerge ekle",
+    "guideline_added": "{author} tarafından {date} tarihinde eklendi",
     "guideline_all_channels": "Tüm kanallar",
     "guideline_cap_read": "Proje yönergelerini oku",
     "guideline_cap_write": "Proje yönergelerini düzenle",
@@ -1593,6 +1600,13 @@
     "guideline_empty": "Henüz yönerge yok.",
     "guideline_example": "Sıcak ve doğrudan bir ton kullan.",
     "guideline_full": "Proje yönergeleri dolu. Yer açmak için bir yönergeyi kısaltın veya kaldırın.",
+    "guideline_posts_label": {
+        "by": "count",
+        "forms": {
+            "one": "Seçilen {count} gönderiden, {date}",
+            "other": "Seçilen {count} gönderiden, {date}"
+        }
+    },
     "guideline_save_error": "Değişiklik kaydedilemedi.",
     "guideline_selected_channels": "Seçili kanallar ({count})",
     "guideline_settings_characters": "Proje başına karakter",
@@ -1606,6 +1620,7 @@
     "guideline_unavailable_channel": "Kullanılamayan kanal",
     "guideline_undo_failed": "Yönerge değişikliği geri alınamadı.",
     "guideline_undone": "Yönerge değişikliği geri alındı",
+    "guideline_words_label": "“{basis}” sözünden, {date}",
     "hashnode_field_original_url_label": "Özgün makale URL’si",
     "hashnode_field_subtitle_label": "Alt başlık",
     "help_docs": "Belgeler",
@@ -3367,6 +3382,7 @@
     "smtp_title": "E-posta gönderimi",
     "smtp_username": "Kullanıcı adı (isteğe bağlı)",
     "sort_label": "Sıralama ölçütü",
+    "source_add_refuse_button": "Hayır, teşekkürler",
     "source_address_label": "Bir sitenin veya deponun adresi",
     "source_bot_empty_message": "{project} için henüz bir şey yok. Web sitesini veya deposunu ekleyin.",
     "source_bot_title": "Okudukları",
@@ -3571,8 +3587,56 @@
     "usage_telemetry_state_off": "kapalı",
     "usage_telemetry_state_on": "açık",
     "usage_telemetry_title": "Telemetri",
+    "versions_changed_message": "Bu arada biri seçim yaptı. Şu anki seçim bu.",
+    "versions_content_button": "Anlattığı şey",
+    "versions_count_label": {
+        "by": "count",
+        "forms": {
+            "one": "{count} sürüm",
+            "other": "{count} sürüm"
+        }
+    },
+    "versions_length_button": "Uzunluk",
+    "versions_missing_message": "Bu sürümler artık burada değil.",
     "versions_more_button": "Başka anlatımlar gör",
+    "versions_more_message": "Bu gönderinin başka anlatımlarını göster.",
+    "versions_none_label": {
+        "by": "count",
+        "forms": {
+            "one": "{count} sürüm, hiçbiri seçilmedi",
+            "other": "{count} sürüm, hiçbiri seçilmedi"
+        }
+    },
+    "versions_others_label": {
+        "by": "count",
+        "forms": {
+            "one": "{name} ve {count} sürüm daha",
+            "other": "{name} ve {count} sürüm daha"
+        }
+    },
+    "versions_take_button": "Seç",
+    "versions_take_instead_button": "Bunun yerine seç",
+    "versions_take_this_button": "Bunu seç",
     "versions_taken_label": "Seçildi",
+    "versions_tone_button": "Üslup",
+    "voice_ask_editor_message": "Bir proje düzenleyicisi saklayabilir.",
+    "voice_correct_button": "Düzelt",
+    "voice_keep_button": "Sakla",
+    "voice_keep_title": "{project} için saklansın mı?",
+    "voice_kept_message": "{project} yönergelerine eklendi",
+    "voice_language_message": "Akılda: {statement}",
+    "voice_language_once_button": "Yalnızca bu gönderi",
+    "voice_language_once_message": "Yalnızca bu gönderi için.",
+    "voice_posts_label": {
+        "by": "count",
+        "forms": {
+            "one": "{count} gönderiden",
+            "other": "{count} gönderiden"
+        }
+    },
+    "voice_refuse_button": "Hayır",
+    "voice_refused_message": "Saklanmadı.",
+    "voice_scope_note": "Asistan ve tüm botlar için geçerli olur.",
     "web_search_settings_api_key_hint": "TinyFish hesabınızdan. TinyFish günlük ücretsiz bir kota verir, sonrasında aramaları faturalandırır.",
     "web_search_settings_description": "Asistanın gönderilere yardım ederken güncel bilgileri aramasına ve herkese açık sayfaları okumasına izin verin.",
     "web_search_settings_error_api_key": "TinyFish API anahtarını girin.",

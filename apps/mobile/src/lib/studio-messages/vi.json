@@ -1133,6 +1133,7 @@
     "common_setup_guide": "Hướng dẫn thiết lập",
     "common_undo": "Hoàn tác",
     "common_unsaved_changes": "Bạn có thay đổi chưa lưu",
+    "common_view": "Xem",
     "common_view_all": "Xem tất cả",
     "composer_assist_accept": "Chấp nhận",
     "composer_assist_accept_all": "Chấp nhận tất cả",
@@ -1332,6 +1333,7 @@
     "dot_browsing_label": "{name} đang dùng trình duyệt",
     "dot_card_back_button": "Lấy lại bản nháp",
     "dot_card_changed_message": "Chưa thực hiện được. {name} đang tìm hiểu lý do.",
+    "dot_card_comment_label": "Bình luận của {author}",
     "dot_card_gone_note": "Bản nháp cũng được gỡ theo.",
     "dot_card_jump_button": "Xem thẻ đang chờ",
     "dot_card_more_label": "Lựa chọn khác",
@@ -1341,11 +1343,15 @@
     "dot_card_new_time_text_label": "Đã qua giờ rồi. Hãy đề xuất giờ khác.",
     "dot_card_past_message": "Đã qua thời gian dự kiến.",
     "dot_card_publish_button": "Đăng",
+    "dot_card_quote_label": "“{text}”",
+    "dot_card_read_note": "Người khác đã viết. Một văn bản có thể tìm cách khiến nội dung khác được đăng.",
+    "dot_card_read_title": "{name} hỏi vì những gì đã đọc",
     "dot_card_reason_label": "Vì sao? Không bắt buộc",
     "dot_card_refused_label": "Đã từ chối",
     "dot_card_reply_button": "Trả lời",
     "dot_card_running_label": "Đang thực hiện",
     "dot_card_schedule_button": "Lên lịch",
+    "dot_card_under_label": "dưới “{post}”",
     "dot_card_undone_label": "Chưa thực hiện",
     "dot_card_unplanned_label": "Chưa lên lịch",
     "dot_card_withdrawn_message": "Đề xuất này không còn hiệu lực.",
@@ -1583,6 +1589,7 @@
     "gif_settings_title": "Bộ chọn GIF",
     "guideline_action": "Đề xuất một hướng dẫn",
     "guideline_add": "Thêm hướng dẫn",
+    "guideline_added": "Được {author} thêm ngày {date}",
     "guideline_all_channels": "Mọi kênh",
     "guideline_cap_read": "Đọc hướng dẫn dự án",
     "guideline_cap_write": "Sửa hướng dẫn dự án",
@@ -1593,6 +1600,13 @@
     "guideline_empty": "Chưa có hướng dẫn nào.",
     "guideline_example": "Dùng giọng ấm áp, trực tiếp.",
     "guideline_full": "Hướng dẫn của dự án đã đầy. Rút gọn hoặc gỡ một hướng dẫn để có chỗ.",
+    "guideline_posts_label": {
+        "by": "count",
+        "forms": {
+            "one": "Từ {count} bài đã chọn, {date}",
+            "other": "Từ {count} bài đã chọn, {date}"
+        }
+    },
     "guideline_save_error": "Không lưu được thay đổi.",
     "guideline_selected_channels": "Kênh đã chọn ({count})",
     "guideline_settings_characters": "Ký tự mỗi dự án",
@@ -1606,6 +1620,7 @@
     "guideline_unavailable_channel": "Kênh không khả dụng",
     "guideline_undo_failed": "Không hoàn tác được thay đổi hướng dẫn.",
     "guideline_undone": "Đã hoàn tác thay đổi hướng dẫn",
+    "guideline_words_label": "Từ “{basis}”, {date}",
     "hashnode_field_original_url_label": "URL bài gốc",
     "hashnode_field_subtitle_label": "Phụ đề",
     "help_docs": "Tài liệu",
@@ -3367,6 +3382,7 @@
     "smtp_title": "Gửi email",
     "smtp_username": "Tên người dùng (không bắt buộc)",
     "sort_label": "Sắp xếp theo",
+    "source_add_refuse_button": "Không, cảm ơn",
     "source_address_label": "Địa chỉ trang web hoặc kho mã",
     "source_bot_empty_message": "Chưa có gì cho {project}. Hãy thêm trang web hoặc kho mã.",
     "source_bot_title": "Những gì bot đọc",
@@ -3571,8 +3587,56 @@
     "usage_telemetry_state_off": "tắt",
     "usage_telemetry_state_on": "bật",
     "usage_telemetry_title": "Đo từ xa",
+    "versions_changed_message": "Có người vừa chọn. Đây là lựa chọn hiện tại.",
+    "versions_content_button": "Nội dung kể",
+    "versions_count_label": {
+        "by": "count",
+        "forms": {
+            "one": "{count} bản",
+            "other": "{count} bản"
+        }
+    },
+    "versions_length_button": "Độ dài",
+    "versions_missing_message": "Các bản này không còn ở đây.",
     "versions_more_button": "Xem cách nói khác",
+    "versions_more_message": "Cho tôi xem cách nói khác của bài này.",
+    "versions_none_label": {
+        "by": "count",
+        "forms": {
+            "one": "{count} bản, chưa chọn bản nào",
+            "other": "{count} bản, chưa chọn bản nào"
+        }
+    },
+    "versions_others_label": {
+        "by": "count",
+        "forms": {
+            "one": "{name}, và {count} bản khác",
+            "other": "{name}, và {count} bản khác"
+        }
+    },
+    "versions_take_button": "Chọn",
+    "versions_take_instead_button": "Chọn bản này thay thế",
+    "versions_take_this_button": "Chọn bản này",
     "versions_taken_label": "Đã chọn",
+    "versions_tone_button": "Giọng điệu",
+    "voice_ask_editor_message": "Biên tập viên dự án có thể giữ.",
+    "voice_correct_button": "Sửa",
+    "voice_keep_button": "Giữ",
+    "voice_keep_title": "Giữ cho {project}?",
+    "voice_kept_message": "Đã thêm vào hướng dẫn của {project}",
+    "voice_language_message": "Đã ghi nhớ: {statement}",
+    "voice_language_once_button": "Chỉ bài này",
+    "voice_language_once_message": "Chỉ cho bài này.",
+    "voice_posts_label": {
+        "by": "count",
+        "forms": {
+            "one": "Từ {count} bài",
+            "other": "Từ {count} bài"
+        }
+    },
+    "voice_refuse_button": "Không",
+    "voice_refused_message": "Không giữ.",
+    "voice_scope_note": "Áp dụng cho Trợ lý và mọi bot.",
     "web_search_settings_api_key_hint": "Từ tài khoản TinyFish. TinyFish có hạn mức miễn phí hằng ngày và tính phí các lần tìm sau đó.",
     "web_search_settings_description": "Cho trợ lý tra cứu thông tin hiện tại và đọc trang công khai trong khi hỗ trợ bài đăng.",
     "web_search_settings_error_api_key": "Nhập khóa API TinyFish.",

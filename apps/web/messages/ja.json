@@ -7023,5 +7023,6 @@
             }
         }
     ],
-    "guideline_menu_label": "「{guideline}」の操作"
+    "guideline_menu_label": "「{guideline}」の操作",
+    "dot_card_quote_label": "「{text}」"
 }

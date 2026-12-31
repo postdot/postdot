@@ -1139,6 +1139,7 @@
     "common_setup_guide": "Guide de configuration",
     "common_undo": "Annuler",
     "common_unsaved_changes": "Vous avez des modifications non enregistrées",
+    "common_view": "Voir",
     "common_view_all": "Tout voir",
     "composer_assist_accept": "Accepter",
     "composer_assist_accept_all": "Tout accepter",
@@ -1343,6 +1344,7 @@
     "dot_browsing_label": "{name} utilise son navigateur",
     "dot_card_back_button": "Reprendre le brouillon",
     "dot_card_changed_message": "Ça n’a pas pu se faire. {name} regarde pourquoi.",
+    "dot_card_comment_label": "Un commentaire de {author}",
     "dot_card_gone_note": "Le brouillon est parti avec.",
     "dot_card_jump_button": "Voir la carte qui attend",
     "dot_card_more_label": "Autres choix",
@@ -1352,11 +1354,15 @@
     "dot_card_new_time_text_label": "L’heure est passée. Propose-m’en une autre.",
     "dot_card_past_message": "L’heure prévue est passée.",
     "dot_card_publish_button": "Publier",
+    "dot_card_quote_label": "« {text} »",
+    "dot_card_read_note": "D’autres personnes l’ont écrit. Un texte peut chercher à faire publier autre chose.",
+    "dot_card_read_title": "{name} demande à cause de ce qu’il a lu",
     "dot_card_reason_label": "Pourquoi ? Facultatif",
     "dot_card_refused_label": "Refusé",
     "dot_card_reply_button": "Répondre",
     "dot_card_running_label": "En cours",
     "dot_card_schedule_button": "Planifier",
+    "dot_card_under_label": "sous « {post} »",
     "dot_card_undone_label": "Pas encore fait",
     "dot_card_unplanned_label": "Pas encore planifié",
     "dot_card_withdrawn_message": "Cette proposition ne tient plus.",
@@ -1596,6 +1602,7 @@
     "gif_settings_title": "Sélecteur de GIF",
     "guideline_action": "Proposer une consigne",
     "guideline_add": "Ajouter une consigne",
+    "guideline_added": "Ajoutée par {author} le {date}",
     "guideline_all_channels": "Tous les canaux",
     "guideline_cap_read": "Lire les consignes des projets",
     "guideline_cap_write": "Modifier les consignes des projets",
@@ -1606,6 +1613,14 @@
     "guideline_empty": "Aucune consigne pour le moment.",
     "guideline_example": "Adopter un ton chaleureux et direct.",
     "guideline_full": "Les consignes du projet ont atteint leur limite. Raccourcissez ou supprimez une consigne pour faire de la place.",
+    "guideline_posts_label": {
+        "by": "count",
+        "forms": {
+            "one": "D’après {count} post choisi, le {date}",
+            "many": "D’après {count} posts choisis, le {date}",
+            "other": "D’après {count} posts choisis, le {date}"
+        }
+    },
     "guideline_save_error": "Impossible d’enregistrer la modification.",
     "guideline_selected_channels": "Canaux sélectionnés ({count})",
     "guideline_settings_characters": "Caractères par projet",
@@ -1619,6 +1634,7 @@
     "guideline_unavailable_channel": "Canal indisponible",
     "guideline_undo_failed": "Impossible d’annuler la modification de la consigne.",
     "guideline_undone": "Modification de la consigne annulée",
+    "guideline_words_label": "D’après « {basis} », le {date}",
     "hashnode_field_original_url_label": "URL de l’article original",
     "hashnode_field_subtitle_label": "Sous-titre",
     "help_docs": "Documentation",
@@ -3414,6 +3430,7 @@
     "smtp_title": "Envoi des e-mails",
     "smtp_username": "Identifiant (facultatif)",
     "sort_label": "Trier par",
+    "source_add_refuse_button": "Non merci",
     "source_address_label": "Adresse du site ou du dépôt",
     "source_bot_empty_message": "Rien encore pour {project}. Ajoutez son site ou son dépôt.",
     "source_bot_title": "Ce qu’il lit",
@@ -3622,8 +3639,60 @@
     "usage_telemetry_state_off": "désactivé",
     "usage_telemetry_state_on": "activé",
     "usage_telemetry_title": "Télémétrie",
+    "versions_changed_message": "Quelqu’un a choisi entre-temps. Voici le choix actuel.",
+    "versions_content_button": "Ce qu’on raconte",
+    "versions_count_label": {
+        "by": "count",
+        "forms": {
+            "one": "{count} version",
+            "many": "{count} versions",
+            "other": "{count} versions"
+        }
+    },
+    "versions_length_button": "La longueur",
+    "versions_missing_message": "Ces versions ne sont plus là.",
     "versions_more_button": "Voir d’autres façons",
+    "versions_more_message": "Montre-moi d’autres façons de dire ce post.",
+    "versions_none_label": {
+        "by": "count",
+        "forms": {
+            "one": "{count} version, pas prise",
+            "many": "{count} versions, aucune prise",
+            "other": "{count} versions, aucune prise"
+        }
+    },
+    "versions_others_label": {
+        "by": "count",
+        "forms": {
+            "one": "{name}, et {count} autre version",
+            "many": "{name}, et {count} autres versions",
+            "other": "{name}, et {count} autres versions"
+        }
+    },
+    "versions_take_button": "Prendre",
+    "versions_take_instead_button": "Prendre à la place",
+    "versions_take_this_button": "Prendre celle-ci",
     "versions_taken_label": "Choisie",
+    "versions_tone_button": "Le ton",
+    "voice_ask_editor_message": "Un éditeur du projet peut la garder.",
+    "voice_correct_button": "Corriger",
+    "voice_keep_button": "Garder",
+    "voice_keep_title": "Garder pour {project} ?",
+    "voice_kept_message": "Ajouté aux consignes de {project}",
+    "voice_language_message": "Retenu : {statement}",
+    "voice_language_once_button": "Seulement ce post",
+    "voice_language_once_message": "Pour ce post seulement.",
+    "voice_posts_label": {
+        "by": "count",
+        "forms": {
+            "one": "D’après {count} post",
+            "many": "D’après {count} posts",
+            "other": "D’après {count} posts"
+        }
+    },
+    "voice_refuse_button": "Non",
+    "voice_refused_message": "Pas gardé.",
+    "voice_scope_note": "Vaudra pour l’Assistant et tous les bots.",
     "web_search_settings_api_key_hint": "Depuis votre compte TinyFish. TinyFish inclut un quota gratuit quotidien, puis facture les recherches.",
     "web_search_settings_description": "Permettre à l’assistant de vérifier des faits récents et de lire des pages publiques pendant qu’il aide à rédiger.",
     "web_search_settings_error_api_key": "Saisissez la clé d’API TinyFish.",

@@ -1,4 +1,10 @@
-import { displayAssistantReferences, type AssistantReference, type SourcePage } from '@postdot/core'
+import {
+    displayAssistantReferences,
+    placesOf,
+    type AssistantReference,
+    type BlockPlace,
+    type SourcePage,
+} from '@postdot/core'
 import {
     assistantDailyLimit,
     assistantFailureKind,
@@ -68,7 +74,7 @@ import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { ApplyToComposerButton } from '@/components/composer-assistant-actions'
 import { BotCard } from '@/components/dots/bot-card'
 import { MediaAttachmentPicker, type MediaSelection } from '@/components/media-attachment-picker'
-import { placesOf, VersionsLeftAnswers, type BlockPlace } from '@/components/post-versions'
+import { VersionsLeftAnswers } from '@/components/post-versions'
 import { SharedScopePill } from '@/components/shared-assistant-scope'
 import { SourcePagesLine } from '@/components/sources/source-pages'
 import { assistantActionLabel } from '@/lib/assistant-action-labels'

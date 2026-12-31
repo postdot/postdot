@@ -7029,5 +7029,6 @@
             }
         }
     ],
-    "guideline_menu_label": "گزینه‌های «{guideline}»"
+    "guideline_menu_label": "گزینه‌های «{guideline}»",
+    "dot_card_quote_label": "«{text}»"
 }

@@ -547,9 +547,11 @@ function ReadElsewhere({
                                     </bdi>
                                 )}
                                 {sight.passage === null ? null : (
-                                    <q dir="auto" className="mt-0.5 block break-words text-sm">
-                                        {withFixedSpaces(sight.passage)}
-                                    </q>
+                                    <p dir="auto" className="mt-0.5 break-words text-sm">
+                                        {withFixedSpaces(
+                                            m.dot_card_quote_label({ text: sight.passage })
+                                        )}
+                                    </p>
                                 )}
                             </div>
                             {sight.url === null ? null : (

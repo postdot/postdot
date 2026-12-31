@@ -97,7 +97,13 @@ function apiOf(
         now,
         async call(method, path, body) {
             const headers = new Headers(request.headers)
-            for (const name of ['content-length', 'transfer-encoding', 'content-type'])
+            for (const name of [
+                'content-length',
+                'transfer-encoding',
+                'content-type',
+                // The answers are read here, not by a browser.
+                'accept-encoding',
+            ])
                 headers.delete(name)
             headers.set('accept', 'application/json')
             if (body !== undefined) headers.set('content-type', 'application/json')

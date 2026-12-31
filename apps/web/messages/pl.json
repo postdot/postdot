@@ -7245,5 +7245,6 @@
             }
         }
     ],
-    "guideline_menu_label": "Opcje: „{guideline}”"
+    "guideline_menu_label": "Opcje: „{guideline}”",
+    "dot_card_quote_label": "„{text}”"
 }

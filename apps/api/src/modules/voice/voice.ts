@@ -507,7 +507,7 @@ export function createVoiceService(options: {
                         text: texts[names[0]!.id]!,
                         channels: channels.map(channel => ({
                             id: channel.id,
-                            manual: channel.executionMode === 'manual',
+                            manual: channel.defaultDeliveryMode === 'manual',
                         })),
                         media: record.media,
                     })

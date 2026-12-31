@@ -1133,6 +1133,7 @@
     "common_setup_guide": "ترتیب کی رہنما",
     "common_undo": "واپس کریں",
     "common_unsaved_changes": "آپ کی تبدیلیاں غیر محفوظ ہیں",
+    "common_view": "دیکھیں",
     "common_view_all": "سب دکھائیں",
     "composer_assist_accept": "قبول کریں",
     "composer_assist_accept_all": "سب قبول کریں",
@@ -1332,6 +1333,7 @@
     "dot_browsing_label": "{name} اپنا براؤزر استعمال کر رہا ہے",
     "dot_card_back_button": "مسودہ واپس لیں",
     "dot_card_changed_message": "یہ نہ ہو سکا۔ {name} وجہ دیکھ رہا ہے۔",
+    "dot_card_comment_label": "{author} کا تبصرہ",
     "dot_card_gone_note": "مسودہ بھی ساتھ ہٹا دیا گیا۔",
     "dot_card_jump_button": "منتظر کارڈ دیکھیں",
     "dot_card_more_label": "مزید انتخاب",
@@ -1341,11 +1343,15 @@
     "dot_card_new_time_text_label": "وقت گزر گیا۔ کوئی اور وقت تجویز کرو۔",
     "dot_card_past_message": "مقررہ وقت گزر چکا ہے۔",
     "dot_card_publish_button": "شائع کریں",
+    "dot_card_quote_label": "“{text}”",
+    "dot_card_read_note": "یہ دوسروں نے لکھا ہے۔ کوئی متن کچھ اور شائع کروانے کی کوشش کر سکتا ہے۔",
+    "dot_card_read_title": "{name} پڑھی ہوئی بات کی وجہ سے پوچھ رہا ہے",
     "dot_card_reason_label": "کیوں؟ اختیاری",
     "dot_card_refused_label": "مسترد",
     "dot_card_reply_button": "جواب دیں",
     "dot_card_running_label": "جاری ہے",
     "dot_card_schedule_button": "شیڈول کریں",
+    "dot_card_under_label": "“{post}” کے نیچے",
     "dot_card_undone_label": "ابھی نہیں ہوا",
     "dot_card_unplanned_label": "ابھی شیڈول نہیں ہوا",
     "dot_card_withdrawn_message": "یہ تجویز اب برقرار نہیں۔",
@@ -1583,6 +1589,7 @@
     "gif_settings_title": "GIF منتخب",
     "guideline_action": "رہنما ہدایت تجویز کریں",
     "guideline_add": "رہنما ہدایت شامل کریں",
+    "guideline_added": "{author} نے {date} کو شامل کیا",
     "guideline_all_channels": "تمام چینلز",
     "guideline_cap_read": "منصوبے کی رہنما ہدایات پڑھیں",
     "guideline_cap_write": "منصوبے کی رہنما ہدایات میں ترمیم کریں",
@@ -1593,6 +1600,13 @@
     "guideline_empty": "ابھی کوئی رہنما ہدایت نہیں۔",
     "guideline_example": "گرم اور سیدھا لہجہ استعمال کریں۔",
     "guideline_full": "منصوبے کی رہنما ہدایات بھری ہوئی ہیں۔ جگہ بنانے کے لیے کوئی ہدایت مختصر یا ہٹائیں۔",
+    "guideline_posts_label": {
+        "by": "count",
+        "forms": {
+            "one": "منتخب {count} پوسٹ سے، {date}",
+            "other": "منتخب {count} پوسٹس سے، {date}"
+        }
+    },
     "guideline_save_error": "تبدیلی محفوظ نہیں ہو سکی۔",
     "guideline_selected_channels": "منتخب چینلز ({count})",
     "guideline_settings_characters": "فی منصوبہ حروف",
@@ -1606,6 +1620,7 @@
     "guideline_unavailable_channel": "غیر دستیاب چینل",
     "guideline_undo_failed": "ہدایت کی تبدیلی واپس نہیں ہو سکی۔",
     "guideline_undone": "ہدایت کی تبدیلی واپس ہو گئی",
+    "guideline_words_label": "“{basis}” سے، {date}",
     "hashnode_field_original_url_label": "اصل مضمون کا لنک",
     "hashnode_field_subtitle_label": "ذیلی عنوان",
     "help_docs": "دستاویزات",
@@ -3367,6 +3382,7 @@
     "smtp_title": "ای میل ترسیل",
     "smtp_username": "صارف نام (اختیاری)",
     "sort_label": "ترتیب",
+    "source_add_refuse_button": "نہیں، شکریہ",
     "source_address_label": "سائٹ یا ریپوزٹری کا پتہ",
     "source_bot_empty_message": "{project} کے لیے ابھی کچھ نہیں۔ اس کی ویب سائٹ یا ریپوزٹری شامل کریں۔",
     "source_bot_title": "یہ کیا پڑھتا ہے",
@@ -3571,8 +3587,56 @@
     "usage_telemetry_state_off": "بند",
     "usage_telemetry_state_on": "فعال",
     "usage_telemetry_title": "ٹیلی میٹری",
+    "versions_changed_message": "اس دوران کسی نے انتخاب کر لیا۔ موجودہ انتخاب یہ ہے۔",
+    "versions_content_button": "جو بتایا گیا",
+    "versions_count_label": {
+        "by": "count",
+        "forms": {
+            "one": "{count} ورژن",
+            "other": "{count} ورژنز"
+        }
+    },
+    "versions_length_button": "لمبائی",
+    "versions_missing_message": "یہ ورژنز اب یہاں نہیں ہیں۔",
     "versions_more_button": "دوسرے انداز دیکھیں",
+    "versions_more_message": "مجھے یہ پوسٹ کہنے کے دوسرے انداز دکھاؤ۔",
+    "versions_none_label": {
+        "by": "count",
+        "forms": {
+            "one": "{count} ورژن، منتخب نہیں",
+            "other": "{count} ورژنز، کوئی منتخب نہیں"
+        }
+    },
+    "versions_others_label": {
+        "by": "count",
+        "forms": {
+            "one": "{name}، اور {count} اور ورژن",
+            "other": "{name}، اور {count} اور ورژنز"
+        }
+    },
+    "versions_take_button": "چنیں",
+    "versions_take_instead_button": "اس کی جگہ چنیں",
+    "versions_take_this_button": "یہ چنیں",
     "versions_taken_label": "منتخب",
+    "versions_tone_button": "لہجہ",
+    "voice_ask_editor_message": "پروجیکٹ کا ایڈیٹر اسے رکھ سکتا ہے۔",
+    "voice_correct_button": "درست کریں",
+    "voice_keep_button": "رکھیں",
+    "voice_keep_title": "{project} کے لیے رکھیں؟",
+    "voice_kept_message": "{project} کی رہنما ہدایات میں شامل",
+    "voice_language_message": "یاد رکھا: {statement}",
+    "voice_language_once_button": "صرف یہ پوسٹ",
+    "voice_language_once_message": "صرف اس پوسٹ کے لیے۔",
+    "voice_posts_label": {
+        "by": "count",
+        "forms": {
+            "one": "{count} پوسٹ سے",
+            "other": "{count} پوسٹس سے"
+        }
+    },
+    "voice_refuse_button": "نہیں",
+    "voice_refused_message": "نہیں رکھا گیا۔",
+    "voice_scope_note": "اسسٹنٹ اور تمام بوٹس پر لاگو ہوگا۔",
     "web_search_settings_api_key_hint": "آپ کے TinyFish اکاؤنٹ سے۔ TinyFish روزانہ مفت حد دیتا ہے، اس کے بعد تلاشوں کا بل لگتا ہے۔",
     "web_search_settings_description": "معاون کو پوسٹوں میں مدد کے دوران تازہ حقائق دیکھنے اور عوامی صفحات پڑھنے دیں۔",
     "web_search_settings_error_api_key": "TinyFish API کلید درج کریں۔",

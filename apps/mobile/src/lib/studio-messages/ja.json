@@ -1133,6 +1133,7 @@
     "common_setup_guide": "セットアップガイド",
     "common_undo": "元に戻す",
     "common_unsaved_changes": "未保存の変更があります",
+    "common_view": "表示",
     "common_view_all": "すべて表示",
     "composer_assist_accept": "採用",
     "composer_assist_accept_all": "すべて採用",
@@ -1332,6 +1333,7 @@
     "dot_browsing_label": "{name}がブラウザーを使用中",
     "dot_card_back_button": "下書きを戻す",
     "dot_card_changed_message": "実行できませんでした。{name}が理由を調べています。",
+    "dot_card_comment_label": "{author}のコメント",
     "dot_card_gone_note": "下書きも一緒に取り下げました。",
     "dot_card_jump_button": "待っているカードを見る",
     "dot_card_more_label": "ほかの選択肢",
@@ -1341,11 +1343,15 @@
     "dot_card_new_time_text_label": "時刻を過ぎました。別の時刻を提案して。",
     "dot_card_past_message": "予定の時刻を過ぎました。",
     "dot_card_publish_button": "公開する",
+    "dot_card_quote_label": "「{text}」",
+    "dot_card_read_note": "ほかの人が書いたものです。別の内容を公開させようとする文章もあります。",
+    "dot_card_read_title": "読んだ内容があるため、{name}が確認しています",
     "dot_card_reason_label": "理由（任意）",
     "dot_card_refused_label": "却下しました",
     "dot_card_reply_button": "返信する",
     "dot_card_running_label": "実行中",
     "dot_card_schedule_button": "予約する",
+    "dot_card_under_label": "「{post}」へのコメント",
     "dot_card_undone_label": "まだ実行されていません",
     "dot_card_unplanned_label": "まだ予定されていません",
     "dot_card_withdrawn_message": "この提案は無効になりました。",
@@ -1583,6 +1589,7 @@
     "gif_settings_title": "GIF ピッカー",
     "guideline_action": "ガイドラインを提案",
     "guideline_add": "ガイドラインを追加",
+    "guideline_added": "{author}が{date}に追加",
     "guideline_all_channels": "すべてのチャンネル",
     "guideline_cap_read": "プロジェクトのガイドラインを読む",
     "guideline_cap_write": "プロジェクトのガイドラインを編集",
@@ -1593,6 +1600,13 @@
     "guideline_empty": "ガイドラインはまだありません。",
     "guideline_example": "温かく率直な文体で書く。",
     "guideline_full": "プロジェクトのガイドラインがいっぱいです。短くするか削除して空けてください。",
+    "guideline_posts_label": {
+        "by": "count",
+        "forms": {
+            "one": "選ばれた{count}件の投稿より、{date}",
+            "other": "選ばれた{count}件の投稿より、{date}"
+        }
+    },
     "guideline_save_error": "変更を保存できませんでした。",
     "guideline_selected_channels": "選択したチャンネル（{count}）",
     "guideline_settings_characters": "プロジェクトごとの文字数",
@@ -1606,6 +1620,7 @@
     "guideline_unavailable_channel": "利用できないチャンネル",
     "guideline_undo_failed": "ガイドラインの変更を元に戻せませんでした。",
     "guideline_undone": "ガイドラインの変更を元に戻しました",
+    "guideline_words_label": "「{basis}」より、{date}",
     "hashnode_field_original_url_label": "元記事のURL",
     "hashnode_field_subtitle_label": "サブタイトル",
     "help_docs": "ドキュメント",
@@ -3367,6 +3382,7 @@
     "smtp_title": "メール送信",
     "smtp_username": "ユーザー名（任意）",
     "sort_label": "並び順",
+    "source_add_refuse_button": "追加しない",
     "source_address_label": "サイトまたはリポジトリのアドレス",
     "source_bot_empty_message": "{project}にはまだありません。サイトかリポジトリを追加してください。",
     "source_bot_title": "読むもの",
@@ -3571,8 +3587,56 @@
     "usage_telemetry_state_off": "オフ",
     "usage_telemetry_state_on": "オン",
     "usage_telemetry_title": "テレメトリ",
+    "versions_changed_message": "その間にほかの人が選びました。これが現在の選択です。",
+    "versions_content_button": "伝える内容",
+    "versions_count_label": {
+        "by": "count",
+        "forms": {
+            "one": "{count}つの案",
+            "other": "{count}つの案"
+        }
+    },
+    "versions_length_button": "長さ",
+    "versions_missing_message": "これらの案はもうありません。",
     "versions_more_button": "別の書き方を見る",
+    "versions_more_message": "この投稿の別の書き方を見せて。",
+    "versions_none_label": {
+        "by": "count",
+        "forms": {
+            "one": "{count}つの案、選択なし",
+            "other": "{count}つの案、選択なし"
+        }
+    },
+    "versions_others_label": {
+        "by": "count",
+        "forms": {
+            "one": "{name}、ほか{count}案",
+            "other": "{name}、ほか{count}案"
+        }
+    },
+    "versions_take_button": "これにする",
+    "versions_take_instead_button": "こちらに替える",
+    "versions_take_this_button": "この案にする",
     "versions_taken_label": "選択中",
+    "versions_tone_button": "言い方",
+    "voice_ask_editor_message": "プロジェクトの編集者が残せます。",
+    "voice_correct_button": "直す",
+    "voice_keep_button": "残す",
+    "voice_keep_title": "{project}で残しますか？",
+    "voice_kept_message": "{project}のガイドラインに追加しました",
+    "voice_language_message": "保存しました: {statement}",
+    "voice_language_once_button": "この投稿だけ",
+    "voice_language_once_message": "この投稿だけに適用しました。",
+    "voice_posts_label": {
+        "by": "count",
+        "forms": {
+            "one": "{count}件の投稿より",
+            "other": "{count}件の投稿より"
+        }
+    },
+    "voice_refuse_button": "いいえ",
+    "voice_refused_message": "残しませんでした。",
+    "voice_scope_note": "アシスタントとすべてのボットに適用されます。",
     "web_search_settings_api_key_hint": "TinyFishのアカウントで取得します。TinyFishには1日の無料枠があり、それを超えると課金されます。",
     "web_search_settings_description": "投稿作成の際に、アシスタントが最新の情報を調べたり公開ページを読んだりできるようにします。",
     "web_search_settings_error_api_key": "TinyFishのAPIキーを入力してください。",

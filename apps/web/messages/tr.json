@@ -7029,5 +7029,6 @@
             }
         }
     ],
-    "guideline_menu_label": "“{guideline}” seçenekleri"
+    "guideline_menu_label": "“{guideline}” seçenekleri",
+    "dot_card_quote_label": "“{text}”"
 }

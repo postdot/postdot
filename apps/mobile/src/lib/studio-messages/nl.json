@@ -1133,6 +1133,7 @@
     "common_setup_guide": "Installatiehandleiding",
     "common_undo": "Ongedaan maken",
     "common_unsaved_changes": "Je hebt niet-opgeslagen wijzigingen",
+    "common_view": "Bekijken",
     "common_view_all": "Alles bekijken",
     "composer_assist_accept": "Overnemen",
     "composer_assist_accept_all": "Alles overnemen",
@@ -1332,6 +1333,7 @@
     "dot_browsing_label": "{name} gebruikt de eigen browser",
     "dot_card_back_button": "Concept terughalen",
     "dot_card_changed_message": "Het is niet gelukt. {name} zoekt uit waarom.",
+    "dot_card_comment_label": "Een reactie van {author}",
     "dot_card_gone_note": "Het concept is mee verwijderd.",
     "dot_card_jump_button": "Wachtende kaart tonen",
     "dot_card_more_label": "Meer keuzes",
@@ -1341,11 +1343,15 @@
     "dot_card_new_time_text_label": "Het tijdstip is voorbij. Stel een ander voor.",
     "dot_card_past_message": "Het geplande tijdstip is voorbij.",
     "dot_card_publish_button": "Publiceren",
+    "dot_card_quote_label": "‘{text}’",
+    "dot_card_read_note": "Anderen schreven dit. Een tekst kan proberen iets anders te laten publiceren.",
+    "dot_card_read_title": "{name} vraagt het door wat hij las",
     "dot_card_reason_label": "Waarom? Optioneel",
     "dot_card_refused_label": "Geweigerd",
     "dot_card_reply_button": "Beantwoorden",
     "dot_card_running_label": "Bezig",
     "dot_card_schedule_button": "Inplannen",
+    "dot_card_under_label": "onder ‘{post}’",
     "dot_card_undone_label": "Nog niet gedaan",
     "dot_card_unplanned_label": "Nog niet ingepland",
     "dot_card_withdrawn_message": "Dit voorstel geldt niet meer.",
@@ -1583,6 +1589,7 @@
     "gif_settings_title": "GIF-kiezer",
     "guideline_action": "Richtlijn voorstellen",
     "guideline_add": "Richtlijn toevoegen",
+    "guideline_added": "Toegevoegd door {author} op {date}",
     "guideline_all_channels": "Alle kanalen",
     "guideline_cap_read": "Projectrichtlijnen lezen",
     "guideline_cap_write": "Projectrichtlijnen bewerken",
@@ -1593,6 +1600,13 @@
     "guideline_empty": "Nog geen richtlijnen.",
     "guideline_example": "Gebruik een warme, directe toon.",
     "guideline_full": "De projectrichtlijnen zijn vol. Kort een richtlijn in of verwijder er één om ruimte te maken.",
+    "guideline_posts_label": {
+        "by": "count",
+        "forms": {
+            "one": "Uit {count} gekozen post, {date}",
+            "other": "Uit {count} gekozen posts, {date}"
+        }
+    },
     "guideline_save_error": "De wijziging kon niet worden opgeslagen.",
     "guideline_selected_channels": "Geselecteerde kanalen ({count})",
     "guideline_settings_characters": "Tekens per project",
@@ -1606,6 +1620,7 @@
     "guideline_unavailable_channel": "Niet-beschikbaar kanaal",
     "guideline_undo_failed": "De richtlijnwijziging kon niet ongedaan worden gemaakt.",
     "guideline_undone": "Richtlijnwijziging ongedaan gemaakt",
+    "guideline_words_label": "Uit ‘{basis}’, {date}",
     "hashnode_field_original_url_label": "Oorspronkelijke artikel-URL",
     "hashnode_field_subtitle_label": "Ondertitel",
     "help_docs": "Documentatie",
@@ -3367,6 +3382,7 @@
     "smtp_title": "E-maillevering",
     "smtp_username": "Gebruikersnaam (optioneel)",
     "sort_label": "Sorteren op",
+    "source_add_refuse_button": "Nee, bedankt",
     "source_address_label": "Adres van een site of een repository",
     "source_bot_empty_message": "Nog niets voor {project}. Voeg de website of de repository toe.",
     "source_bot_title": "Wat hij leest",
@@ -3571,8 +3587,56 @@
     "usage_telemetry_state_off": "uit",
     "usage_telemetry_state_on": "aan",
     "usage_telemetry_title": "Telemetrie",
+    "versions_changed_message": "Iemand heeft intussen gekozen. Dit is nu de keuze.",
+    "versions_content_button": "Wat het vertelt",
+    "versions_count_label": {
+        "by": "count",
+        "forms": {
+            "one": "{count} versie",
+            "other": "{count} versies"
+        }
+    },
+    "versions_length_button": "De lengte",
+    "versions_missing_message": "Deze versies zijn er niet meer.",
     "versions_more_button": "Andere manieren zien",
+    "versions_more_message": "Laat me andere manieren zien om deze post te zeggen.",
+    "versions_none_label": {
+        "by": "count",
+        "forms": {
+            "one": "{count} versie, niet gekozen",
+            "other": "{count} versies, geen gekozen"
+        }
+    },
+    "versions_others_label": {
+        "by": "count",
+        "forms": {
+            "one": "{name}, en {count} andere versie",
+            "other": "{name}, en {count} andere versies"
+        }
+    },
+    "versions_take_button": "Kiezen",
+    "versions_take_instead_button": "In plaats daarvan kiezen",
+    "versions_take_this_button": "Deze kiezen",
     "versions_taken_label": "Gekozen",
+    "versions_tone_button": "De toon",
+    "voice_ask_editor_message": "Een projectbewerker kan het bewaren.",
+    "voice_correct_button": "Verbeteren",
+    "voice_keep_button": "Bewaren",
+    "voice_keep_title": "Bewaren voor {project}?",
+    "voice_kept_message": "Toegevoegd aan de richtlijnen van {project}",
+    "voice_language_message": "Onthouden: {statement}",
+    "voice_language_once_button": "Alleen deze post",
+    "voice_language_once_message": "Alleen voor deze post.",
+    "voice_posts_label": {
+        "by": "count",
+        "forms": {
+            "one": "Uit {count} post",
+            "other": "Uit {count} posts"
+        }
+    },
+    "voice_refuse_button": "Nee",
+    "voice_refused_message": "Niet bewaard.",
+    "voice_scope_note": "Geldt voor de Assistent en alle bots.",
     "web_search_settings_api_key_hint": "Uit je TinyFish-account. TinyFish geeft dagelijks gratis zoekopdrachten en rekent daarna per zoekopdracht.",
     "web_search_settings_description": "Laat de assistent actuele feiten opzoeken en openbare pagina’s lezen terwijl hij helpt bij berichten.",
     "web_search_settings_error_api_key": "Voer de TinyFish-API-sleutel in.",

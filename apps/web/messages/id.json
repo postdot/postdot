@@ -7023,5 +7023,6 @@
             }
         }
     ],
-    "guideline_menu_label": "Opsi untuk “{guideline}”"
+    "guideline_menu_label": "Opsi untuk “{guideline}”",
+    "dot_card_quote_label": "“{text}”"
 }

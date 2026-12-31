@@ -1145,6 +1145,7 @@
     "common_setup_guide": "Инструкция по настройке",
     "common_undo": "Отменить",
     "common_unsaved_changes": "Есть несохранённые изменения",
+    "common_view": "Открыть",
     "common_view_all": "Показать все",
     "composer_assist_accept": "Принять",
     "composer_assist_accept_all": "Принять все",
@@ -1354,6 +1355,7 @@
     "dot_browsing_label": "{name} работает в своём браузере",
     "dot_card_back_button": "Вернуть черновик",
     "dot_card_changed_message": "Не получилось. {name} выясняет почему.",
+    "dot_card_comment_label": "Комментарий от {author}",
     "dot_card_gone_note": "Черновик убран вместе с карточкой.",
     "dot_card_jump_button": "Показать ожидающую карточку",
     "dot_card_more_label": "Другие варианты",
@@ -1363,11 +1365,15 @@
     "dot_card_new_time_text_label": "Время прошло. Предложи другое.",
     "dot_card_past_message": "Назначенное время прошло.",
     "dot_card_publish_button": "Опубликовать",
+    "dot_card_quote_label": "«{text}»",
+    "dot_card_read_note": "Это написали другие люди. Текст может пытаться добиться публикации чего-то другого.",
+    "dot_card_read_title": "{name} спрашивает из-за прочитанного",
     "dot_card_reason_label": "Почему? Необязательно",
     "dot_card_refused_label": "Отклонено",
     "dot_card_reply_button": "Ответить",
     "dot_card_running_label": "Выполняется",
     "dot_card_schedule_button": "Запланировать",
+    "dot_card_under_label": "под «{post}»",
     "dot_card_undone_label": "Ещё не сделано",
     "dot_card_unplanned_label": "Ещё не запланировано",
     "dot_card_withdrawn_message": "Это предложение больше не действует.",
@@ -1609,6 +1615,7 @@
     "gif_settings_title": "Выбор GIF",
     "guideline_action": "Предложить рекомендацию",
     "guideline_add": "Добавить рекомендацию",
+    "guideline_added": "Добавлено {author} {date}",
     "guideline_all_channels": "Все каналы",
     "guideline_cap_read": "Читать рекомендации проекта",
     "guideline_cap_write": "Редактировать рекомендации проекта",
@@ -1619,6 +1626,15 @@
     "guideline_empty": "Рекомендаций пока нет.",
     "guideline_example": "Используйте тёплый, прямой тон.",
     "guideline_full": "Рекомендации проекта заполнены. Сократите или удалите одну, чтобы освободить место.",
+    "guideline_posts_label": {
+        "by": "count",
+        "forms": {
+            "one": "Из {count} выбранного поста, {date}",
+            "few": "Из {count} выбранных постов, {date}",
+            "many": "Из {count} выбранных постов, {date}",
+            "other": "Из {count} выбранного поста, {date}"
+        }
+    },
     "guideline_save_error": "Не удалось сохранить изменение.",
     "guideline_selected_channels": "Выбранные каналы ({count})",
     "guideline_settings_characters": "Символов на проект",
@@ -1632,6 +1648,7 @@
     "guideline_unavailable_channel": "Недоступный канал",
     "guideline_undo_failed": "Не удалось отменить изменение рекомендации.",
     "guideline_undone": "Изменение рекомендации отменено",
+    "guideline_words_label": "Из слов «{basis}», {date}",
     "hashnode_field_original_url_label": "URL оригинала статьи",
     "hashnode_field_subtitle_label": "Подзаголовок",
     "help_docs": "Документация",
@@ -3461,6 +3478,7 @@
     "smtp_title": "Отправка писем",
     "smtp_username": "Имя пользователя (необязательно)",
     "sort_label": "Сортировка",
+    "source_add_refuse_button": "Нет, спасибо",
     "source_address_label": "Адрес сайта или репозитория",
     "source_bot_empty_message": "Для {project} пока ничего нет. Добавьте сайт или репозиторий.",
     "source_bot_title": "Что читает",
@@ -3673,8 +3691,64 @@
     "usage_telemetry_state_off": "выкл",
     "usage_telemetry_state_on": "вкл",
     "usage_telemetry_title": "Телеметрия",
+    "versions_changed_message": "Кто-то уже выбрал. Вот текущий выбор.",
+    "versions_content_button": "О чём он",
+    "versions_count_label": {
+        "by": "count",
+        "forms": {
+            "one": "{count} вариант",
+            "few": "{count} варианта",
+            "many": "{count} вариантов",
+            "other": "{count} варианта"
+        }
+    },
+    "versions_length_button": "Длина",
+    "versions_missing_message": "Этих вариантов больше нет.",
     "versions_more_button": "Другие варианты",
+    "versions_more_message": "Покажи другие варианты этого поста.",
+    "versions_none_label": {
+        "by": "count",
+        "forms": {
+            "one": "{count} вариант, не выбран",
+            "few": "{count} варианта, ничего не выбрано",
+            "many": "{count} вариантов, ничего не выбрано",
+            "other": "{count} варианта, ничего не выбрано"
+        }
+    },
+    "versions_others_label": {
+        "by": "count",
+        "forms": {
+            "one": "{name} и ещё {count} вариант",
+            "few": "{name} и ещё {count} варианта",
+            "many": "{name} и ещё {count} вариантов",
+            "other": "{name} и ещё {count} варианта"
+        }
+    },
+    "versions_take_button": "Взять",
+    "versions_take_instead_button": "Взять вместо него",
+    "versions_take_this_button": "Взять этот",
     "versions_taken_label": "Выбран",
+    "versions_tone_button": "Тон",
+    "voice_ask_editor_message": "Оставить может редактор проекта.",
+    "voice_correct_button": "Исправить",
+    "voice_keep_button": "Оставить",
+    "voice_keep_title": "Оставить для {project}?",
+    "voice_kept_message": "Добавлено в рекомендации {project}",
+    "voice_language_message": "Запомнено: {statement}",
+    "voice_language_once_button": "Только этот пост",
+    "voice_language_once_message": "Только для этого поста.",
+    "voice_posts_label": {
+        "by": "count",
+        "forms": {
+            "one": "Из {count} поста",
+            "few": "Из {count} постов",
+            "many": "Из {count} постов",
+            "other": "Из {count} поста"
+        }
+    },
+    "voice_refuse_button": "Нет",
+    "voice_refused_message": "Не оставлено.",
+    "voice_scope_note": "Действует для Ассистента и всех ботов.",
     "web_search_settings_api_key_hint": "Из вашего аккаунта TinyFish. TinyFish даёт бесплатный дневной лимит, а дальше берёт плату за поиски.",
     "web_search_settings_description": "Позвольте ассистенту искать актуальные факты и читать публичные страницы, пока он помогает с постами.",
     "web_search_settings_error_api_key": "Введите API-ключ TinyFish.",

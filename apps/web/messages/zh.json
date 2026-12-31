@@ -7023,5 +7023,6 @@
             }
         }
     ],
-    "guideline_menu_label": "“{guideline}”的选项"
+    "guideline_menu_label": "“{guideline}”的选项",
+    "dot_card_quote_label": "“{text}”"
 }

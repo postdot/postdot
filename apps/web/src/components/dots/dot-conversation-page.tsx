@@ -1,4 +1,4 @@
-import { displayAssistantReferences } from '@postdot/core'
+import { displayAssistantReferences, placesOf, type BlockPlace } from '@postdot/core'
 import { Button, buttonVariants } from '@postdot/ui/components/button'
 import {
     Dialog,
@@ -48,7 +48,7 @@ import { DotComposer } from '@/components/dots/dot-composer'
 import { RemoveDot } from '@/components/dots/dot-remove'
 import { useDotConversation, useOnline } from '@/components/dots/use-dot-conversation'
 import { EmptyState } from '@/components/empty-state'
-import { placesOf, VersionsLeftAnswers, type BlockPlace } from '@/components/post-versions'
+import { VersionsLeftAnswers } from '@/components/post-versions'
 import { SourcePagesLine } from '@/components/sources/source-pages'
 import { api } from '@/lib/api'
 import { assistantActionLabel } from '@/lib/assistant-action-labels'

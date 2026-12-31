@@ -7029,5 +7029,6 @@
             }
         }
     ],
-    "guideline_menu_label": "Tùy chọn cho “{guideline}”"
+    "guideline_menu_label": "Tùy chọn cho “{guideline}”",
+    "dot_card_quote_label": "“{text}”"
 }

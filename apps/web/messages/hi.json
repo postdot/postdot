@@ -7029,5 +7029,6 @@
             }
         }
     ],
-    "guideline_menu_label": "“{guideline}” के विकल्प"
+    "guideline_menu_label": "“{guideline}” के विकल्प",
+    "dot_card_quote_label": "“{text}”"
 }

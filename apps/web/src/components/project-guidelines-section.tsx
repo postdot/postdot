@@ -257,7 +257,7 @@ function GuidelineRow({
         <div className="flex items-start gap-2 px-4 py-3">
             <div className="min-w-0 flex-1 space-y-1">
                 <p className="text-sm break-words">
-                    <bdi>{entry.statement}</bdi>
+                    <bdi>{withFixedSpaces(entry.statement)}</bdi>
                 </p>
                 <p dir="auto" className="text-[13px] wrap-anywhere text-muted-foreground">
                     {from}

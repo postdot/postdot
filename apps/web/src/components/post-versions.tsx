@@ -1,4 +1,4 @@
-import type { AssistantBlock, PostVersion, PostVersionChannel, PostVersions } from '@postdot/core'
+import type { BlockPlace, PostVersion, PostVersionChannel, PostVersions } from '@postdot/core'
 import { Button, buttonVariants } from '@postdot/ui/components/button'
 import { cn } from '@postdot/ui/lib/utils'
 import { AltArrowDownIcon } from '@solar-icons/react/linear/alt-arrow-down'
@@ -12,17 +12,6 @@ import { formatProjectDateTime } from '@/lib/date-time'
 import { usePostVersions } from '@/lib/post-versions'
 import { withFixedSpaces } from '@/lib/typography'
 import * as m from '@/paraglide/messages.js'
-
-/** Where a block stands in its conversation. */
-export interface BlockPlace {
-    /** Changes when something was said or done: what is shown live is read again. */
-    readonly moved: unknown
-    /** They wrote after it. */
-    readonly followed: boolean
-    /** The same thing is shown again further down: here, it only stays reachable. */
-    readonly again: boolean
-}
-export const nowhere: BlockPlace = { moved: null, followed: false, again: false }
 
 const wide = 560
 const textOf = (version: PostVersion, channelId: string) => version.texts[channelId] ?? ''
@@ -137,7 +126,7 @@ function Choice({
                 {set.versions.map((version, index) => {
                     const text = textOf(version, channel.id)
                     // One that fits on a phone is shown whole, with its button beside its name.
-                    const short = text.length <= lines * 36 && text.split('\n').length <= lines
+                    const short = text.length <= lines * 42 && text.split('\n').length <= lines
                     const open = room || short || opened === index
                     const body = `${id}-${index}`
                     const title = (
@@ -267,7 +256,7 @@ function Others({
                                     ) : (
                                         <>
                                             <bdi className="min-w-0 flex-1 truncate text-[13px] text-muted-foreground">
-                                                {shown ? '' : texts[0]}
+                                                {shown ? '' : withFixedSpaces(texts[0] ?? '')}
                                             </bdi>
                                             <Chevron open={shown} />
                                         </>
@@ -503,35 +492,4 @@ export function VersionsLeftAnswers({
             ))}
         </div>
     )
-}
-
-/** Where each block stands, from what comes after it in the conversation. */
-export function placesOf<Item>(
-    items: readonly Item[],
-    read: (item: Item) => { readonly block?: AssistantBlock | null; readonly theirs: boolean },
-    moved: unknown
-): {
-    readonly of: (index: number) => BlockPlace
-    /** The versions nobody wrote after. */
-    readonly last: Extract<AssistantBlock, { kind: 'versions' }> | null
-} {
-    const list = items.map(read)
-    const idOf = (block: AssistantBlock | null | undefined) =>
-        block?.kind === 'versions'
-            ? block.versionsId
-            : block?.kind === 'voice-note'
-              ? block.noteId
-              : null
-    const spoke = list.findLastIndex(item => item.theirs)
-    const last = list.findLast((item, index) => index > spoke && item.block?.kind === 'versions')
-    return {
-        of: index => ({
-            moved,
-            followed: index < spoke,
-            again: list.some(
-                (item, other) => other > index && idOf(item.block) === idOf(list[index]!.block)
-            ),
-        }),
-        last: last?.block?.kind === 'versions' ? last.block : null,
-    }
 }

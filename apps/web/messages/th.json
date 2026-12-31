@@ -7023,5 +7023,6 @@
             }
         }
     ],
-    "guideline_menu_label": "ตัวเลือกของ “{guideline}”"
+    "guideline_menu_label": "ตัวเลือกของ “{guideline}”",
+    "dot_card_quote_label": "“{text}”"
 }

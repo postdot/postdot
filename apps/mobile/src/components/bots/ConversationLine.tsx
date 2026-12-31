@@ -191,6 +191,7 @@ export const ConversationLine = memo(function ConversationLine({
                 )}
                 <AssistantBlocks
                     blocks={[block]}
+                    place={row.place}
                     onOpenPublication={openPublication}
                     onOpenPost={
                         block.kind === 'post-preview'

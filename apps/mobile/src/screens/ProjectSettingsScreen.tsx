@@ -31,7 +31,7 @@ import { WebhooksBlock } from '../components/project/WebhooksBlock'
 import { showToast } from '../components/Toast'
 import { ConfirmSubject, ErrorBanner, MutedText, PickerRow, TextField } from '../components/ui'
 import { isAuthenticationError, listChannels, MobileApiError } from '../lib/api'
-import { formatDay, formatLocaleNumber, formatZoneTime } from '../lib/dates'
+import { formatDate, formatDay, formatLocaleNumber, formatZoneTime } from '../lib/dates'
 import type { MobileLocale } from '../lib/i18n'
 import { formatList } from '../lib/list-format'
 import {
@@ -49,7 +49,7 @@ import {
 } from '../lib/project-settings'
 import { invalidateProjectQueries, queryCache, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
-import { studioKey, type StudioMessageKey } from '../lib/studio-messages'
+import { studioKey, type Say, type StudioMessageKey } from '../lib/studio-messages'
 import { contentTextStyle } from '../lib/text-direction'
 import { fontFor } from '../lib/theme'
 import { findTimeZones } from '../lib/time-zones'
@@ -80,6 +80,18 @@ const validity: readonly (readonly [ShareLinkDays, StudioMessageKey])[] = [
     [90, studioKey('share_links_ninety_days')],
     [null, studioKey('share_links_no_expiration')],
 ]
+
+/** Where a rule comes from: the posts they chose, the words they said, or who wrote it. */
+function guidelineOrigin(guideline: Guideline, locale: MobileLocale, say: Say): string {
+    const date = formatDate(locale, guideline.updatedAt)
+    const posts = guideline.origins?.length ?? 0
+    if (posts > 0) return say('guideline_posts_label', { count: posts, date })
+    if (guideline.basis !== null)
+        return say('guideline_words_label', { basis: guideline.basis, date })
+    return guideline.createdByName === null
+        ? date
+        : say('guideline_added', { author: guideline.createdByName, date })
+}
 
 /** The server's own limit on the channels of one guideline. */
 const MAX_CHANNELS = 10
@@ -258,10 +270,14 @@ export function ProjectSettingsScreen({ onClose }: { readonly onClose: () => voi
                                     <Entry
                                         key={guideline.id}
                                         text={guideline.statement}
-                                        note={formatList(locale, [
-                                            say(topics[guideline.topic]),
-                                            ...(guideline.channelIds ?? []).map(channelName),
-                                        ])}
+                                        note={[
+                                            formatList(locale, [
+                                                say(topics[guideline.topic]),
+                                                ...(guideline.channelIds ?? []).map(channelName),
+                                            ]),
+                                            guidelineOrigin(guideline, locale, say),
+                                            ...(guideline.origins ?? []).map(({ title }) => title),
+                                        ].join('\n')}
                                         {...(canGuide
                                             ? {
                                                   onPress: () =>

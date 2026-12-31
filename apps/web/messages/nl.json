@@ -7029,5 +7029,6 @@
             }
         }
     ],
-    "guideline_menu_label": "Opties voor ‘{guideline}’"
+    "guideline_menu_label": "Opties voor ‘{guideline}’",
+    "dot_card_quote_label": "‘{text}’"
 }

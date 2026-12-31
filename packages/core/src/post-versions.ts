@@ -1,3 +1,4 @@
+import type { AssistantBlock } from './assistant-block'
 import type { ProjectGuideline, ProjectGuidelineOrigin } from './project-guidelines'
 
 /**
@@ -124,4 +125,49 @@ export const voiceWayKey = (name: string) => words(name).join(' ').slice(0, 80)
 export function wroteWords(said: string, quoted: unknown): boolean {
     const wanted = typeof quoted === 'string' ? words(quoted).join(' ') : ''
     return wanted !== '' && ` ${words(said).join(' ')} `.includes(` ${wanted} `)
+}
+
+/** Where a block stands in its conversation. */
+export interface BlockPlace {
+    /** Changes when something was said or done: what is shown live is read again. */
+    readonly moved: unknown
+    /** They wrote after it. */
+    readonly followed: boolean
+    /** The same thing is shown again further down: here, it only stays reachable. */
+    readonly again: boolean
+}
+export const nowhere: BlockPlace = { moved: null, followed: false, again: false }
+
+/** Where each block stands, from what comes after it in the conversation. */
+export function placesOf<Item>(
+    items: readonly Item[],
+    read: (item: Item) => { readonly block?: AssistantBlock | null; readonly theirs: boolean },
+    moved: unknown
+): {
+    readonly of: (index: number) => BlockPlace
+    /** The versions nobody wrote after. */
+    readonly last: Extract<AssistantBlock, { kind: 'versions' }> | null
+} {
+    const list = items.map(read)
+    const idOf = (block: AssistantBlock | null | undefined) =>
+        block?.kind === 'versions'
+            ? block.versionsId
+            : block?.kind === 'voice-note'
+              ? block.noteId
+              : null
+    const spoke = list.map(item => item.theirs).lastIndexOf(true)
+    const last = list
+        .slice(spoke + 1)
+        .filter(item => item.block?.kind === 'versions')
+        .at(-1)
+    return {
+        of: index => ({
+            moved,
+            followed: index < spoke,
+            again: list.some(
+                (item, other) => other > index && idOf(item.block) === idOf(list[index]!.block)
+            ),
+        }),
+        last: last?.block?.kind === 'versions' ? last.block : null,
+    }
 }

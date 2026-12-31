@@ -400,12 +400,17 @@ export async function openDotWorld(
                     headers: {
                         cookie,
                         origin: baseURL,
+                        // As every browser asks.
+                        'accept-encoding': 'gzip, br',
                         ...(body === undefined ? {} : { 'content-type': 'application/json' }),
                     },
                     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
                 })
             )
-            const text = await response.text()
+            const bytes = new Uint8Array(await response.arrayBuffer())
+            const text = new TextDecoder().decode(
+                response.headers.get('content-encoding') === 'gzip' ? Bun.gunzipSync(bytes) : bytes
+            )
             return { status: response.status, body: text === '' ? null : JSON.parse(text) }
         }
         return { app, request, runtime: () => runtime, ...parts! }

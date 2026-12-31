@@ -189,7 +189,14 @@ function Week({
                         })}>
                         <Text
                             numberOfLines={1}
+                            // Arabic writes its days whole: the name shrinks rather than losing its end.
+                            adjustsFontSizeToFit
+                            minimumFontScale={0.6}
+                            maxFontSizeMultiplier={1.2}
                             style={{
+                                alignSelf: 'stretch',
+                                marginHorizontal: 1,
+                                textAlign: 'center',
                                 color: theme.muted,
                                 fontFamily: fontFor(400, locale),
                                 fontSize: 11,

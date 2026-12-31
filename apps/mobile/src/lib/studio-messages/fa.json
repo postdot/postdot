@@ -1133,6 +1133,7 @@
     "common_setup_guide": "راهنمای راه‌اندازی",
     "common_undo": "بازگردانی",
     "common_unsaved_changes": "تغییرات ذخیره‌نشده دارید",
+    "common_view": "نمایش",
     "common_view_all": "نمایش همه",
     "composer_assist_accept": "پذیرفتن",
     "composer_assist_accept_all": "پذیرفتن همه",
@@ -1332,6 +1333,7 @@
     "dot_browsing_label": "{name} از مرورگر خود استفاده می‌کند",
     "dot_card_back_button": "بازگرداندن پیش‌نویس",
     "dot_card_changed_message": "انجام نشد. {name} دلیلش را بررسی می‌کند.",
+    "dot_card_comment_label": "دیدگاهی از {author}",
     "dot_card_gone_note": "پیش‌نویس هم همراه آن برداشته شد.",
     "dot_card_jump_button": "دیدن کارت منتظر",
     "dot_card_more_label": "گزینه‌های بیشتر",
@@ -1341,11 +1343,15 @@
     "dot_card_new_time_text_label": "زمانش گذشته. زمان دیگری پیشنهاد بده.",
     "dot_card_past_message": "زمان تعیین‌شده گذشته است.",
     "dot_card_publish_button": "انتشار",
+    "dot_card_quote_label": "«{text}»",
+    "dot_card_read_note": "دیگران این را نوشته‌اند. متنی ممکن است بخواهد چیز دیگری منتشر شود.",
+    "dot_card_read_title": "{name} به‌خاطر آنچه خوانده می‌پرسد",
     "dot_card_reason_label": "چرا؟ اختیاری",
     "dot_card_refused_label": "رد شد",
     "dot_card_reply_button": "پاسخ",
     "dot_card_running_label": "در حال انجام",
     "dot_card_schedule_button": "زمان‌بندی",
+    "dot_card_under_label": "زیر «{post}»",
     "dot_card_undone_label": "هنوز انجام نشده",
     "dot_card_unplanned_label": "هنوز زمان‌بندی نشده",
     "dot_card_withdrawn_message": "این پیشنهاد دیگر معتبر نیست.",
@@ -1583,6 +1589,7 @@
     "gif_settings_title": "انتخابگر GIF",
     "guideline_action": "پیشنهاد یک رهنمود",
     "guideline_add": "افزودن رهنمود",
+    "guideline_added": "افزوده توسط {author} در {date}",
     "guideline_all_channels": "همه کانال‌ها",
     "guideline_cap_read": "خواندن رهنمودهای پروژه",
     "guideline_cap_write": "ویرایش رهنمودهای پروژه",
@@ -1593,6 +1600,13 @@
     "guideline_empty": "هنوز رهنمودی نیست.",
     "guideline_example": "لحنی گرم و مستقیم داشته باشید.",
     "guideline_full": "رهنمودهای پروژه پر است. برای باز کردن جا، رهنمودی را کوتاه یا حذف کنید.",
+    "guideline_posts_label": {
+        "by": "count",
+        "forms": {
+            "one": "از {count} پست انتخاب‌شده، {date}",
+            "other": "از {count} پست انتخاب‌شده، {date}"
+        }
+    },
     "guideline_save_error": "تغییر ذخیره نشد.",
     "guideline_selected_channels": "کانال‌های انتخاب‌شده ({count})",
     "guideline_settings_characters": "نویسه در هر پروژه",
@@ -1606,6 +1620,7 @@
     "guideline_unavailable_channel": "کانال ناموجود",
     "guideline_undo_failed": "تغییر رهنمود بازگردانده نشد.",
     "guideline_undone": "تغییر رهنمود بازگردانده شد",
+    "guideline_words_label": "از «{basis}»، {date}",
     "hashnode_field_original_url_label": "نشانی اصلی مقاله",
     "hashnode_field_subtitle_label": "زیرعنوان",
     "help_docs": "مستندات",
@@ -3367,6 +3382,7 @@
     "smtp_title": "ارسال ایمیل",
     "smtp_username": "نام کاربری (اختیاری)",
     "sort_label": "مرتب‌سازی بر پایه",
+    "source_add_refuse_button": "نه، ممنون",
     "source_address_label": "نشانی سایت یا مخزن",
     "source_bot_empty_message": "هنوز چیزی برای {project} نیست. وب‌سایت یا مخزن آن را اضافه کنید.",
     "source_bot_title": "آنچه می‌خواند",
@@ -3571,8 +3587,56 @@
     "usage_telemetry_state_off": "خاموش",
     "usage_telemetry_state_on": "روشن",
     "usage_telemetry_title": "سنجش از دور",
+    "versions_changed_message": "در این میان کسی انتخاب کرد. انتخاب فعلی این است.",
+    "versions_content_button": "آنچه می‌گوید",
+    "versions_count_label": {
+        "by": "count",
+        "forms": {
+            "one": "{count} نسخه",
+            "other": "{count} نسخه"
+        }
+    },
+    "versions_length_button": "طول متن",
+    "versions_missing_message": "این نسخه‌ها دیگر اینجا نیستند.",
     "versions_more_button": "دیدن شیوه‌های دیگر",
+    "versions_more_message": "شیوه‌های دیگر گفتن این پست را نشانم بده.",
+    "versions_none_label": {
+        "by": "count",
+        "forms": {
+            "one": "{count} نسخه، هیچ‌کدام انتخاب نشد",
+            "other": "{count} نسخه، هیچ‌کدام انتخاب نشد"
+        }
+    },
+    "versions_others_label": {
+        "by": "count",
+        "forms": {
+            "one": "{name}، و {count} نسخه دیگر",
+            "other": "{name}، و {count} نسخه دیگر"
+        }
+    },
+    "versions_take_button": "انتخاب",
+    "versions_take_instead_button": "جایگزین کردن با این",
+    "versions_take_this_button": "انتخاب این",
     "versions_taken_label": "انتخاب‌شده",
+    "versions_tone_button": "لحن",
+    "voice_ask_editor_message": "ویرایشگر پروژه می‌تواند آن را نگه دارد.",
+    "voice_correct_button": "اصلاح",
+    "voice_keep_button": "نگه داشتن",
+    "voice_keep_title": "برای {project} بماند؟",
+    "voice_kept_message": "به رهنمودهای {project} افزوده شد",
+    "voice_language_message": "به یاد ماند: {statement}",
+    "voice_language_once_button": "فقط همین پست",
+    "voice_language_once_message": "فقط برای همین پست.",
+    "voice_posts_label": {
+        "by": "count",
+        "forms": {
+            "one": "از {count} پست",
+            "other": "از {count} پست"
+        }
+    },
+    "voice_refuse_button": "نه",
+    "voice_refused_message": "نگه داشته نشد.",
+    "voice_scope_note": "برای دستیار و همه ربات‌ها خواهد بود.",
     "web_search_settings_api_key_hint": "از حساب TinyFish شما. TinyFish سهمیه روزانه رایگان دارد و پس از آن جستجوها را صورت‌حساب می‌کند.",
     "web_search_settings_description": "بگذارید دستیار هنگام کمک به پست‌ها واقعیت‌های تازه را جستجو و صفحه‌های عمومی را بخواند.",
     "web_search_settings_error_api_key": "کلید API TinyFish را وارد کنید.",

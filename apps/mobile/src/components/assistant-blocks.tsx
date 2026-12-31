@@ -1,3 +1,4 @@
+import { nowhere, type BlockPlace } from '@postdot/core'
 import * as Clipboard from 'expo-clipboard'
 import { Image } from 'expo-image'
 import { useCallback, useState } from 'react'
@@ -31,6 +32,8 @@ import { fontFor, RADIUS } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 import { BotReady } from './bots/BotProposal'
 import { LibraryPictures } from './bots/LibraryPictures'
+import { PostVersionsBlock } from './bots/PostVersionsBlock'
+import { VoiceNoteBlock } from './bots/VoiceNoteBlock'
 import { ChannelAvatar } from './brand/ChannelAvatar'
 import { providerLabel } from './brand/provider-brand-marks'
 import { SolarIcon } from './Icon'
@@ -66,6 +69,7 @@ export function AssistantBlocks({
     onOpenPerformance,
     onUndoMemory,
     onOpenDesign,
+    place = nowhere,
 }: {
     readonly blocks: readonly AssistantBlock[]
     readonly onChooseOption?: (option: string) => void
@@ -77,6 +81,8 @@ export function AssistantBlocks({
     readonly onUndoMemory?: () => Promise<boolean>
     /** Opens a design; null where it can only be looked at. */
     readonly onOpenDesign?: ((designId: string) => void) | null
+    /** Where it stands in the conversation. */
+    readonly place?: BlockPlace
 }) {
     return (
         <>
@@ -90,6 +96,7 @@ export function AssistantBlocks({
                     onOpenPerformance={onOpenPerformance}
                     onUndoMemory={onUndoMemory}
                     onOpenDesign={onOpenDesign}
+                    place={place}
                 />
             ))}
         </>
@@ -104,6 +111,7 @@ function AssistantBlockView({
     onOpenPerformance,
     onUndoMemory,
     onOpenDesign,
+    place = nowhere,
 }: {
     readonly block: AssistantBlock
     readonly onChooseOption?: (option: string) => void
@@ -113,6 +121,8 @@ function AssistantBlockView({
     readonly onUndoMemory?: () => Promise<boolean>
     /** Opens a design; null where it can only be looked at. */
     readonly onOpenDesign?: ((designId: string) => void) | null
+    /** Where it stands in the conversation. */
+    readonly place?: BlockPlace
 }) {
     switch (block.kind) {
         case 'choices':
@@ -151,6 +161,18 @@ function AssistantBlockView({
             return <GenerationBlock block={block} />
         case 'comment':
             return <CommentBlock block={block} />
+        case 'versions':
+            return (
+                <PostVersionsBlock
+                    projectId={block.projectId}
+                    versionsId={block.versionsId}
+                    place={place}
+                />
+            )
+        case 'voice-note':
+            return (
+                <VoiceNoteBlock projectId={block.projectId} noteId={block.noteId} place={place} />
+            )
         case 'bot':
             return <BotReady id={block.dotId} fallback={block} />
     }

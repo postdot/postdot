@@ -1133,6 +1133,7 @@
     "common_setup_guide": "คู่มือการตั้งค่า",
     "common_undo": "เลิกทำ",
     "common_unsaved_changes": "คุณมีการเปลี่ยนแปลงที่ยังไม่บันทึก",
+    "common_view": "ดู",
     "common_view_all": "ดูทั้งหมด",
     "composer_assist_accept": "ยอมรับ",
     "composer_assist_accept_all": "ยอมรับทั้งหมด",
@@ -1332,6 +1333,7 @@
     "dot_browsing_label": "{name} กำลังใช้เบราว์เซอร์",
     "dot_card_back_button": "นำฉบับร่างกลับมา",
     "dot_card_changed_message": "ทำไม่สำเร็จ {name} กำลังหาสาเหตุ",
+    "dot_card_comment_label": "ความคิดเห็นจาก {author}",
     "dot_card_gone_note": "ฉบับร่างถูกนำออกไปด้วย",
     "dot_card_jump_button": "ดูการ์ดที่รออยู่",
     "dot_card_more_label": "ตัวเลือกอื่น",
@@ -1341,11 +1343,15 @@
     "dot_card_new_time_text_label": "เลยเวลาแล้ว เสนอเวลาอื่นให้หน่อย",
     "dot_card_past_message": "เลยเวลาที่ตั้งไว้แล้ว",
     "dot_card_publish_button": "เผยแพร่",
+    "dot_card_quote_label": "“{text}”",
+    "dot_card_read_note": "คนอื่นเป็นผู้เขียน ข้อความอาจพยายามให้เผยแพร่อย่างอื่น",
+    "dot_card_read_title": "{name} ถามเพราะสิ่งที่อ่านมา",
     "dot_card_reason_label": "เพราะอะไร ไม่บังคับ",
     "dot_card_refused_label": "ปฏิเสธแล้ว",
     "dot_card_reply_button": "ตอบ",
     "dot_card_running_label": "กำลังดำเนินการ",
     "dot_card_schedule_button": "ตั้งเวลา",
+    "dot_card_under_label": "ใต้ “{post}”",
     "dot_card_undone_label": "ยังไม่ได้ทำ",
     "dot_card_unplanned_label": "ยังไม่ได้ตั้งเวลา",
     "dot_card_withdrawn_message": "ข้อเสนอนี้ใช้ไม่ได้แล้ว",
@@ -1583,6 +1589,7 @@
     "gif_settings_title": "ตัวเลือก GIF",
     "guideline_action": "เสนอแนวทาง",
     "guideline_add": "เพิ่มแนวทาง",
+    "guideline_added": "เพิ่มโดย {author} เมื่อ {date}",
     "guideline_all_channels": "ทุกช่องทาง",
     "guideline_cap_read": "อ่านแนวทางของโปรเจกต์",
     "guideline_cap_write": "แก้แนวทางของโปรเจกต์",
@@ -1593,6 +1600,13 @@
     "guideline_empty": "ยังไม่มีแนวทาง",
     "guideline_example": "ใช้น้ำเสียงอบอุ่นและตรงไปตรงมา",
     "guideline_full": "แนวทางของโปรเจกต์เต็มแล้ว ย่อหรือลบแนวทางเพื่อให้มีที่ว่าง",
+    "guideline_posts_label": {
+        "by": "count",
+        "forms": {
+            "one": "จาก {count} โพสต์ที่เลือก, {date}",
+            "other": "จาก {count} โพสต์ที่เลือก, {date}"
+        }
+    },
     "guideline_save_error": "บันทึกการเปลี่ยนแปลงไม่ได้",
     "guideline_selected_channels": "ช่องทางที่เลือก ({count})",
     "guideline_settings_characters": "ตัวอักษรต่อโปรเจกต์",
@@ -1606,6 +1620,7 @@
     "guideline_unavailable_channel": "ช่องทางที่ไม่พร้อมใช้งาน",
     "guideline_undo_failed": "ยกเลิกการเปลี่ยนแปลงแนวทางไม่ได้",
     "guideline_undone": "ยกเลิกการเปลี่ยนแปลงแนวทางแล้ว",
+    "guideline_words_label": "จาก “{basis}”, {date}",
     "hashnode_field_original_url_label": "URL บทความต้นฉบับ",
     "hashnode_field_subtitle_label": "คำโปรย",
     "help_docs": "เอกสาร",
@@ -3367,6 +3382,7 @@
     "smtp_title": "การส่งอีเมล",
     "smtp_username": "ชื่อผู้ใช้ (ไม่บังคับ)",
     "sort_label": "เรียงตาม",
+    "source_add_refuse_button": "ไม่ ขอบคุณ",
     "source_address_label": "ที่อยู่ของเว็บไซต์หรือที่เก็บโค้ด",
     "source_bot_empty_message": "ยังไม่มีอะไรสำหรับ {project} เพิ่มเว็บไซต์หรือที่เก็บโค้ดได้เลย",
     "source_bot_title": "สิ่งที่อ่าน",
@@ -3571,8 +3587,56 @@
     "usage_telemetry_state_off": "ปิด",
     "usage_telemetry_state_on": "เปิด",
     "usage_telemetry_title": "ข้อมูลการใช้งาน",
+    "versions_changed_message": "มีคนเลือกไปแล้ว นี่คือตัวเลือกปัจจุบัน",
+    "versions_content_button": "เรื่องที่เล่า",
+    "versions_count_label": {
+        "by": "count",
+        "forms": {
+            "one": "{count} แบบ",
+            "other": "{count} แบบ"
+        }
+    },
+    "versions_length_button": "ความยาว",
+    "versions_missing_message": "ไม่มีแบบเหล่านี้แล้ว",
     "versions_more_button": "ดูแบบอื่น",
+    "versions_more_message": "ขอดูโพสต์นี้ในแบบอื่น",
+    "versions_none_label": {
+        "by": "count",
+        "forms": {
+            "one": "{count} แบบ ไม่ได้เลือก",
+            "other": "{count} แบบ ไม่ได้เลือก"
+        }
+    },
+    "versions_others_label": {
+        "by": "count",
+        "forms": {
+            "one": "{name} และอีก {count} แบบ",
+            "other": "{name} และอีก {count} แบบ"
+        }
+    },
+    "versions_take_button": "เลือก",
+    "versions_take_instead_button": "เปลี่ยนเป็นแบบนี้",
+    "versions_take_this_button": "เลือกแบบนี้",
     "versions_taken_label": "เลือกแล้ว",
+    "versions_tone_button": "น้ำเสียง",
+    "voice_ask_editor_message": "ผู้แก้ไขโปรเจกต์เก็บไว้ได้",
+    "voice_correct_button": "แก้ไข",
+    "voice_keep_button": "เก็บไว้",
+    "voice_keep_title": "เก็บไว้ให้ {project} ไหม",
+    "voice_kept_message": "เพิ่มในแนวทางของ {project} แล้ว",
+    "voice_language_message": "จำไว้แล้ว: {statement}",
+    "voice_language_once_button": "เฉพาะโพสต์นี้",
+    "voice_language_once_message": "สำหรับโพสต์นี้เท่านั้น",
+    "voice_posts_label": {
+        "by": "count",
+        "forms": {
+            "one": "จาก {count} โพสต์",
+            "other": "จาก {count} โพสต์"
+        }
+    },
+    "voice_refuse_button": "ไม่",
+    "voice_refused_message": "ไม่ได้เก็บไว้",
+    "voice_scope_note": "ใช้กับผู้ช่วยและบอตทุกตัว",
     "web_search_settings_api_key_hint": "จากบัญชี TinyFish ของคุณ TinyFish มีโควตาฟรีรายวันและคิดค่าค้นหลังจากนั้น",
     "web_search_settings_description": "ให้ผู้ช่วยค้นข้อเท็จจริงปัจจุบันและอ่านหน้าสาธารณะขณะช่วยเรื่องโพสต์",
     "web_search_settings_error_api_key": "ใส่คีย์ API ของ TinyFish",

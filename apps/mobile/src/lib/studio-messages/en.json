@@ -1133,6 +1133,7 @@
     "common_setup_guide": "Setup guide",
     "common_undo": "Undo",
     "common_unsaved_changes": "You have unsaved changes",
+    "common_view": "View",
     "common_view_all": "View all",
     "composer_assist_accept": "Accept",
     "composer_assist_accept_all": "Accept all",
@@ -1332,6 +1333,7 @@
     "dot_browsing_label": "{name} is using its browser",
     "dot_card_back_button": "Take the draft back",
     "dot_card_changed_message": "It could not be done. {name} is finding out why.",
+    "dot_card_comment_label": "A comment from {author}",
     "dot_card_gone_note": "The draft went away with it.",
     "dot_card_jump_button": "Show the card that waits",
     "dot_card_more_label": "More choices",
@@ -1341,11 +1343,15 @@
     "dot_card_new_time_text_label": "The time has passed. Suggest another one.",
     "dot_card_past_message": "The planned time has passed.",
     "dot_card_publish_button": "Publish",
+    "dot_card_quote_label": "“{text}”",
+    "dot_card_read_note": "Other people wrote this. A text can try to have something else published.",
+    "dot_card_read_title": "{name} asks because of what it read",
     "dot_card_reason_label": "Why? You may leave this empty",
     "dot_card_refused_label": "Refused",
     "dot_card_reply_button": "Reply",
     "dot_card_running_label": "Under way",
     "dot_card_schedule_button": "Schedule",
+    "dot_card_under_label": "under “{post}”",
     "dot_card_undone_label": "Not done yet",
     "dot_card_unplanned_label": "Not planned yet",
     "dot_card_withdrawn_message": "This proposal no longer stands.",
@@ -1583,6 +1589,7 @@
     "gif_settings_title": "GIF picker",
     "guideline_action": "Propose a guideline",
     "guideline_add": "Add guideline",
+    "guideline_added": "Added by {author} on {date}",
     "guideline_all_channels": "All channels",
     "guideline_cap_read": "Read project guidelines",
     "guideline_cap_write": "Edit project guidelines",
@@ -1593,6 +1600,13 @@
     "guideline_empty": "No guidelines yet.",
     "guideline_example": "Use a warm, direct tone.",
     "guideline_full": "The project guidelines are full. Shorten or remove a guideline to make room.",
+    "guideline_posts_label": {
+        "by": "count",
+        "forms": {
+            "one": "From {count} chosen post, {date}",
+            "other": "From {count} chosen posts, {date}"
+        }
+    },
     "guideline_save_error": "The change could not be saved.",
     "guideline_selected_channels": "Selected channels ({count})",
     "guideline_settings_characters": "Characters per project",
@@ -1606,6 +1620,7 @@
     "guideline_unavailable_channel": "Unavailable channel",
     "guideline_undo_failed": "The guideline change could not be undone.",
     "guideline_undone": "Guideline change undone",
+    "guideline_words_label": "From “{basis}”, {date}",
     "hashnode_field_original_url_label": "Original article URL",
     "hashnode_field_subtitle_label": "Subtitle",
     "help_docs": "Documentation",
@@ -3367,6 +3382,7 @@
     "smtp_title": "Email delivery",
     "smtp_username": "Username (optional)",
     "sort_label": "Sort by",
+    "source_add_refuse_button": "No thanks",
     "source_address_label": "Address of a site or a repository",
     "source_bot_empty_message": "Nothing yet for {project}. Add its website or its repository.",
     "source_bot_title": "What it reads",
@@ -3571,8 +3587,56 @@
     "usage_telemetry_state_off": "off",
     "usage_telemetry_state_on": "on",
     "usage_telemetry_title": "Telemetry",
+    "versions_changed_message": "Somebody chose meanwhile. This is the choice now.",
+    "versions_content_button": "What it tells",
+    "versions_count_label": {
+        "by": "count",
+        "forms": {
+            "one": "{count} version",
+            "other": "{count} versions"
+        }
+    },
+    "versions_length_button": "The length",
+    "versions_missing_message": "These versions are no longer here.",
     "versions_more_button": "See other ways",
+    "versions_more_message": "Show me other ways to say this post.",
+    "versions_none_label": {
+        "by": "count",
+        "forms": {
+            "one": "{count} version, not taken",
+            "other": "{count} versions, none taken"
+        }
+    },
+    "versions_others_label": {
+        "by": "count",
+        "forms": {
+            "one": "{name}, and {count} other version",
+            "other": "{name}, and {count} other versions"
+        }
+    },
+    "versions_take_button": "Take",
+    "versions_take_instead_button": "Take it instead",
+    "versions_take_this_button": "Take this one",
     "versions_taken_label": "Taken",
+    "versions_tone_button": "The tone",
+    "voice_ask_editor_message": "A project editor can keep it.",
+    "voice_correct_button": "Correct",
+    "voice_keep_button": "Keep",
+    "voice_keep_title": "Keep for {project}?",
+    "voice_kept_message": "Added to the guidelines of {project}",
+    "voice_language_message": "Kept: {statement}",
+    "voice_language_once_button": "Only this post",
+    "voice_language_once_message": "For this post only.",
+    "voice_posts_label": {
+        "by": "count",
+        "forms": {
+            "one": "From {count} post",
+            "other": "From {count} posts"
+        }
+    },
+    "voice_refuse_button": "No",
+    "voice_refused_message": "Not kept.",
+    "voice_scope_note": "Will hold for the Assistant and every bot.",
     "web_search_settings_api_key_hint": "From your TinyFish account. TinyFish includes a free daily allowance and bills searches after that.",
     "web_search_settings_description": "Let the assistant look up current facts and read public pages while it helps with posts.",
     "web_search_settings_error_api_key": "Enter the TinyFish API key.",

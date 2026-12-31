@@ -1,4 +1,4 @@
-import { projectGuidelineMaxLength } from '@postdot/core'
+import { projectGuidelineMaxLength, type BlockPlace } from '@postdot/core'
 import { Button, buttonVariants } from '@postdot/ui/components/button'
 import { Textarea } from '@postdot/ui/components/textarea'
 import { cn } from '@postdot/ui/lib/utils'
@@ -6,7 +6,6 @@ import { AltArrowDownIcon } from '@solar-icons/react/linear/alt-arrow-down'
 import { Link } from '@tanstack/react-router'
 import { useId, useState } from 'react'
 
-import type { BlockPlace } from '@/components/post-versions'
 import { assistantProjectPath } from '@/lib/assistant-block-navigation'
 import { formatDate } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'

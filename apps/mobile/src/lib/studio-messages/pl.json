@@ -1145,6 +1145,7 @@
     "common_setup_guide": "Przewodnik konfiguracji",
     "common_undo": "Cofnij",
     "common_unsaved_changes": "Masz niezapisane zmiany",
+    "common_view": "Zobacz",
     "common_view_all": "Zobacz wszystkie",
     "composer_assist_accept": "Akceptuj",
     "composer_assist_accept_all": "Akceptuj wszystko",
@@ -1354,6 +1355,7 @@
     "dot_browsing_label": "{name} korzysta ze swojej przeglądarki",
     "dot_card_back_button": "Przywróć szkic",
     "dot_card_changed_message": "Nie udało się. {name} sprawdza dlaczego.",
+    "dot_card_comment_label": "Komentarz od {author}",
     "dot_card_gone_note": "Szkic zniknął razem z kartą.",
     "dot_card_jump_button": "Pokaż czekającą kartę",
     "dot_card_more_label": "Więcej opcji",
@@ -1363,11 +1365,15 @@
     "dot_card_new_time_text_label": "Termin minął. Zaproponuj inny.",
     "dot_card_past_message": "Zaplanowany czas już minął.",
     "dot_card_publish_button": "Opublikuj",
+    "dot_card_quote_label": "„{text}”",
+    "dot_card_read_note": "Napisali to inni. Tekst może próbować doprowadzić do publikacji czegoś innego.",
+    "dot_card_read_title": "{name} pyta z powodu tego, co przeczytał",
     "dot_card_reason_label": "Dlaczego? Opcjonalnie",
     "dot_card_refused_label": "Odrzucono",
     "dot_card_reply_button": "Odpowiedz",
     "dot_card_running_label": "W toku",
     "dot_card_schedule_button": "Zaplanuj",
+    "dot_card_under_label": "pod „{post}”",
     "dot_card_undone_label": "Jeszcze nie zrobione",
     "dot_card_unplanned_label": "Jeszcze nie zaplanowane",
     "dot_card_withdrawn_message": "Ta propozycja jest już nieaktualna.",
@@ -1609,6 +1615,7 @@
     "gif_settings_title": "Wybór GIF-ów",
     "guideline_action": "Zaproponuj wytyczną",
     "guideline_add": "Dodaj wytyczną",
+    "guideline_added": "Dodano przez {author} dnia {date}",
     "guideline_all_channels": "Wszystkie kanały",
     "guideline_cap_read": "Odczytaj wytyczne projektu",
     "guideline_cap_write": "Edytuj wytyczne projektu",
@@ -1619,6 +1626,15 @@
     "guideline_empty": "Brak wytycznych.",
     "guideline_example": "Używaj ciepłego, bezpośredniego tonu.",
     "guideline_full": "Wytyczne projektu są pełne. Skróć albo usuń wytyczną, aby zrobić miejsce.",
+    "guideline_posts_label": {
+        "by": "count",
+        "forms": {
+            "one": "Na podstawie {count} wybranego posta, {date}",
+            "few": "Na podstawie {count} wybranych postów, {date}",
+            "many": "Na podstawie {count} wybranych postów, {date}",
+            "other": "Na podstawie {count} wybranego posta, {date}"
+        }
+    },
     "guideline_save_error": "Nie można zapisać zmiany.",
     "guideline_selected_channels": "Wybrane kanały ({count})",
     "guideline_settings_characters": "Znaków na projekt",
@@ -1632,6 +1648,7 @@
     "guideline_unavailable_channel": "Niedostępny kanał",
     "guideline_undo_failed": "Nie można cofnąć zmiany wytycznej.",
     "guideline_undone": "Cofnięto zmianę wytycznej",
+    "guideline_words_label": "Na podstawie „{basis}”, {date}",
     "hashnode_field_original_url_label": "URL oryginalnego artykułu",
     "hashnode_field_subtitle_label": "Podtytuł",
     "help_docs": "Dokumentacja",
@@ -3461,6 +3478,7 @@
     "smtp_title": "Dostarczanie e-maili",
     "smtp_username": "Nazwa użytkownika (opcjonalnie)",
     "sort_label": "Sortuj według",
+    "source_add_refuse_button": "Nie, dziękuję",
     "source_address_label": "Adres strony lub repozytorium",
     "source_bot_empty_message": "Jeszcze nic dla {project}. Dodaj stronę lub repozytorium.",
     "source_bot_title": "Co czyta",
@@ -3673,8 +3691,64 @@
     "usage_telemetry_state_off": "wyłączona",
     "usage_telemetry_state_on": "włączona",
     "usage_telemetry_title": "Telemetria",
+    "versions_changed_message": "Ktoś wybrał w międzyczasie. To aktualny wybór.",
+    "versions_content_button": "Treść",
+    "versions_count_label": {
+        "by": "count",
+        "forms": {
+            "one": "{count} wersja",
+            "few": "{count} wersje",
+            "many": "{count} wersji",
+            "other": "{count} wersji"
+        }
+    },
+    "versions_length_button": "Długość",
+    "versions_missing_message": "Tych wersji już tu nie ma.",
     "versions_more_button": "Zobacz inne wersje",
+    "versions_more_message": "Pokaż mi inne wersje tego posta.",
+    "versions_none_label": {
+        "by": "count",
+        "forms": {
+            "one": "{count} wersja, nie wybrano",
+            "few": "{count} wersje, żadnej nie wybrano",
+            "many": "{count} wersji, żadnej nie wybrano",
+            "other": "{count} wersji, żadnej nie wybrano"
+        }
+    },
+    "versions_others_label": {
+        "by": "count",
+        "forms": {
+            "one": "{name} i {count} inna wersja",
+            "few": "{name} i {count} inne wersje",
+            "many": "{name} i {count} innych wersji",
+            "other": "{name} i {count} innej wersji"
+        }
+    },
+    "versions_take_button": "Wybierz",
+    "versions_take_instead_button": "Wybierz zamiast tamtej",
+    "versions_take_this_button": "Wybierz tę",
     "versions_taken_label": "Wybrana",
+    "versions_tone_button": "Ton",
+    "voice_ask_editor_message": "Może ją zachować edytor projektu.",
+    "voice_correct_button": "Popraw",
+    "voice_keep_button": "Zachowaj",
+    "voice_keep_title": "Zachować dla {project}?",
+    "voice_kept_message": "Dodano do wytycznych {project}",
+    "voice_language_message": "Zapamiętano: {statement}",
+    "voice_language_once_button": "Tylko ten post",
+    "voice_language_once_message": "Tylko dla tego posta.",
+    "voice_posts_label": {
+        "by": "count",
+        "forms": {
+            "one": "Na podstawie {count} posta",
+            "few": "Na podstawie {count} postów",
+            "many": "Na podstawie {count} postów",
+            "other": "Na podstawie {count} posta"
+        }
+    },
+    "voice_refuse_button": "Nie",
+    "voice_refused_message": "Nie zachowano.",
+    "voice_scope_note": "Dotyczy Asystenta i wszystkich botów.",
     "web_search_settings_api_key_hint": "Z Twojego konta TinyFish. TinyFish obejmuje darmowy dzienny pakiet i rozlicza wyszukiwania po jego przekroczeniu.",
     "web_search_settings_description": "Pozwól asystentowi wyszukiwać bieżące fakty i czytać publiczne strony podczas pomocy przy postach.",
     "web_search_settings_error_api_key": "Wpisz klucz API TinyFish.",

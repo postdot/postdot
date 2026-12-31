@@ -7245,5 +7245,6 @@
             }
         }
     ],
-    "guideline_menu_label": "Действия: «{guideline}»"
+    "guideline_menu_label": "Действия: «{guideline}»",
+    "dot_card_quote_label": "«{text}»"
 }

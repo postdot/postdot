@@ -1139,6 +1139,7 @@
     "common_setup_guide": "Guia de configuração",
     "common_undo": "Desfazer",
     "common_unsaved_changes": "Há alterações não salvas",
+    "common_view": "Ver",
     "common_view_all": "Ver tudo",
     "composer_assist_accept": "Aceitar",
     "composer_assist_accept_all": "Aceitar tudo",
@@ -1343,6 +1344,7 @@
     "dot_browsing_label": "{name} está usando o navegador",
     "dot_card_back_button": "Recuperar o rascunho",
     "dot_card_changed_message": "Não foi possível. {name} está vendo por quê.",
+    "dot_card_comment_label": "Um comentário de {author}",
     "dot_card_gone_note": "O rascunho saiu junto.",
     "dot_card_jump_button": "Ver o cartão que espera",
     "dot_card_more_label": "Mais opções",
@@ -1352,11 +1354,15 @@
     "dot_card_new_time_text_label": "O horário já passou. Sugira outro.",
     "dot_card_past_message": "O horário previsto já passou.",
     "dot_card_publish_button": "Publicar",
+    "dot_card_quote_label": "“{text}”",
+    "dot_card_read_note": "Outras pessoas escreveram isso. Um texto pode tentar fazer publicar outra coisa.",
+    "dot_card_read_title": "{name} pergunta por causa do que leu",
     "dot_card_reason_label": "Por quê? Opcional",
     "dot_card_refused_label": "Recusado",
     "dot_card_reply_button": "Responder",
     "dot_card_running_label": "Em andamento",
     "dot_card_schedule_button": "Agendar",
+    "dot_card_under_label": "em “{post}”",
     "dot_card_undone_label": "Ainda não feito",
     "dot_card_unplanned_label": "Ainda não agendado",
     "dot_card_withdrawn_message": "Esta proposta não vale mais.",
@@ -1596,6 +1602,7 @@
     "gif_settings_title": "Seletor de GIF",
     "guideline_action": "Propor uma diretriz",
     "guideline_add": "Adicionar diretriz",
+    "guideline_added": "Adicionada por {author} em {date}",
     "guideline_all_channels": "Todos os canais",
     "guideline_cap_read": "Ler diretrizes do projeto",
     "guideline_cap_write": "Editar diretrizes do projeto",
@@ -1606,6 +1613,14 @@
     "guideline_empty": "Nenhuma diretriz ainda.",
     "guideline_example": "Use um tom acolhedor e direto.",
     "guideline_full": "As diretrizes do projeto estão cheias. Encurte ou remova uma para liberar espaço.",
+    "guideline_posts_label": {
+        "by": "count",
+        "forms": {
+            "one": "A partir de {count} post escolhido, {date}",
+            "many": "A partir de {count} posts escolhidos, {date}",
+            "other": "A partir de {count} posts escolhidos, {date}"
+        }
+    },
     "guideline_save_error": "A alteração não pôde ser salva.",
     "guideline_selected_channels": "Canais selecionados ({count})",
     "guideline_settings_characters": "Caracteres por projeto",
@@ -1619,6 +1634,7 @@
     "guideline_unavailable_channel": "Canal indisponível",
     "guideline_undo_failed": "A alteração de diretriz não pôde ser desfeita.",
     "guideline_undone": "Alteração de diretriz desfeita",
+    "guideline_words_label": "A partir de “{basis}”, {date}",
     "hashnode_field_original_url_label": "URL do artigo original",
     "hashnode_field_subtitle_label": "Subtítulo",
     "help_docs": "Documentação",
@@ -3414,6 +3430,7 @@
     "smtp_title": "Envio de email",
     "smtp_username": "Usuário (opcional)",
     "sort_label": "Ordenar por",
+    "source_add_refuse_button": "Não, obrigado",
     "source_address_label": "Endereço de um site ou repositório",
     "source_bot_empty_message": "Nada ainda para {project}. Adicione o site ou o repositório.",
     "source_bot_title": "O que ele lê",
@@ -3622,8 +3639,60 @@
     "usage_telemetry_state_off": "desativado",
     "usage_telemetry_state_on": "ativado",
     "usage_telemetry_title": "Telemetria",
+    "versions_changed_message": "Alguém escolheu enquanto isso. Esta é a escolha atual.",
+    "versions_content_button": "O que conta",
+    "versions_count_label": {
+        "by": "count",
+        "forms": {
+            "one": "{count} versão",
+            "many": "{count} versões",
+            "other": "{count} versões"
+        }
+    },
+    "versions_length_button": "O tamanho",
+    "versions_missing_message": "Estas versões não estão mais aqui.",
     "versions_more_button": "Ver outras formas",
+    "versions_more_message": "Mostre outras formas de dizer este post.",
+    "versions_none_label": {
+        "by": "count",
+        "forms": {
+            "one": "{count} versão, não escolhida",
+            "many": "{count} versões, nenhuma escolhida",
+            "other": "{count} versões, nenhuma escolhida"
+        }
+    },
+    "versions_others_label": {
+        "by": "count",
+        "forms": {
+            "one": "{name}, e mais {count} versão",
+            "many": "{name}, e mais {count} versões",
+            "other": "{name}, e mais {count} versões"
+        }
+    },
+    "versions_take_button": "Escolher",
+    "versions_take_instead_button": "Escolher no lugar",
+    "versions_take_this_button": "Escolher esta",
     "versions_taken_label": "Escolhida",
+    "versions_tone_button": "O tom",
+    "voice_ask_editor_message": "Um editor do projeto pode mantê-la.",
+    "voice_correct_button": "Corrigir",
+    "voice_keep_button": "Manter",
+    "voice_keep_title": "Manter para {project}?",
+    "voice_kept_message": "Adicionado às diretrizes de {project}",
+    "voice_language_message": "Guardado: {statement}",
+    "voice_language_once_button": "Só este post",
+    "voice_language_once_message": "Só para este post.",
+    "voice_posts_label": {
+        "by": "count",
+        "forms": {
+            "one": "A partir de {count} post",
+            "many": "A partir de {count} posts",
+            "other": "A partir de {count} posts"
+        }
+    },
+    "voice_refuse_button": "Não",
+    "voice_refused_message": "Não mantido.",
+    "voice_scope_note": "Vale para o Assistente e todos os bots.",
     "web_search_settings_api_key_hint": "Da conta TinyFish. O TinyFish inclui uma cota diária gratuita e cobra pesquisas depois disso.",
     "web_search_settings_description": "Deixe o assistente buscar fatos atuais e ler páginas públicas enquanto ajuda com posts.",
     "web_search_settings_error_api_key": "Indique a chave API do TinyFish.",

@@ -7029,5 +7029,6 @@
             }
         }
     ],
-    "guideline_menu_label": "“{guideline}” کے اختیارات"
+    "guideline_menu_label": "“{guideline}” کے اختیارات",
+    "dot_card_quote_label": "“{text}”"
 }

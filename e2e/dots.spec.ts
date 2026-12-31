@@ -10,6 +10,12 @@ import { createAuthenticatedProject } from './support/session'
 
 type Reply = string | { readonly name: string; readonly arguments: object }
 
+const ovenVersions = [
+    ['Sober', 'The first batch is ready at seven, every morning.'],
+    ['Deadpan', 'We tried sleeping in. The dough did not. Come at seven.'],
+    ['Story', 'A neighbor knocked before dawn for a warm loaf, so now the door opens at seven.'],
+] as const
+
 /** A model that says hello, keeps what it is told, then brings a finished post. */
 async function companion() {
     const server = createServer((request, response) => {
@@ -91,6 +97,22 @@ async function companion() {
                         : last.includes('marked W')
                           ? 'In the port marked W.'
                           : 'I do not know.'
+                if (turn.includes('Several ways'))
+                    return steps === 0
+                        ? {
+                              name: 'propose_versions',
+                              arguments: {
+                                  project,
+                                  subject: 'The first batch',
+                                  channels: ['Bakery blog'],
+                                  versions: ovenVersions.map(([name, words]) => ({
+                                      starts_from: name,
+                                      name,
+                                      text: words,
+                                  })),
+                              },
+                          }
+                        : 'Take one, or tell me what to change.'
                 // The second one asks for nothing: only the leave of the bot lets it act.
                 if (turn.includes('Bring a post') || turn.includes('What about the oven')) {
                     if (steps === 0)
@@ -173,6 +195,12 @@ async function prepare(page: Page, modelUrl: string) {
         data: { name: 'Bakery blog', profile: 'manual-message' },
     })
     expect(channel.status()).toBe(201)
+    // How it speaks is known: a post is one draft, and versions come when asked for.
+    const tone = await page.request.post(`/api/projects/${projectId}/guidelines`, {
+        headers: { origin: process.env.POSTDOT_E2E_ORIGIN! },
+        data: { topic: 'tone', statement: 'Plain words.' },
+    })
+    expect(tone.status()).toBe(201)
     const created = await page.request.post('/api/settings/assistant/connections', {
         headers,
         data: {
@@ -373,6 +401,64 @@ test('a dot is created, speaks first, brings a post, remembers, pauses and goes'
         await expect(page).toHaveURL(/\/dashboard\/bots\/new$/u)
         const left = await page.request.get('/api/assistant/dots')
         expect(((await left.json()) as { dots: unknown[] }).dots).toEqual([])
+    } finally {
+        await removeBots(page, headers)
+        model.close()
+    }
+})
+
+test('one version is taken among several, replaced, planned, and still there afterwards', async ({
+    page,
+}) => {
+    test.setTimeout(90_000)
+    const model = await companion()
+    const { projectId, headers } = await prepare(page, model.url)
+    const publications = async () => {
+        const listed = await page.request.get(`/api/projects/${projectId}/publications`)
+        return ((await listed.json()) as { publications: { state: string }[] }).publications.map(
+            ({ state }) => state
+        )
+    }
+    try {
+        const made = await page.request.post('/api/assistant/dots', {
+            headers,
+            data: { name: 'Mo', face: 'moss', projects: [projectId] },
+        })
+        const { id } = (await made.json()) as { id: string }
+        await page.goto(`/dashboard/bots/${id}`)
+        await expect(page.getByRole('log', { name: 'Mo' })).toContainText('Who is the bakery for?')
+        const composer = page.getByRole('textbox', { name: named(en.dot_write_label) })
+        await composer.fill('Several ways to say it?')
+        await composer.press('Enter')
+        const versions = page.getByRole('region', {
+            name: en.versions_list_label.replace('{subject}', 'The first batch'),
+        })
+        await expect(versions.getByRole('listitem')).toHaveCount(3)
+        await audit(page)
+        expect(await publications()).toEqual([])
+
+        await versions
+            .getByRole('listitem')
+            .filter({ hasText: 'We tried sleeping in' })
+            .getByRole('button', { name: en.versions_take_button })
+            .click()
+        await expect(versions).toHaveAttribute('data-post-versions', 'taken')
+        expect(await publications()).toEqual(['draft'])
+
+        // Another one takes its place, on a narrow screen too.
+        await page.setViewportSize({ width: 390, height: 844 })
+        await versions.getByRole('button', { name: /^Deadpan, / }).click()
+        await versions.getByRole('button', { name: /Sober/ }).click()
+        await versions.getByRole('button', { name: en.versions_take_instead_button }).click()
+        await expect(versions.getByRole('button', { name: /^Sober, / })).toBeVisible()
+        await audit(page)
+        await versions.getByRole('button', { name: en.dot_card_schedule_button }).click()
+        await expect(versions).toHaveAttribute('data-post-versions', 'planned')
+        expect(await publications()).toEqual(['scheduled'])
+
+        await page.reload()
+        await expect(versions).toContainText('The first batch is ready at seven')
+        await expect(versions).toHaveAttribute('data-post-versions', 'planned')
     } finally {
         await removeBots(page, headers)
         model.close()
