@@ -199,18 +199,9 @@ function Conversation({
     }, [reads, unread, newest, connection, bot.id])
 
     const list = useRef<LegendListRef>(null)
-    /** A finger is on the conversation, or just left it: what grows was opened by it. */
-    const [touched, setTouched] = useState(false)
-    const leaving = useRef<ReturnType<typeof setTimeout>>(undefined)
-    const touch = () => {
-        clearTimeout(leaving.current)
-        setTouched(true)
-    }
-    const letGo = () => {
-        clearTimeout(leaving.current)
-        leaving.current = setTimeout(() => setTouched(false), 900)
-    }
-    useEffect(() => () => clearTimeout(leaving.current), [])
+    /** The newest line when they last touched the conversation: what grows since was opened by them. */
+    const [touchedAt, setTouchedAt] = useState<number | null>(null)
+    const touched = touchedAt !== null && touchedAt === (newest ?? 0)
     const [away, setAway] = useState(false)
     const [marked, setMarked] = useState<string | null>(null)
     const [gone, setGone] = useState(false)
@@ -671,7 +662,7 @@ function Conversation({
             </View>
 
             <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-                <View style={{ flex: 1 }} onTouchStart={touch} onTouchEnd={letGo}>
+                <View style={{ flex: 1 }} onTouchStart={() => setTouchedAt(newest ?? 0)}>
                     {loaded ? (
                         <LegendList
                             ref={list}
