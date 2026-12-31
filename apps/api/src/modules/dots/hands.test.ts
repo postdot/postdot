@@ -604,6 +604,23 @@ describe('changing how often a bot asks', () => {
         await say(basis)
         expect(await cards()).toHaveLength(0)
         expect((await choices())[0]?.publish).toBeUndefined()
+        await request('alone', basis)
+        expect(await cards()).toHaveLength(0)
+    })
+    test('a mixed request tightens one project while the other waits for its own grant', async () => {
+        const second = await world.project('Orchard')
+        await world.server.memory.update(world.ada.id, dotId, { projects: [garden.id, second.id] })
+        await world.server.life.setPermissions(world.ada.id, dotId, garden.id, { publish: 'alone' })
+        await world.server.life.setPermissions(world.ada.id, dotId, second.id, { write: 'ask' })
+        await request('essential', 'Ask me before publishing')
+        const projects = await world.server.life.permissions(world.ada.id, dotId)
+        expect(projects.find(row => row.projectId === garden.id)?.choices.publish?.choice).toBe(
+            'ask'
+        )
+        expect(projects.find(row => row.projectId === second.id)?.choices.write?.choice).toBe('ask')
+        expect(await world.rows.waitingCards(dotId)).toHaveLength(1)
+        await answers(true)
+        expect((await choices()).every(row => row.write?.choice === 'alone')).toBe(true)
     })
     test('a new bot may act alone only when asked and approved', async () => {
         world.mind = once('create_bot', () => ({ name: 'Mo', level: 'alone' }))

@@ -63,6 +63,7 @@ import type {
     CompanionTurnResult,
 } from '../assistant/companion'
 import { projectGuidelineSection } from '../assistant/guideline-prompt'
+import { personWords } from '../assistant/person-request'
 import { untrustedData } from '../assistant/prompt'
 import {
     AssistantBusyError,
@@ -376,6 +377,9 @@ export function createDotLife(options: DotLifeOptions) {
         return first && more.length === 0 ? agreedQuestion(dot.id, first) : null
     }
 
+    const outsideInView = async (dot: DotRecord) =>
+        life.outsideSince(dot.id, dot.conversationFrom - linesKept)
+
     const hands = createDotHands({
         database: options.database,
         life,
@@ -385,7 +389,7 @@ export function createDotLife(options: DotLifeOptions) {
         agreed: agreedIn,
         async outsideInView(dot) {
             let reads = nothingRead
-            for (const turn of await life.outsideSince(dot.id, dot.conversationFrom - linesKept))
+            for (const turn of await outsideInView(dot))
                 reads = addReads(addReads(reads, decodeOutsideReads(turn.reads)), {
                     elsewhere: turn.outside,
                     sources: [],
@@ -1014,7 +1018,7 @@ export function createDotLife(options: DotLifeOptions) {
                         dot.userId,
                         args,
                         await authorOf(dot),
-                        isOwn(turn) || turn.outside || turn.reads !== null
+                        isOwn(turn) || (await outsideInView(dot)).length > 0
                             ? ''
                             : await saidIn(dot, turn)
                     )
@@ -1075,7 +1079,7 @@ export function createDotLife(options: DotLifeOptions) {
                         !turn ||
                         isOwn(turn) ||
                         !isPermissionLevel(args.to) ||
-                        !wroteWords(await saidIn(dot, turn), args.basis)
+                        !wroteWords(personWords(await saidIn(dot, turn)), args.basis)
                     )
                         throw new AssistantToolError('Only their own request changes this.')
                     const outcome = await requestPermissions(
@@ -2807,36 +2811,41 @@ export function createDotLife(options: DotLifeOptions) {
         const dot = await memory.read(userId, dotId)
         const open = await memory.openProjects(dot)
         const selected = project === 'all' ? [...open.keys()] : [await projectNamed(dot, project)]
-        const ids = selected.filter((id): id is string => id !== null)
-        const first = ids[0]
-        if (!first) throw new AssistantToolError('Choose an open project.')
+        const projects = selected.filter((id): id is string => id !== null)
+        if (!projects.length) throw new AssistantToolError('Choose an open project.')
         const next = choicesOfLevel(to)
         const permissions = dotPermissions(options.database, dotId, now)
-        let raises = false
-        for (const id of ids) {
+        const cardId = spoken ? fingerprint([spoken.turn.id, spoken.callId]) : createId()
+        if (spoken && (await life.card(dotId, cardId))) return { cardId }
+        // A mixed request can withdraw permission here and require a grant elsewhere.
+        const ids: string[] = []
+        for (const id of projects) {
             const current = await permissions.read(userId, id)
-            if (
-                permissionFamilies.some(
-                    family =>
-                        next[family] === 'alone' &&
-                        (current[family]?.choice ?? defaultPermissions[family]) === 'ask'
-                )
+            const raises = permissionFamilies.some(
+                family =>
+                    next[family] === 'alone' &&
+                    (current[family]?.choice ?? defaultPermissions[family]) === 'ask'
             )
-                raises = true
+            if (!raises) {
+                await setPermissions(userId, dotId, id, next)
+                continue
+            }
+            const restrictions: Partial<Record<PermissionFamily, 'ask'>> = {}
+            for (const family of permissionFamilies)
+                if (next[family] === 'ask' && current[family]?.choice === 'alone')
+                    restrictions[family] = 'ask'
+            if (Object.keys(restrictions).length)
+                await setPermissions(userId, dotId, id, restrictions)
+            ids.push(id)
         }
-        if (!raises || to === 'each') {
-            for (const id of ids) await setPermissions(userId, dotId, id, next)
-            return { cardId: null }
-        }
+        const first = ids[0]
+        if (!first || to === 'each') return { cardId: null }
         if (
             spoken &&
-            (spoken.turn.outside ||
-                spoken.turn.reads !== null ||
+            ((await outsideInView(dot)).length > 0 ||
                 (to === 'alone' && !asksForFreedom(await saidIn(dot, spoken.turn))))
         )
             throw new AssistantToolError('Ask them to choose the level in their bot settings.')
-        const cardId = spoken ? fingerprint([spoken.turn.id, spoken.callId]) : createId()
-        if (await life.card(dotId, cardId)) return { cardId }
         await withdrawPermissions(dotId, ids)
         const snapshot: AssistantApprovalSnapshot = {
             project: { id: first, name: open.get(first)!, timeZone: await zoneOf(dot) },
