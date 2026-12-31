@@ -3172,7 +3172,7 @@ export function createDotLife(options: DotLifeOptions) {
         if (posts.length === 0) return false
         for (const { id } of posts) {
             const editor = await manual.getPublicationEditorState(card.projectId, id, dot.userId)
-            if (editor === null) continue
+            if (editor === null || (await life.inTrash(id))) continue
             if (!sendsDraft.has(card.tool) || editor.publication.state === 'draft') return false
         }
         return true
@@ -3198,7 +3198,7 @@ export function createDotLife(options: DotLifeOptions) {
                 target.id === 'new'
                     ? null
                     : await manual.getPublicationEditorState(card.projectId, target.id, userId)
-            if (editor === null) continue
+            if (editor === null || (await life.inTrash(target.id))) continue
             const profile = editor.profile.profile
             const { content } = editor.draft
             // A card that changes a text shows the new one: that is what they agree to.

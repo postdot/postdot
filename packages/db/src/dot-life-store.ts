@@ -1135,6 +1135,14 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                 text: summarizeSourceExcerpt(parseSourceContent(content), 600) || title,
             }))
         },
+        /** Whether the post of a publication waits in the trash. */
+        inTrash: async (publicationId: string): Promise<boolean> =>
+            (await one<{ found: number }>(
+                `select 1 as found from publications p
+                 join posts on posts.project_id = p.project_id and posts.id = p.post_id
+                 where p.id = ?1 and posts.deleted_at is not null`,
+                publicationId
+            )) !== null,
         publication: async (publicationId: string) => {
             const row = await one<{
                 state: string
