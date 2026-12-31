@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
-import { formatAssistantLocalTime } from '@postdot/core'
+import { formatAssistantLocalTime, sameGuidelineEvidence } from '@postdot/core'
 import type {
     AssistantUsageStore,
     DotEntryKind,
@@ -312,7 +312,7 @@ export function createDotWork(options: {
                         rule =>
                             (change.projectId === null || change.projectId === rule.projectId) &&
                             (rule.statement === change.statement ||
-                                (rule.basis && sameEvidence(rule.basis, change.quote)))
+                                (rule.basis && sameGuidelineEvidence(rule.basis, change.quote)))
                     )
             )
         const outcomes = await memory.apply(dotId, proposals)
@@ -529,21 +529,6 @@ function mayReword(sources: readonly DotEntryRecord[], statement: string): boole
         ) &&
         statement.length < texts.join(' ').length * (sources.length === 1 ? 0.85 : 1) &&
         saysOnly(statement, texts)
-    )
-}
-
-function sameEvidence(basis: string, quote: string) {
-    const words = (value: string) =>
-        value
-            .toLowerCase()
-            .replace(/[^\p{L}\p{N}]+/gu, ' ')
-            .trim()
-    const a = words(basis),
-        b = words(quote)
-    return (
-        a !== '' &&
-        b !== '' &&
-        (a === b || (Math.min(a.length, b.length) >= 8 && (a.includes(b) || b.includes(a))))
     )
 }
 

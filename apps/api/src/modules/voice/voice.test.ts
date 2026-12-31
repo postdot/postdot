@@ -443,7 +443,7 @@ describe('how a project speaks', () => {
         expect(await guidelines()).toEqual([])
     })
 
-    test('a shared rule is read during learning and its earlier duplicate ends on correction', async () => {
+    test('a shared rule is read during learning and its earlier duplicate ends on removal', async () => {
         let prompt = ''
         world.small = async call => {
             prompt = call.user
@@ -518,10 +518,26 @@ describe('how a project speaks', () => {
         await say('Write everything in English')
         const [rule] = (await http('GET', '/guidelines')).body.guidelines
         expect(rule.basis).toBeTruthy()
+        const messageId = (await world.server.life.lines(world.ada.id, dotId)).lines.find(
+            line => line.author === 'person'
+        )!.id
+        await world.server.memory.apply(dotId, [
+            {
+                op: 'add',
+                kind: 'preference',
+                projectId: garden.id,
+                messageId,
+                statement: 'Ada wants posts in English.',
+                quote: 'everything in English',
+            },
+        ])
+        const learned = async () => (await world.server.memory.entries(world.ada.id, dotId))[0]!
+        expect((await learned()).closedAt).toBeNull()
         const edited = await http('PATCH', `/guidelines/${rule.id}`, {
             revision: rule.revision,
             statement: 'Write in French.',
         })
+        expect((await learned()).closedAt).not.toBeNull()
         expect(edited.body).toMatchObject({
             basis: null,
             updatedBy: world.ada.id,

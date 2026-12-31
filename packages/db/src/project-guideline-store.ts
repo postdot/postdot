@@ -1,4 +1,8 @@
-import { defaultProjectGuidelineLimits, type ProjectGuideline } from '@postdot/core'
+import {
+    defaultProjectGuidelineLimits,
+    sameGuidelineEvidence,
+    type ProjectGuideline,
+} from '@postdot/core'
 
 import type { DatabaseHandle } from './client'
 
@@ -123,8 +127,8 @@ export function createProjectGuidelineStore({ sql }: DatabaseHandle) {
             )
                 return
             const source = await sql
-                .statement<{ dotId: string; messageId: number; body: string }, [string, string]>(
-                    `select l.dot_id as "dotId", m.message_id as "messageId", m.body
+                .statement<{ dotId: string; messageId: number }, [string, string]>(
+                    `select l.dot_id as "dotId", m.message_id as "messageId"
                 from dot_lines l join dots d on d.id = l.dot_id
                 join dot_messages m on m.dot_id = l.dot_id and m.message_id < l.id
                 where d.user_id = ?1 and l.body = 'keep_language' and l.block like ?2
@@ -132,22 +136,27 @@ export function createProjectGuidelineStore({ sql }: DatabaseHandle) {
                 )
                 .get(entry.updatedBy ?? '', `%"noteId":"${entry.sourceRef}"%`)
             if (!source) return
-            const words = (text: string) =>
-                text
-                    .toLowerCase()
-                    .replace(/[^\p{L}\p{N}]+/gu, ' ')
-                    .trim()
-            if (!words(source.body).includes(words(entry.basis))) return
-            const at = Date.now()
-            const result = await sql
-                .statement<void, [string, number, string, number, string, string]>(
-                    `update dot_entries set closed_at = ?4, closed_as = 'corrected'
+            const learned = await sql
+                .statement<{ id: string; quote: string }, [string, number, string]>(
+                    `select id, quote from dot_entries
                  where dot_id = ?1 and message_id = ?2 and (project_id = ?3 or project_id is null)
-                 and quote is not null and (lower(quote) = lower(?5) or lower(quote) = lower(?6))
-                 and source = 'message' and closed_at is null and private = 0 and kind in ('preference','decision')`
+                 and quote is not null and source = 'message' and closed_at is null and private = 0
+                 and kind in ('preference','decision')`
                 )
-                .run(source.dotId, source.messageId, entry.projectId, at, entry.basis, source.body)
-            if (result.changes)
+                .all(source.dotId, source.messageId, entry.projectId)
+            const at = Date.now()
+            let changed = false
+            for (const candidate of learned) {
+                if (!sameGuidelineEvidence(entry.basis, candidate.quote)) continue
+                await sql
+                    .statement<void, [string, string, number]>(
+                        `update dot_entries set closed_at = ?3, closed_as = 'corrected'
+                     where dot_id = ?1 and id = ?2 and closed_at is null`
+                    )
+                    .run(source.dotId, candidate.id, at)
+                changed = true
+            }
+            if (changed)
                 await sql
                     .statement<void, [string, number]>(
                         'update dots set memory_changed_at = ?2 where id = ?1'
