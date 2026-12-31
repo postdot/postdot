@@ -1355,6 +1355,7 @@
     "dot_browsing_label": "{name} работает в своём браузере",
     "dot_card_back_button": "Вернуть черновик",
     "dot_card_changed_message": "Не получилось. {name} выясняет почему.",
+    "dot_card_draft_gone_message": "Черновик удалён: решать больше нечего.",
     "dot_card_gone_note": "Черновик убран вместе с карточкой.",
     "dot_card_jump_button": "Показать ожидающую карточку",
     "dot_card_more_label": "Другие варианты",

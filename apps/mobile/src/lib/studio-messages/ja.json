@@ -1333,6 +1333,7 @@
     "dot_browsing_label": "{name}がブラウザーを使用中",
     "dot_card_back_button": "下書きを戻す",
     "dot_card_changed_message": "実行できませんでした。{name}が理由を調べています。",
+    "dot_card_draft_gone_message": "下書きは削除されました。決めることはもうありません。",
     "dot_card_gone_note": "下書きも一緒に取り下げました。",
     "dot_card_jump_button": "待っているカードを見る",
     "dot_card_more_label": "ほかの選択肢",

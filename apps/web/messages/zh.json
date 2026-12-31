@@ -6700,6 +6700,7 @@
     "dot_card_jump_button": "查看等待的卡片",
     "dot_card_refused_label": "已拒绝",
     "dot_card_running_label": "进行中",
+    "dot_card_draft_gone_message": "草稿已删除，没有需要决定的内容了。",
     "dot_card_withdrawn_message": "此提议已失效。",
     "dot_card_changed_message": "未能完成。{name}正在查找原因。",
     "dot_menu_label": "{name}的操作",

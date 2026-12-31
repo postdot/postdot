@@ -10,6 +10,7 @@ import {
     redirect,
     useMatches,
     useNavigate,
+    useRouter,
 } from '@tanstack/react-router'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 
@@ -46,7 +47,7 @@ import { isChecklistVisible, onboardingChecklistQueryKey } from '@/lib/first-run
 import { useLanguage } from '@/lib/i18n'
 import { sharePath } from '@/lib/incoming-share'
 import { formatMessageNumber } from '@/lib/message-number'
-import { ProjectRealtimeProvider } from '@/lib/project-realtime'
+import { ProjectRealtimeProvider, subscribeProjectsChanged } from '@/lib/project-realtime'
 import { shareEventsFor } from '@/lib/shared-event-source'
 import { studioRelease } from '@/lib/studio-release'
 import { useActionError } from '@/lib/use-action-error'
@@ -243,6 +244,8 @@ function DashboardPage() {
 
 function DashboardSession() {
     const navigate = useNavigate()
+    const router = useRouter()
+    useEffect(() => subscribeProjectsChanged(() => void router.invalidate()), [router])
     // Keep the shell around the presented child until navigation commits.
     const pathname = useMatches({ select: matches => matches.at(-1)?.pathname ?? '/dashboard' })
     useLanguage()

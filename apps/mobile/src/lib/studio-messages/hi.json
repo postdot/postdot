@@ -1333,6 +1333,7 @@
     "dot_browsing_label": "{name} अपना ब्राउज़र इस्तेमाल कर रहा है",
     "dot_card_back_button": "मसौदा वापस लें",
     "dot_card_changed_message": "यह नहीं हो सका। {name} वजह देख रहा है।",
+    "dot_card_draft_gone_message": "ड्राफ़्ट हटा दिया गया: अब कुछ तय करना बाकी नहीं है।",
     "dot_card_gone_note": "मसौदा भी साथ हटा दिया गया।",
     "dot_card_jump_button": "इंतज़ार करता कार्ड देखें",
     "dot_card_more_label": "और विकल्प",

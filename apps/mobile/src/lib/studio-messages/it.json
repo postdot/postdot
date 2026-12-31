@@ -1344,6 +1344,7 @@
     "dot_browsing_label": "{name} sta usando il suo browser",
     "dot_card_back_button": "Riprendi la bozza",
     "dot_card_changed_message": "Non è riuscito. {name} sta guardando perché.",
+    "dot_card_draft_gone_message": "La bozza è stata eliminata: non resta nulla da decidere.",
     "dot_card_gone_note": "La bozza è stata tolta con la scheda.",
     "dot_card_jump_button": "Mostra la scheda in attesa",
     "dot_card_more_label": "Altre scelte",

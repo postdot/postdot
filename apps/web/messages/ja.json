@@ -6700,6 +6700,7 @@
     "dot_card_jump_button": "待っているカードを見る",
     "dot_card_refused_label": "却下しました",
     "dot_card_running_label": "実行中",
+    "dot_card_draft_gone_message": "下書きは削除されました。決めることはもうありません。",
     "dot_card_withdrawn_message": "この提案は無効になりました。",
     "dot_card_changed_message": "実行できませんでした。{name}が理由を調べています。",
     "dot_menu_label": "{name}の操作",

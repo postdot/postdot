@@ -1333,6 +1333,7 @@
     "dot_browsing_label": "{name} กำลังใช้เบราว์เซอร์",
     "dot_card_back_button": "นำฉบับร่างกลับมา",
     "dot_card_changed_message": "ทำไม่สำเร็จ {name} กำลังหาสาเหตุ",
+    "dot_card_draft_gone_message": "ลบฉบับร่างแล้ว จึงไม่มีอะไรต้องตัดสินใจอีก",
     "dot_card_gone_note": "ฉบับร่างถูกนำออกไปด้วย",
     "dot_card_jump_button": "ดูการ์ดที่รออยู่",
     "dot_card_more_label": "ตัวเลือกอื่น",

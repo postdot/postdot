@@ -370,6 +370,8 @@ function Conversation({
                     onAnswer={async (value: DotCardAnswer) => {
                         await answerBotCard(connection!, bot.id, card.id, value)
                         await lines.refresh()
+                        if (card.tool === 'create_project')
+                            await app.renewProjects().catch(() => undefined)
                     }}
                     onTakeBack={async () => {
                         const draft = (await changeBot(

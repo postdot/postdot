@@ -1344,6 +1344,7 @@
     "dot_browsing_label": "{name} utilise son navigateur",
     "dot_card_back_button": "Reprendre le brouillon",
     "dot_card_changed_message": "Ça n’a pas pu se faire. {name} regarde pourquoi.",
+    "dot_card_draft_gone_message": "Le brouillon a été supprimé : il n’y a plus rien à décider.",
     "dot_card_gone_note": "Le brouillon est parti avec.",
     "dot_card_jump_button": "Voir la carte qui attend",
     "dot_card_more_label": "Autres choix",

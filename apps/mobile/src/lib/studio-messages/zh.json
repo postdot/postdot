@@ -1333,6 +1333,7 @@
     "dot_browsing_label": "{name}正在使用自己的浏览器",
     "dot_card_back_button": "取回草稿",
     "dot_card_changed_message": "未能完成。{name}正在查找原因。",
+    "dot_card_draft_gone_message": "草稿已删除，没有需要决定的内容了。",
     "dot_card_gone_note": "草稿也一并移除了。",
     "dot_card_jump_button": "查看等待的卡片",
     "dot_card_more_label": "更多选择",

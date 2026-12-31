@@ -1377,6 +1377,7 @@
     "dot_browsing_label": "{name} يستخدم متصفحه",
     "dot_card_back_button": "استعادة المسودة",
     "dot_card_changed_message": "تعذّر ذلك. {name} يبحث عن السبب.",
+    "dot_card_draft_gone_message": "حُذفت المسودة، ولم يبق ما يحتاج إلى قرار.",
     "dot_card_gone_note": "أُزيلت المسودة معها.",
     "dot_card_jump_button": "عرض البطاقة المنتظرة",
     "dot_card_more_label": "خيارات أخرى",
