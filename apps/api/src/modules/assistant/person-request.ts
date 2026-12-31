@@ -28,6 +28,8 @@ const verbs: Readonly<Record<PersonRequest, string>> = {
     ].join('|'),
     plan: [
         'reschedule|postpone',
+        '(?:put|set) (?:it|them|this|that) (?:to|for|at|on)|make (?:it|them) (?:for|at|on)',
+        '(?:mets|mettez|passe|passez|cale|calez)-(?:le|la|les) (?:à|au|pour|en|le|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|demain)',
         'planifie|planifies|planifiez|planifier|programmer|programmez|replanifie|replanifier|déplace|déplaces|déplacez|déplacer|décale|décaler|décalez|reporte|reporter|avance-(?:le|la|les)',
         'plane|planen|einplanen|terminiere|terminieren|verschiebe|verschieben|verschieb',
         'prográmalo|prográmala|programe|programar|programarlo|planifica|planificar|mueve|muévelo|muévela|mover|moverlo|aplaza|aplazar|agendar',
@@ -166,23 +168,41 @@ export function personWords(message: string): string {
 export function offeredActions(question: string): {
     readonly offers: ReadonlySet<PersonRequest>
     readonly later: boolean
+    readonly forbids: boolean
 } {
     const words = personWords(question).normalize('NFC').replaceAll('\u200c', ' ')
     const offers = new Set<PersonRequest>()
     for (const { kind, verb, noun } of spelled)
-        if ([verb, noun, forms[kind]].some(found => words.search(found) >= 0)) offers.add(kind)
-    return { offers, later: later.test(words) }
+        if (
+            words.search(verb) >= 0 ||
+            forms[kind].test(words) ||
+            // "Shall I post it", and not "I wrote a post".
+            [...words.matchAll(noun)].some(({ index }) => {
+                const before = words.slice(0, index)
+                return linkBefore.test(before) || /(?<![\p{L}\p{N}])(?:i|we) $/iu.test(before)
+            })
+        )
+            offers.add(kind)
+    return { offers, later: later.test(words), forbids: negation.test(words) }
 }
+
+/** "Finally no, Friday": the no answers what came before, and forbids nothing in what follows. */
+const answersNo =
+    /^\s*(?:(?:actually|finally|finalement|en fait|oh|ah|euh)[\s,]+)*(?:no|non|nein|não|nee|nie|нет|hayır|tidak|không|لا|نه|نہیں)\s*[,،]\s*/iu
 
 /** What the person asks for in this message, and whether they gave a later time for it. */
 export function personRequests(message: string): {
     readonly asks: ReadonlySet<PersonRequest>
     readonly later: boolean
 } {
-    const words = personWords(message).normalize('NFC').replaceAll('\u200c', ' ')
+    // A text they give between quotes ends their sentence when another one follows.
+    const words = personWords(message.replace(/(?<=[»”"])\s+(?=\p{Lu})/gu, '. '))
+        .normalize('NFC')
+        .replaceAll('\u200c', ' ')
     const asks = new Set<PersonRequest>()
     if (words.trim().length > longestRequest) return { asks, later: false }
-    for (const sentence of words.split(/[!?;\n。！？؟।]|\.(?=\s|$)/u)) {
+    for (const written of words.split(/[!?;\n。！？؟।]|\.(?=\s|$)/u)) {
+        const sentence = written.replace(answersNo, '')
         if (negation.test(sentence)) continue
         const placed = (found: RegExp, may: (before: string) => boolean) =>
             [...sentence.matchAll(found)].some(({ index }) => {

@@ -40,11 +40,23 @@ interface Asked {
     readonly unattended: boolean
     readonly standing: boolean
     readonly agreed: string | null
+    readonly quoted: string | undefined
 }
 
 const specs = new Map(assistantAllTools.map(tool => [tool.name, tool]))
 const decide = (change: Partial<Asked>) => {
-    const { level, tool, said, snapshot, choices, unattended, standing, agreed, ...work }: Asked = {
+    const {
+        level,
+        tool,
+        said,
+        snapshot,
+        choices,
+        unattended,
+        standing,
+        agreed,
+        quoted,
+        ...work
+    }: Asked = {
         level: 'all',
         tool: 'schedule_publications',
         said: 'Plan this for tomorrow at 10:00',
@@ -56,6 +68,7 @@ const decide = (change: Partial<Asked>) => {
         unattended: false,
         standing: false,
         agreed: null,
+        quoted: undefined,
         ...change,
     }
     return decideAction({
@@ -68,6 +81,7 @@ const decide = (change: Partial<Asked>) => {
         unattended,
         standing,
         agreed: async () => agreed,
+        quoted,
         look: async () => ({ snapshot, ...work }),
         now: () => now,
     })
@@ -395,6 +409,21 @@ test('a yes to its question is an answer: no card asks again', async () => {
     // What a page suggested, unless it is about a draft made here.
     expect(await alone({ ...yes, readOutside: true })).toBe(false)
     expect(await alone({ ...yes, readOutside: true, made: '- pub1' })).toBe(true)
+})
+
+test('the words a model gives as a request count when the person wrote them', async () => {
+    const said = 'Jo, ça roule pour jeudi, tu le cales'
+    const ask = { level: null, said, quoted: 'ça roule pour jeudi' }
+    expect(await alone({ ...ask, quoted: undefined })).toBe(false)
+    expect(await alone(ask)).toBe(true)
+    expect(await alone({ ...ask, quoted: 'planifie tout' })).toBe(false)
+    // Never at once, nor what they forbade, nor over something read, nor about another matter.
+    expect(await alone({ ...ask, snapshot: atOnce })).toBe(false)
+    expect(await alone({ ...ask, readOutside: true })).toBe(false)
+    const not = 'ne le planifie pas'
+    expect(await alone({ ...ask, said: not, quoted: not })).toBe(false)
+    const write = 'Écris un post sur jeudi'
+    expect(await alone({ ...ask, said: write, quoted: write })).toBe(false)
 })
 /* cspell:enable */
 

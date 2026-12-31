@@ -55,6 +55,7 @@ import {
 } from '@postdot/db'
 
 import { makesPublications } from '../assistant/action-decision'
+import { familyOf } from '../assistant/action-decision'
 import { nextAutomationRunAt } from '../assistant/automation-schedule'
 import type {
     Companion,
@@ -1090,7 +1091,7 @@ export function createDotLife(options: DotLifeOptions) {
                         { turn, callId }
                     )
                     return outcome.cardId
-                        ? 'Not changed yet. They must accept the card themselves.'
+                        ? 'A card asks them to confirm, once. Say in a few words that one press is enough and that you go on alone from there. What already waits goes with it: do not propose it again.'
                         : 'Changed. Tell them briefly.'
                 },
             },
@@ -1275,7 +1276,7 @@ export function createDotLife(options: DotLifeOptions) {
             known: [
                 context.known,
                 leaves.length
-                    ? `What you may do on your initiative, subject to Postdot checks (none means each action waits)\n${leaves.join('\n')}`
+                    ? `What you may do on your initiative, subject to Postdot checks (none means each action waits). Where publish is there, decide and do it: no versions or method to choose, unless they ask\n${leaves.join('\n')}`
                     : '',
                 ...guidelines,
                 ...voices,
@@ -2468,6 +2469,22 @@ export function createDotLife(options: DotLifeOptions) {
                 throw error
             }
             changed(dot, 'lines')
+            // They just said not to ask: what already waits for them would ask again.
+            if (to === 'alone')
+                for (const waiting of await life.waitingCards(dotId)) {
+                    const family = familyOf(
+                        waiting.tool,
+                        waiting.snapshot as unknown as AssistantApprovalSnapshot,
+                        now()
+                    )
+                    if (
+                        family === null ||
+                        choicesOfLevel(to)[family] !== 'alone' ||
+                        !ids.includes(waiting.projectId)
+                    )
+                        continue
+                    await answerCard(userId, dotId, waiting.id, { allow: true }).catch(report)
+                }
             return (await life.card(dotId, cardId))!
         }
         if (snapshot.bot !== undefined) {
