@@ -478,7 +478,7 @@ export function createDotRoutes(app: AuthenticatedElysia, services?: DotRoutesOp
             operation(
                 'listBots',
                 'List your bots',
-                'A key limited to certain projects sees only bots assigned entirely to those projects.'
+                'Use bot:read for reads and bot:write for changes. A key limited to certain projects sees only bots assigned entirely to those projects. Bots assigned to all projects require a key for all projects.'
             ),
             ctx =>
                 guarded(ctx, async userId => ({
@@ -563,7 +563,7 @@ export function createDotRoutes(app: AuthenticatedElysia, services?: DotRoutesOp
             guarded(ctx, async userId => {
                 const picture = await options.life.picture(userId, ctx.params.id)
                 return picture === null
-                    ? problem(404, 'dot_missing', 'This dot has no picture.')
+                    ? problem(404, 'dot_missing', 'This bot has no picture.')
                     : new Response(Buffer.from(picture, 'base64'), {
                           headers: {
                               'content-type': 'image/webp',
@@ -704,7 +704,8 @@ export function createDotRoutes(app: AuthenticatedElysia, services?: DotRoutesOp
                 ...operation(
                     'answerBotCard',
                     'Accept or refuse a card once',
-                    'Pass the seen value from the card when approving a draft. ' + personal
+                    'Pass the seen value from the card when approving a draft. A person approves proposed bots. A project-limited key cannot approve a new project. ' +
+                        personal
                 ),
                 body: Type.Object(
                     {

@@ -113,7 +113,7 @@ test('it learns until an administrator switches memory off, and not only leaves 
     expect(await learns()).toBe(false)
 })
 
-test('nobody else reaches it, nor a key, nor its conversation through the Assistant', async () => {
+test('another person and an invalid key cannot reach the bot or its private conversation', async () => {
     const eve = await world.signUp('Eve')
     for (const [method, path, body] of [
         ['GET', `/${id}`],
@@ -323,4 +323,23 @@ test('MCP discovers bot tools and delivers a message through the scoped API', as
     expect(page.lines).toContainEqual(
         expect.objectContaining({ author: 'dot', text: 'On Tuesday.' })
     )
+})
+
+test('a key can refuse a proposed bot but cannot accept its proposed permissions', async () => {
+    world.mind = seen =>
+        seen.results.length === 0
+            ? { call: 'create_bot', args: { name: 'Mo', purpose: 'Read the comments' } }
+            : 'Here.'
+    const key = await withKey(['bot:read', 'bot:write'], [garden.id])
+    await key('POST', `/${id}/messages`, { text: 'Make me a bot for the comments' })
+    await world.server.life.settled()
+    const waiting = async () =>
+        ((await (await key('GET', `/${id}/cards`)).json()) as { cards: { id: string }[] }).cards
+    const [card] = await waiting()
+    expect(card).toMatchObject({ tool: 'create_bot', state: 'waiting' })
+    const path = `/${id}/cards/${card!.id}`
+    expect((await key('POST', path, { allow: true })).status).toBe(409)
+    expect((await key('POST', path, { allow: false })).status).toBe(200)
+    expect(await waiting()).toEqual([])
+    expect(await world.server.memory.list(world.ada.id)).toHaveLength(1)
 })
