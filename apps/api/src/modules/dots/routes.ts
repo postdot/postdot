@@ -73,9 +73,44 @@ export interface DotRoutesOptions {
 }
 
 const hidden = { parse: 'none' as const, auth: true as const, detail: { hide: true } }
-const operation = (operationId: string, summary: string, description?: string) => ({
+const results = {
+    listBots: 'Bots in dots, the bot limit and whether the installation has stopped them',
+    getBot: 'Bot settings, activity, last message read and number of waiting cards',
+    createBot: 'The new bot',
+    updateBot: 'The updated bot',
+    pauseBot: 'The paused bot',
+    resumeBot: 'The active bot',
+    removeBot: 'Removal confirmed',
+    listBotLines: 'Lines in chronological order and the cards they refer to',
+    sendBotMessage: 'The lineId of the message, before the bot replies',
+    listBotCards: 'Waiting cards with the drafts and their seen values',
+    answerBotCard: 'The card and its new state',
+    listBotWakeups: 'Time zone, wake-ups and watches',
+    stopBotWakeup: 'Removal confirmed',
+    listBotMemory: 'Remembered entries, directions and whether the bot learns',
+    correctBotMemory: 'The corrected entry',
+    eraseBotMemory: 'The facts forgotten and number of messages erased',
+    getBotPermissions: 'Permission levels and choices by project',
+}
+const operation = (operationId: keyof typeof results, summary: string, description?: string) => ({
     auth: true as const,
-    detail: { operationId, summary, tags: ['Bots'], ...(description ? { description } : {}) },
+    detail: {
+        operationId,
+        summary,
+        tags: ['Bots'],
+        ...(description ? { description } : {}),
+        responses: {
+            [operationId === 'createBot' ? 201 : 200]: { description: results[operationId] },
+            400: { description: 'Invalid bot settings or request' },
+            401: { description: 'Sign in or supply a valid API key' },
+            403: { description: 'Missing rights or a decision reserved for a person' },
+            404: { description: 'Bot unavailable, outside the key’s projects or not found' },
+            409: { description: 'The request conflicts with the current bot or card state' },
+            422: { description: 'Invalid request fields' },
+            429: { description: 'Assistant budget exceeded' },
+            503: { description: 'Assistant temporarily unavailable' },
+        },
+    },
 })
 const nullableText = Type.Union([Type.String(), Type.Null()])
 const minute = Type.Integer({ minimum: 0, maximum: 1439 })
