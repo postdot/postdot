@@ -79,24 +79,28 @@ test('skipped collections group into the words a person uses', () => {
             'mediaAssets',
             'feeds',
             'feedItems',
+            'sources',
         ])
-    ).toEqual({ channels: true, comments: true, media: true, feeds: true })
+    ).toEqual({ channels: true, comments: true, media: true, feeds: true, sources: true })
     expect(projectArchiveSkippedSummary(['publicationTargets'])).toEqual({
         channels: true,
         comments: false,
         media: false,
         feeds: false,
+        sources: false,
     })
     expect(projectArchiveSkippedSummary(['analytics', 'cadences', 'categories'])).toEqual({
         channels: false,
         comments: false,
         media: false,
         feeds: false,
+        sources: false,
     })
     expect(projectArchiveSkippedSummary([])).toEqual({
         channels: false,
         comments: false,
         media: false,
         feeds: false,
+        sources: false,
     })
 })

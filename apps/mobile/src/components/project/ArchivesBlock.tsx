@@ -234,6 +234,7 @@ function Outcome({ made }: { readonly made: ImportedProject }) {
         left.comments && say('project_archive_skipped_comments_message'),
         left.media && say('project_archive_skipped_media_message'),
         left.feeds && say('project_archive_skipped_feeds_message'),
+        left.sources && say('project_archive_skipped_sources_message'),
     ].filter(sentence => sentence !== false)
     return (
         <View style={{ gap: 6 }}>
