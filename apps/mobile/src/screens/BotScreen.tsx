@@ -199,6 +199,18 @@ function Conversation({
     }, [reads, unread, newest, connection, bot.id])
 
     const list = useRef<LegendListRef>(null)
+    /** A finger is on the conversation, or just left it: what grows was opened by it. */
+    const [touched, setTouched] = useState(false)
+    const leaving = useRef<ReturnType<typeof setTimeout>>(undefined)
+    const touch = () => {
+        clearTimeout(leaving.current)
+        setTouched(true)
+    }
+    const letGo = () => {
+        clearTimeout(leaving.current)
+        leaving.current = setTimeout(() => setTouched(false), 900)
+    }
+    useEffect(() => () => clearTimeout(leaving.current), [])
     const [away, setAway] = useState(false)
     const [marked, setMarked] = useState<string | null>(null)
     const [gone, setGone] = useState(false)
@@ -659,7 +671,7 @@ function Conversation({
             </View>
 
             <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-                <View style={{ flex: 1 }}>
+                <View style={{ flex: 1 }} onTouchStart={touch} onTouchEnd={letGo}>
                     {loaded ? (
                         <LegendList
                             ref={list}
@@ -689,7 +701,16 @@ function Conversation({
                                   })}
                             recycleItems={false}
                             alignItemsAtEnd
-                            maintainScrollAtEnd={{ animated: false }}
+                            // What arrives is followed; what they open under their finger stays there.
+                            maintainScrollAtEnd={{
+                                animated: false,
+                                on: {
+                                    dataChange: true,
+                                    footerLayout: !touched,
+                                    itemLayout: !touched,
+                                    layout: true,
+                                },
+                            }}
                             maintainVisibleContentPosition={{ data: true, size: true }}
                             onStartReached={() => void readOlder()}
                             onStartReachedThreshold={2}

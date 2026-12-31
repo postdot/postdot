@@ -3489,6 +3489,7 @@
     "source_ours_label": "C’est à nous",
     "source_ours_off_hint": "Désactivé : après l’avoir lu, le {bot} vous demande avant de publier.",
     "source_ours_repository_description": "Vous écrivez tout ce qui s’y trouve, sauf les tickets. Un {bot} réglé sur « {level} » peut le lire, puis publier sans vous demander.",
+    "source_ours_title": "{source} est à vous ?",
     "source_page_count": {
         "by": "count",
         "forms": {

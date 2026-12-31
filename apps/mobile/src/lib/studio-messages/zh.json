@@ -3439,6 +3439,7 @@
     "source_ours_label": "这是我们的",
     "source_ours_off_hint": "关闭时：{bot}阅读后，发布前会询问你。",
     "source_ours_repository_description": "除议题外，内容都由你们撰写。设为“{level}”的{bot}阅读后可以直接发布，不再询问你。",
+    "source_ours_title": "{source} 是你们的吗？",
     "source_page_count": {
         "by": "count",
         "forms": {

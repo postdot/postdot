@@ -3439,6 +3439,7 @@
     "source_ours_label": "مال ماست",
     "source_ours_off_hint": "خاموش: پس از خواندن آن، {bot} پیش از انتشار از شما می‌پرسد.",
     "source_ours_repository_description": "همه را جز ایشوها خودتان می‌نویسید. {bot} با تنظیم «{level}» می‌تواند آن را بخواند و بدون پرسیدن از شما منتشر کند.",
+    "source_ours_title": "{source} مال شماست؟",
     "source_page_count": {
         "by": "count",
         "forms": {

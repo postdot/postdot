@@ -3439,6 +3439,7 @@
     "source_ours_label": "เป็นของเรา",
     "source_ours_off_hint": "ปิดอยู่: หลังอ่านแล้ว {bot}จะถามคุณก่อนเผยแพร่",
     "source_ours_repository_description": "คุณเขียนทุกอย่างในนี้ ยกเว้นอิชชู {bot}ที่ตั้งเป็น “{level}” อ่านแล้วเผยแพร่ได้โดยไม่ต้องถามคุณ",
+    "source_ours_title": "{source} เป็นของคุณไหม",
     "source_page_count": {
         "by": "count",
         "forms": {

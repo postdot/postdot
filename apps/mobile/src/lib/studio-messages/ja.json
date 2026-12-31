@@ -3439,6 +3439,7 @@
     "source_ours_label": "自分たちのもの",
     "source_ours_off_hint": "オフ: 読んだ後、{bot}は公開前に確認します。",
     "source_ours_repository_description": "イシュー以外はすべて自分たちが書いています。「{level}」の{bot}は、読んだ後に確認なしで公開できます。",
+    "source_ours_title": "{source}は自分たちのものですか？",
     "source_page_count": {
         "by": "count",
         "forms": {

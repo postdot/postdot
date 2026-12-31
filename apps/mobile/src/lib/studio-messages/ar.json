@@ -3639,6 +3639,7 @@
     "source_ours_label": "هذا لنا",
     "source_ours_off_hint": "معطّل: بعد قراءته يسألك ال{bot} قبل أن ينشر.",
     "source_ours_repository_description": "أنتم تكتبون كل ما فيه ما عدا التذاكر. يمكن لـ{bot} مضبوط على «{level}» أن يقرأه ثم ينشر دون أن يسألك.",
+    "source_ours_title": "هل {source} لكم؟",
     "source_page_count": {
         "by": "count",
         "forms": {

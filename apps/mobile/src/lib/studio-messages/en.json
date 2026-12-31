@@ -3439,6 +3439,7 @@
     "source_ours_label": "It is ours",
     "source_ours_off_hint": "Off: after reading it, the {bot} asks you before it publishes.",
     "source_ours_repository_description": "You write everything in it, except the issues. A {bot} set to “{level}” can read it, then publish without asking you.",
+    "source_ours_title": "Is {source} yours?",
     "source_page_count": {
         "by": "count",
         "forms": {

@@ -3489,6 +3489,7 @@
     "source_ours_label": "É nosso",
     "source_ours_off_hint": "Desativado: depois de o ler, o {bot} pergunta-lhe antes de publicar.",
     "source_ours_repository_description": "Escrevem tudo o que lá está, exceto as issues. Um {bot} em «{level}» pode lê-lo e depois publicar sem lhe perguntar.",
+    "source_ours_title": "{source} é vosso?",
     "source_page_count": {
         "by": "count",
         "forms": {

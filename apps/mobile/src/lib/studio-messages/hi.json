@@ -3439,6 +3439,7 @@
     "source_ours_label": "यह हमारा है",
     "source_ours_off_hint": "बंद: इसे पढ़ने के बाद {bot} प्रकाशित करने से पहले आपसे पूछता है।",
     "source_ours_repository_description": "इश्यू को छोड़कर सब कुछ आप लिखते हैं। “{level}” पर सेट {bot} इसे पढ़कर आपसे पूछे बिना प्रकाशित कर सकता है।",
+    "source_ours_title": "क्या {source} आपका है?",
     "source_page_count": {
         "by": "count",
         "forms": {

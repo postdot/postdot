@@ -3439,6 +3439,7 @@
     "source_ours_label": "Của chúng tôi",
     "source_ours_off_hint": "Đang tắt: sau khi đọc, {bot} hỏi bạn trước khi đăng.",
     "source_ours_repository_description": "Bạn viết mọi thứ trong đó, trừ issue. {bot} đặt ở “{level}” có thể đọc rồi đăng mà không hỏi bạn.",
+    "source_ours_title": "{source} là của bạn?",
     "source_page_count": {
         "by": "count",
         "forms": {

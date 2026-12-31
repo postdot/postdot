@@ -3539,6 +3539,7 @@
     "source_ours_label": "Это наше",
     "source_ours_off_hint": "Выключено: прочитав его, {bot} спрашивает вас перед публикацией.",
     "source_ours_repository_description": "Всё в нём пишете вы, кроме задач. {bot} с настройкой «{level}» может прочитать его и опубликовать без вопросов.",
+    "source_ours_title": "{source} принадлежит вам?",
     "source_page_count": {
         "by": "count",
         "forms": {

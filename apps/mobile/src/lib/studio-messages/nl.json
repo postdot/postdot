@@ -3439,6 +3439,7 @@
     "source_ours_label": "Het is van ons",
     "source_ours_off_hint": "Uit: na het lezen vraagt de {bot} het je voordat hij publiceert.",
     "source_ours_repository_description": "Jullie schrijven alles, behalve de issues. Een {bot} op ‘{level}’ kan het lezen en dan publiceren zonder je te vragen.",
+    "source_ours_title": "Is {source} van jullie?",
     "source_page_count": {
         "by": "count",
         "forms": {

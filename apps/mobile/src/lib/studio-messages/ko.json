@@ -3439,6 +3439,7 @@
     "source_ours_label": "우리 것입니다",
     "source_ours_off_hint": "꺼짐: 읽은 뒤에는 {bot}이 게시하기 전에 묻습니다.",
     "source_ours_repository_description": "이슈를 제외한 모든 내용을 직접 작성합니다. ‘{level}’로 설정된 {bot}은 읽은 뒤 묻지 않고 게시할 수 있습니다.",
+    "source_ours_title": "{source}은(는) 여러분의 것인가요?",
     "source_page_count": {
         "by": "count",
         "forms": {

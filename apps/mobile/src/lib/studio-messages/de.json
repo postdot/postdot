@@ -3439,6 +3439,7 @@
     "source_ours_label": "Das ist von uns",
     "source_ours_off_hint": "Aus: Nach dem Lesen fragt der {bot} Sie, bevor er veröffentlicht.",
     "source_ours_repository_description": "Sie schreiben alles darin, außer den Issues. Ein {bot} auf „{level}“ kann es lesen und dann veröffentlichen, ohne Sie zu fragen.",
+    "source_ours_title": "Gehört {source} zum Projekt?",
     "source_page_count": {
         "by": "count",
         "forms": {

@@ -14,6 +14,7 @@ import { channelImageSource, isAuthenticationError, MobileApiError } from '../..
 import { askName } from '../../lib/ask'
 import { actionName } from '../../lib/assistant-actions'
 import { permissionScope } from '../../lib/assistant-permissions'
+import { botWords } from '../../lib/bot-words'
 import { botLimitMessage, cardButtons, cardTitle } from '../../lib/bots'
 import { formatScheduledDateTime } from '../../lib/dates'
 import { formatList } from '../../lib/list-format'
@@ -196,11 +197,16 @@ export function ActionCard({
         return at === null ? null : formatScheduledDateTime(locale, at, timeZone)
     }
     const heading = [
-        cardTitle(card, locale, say, tool => actionName(tool, say)),
+        // The question on the card says it.
+        snapshot.sourceOurs?.ours === true
+            ? null
+            : cardTitle(card, locale, say, tool => actionName(tool, say)),
         projectName,
     ].filter(part => part !== null)
     const ours = snapshot.sourceOurs?.ours === true ? snapshot.sourceOurs : undefined
     const adds = card.tool === 'add_source'
+    /** What saying that a source is theirs would allow. */
+    const given = { bot: botWords(say).bot, level: say('permission_level_alone_label') }
     const accept =
         cardButtons[card.tool]?.(say) ??
         (ours !== undefined
@@ -262,6 +268,16 @@ export function ActionCard({
                 <View style={box}>
                     {other.title === null || other.title === '' ? null : words(other.title, 500)}
                     {other.lines.map(line => words(line))}
+                    {ours === undefined ? null : (
+                        <View style={{ gap: 2, marginHorizontal: -4 }}>
+                            <Quiet>{say('source_ours_title', { source: ours.name })}</Quiet>
+                            <Quiet>
+                                {ours.kind === 'repository'
+                                    ? say('source_ours_repository_description', given)
+                                    : say('source_ours_description', given)}
+                            </Quiet>
+                        </View>
+                    )}
                     {card.tool === 'create_project'
                         ? words(say('dot_card_project_access_message', { name: bot.name }))
                         : null}

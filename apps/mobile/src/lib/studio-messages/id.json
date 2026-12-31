@@ -3439,6 +3439,7 @@
     "source_ours_label": "Ini milik kami",
     "source_ours_off_hint": "Nonaktif: setelah membacanya, {bot} bertanya sebelum menerbitkan.",
     "source_ours_repository_description": "Anda menulis semua isinya, kecuali isu. {bot} dengan setelan “{level}” dapat membacanya, lalu menerbitkan tanpa bertanya.",
+    "source_ours_title": "Apakah {source} milik kalian?",
     "source_page_count": {
         "by": "count",
         "forms": {

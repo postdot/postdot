@@ -3439,6 +3439,7 @@
     "source_ours_label": "Bu bizim",
     "source_ours_off_hint": "Kapalı: {bot} bunu okuduktan sonra yayınlamadan önce size sorar.",
     "source_ours_repository_description": "Kayıtlar dışında her şeyi siz yazıyorsunuz. “{level}” ayarlı bir {bot} bunu okuyup size sormadan yayınlayabilir.",
+    "source_ours_title": "{source} sizin mi?",
     "source_page_count": {
         "by": "count",
         "forms": {
