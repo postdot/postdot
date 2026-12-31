@@ -280,7 +280,7 @@ test('a source is added, read, declared ours, removed and taken back', async ({ 
         await expect(row).toHaveAttribute('data-state', 'ready')
         await audit(page, 'main')
 
-        // A bot that may act alone reads it, says where the answer comes from, and still asks.
+        // A bot that may act alone reads it, says where the answer comes from, and goes on.
         const made = await page.request.post('/api/assistant/dots', {
             headers,
             data: { name: 'Mo', face: 'moss', projects: [projectId], level: 'alone' },
@@ -299,20 +299,21 @@ test('a source is added, read, declared ours, removed and taken back', async ({ 
         await log.getByRole('button', { name: 'manual.md' }).click()
         await expect(log.locator('q')).toHaveText('The wind sensor goes in the port marked W.')
         await write('What about the oven')
-        const card = page.locator('[data-dot-card]')
-        await expect(card).toContainText('manual.md')
-        await card.getByRole('button', { name: en.source_ours_label }).click()
-        await expect(card.getByRole('button', { name: en.source_ours_label })).toHaveCount(0)
-        await audit(page)
-        await write('What about the oven tomorrow')
         const states = async () => {
             const listed = await page.request.get(`/api/projects/${projectId}/publications`)
             const { publications } = (await listed.json()) as { publications: { state: string }[] }
             return publications.map(({ state }) => state).toSorted()
         }
-        await expect.poll(states).toEqual(['draft', 'scheduled'])
+        await expect.poll(states).toEqual(['scheduled'])
+        await expect(log).toContainText('Neighbors ask when the bread is ready.')
+        await audit(page)
 
-        // One gesture removes it, and one brings it back as it was.
+        // Theirs, then removed in one gesture, and brought back as it was.
+        await page.goto(`/dashboard/projects/${projectId}/sources`)
+        await row.getByRole('link').first().click()
+        const ours = page.getByRole('switch', { name: en.source_ours_label })
+        await ours.click()
+        await expect(ours).toBeChecked()
         await page.goto(`/dashboard/projects/${projectId}/sources`)
         await row.getByRole('button').click()
         await page.getByRole('menuitem', { name: en.common_remove }).click()
