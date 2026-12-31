@@ -236,3 +236,60 @@ test('the stream says what changed and carries the answer being written', async 
     await until('"running":false')
     await reader.cancel()
 })
+
+async function withKey(actionAccess: string[], projectIds?: string[]) {
+    const made = await world.server.request(world.ada.cookie, 'POST', '/api/api-keys', {
+        name: 'Bot client',
+        actionAccess,
+        projectIds,
+    })
+    expect(made.status).toBe(201)
+    return async (method: string, path: string, body?: unknown) =>
+        world.server.app.handle(
+            new Request('http://localhost:3000' + root + path, {
+                method,
+                headers: {
+                    authorization: 'Bearer ' + made.body.token,
+                    'content-type': 'application/json',
+                },
+                ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+            })
+        )
+}
+
+test('a key needs the whole bot and the right for the operation', async () => {
+    const other = await world.project('Other')
+    for (const projects of ['all', [garden.id, other.id]]) {
+        await call('POST', '', {
+            name: typeof projects === 'string' ? 'All' : 'Both',
+            face: 'fern',
+            projects,
+        })
+        await world.server.life.settled()
+    }
+    const read = await withKey(['bot:read'], [garden.id])
+    const write = await withKey(['bot:write'], [garden.id])
+    expect(await (await read('GET', '')).json()).toMatchObject({ dots: [{ id }] })
+    expect((await read('POST', '/' + id + '/pause')).status).toBe(403)
+    expect((await write('GET', '/' + id)).status).toBe(403)
+    expect((await write('POST', '/' + id + '/pause')).status).toBe(200)
+    expect((await write('PATCH', '/' + id, { projects: 'all' })).status).toBe(404)
+    expect((await write('POST', '', { name: 'Sam', face: 'fern' })).status).toBe(404)
+    const both = (await call('GET', '')).body.dots.find(
+        (bot: { name: string }) => bot.name === 'Both'
+    )
+    expect((await read('GET', '/' + both.id + '/lines')).status).toBe(404)
+    expect((await write('PATCH', '/' + both.id, { projects: [garden.id] })).status).toBe(404)
+})
+
+test('even an unrestricted key cannot grant a bot standing permission', async () => {
+    const key = await withKey(['bot:read', 'bot:write'])
+    expect((await key('GET', '/' + id + '/permissions')).status).toBe(200)
+    expect(
+        (await key('PUT', '/' + id + '/permissions/' + garden.id, { level: 'alone' })).status
+    ).toBe(403)
+    expect((await key('POST', '', { name: 'Mo', face: 'fern', level: 'alone' })).status).toBe(403)
+    expect(
+        (await key('POST', '/' + id + '/cards/one', { allow: true, remember: true })).status
+    ).toBe(403)
+})

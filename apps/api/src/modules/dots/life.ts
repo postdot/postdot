@@ -2239,6 +2239,8 @@ export function createDotLife(options: DotLifeOptions) {
         answer: {
             readonly allow: boolean
             readonly reason?: string
+            readonly fromKey?: boolean
+            readonly scoped?: boolean
             readonly remember?: boolean
             /** What the card showed when they answered, as `cardView` names it. */
             readonly seen?: string
@@ -2289,6 +2291,11 @@ export function createDotLife(options: DotLifeOptions) {
         if (runtime === undefined) throw new AssistantRuntimeUnavailableError()
         if (!(await memory.openProjects(dot)).has(card.projectId))
             throw new DotError('dot_project', 'This project is no longer open to this dot.')
+        if (
+            answer.fromKey &&
+            (snapshot.bot !== undefined || (answer.scoped && card.tool === 'create_project'))
+        )
+            throw new DotError('dot_card', 'Answer this card in Studio or on your phone.')
         if (snapshot.bot !== undefined) {
             // Said on the card, which goes on waiting: they may free a place, or change a field.
             const author = await authorOf(dot)
@@ -2969,6 +2976,10 @@ export function createDotLife(options: DotLifeOptions) {
                 if (source === 'message' && messageId !== null)
                     found.set(messageId, [...(found.get(messageId) ?? []), statement])
             return found
+        },
+        async waitingCards(userId: string, dotId: string) {
+            await tidyCards(await memory.read(userId, dotId))
+            return Promise.all((await life.waitingCards(dotId)).map(card => cardView(userId, card)))
         },
         /** The conversation, a page at a time, newest page first. */
         async lines(userId: string, dotId: string, before?: number, limit = 50) {
