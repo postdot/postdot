@@ -6816,6 +6816,7 @@
     "source_partial_message": "仅读取了一部分：内容太大，无法全部读取。",
     "source_partial_repository_message": "仅读取了一部分，文档优先：内容太大，无法全部读取。",
     "source_partial_project_message": "仅读取了一部分：此项目的来源已达上限。",
+    "source_not_added_message": "网站没有响应，未添加任何内容。",
     "source_error_unreachable_message": "网站没有响应。",
     "source_error_missing_message": "此地址没有页面。",
     "source_error_repository_message": "未找到或为私有。Postdot 只阅读公开仓库。",

@@ -3622,6 +3622,7 @@
     "source_first_reading_message": "Первое чтение, около минуты",
     "source_issues_label": "Открытые задачи",
     "source_next_try_label": "Следующая попытка: {when}",
+    "source_not_added_message": "Сайт не отвечает. Ничего не добавлено.",
     "source_note_hint": "На что могут опираться ответы",
     "source_note_label": "Заметка",
     "source_old_copy_message": "Прежняя копия ещё используется.",

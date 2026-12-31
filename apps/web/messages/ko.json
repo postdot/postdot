@@ -6816,6 +6816,7 @@
     "source_partial_message": "일부만 읽음: 너무 커서 전부 읽을 수 없습니다.",
     "source_partial_repository_message": "문서부터 일부만 읽음: 너무 커서 전부 읽을 수 없습니다.",
     "source_partial_project_message": "일부만 읽음: 이 프로젝트의 소스가 한도에 도달했습니다.",
+    "source_not_added_message": "사이트가 응답하지 않아 아무것도 추가되지 않았습니다.",
     "source_error_unreachable_message": "사이트가 응답하지 않습니다.",
     "source_error_missing_message": "이 주소에 페이지가 없습니다.",
     "source_error_repository_message": "찾을 수 없거나 비공개입니다. Postdot은 공개 저장소만 읽습니다.",

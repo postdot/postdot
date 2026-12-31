@@ -3516,6 +3516,7 @@
     "source_first_reading_message": "首次阅读，约一分钟",
     "source_issues_label": "未关闭的议题",
     "source_next_try_label": "下次尝试：{when}",
+    "source_not_added_message": "网站没有响应，未添加任何内容。",
     "source_note_hint": "回答可以依据的内容",
     "source_note_label": "笔记",
     "source_old_copy_message": "仍在使用之前的副本。",

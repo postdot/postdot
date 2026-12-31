@@ -6822,6 +6822,7 @@
     "source_partial_message": "Deels gelezen: te groot om helemaal te lezen.",
     "source_partial_repository_message": "Deels gelezen, de documentatie eerst: te groot om helemaal te lezen.",
     "source_partial_project_message": "Deels gelezen: de bronnen van dit project hebben hun grens bereikt.",
+    "source_not_added_message": "De site reageert niet. Er is niets toegevoegd.",
     "source_error_unreachable_message": "De site antwoordt niet.",
     "source_error_missing_message": "Er is geen pagina op dit adres.",
     "source_error_repository_message": "Niet gevonden of privé. Postdot leest alleen openbare repository’s.",

@@ -3516,6 +3516,7 @@
     "source_first_reading_message": "Eerste keer lezen, ongeveer een minuut",
     "source_issues_label": "Open issues",
     "source_next_try_label": "Volgende poging: {when}",
+    "source_not_added_message": "De site reageert niet. Er is niets toegevoegd.",
     "source_note_hint": "Waarop de antwoorden kunnen steunen",
     "source_note_label": "Een notitie",
     "source_old_copy_message": "De vorige kopie dient nog.",

@@ -3516,6 +3516,7 @@
     "source_first_reading_message": "Erstes Lesen, etwa eine Minute",
     "source_issues_label": "Offene Issues",
     "source_next_try_label": "Nächster Versuch: {when}",
+    "source_not_added_message": "Die Website antwortet nicht. Es wurde nichts hinzugefügt.",
     "source_note_hint": "Worauf sich die Antworten stützen können",
     "source_note_label": "Eine Notiz",
     "source_old_copy_message": "Die frühere Kopie dient weiter.",

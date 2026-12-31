@@ -7214,6 +7214,7 @@
     "source_partial_message": "قُرئ جزء منه: حجمه أكبر من أن يُقرأ كاملًا.",
     "source_partial_repository_message": "قُرئ جزء منه، التوثيق أولًا: حجمه أكبر من أن يُقرأ كاملًا.",
     "source_partial_project_message": "قُرئ جزء منه: بلغت مصادر هذا المشروع حدّها.",
+    "source_not_added_message": "لم يستجب الموقع. لم يُضف شيء.",
     "source_error_unreachable_message": "الموقع لا يستجيب.",
     "source_error_missing_message": "لا توجد صفحة في هذا العنوان.",
     "source_error_repository_message": "غير موجود أو خاص. لا يقرأ Postdot إلا المستودعات العامة.",

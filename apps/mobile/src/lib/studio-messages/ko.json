@@ -3516,6 +3516,7 @@
     "source_first_reading_message": "처음 읽는 중, 약 1분",
     "source_issues_label": "열린 이슈",
     "source_next_try_label": "다음 시도: {when}",
+    "source_not_added_message": "사이트가 응답하지 않아 아무것도 추가되지 않았습니다.",
     "source_note_hint": "답변의 근거가 될 내용",
     "source_note_label": "메모",
     "source_old_copy_message": "이전 사본을 계속 사용합니다.",

@@ -6816,6 +6816,7 @@
     "source_partial_message": "Dibaca sebagian: terlalu besar untuk dibaca seluruhnya.",
     "source_partial_repository_message": "Dibaca sebagian, dokumentasi lebih dulu: terlalu besar untuk dibaca seluruhnya.",
     "source_partial_project_message": "Dibaca sebagian: sumber proyek ini sudah mencapai batas.",
+    "source_not_added_message": "Situs tidak merespons. Tidak ada yang ditambahkan.",
     "source_error_unreachable_message": "Situs tidak merespons.",
     "source_error_missing_message": "Tidak ada halaman di alamat ini.",
     "source_error_repository_message": "Tidak ditemukan atau privat. Postdot hanya membaca repositori publik.",

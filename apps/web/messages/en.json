@@ -6822,6 +6822,7 @@
     "source_partial_message": "Read in part: it is too large to be read whole.",
     "source_partial_repository_message": "Read in part, the documentation first: it is too large to be read whole.",
     "source_partial_project_message": "Read in part: the sources of this project reached their limit.",
+    "source_not_added_message": "The site did not respond. Nothing was added.",
     "source_error_unreachable_message": "The site does not answer.",
     "source_error_missing_message": "There is no page at this address.",
     "source_error_repository_message": "Not found or private. Postdot only reads public repositories.",

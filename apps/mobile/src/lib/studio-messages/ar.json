@@ -3728,6 +3728,7 @@
     "source_first_reading_message": "القراءة الأولى، دقيقة تقريبًا",
     "source_issues_label": "التذاكر المفتوحة",
     "source_next_try_label": "المحاولة التالية: {when}",
+    "source_not_added_message": "لم يستجب الموقع. لم يُضف شيء.",
     "source_note_hint": "ما يمكن أن تستند إليه الإجابات",
     "source_note_label": "ملاحظة",
     "source_old_copy_message": "ما زالت النسخة السابقة مستخدمة.",

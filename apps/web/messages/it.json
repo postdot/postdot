@@ -6920,6 +6920,7 @@
     "source_partial_message": "Letto in parte: è troppo grande per essere letto per intero.",
     "source_partial_repository_message": "Letto in parte, prima la documentazione: è troppo grande per essere letto per intero.",
     "source_partial_project_message": "Letto in parte: le fonti di questo progetto hanno raggiunto il limite.",
+    "source_not_added_message": "Il sito non risponde. Non è stato aggiunto nulla.",
     "source_error_unreachable_message": "Il sito non risponde.",
     "source_error_missing_message": "Non c’è nessuna pagina a questo indirizzo.",
     "source_error_repository_message": "Non trovato o privato. Postdot legge solo repository pubblici.",

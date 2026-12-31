@@ -3516,6 +3516,7 @@
     "source_first_reading_message": "Đọc lần đầu, khoảng một phút",
     "source_issues_label": "Issue đang mở",
     "source_next_try_label": "Lần thử tiếp theo: {when}",
+    "source_not_added_message": "Trang web không phản hồi. Chưa thêm gì.",
     "source_note_hint": "Điều mà câu trả lời có thể dựa vào",
     "source_note_label": "Ghi chú",
     "source_old_copy_message": "Bản sao trước vẫn được dùng.",

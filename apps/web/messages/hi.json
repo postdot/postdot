@@ -6822,6 +6822,7 @@
     "source_partial_message": "कुछ हिस्सा पढ़ा गया: पूरा पढ़ने के लिए बहुत बड़ा है।",
     "source_partial_repository_message": "पहले दस्तावेज़, कुछ हिस्सा पढ़ा गया: पूरा पढ़ने के लिए बहुत बड़ा है।",
     "source_partial_project_message": "कुछ हिस्सा पढ़ा गया: इस प्रोजेक्ट के स्रोत सीमा तक पहुँच गए।",
+    "source_not_added_message": "साइट ने जवाब नहीं दिया। कुछ नहीं जोड़ा गया।",
     "source_error_unreachable_message": "साइट जवाब नहीं दे रही।",
     "source_error_missing_message": "इस पते पर कोई पेज नहीं है।",
     "source_error_repository_message": "नहीं मिली या निजी है। Postdot केवल सार्वजनिक रिपॉज़िटरी पढ़ता है।",

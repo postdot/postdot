@@ -3516,6 +3516,7 @@
     "source_first_reading_message": "初回の読み取り、約1分",
     "source_issues_label": "未解決のイシュー",
     "source_next_try_label": "次の試行: {when}",
+    "source_not_added_message": "サイトが応答しません。何も追加されませんでした。",
     "source_note_hint": "回答のよりどころになる内容",
     "source_note_label": "メモ",
     "source_old_copy_message": "前のコピーを引き続き使います。",

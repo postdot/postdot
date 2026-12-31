@@ -3516,6 +3516,7 @@
     "source_first_reading_message": "Pembacaan pertama, sekitar satu menit",
     "source_issues_label": "Isu terbuka",
     "source_next_try_label": "Percobaan berikutnya: {when}",
+    "source_not_added_message": "Situs tidak merespons. Tidak ada yang ditambahkan.",
     "source_note_hint": "Hal yang bisa menjadi dasar jawaban",
     "source_note_label": "Catatan",
     "source_old_copy_message": "Salinan sebelumnya masih dipakai.",

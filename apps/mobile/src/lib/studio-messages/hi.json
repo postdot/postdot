@@ -3516,6 +3516,7 @@
     "source_first_reading_message": "पहली बार पढ़ रहा है, लगभग एक मिनट",
     "source_issues_label": "खुले इश्यू",
     "source_next_try_label": "अगली कोशिश: {when}",
+    "source_not_added_message": "साइट ने जवाब नहीं दिया। कुछ नहीं जोड़ा गया।",
     "source_note_hint": "जवाब किन बातों पर आधारित हो सकते हैं",
     "source_note_label": "नोट",
     "source_old_copy_message": "पिछली कॉपी अब भी काम आती है।",

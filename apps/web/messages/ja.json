@@ -6816,6 +6816,7 @@
     "source_partial_message": "一部のみ読み取り済み。大きすぎて全部は読めません。",
     "source_partial_repository_message": "ドキュメントを優先して一部のみ読み取り済み。大きすぎて全部は読めません。",
     "source_partial_project_message": "一部のみ読み取り済み。このプロジェクトのソースは上限に達しました。",
+    "source_not_added_message": "サイトが応答しません。何も追加されませんでした。",
     "source_error_unreachable_message": "サイトが応答しません。",
     "source_error_missing_message": "このアドレスにページはありません。",
     "source_error_repository_message": "見つからないか非公開です。Postdotは公開リポジトリのみ読みます。",

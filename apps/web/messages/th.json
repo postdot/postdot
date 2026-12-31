@@ -6816,6 +6816,7 @@
     "source_partial_message": "อ่านแล้วบางส่วน: ใหญ่เกินกว่าจะอ่านได้ทั้งหมด",
     "source_partial_repository_message": "อ่านแล้วบางส่วนโดยเริ่มจากเอกสาร: ใหญ่เกินกว่าจะอ่านได้ทั้งหมด",
     "source_partial_project_message": "อ่านแล้วบางส่วน: แหล่งข้อมูลของโปรเจกต์นี้ถึงขีดจำกัดแล้ว",
+    "source_not_added_message": "เว็บไซต์ไม่ตอบสนอง จึงไม่ได้เพิ่มอะไร",
     "source_error_unreachable_message": "เว็บไซต์ไม่ตอบสนอง",
     "source_error_missing_message": "ไม่มีหน้าเว็บที่ที่อยู่นี้",
     "source_error_repository_message": "ไม่พบหรือเป็นส่วนตัว Postdot อ่านเฉพาะที่เก็บโค้ดสาธารณะ",

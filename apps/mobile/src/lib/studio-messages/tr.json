@@ -3516,6 +3516,7 @@
     "source_first_reading_message": "İlk okuma, yaklaşık bir dakika",
     "source_issues_label": "Açık kayıtlar",
     "source_next_try_label": "Sonraki deneme: {when}",
+    "source_not_added_message": "Site yanıt vermedi. Hiçbir şey eklenmedi.",
     "source_note_hint": "Yanıtların dayanabileceği bilgiler",
     "source_note_label": "Not",
     "source_old_copy_message": "Önceki kopya hâlâ kullanılıyor.",

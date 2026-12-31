@@ -3516,6 +3516,7 @@
     "source_first_reading_message": "پہلی بار پڑھا جا رہا ہے، تقریباً ایک منٹ",
     "source_issues_label": "کھلے ایشوز",
     "source_next_try_label": "اگلی کوشش: {when}",
+    "source_not_added_message": "سائٹ نے جواب نہیں دیا۔ کچھ شامل نہیں ہوا۔",
     "source_note_hint": "جواب کن باتوں پر مبنی ہو سکتے ہیں",
     "source_note_label": "نوٹ",
     "source_old_copy_message": "پچھلی نقل اب بھی کام آتی ہے۔",

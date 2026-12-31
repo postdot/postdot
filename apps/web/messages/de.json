@@ -6824,6 +6824,7 @@
     "source_partial_message": "Teilweise gelesen: zu groß, um ganz gelesen zu werden.",
     "source_partial_repository_message": "Teilweise gelesen, die Dokumentation zuerst: zu groß, um ganz gelesen zu werden.",
     "source_partial_project_message": "Teilweise gelesen: Die Quellen dieses Projekts haben ihre Grenze erreicht.",
+    "source_not_added_message": "Die Website antwortet nicht. Es wurde nichts hinzugefügt.",
     "source_error_unreachable_message": "Die Website antwortet nicht.",
     "source_error_missing_message": "Unter dieser Adresse gibt es keine Seite.",
     "source_error_repository_message": "Nicht gefunden oder privat. Postdot liest nur öffentliche Repositorys.",

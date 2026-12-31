@@ -7018,6 +7018,7 @@
     "source_partial_message": "Прочитано частично: слишком большой объём, чтобы прочитать целиком.",
     "source_partial_repository_message": "Прочитано частично, сначала документация: слишком большой объём.",
     "source_partial_project_message": "Прочитано частично: источники проекта достигли предела.",
+    "source_not_added_message": "Сайт не отвечает. Ничего не добавлено.",
     "source_error_unreachable_message": "Сайт не отвечает.",
     "source_error_missing_message": "По этому адресу нет страницы.",
     "source_error_repository_message": "Не найден или закрыт. Postdot читает только публичные репозитории.",

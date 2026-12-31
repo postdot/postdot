@@ -3569,6 +3569,7 @@
     "source_first_reading_message": "Primera lectura, alrededor de un minuto",
     "source_issues_label": "Incidencias abiertas",
     "source_next_try_label": "Próximo intento: {when}",
+    "source_not_added_message": "El sitio no responde. No se añadió nada.",
     "source_note_hint": "En qué pueden basarse las respuestas",
     "source_note_label": "Una nota",
     "source_old_copy_message": "La copia anterior sigue sirviendo.",

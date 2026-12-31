@@ -6822,6 +6822,7 @@
     "source_partial_message": "Đã đọc một phần: quá lớn để đọc hết.",
     "source_partial_repository_message": "Đã đọc một phần, tài liệu trước: quá lớn để đọc hết.",
     "source_partial_project_message": "Đã đọc một phần: các nguồn của dự án này đã đạt giới hạn.",
+    "source_not_added_message": "Trang web không phản hồi. Chưa thêm gì.",
     "source_error_unreachable_message": "Trang web không phản hồi.",
     "source_error_missing_message": "Không có trang nào ở địa chỉ này.",
     "source_error_repository_message": "Không tìm thấy hoặc riêng tư. Postdot chỉ đọc kho mã công khai.",

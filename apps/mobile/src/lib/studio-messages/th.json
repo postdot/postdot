@@ -3516,6 +3516,7 @@
     "source_first_reading_message": "อ่านครั้งแรก ประมาณหนึ่งนาที",
     "source_issues_label": "อิชชูที่เปิดอยู่",
     "source_next_try_label": "ลองครั้งถัดไป: {when}",
+    "source_not_added_message": "เว็บไซต์ไม่ตอบสนอง จึงไม่ได้เพิ่มอะไร",
     "source_note_hint": "สิ่งที่ใช้อ้างอิงในการตอบ",
     "source_note_label": "บันทึก",
     "source_old_copy_message": "ยังใช้สำเนาก่อนหน้าอยู่",

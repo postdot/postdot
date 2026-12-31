@@ -3516,6 +3516,7 @@
     "source_first_reading_message": "خواندن نخست، حدود یک دقیقه",
     "source_issues_label": "ایشوهای باز",
     "source_next_try_label": "تلاش بعدی: {when}",
+    "source_not_added_message": "سایت پاسخ نداد. چیزی اضافه نشد.",
     "source_note_hint": "آنچه پاسخ‌ها می‌توانند بر آن تکیه کنند",
     "source_note_label": "یادداشت",
     "source_old_copy_message": "هنوز از نسخهٔ پیشین استفاده می‌شود.",
