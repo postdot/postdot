@@ -26,6 +26,15 @@ const toolSubjects = {
     repeat: ['set_publication_recurrence'],
     notifications: ['list_notifications', 'mark_notifications_read', 'show_notifications'],
     feeds: ['read_feed_items'],
+    sources: [
+        'list_sources',
+        'add_source',
+        'rename_source',
+        'refresh_source',
+        'remove_source',
+        'restore_source',
+        'set_source_ours',
+    ],
     inbox: ['list_inbox_comments', 'reply_to_comment'],
     all_projects_analytics: ['read_workspace_analytics'],
 } as const satisfies Record<string, readonly string[]>
@@ -43,6 +52,8 @@ const subjectNotes: Partial<Record<ToolSubject, string>> = {
     team_approval: '(send for approval, approve, reject, assign a post to a member)',
     repeat: '(publish again on a rhythm)',
     feeds: '(articles from followed sites)',
+    sources:
+        '(project websites, pages, public GitHub/GitLab repositories, library files and notes: list, add, rename, read again, remove, mark as ours; not social profiles)',
     inbox: '(public comments under published posts, and replies)',
 }
 

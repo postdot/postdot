@@ -65,6 +65,11 @@ import {
     structureAcknowledgementHeader,
     structuredTextHeader,
 } from '../projects/structure-warnings'
+import {
+    addSourceToolName,
+    extractCreatedSourceId,
+    setSourceOursToolName,
+} from '../sources/source-manage-tools'
 import { readSourceReads } from '../sources/source-reads'
 import {
     exploreSourcesPromptSection,
@@ -266,6 +271,8 @@ export interface AssistantRuntimeOptions {
     readonly sources?: {
         readonly store: ProjectSourceStore
         readonly canAccessProject: (userId: string, projectId: string) => Promise<boolean>
+        /** Whether this person can edit project sources (used when accepting a session-only "It is ours" card). */
+        readonly canManageProject?: (userId: string, projectId: string) => Promise<boolean>
         readonly shellEnabled: () => Promise<boolean>
     }
     /** Image generation (Track A1): offered only while its Labs switch is on; every call parks for approval. */
@@ -398,6 +405,8 @@ const toolText = (text: string) => ({
 const APPROVAL_SNAPSHOT_MEMO = 'postdot.approvalSnapshot'
 const MEMORY_DECISION_MEMO = 'postdot.memoryDecision'
 const BOT_CHOICE_MEMO = 'postdot.botChoice'
+/** Set only when the signed-in person explicitly accepted a card marking a source as theirs. */
+const SOURCE_OURS_APPROVED_MEMO = 'postdot.sourceOursApproved'
 /** What the conversation says under the action, once it succeeded. */
 const PERMISSION_MEMO = 'postdot.permission'
 /** What a dot is told in the place of an action: a card waits, for one. */
@@ -1043,6 +1052,91 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                             'Not done: the assistant has no access for this person. They can send a new message to restore it.'
                         )
                     try {
+                        if (
+                            companion === undefined &&
+                            (tool.name === setSourceOursToolName ||
+                                snapshot?.sourceOurs !== undefined)
+                        ) {
+                            const approved =
+                                (await execApi.memo(SOURCE_OURS_APPROVED_MEMO, context)) === true
+                            const ours = snapshot?.sourceOurs
+                            if (
+                                !approved ||
+                                snapshot === undefined ||
+                                ours === undefined ||
+                                sourcesAccess === undefined ||
+                                sourcesAccess.canManageProject === undefined
+                            )
+                                return toolText(
+                                    'Not done: only a person can say that a source is theirs, on the confirmation card.'
+                                )
+                            if (
+                                !(await sourcesAccess.canManageProject(userId, snapshot.project.id))
+                            )
+                                return toolText(
+                                    'Not done: only project editors can manage sources.'
+                                )
+                            let sourceId = ours.sourceId
+                            let addedText: string | undefined
+                            if (ours.add !== undefined) {
+                                const addSpec = byName.get(addSourceToolName)
+                                if (addSpec === undefined)
+                                    return toolText('Not done: adding a source is unavailable.')
+                                const added = await runTool(addSpec, args, client.api, snapshot)
+                                addedText = typeof added === 'string' ? added : String(added)
+                                sourceId = extractCreatedSourceId(addedText) ?? undefined
+                                if (sourceId === undefined)
+                                    return toolText(
+                                        'Not done: the source could not be identified after creation.'
+                                    )
+                            } else if (sourceId !== undefined) {
+                                const live = await sourcesAccess.store.get(
+                                    snapshot.project.id,
+                                    sourceId
+                                )
+                                if (live === null)
+                                    return toolText(
+                                        'Not done: this source is no longer in the project.'
+                                    )
+                                if (
+                                    live.kind !== ours.kind ||
+                                    (ours.address !== undefined && live.address !== ours.address)
+                                )
+                                    return toolText(
+                                        'Not done: this source changed since the card was shown. Review it and ask again.'
+                                    )
+                            } else {
+                                return toolText(
+                                    'Not done: approval details are missing. Ask again.'
+                                )
+                            }
+                            const updated = await sourcesAccess.store.setOurs(
+                                snapshot.project.id,
+                                sourceId,
+                                ours.ours ? { actorId: userId, at: now() } : null
+                            )
+                            if (updated === null)
+                                return toolText(
+                                    'Not done: this source is no longer in the project.'
+                                )
+                            const resultText =
+                                addedText !== undefined
+                                    ? addedText.replace(
+                                          /\.( First reading has started\.)? \|/,
+                                          ours.ours ? '. Marked as yours.$1 |' : '.$1 |'
+                                      )
+                                    : ours.ours
+                                      ? `${updated.name} (id ${updated.id}) is now marked as yours.${updated.kind === 'repository' ? ' Open issues stay never covered.' : ''}`
+                                      : `${updated.name} (id ${updated.id}) is no longer marked as yours.`
+                            return {
+                                output: [
+                                    {
+                                        type: 'text' as const,
+                                        text: untrustedData(tool.name, resultText),
+                                    },
+                                ],
+                            }
+                        }
                         const result = await runTool(
                             tool,
                             args,
@@ -3414,6 +3508,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                 return {
                                     block: 'Not done: approval details were lost. Ask again.',
                                 }
+                            if (pinned.sourceOurs !== undefined)
+                                await api.memo(SOURCE_OURS_APPROVED_MEMO, true, context)
                             const { rememberedAt } = state.value
                             if (rememberedAt !== undefined && pinned.remember !== undefined)
                                 await api.memo(

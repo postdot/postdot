@@ -95,6 +95,7 @@ const decisions: readonly (readonly [string, string, ...boolean[]])[] = [
     ['Archive the tag, delete it', 'archive_tag', ask, run, run, ask],
     ['Delete it', 'delete_channel_set', ask, run, run, ask],
     ['Delete it', 'delete_signature', ask, run, run, ask],
+    ['Delete it', 'remove_source', run, run, run, ask],
     ...[
         'edit_draft',
         'attach_media',
@@ -109,6 +110,10 @@ const decisions: readonly (readonly [string, string, ...boolean[]])[] = [
         'rename_channel_set',
         'create_signature',
         'edit_signature',
+        'add_source',
+        'rename_source',
+        'refresh_source',
+        'restore_source',
     ].map(tool => ['Edit it', tool, run, run, run, ask] as const),
     ...[
         'create_client',
@@ -121,6 +126,7 @@ const decisions: readonly (readonly [string, string, ...boolean[]])[] = [
         'revoke_review_link',
         'generate_image',
         'generate_video',
+        'set_source_ours',
     ].map(tool => ['Publish, edit and delete it', tool, ask, ask, ask, ask] as const),
 ]
 
@@ -156,6 +162,7 @@ const covered: readonly (readonly [PermissionFamily, string, AssistantApprovalSn
     ['reply', 'reply_to_comment', post('published')],
     ['delete', 'delete_draft', post()],
     ['delete', 'cancel_publications', post('scheduled')],
+    ['delete', 'remove_source', post()],
     ['spend', 'generate_image', { project, targets: [] }],
     ['spend', 'generate_video', { project, targets: [] }],
 ]
@@ -187,12 +194,71 @@ test('nothing lets go who may see or decide what', async () => {
         'reject_publication_request',
         'create_review_link',
         'revoke_review_link',
+        'set_source_ours',
         'a_tool_added_later',
     ])
         expect([tool, await alone({ ...quiet, tool, snapshot: post(), choices })]).toEqual([
             tool,
             false,
         ])
+})
+
+test('source address proposals and ours cards never bypass confirmation', async () => {
+    const all = Object.fromEntries(permissionFamilies.map(name => [name, 'alone' as const]))
+    const addProposal: AssistantApprovalSnapshot = {
+        project,
+        targets: [target('new', '')],
+        url: 'https://acme.example/',
+        sourceProposal: { kind: 'site', address: 'https://acme.example/' },
+    }
+    // Person gave the address: runs at once.
+    expect(
+        await alone({
+            level: null,
+            tool: 'add_source',
+            said: 'Add https://acme.example as a source',
+            snapshot: addProposal,
+            choices: all,
+        })
+    ).toBe(true)
+    // Bot initiative or outside injection where the person did not write the address: always asks.
+    expect(
+        await alone({
+            level: null,
+            tool: 'add_source',
+            said: 'Summarize this page',
+            snapshot: addProposal,
+            choices: all,
+        })
+    ).toBe(false)
+    expect(
+        await alone({
+            level: null,
+            tool: 'add_source',
+            said: '',
+            snapshot: addProposal,
+            choices: all,
+        })
+    ).toBe(false)
+    // Combined add + ours: always asks, even when the person gave the address and has full autonomy.
+    expect(
+        await alone({
+            level: null,
+            tool: 'add_source',
+            said: 'Add https://acme.example, it is ours',
+            snapshot: {
+                ...addProposal,
+                sourceOurs: {
+                    ours: true,
+                    kind: 'site',
+                    name: 'acme.example',
+                    address: 'https://acme.example/',
+                    add: { kind: 'site', address: 'https://acme.example/' },
+                },
+            },
+            choices: all,
+        })
+    ).toBe(false)
 })
 
 test('a card offers to remember the everyday lines, and never losing or spending', async () => {
