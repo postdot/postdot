@@ -28,6 +28,7 @@ import {
     type ReadPost,
 } from '@postdot/db'
 
+import type { FoundAccount } from '../../providers/public-account-contract'
 import type { AssistantApi } from '../assistant/assistant-tools'
 import { projectGuidelineSection } from '../assistant/guideline-prompt'
 import { AssistantBudgetError } from '../assistant/usage'
@@ -35,7 +36,7 @@ import { asksForDashes, withoutDashes } from '../dots/dashes'
 import type { ProjectGuidelineService } from '../projects/guidelines'
 import type { ManualStore } from '../projects/types'
 import { VoiceError, type VoiceService } from '../voice/voice'
-import type { AccountReader, FoundAccount } from './account-reader'
+import type { AccountReader } from './account-reader'
 import { figuresOf } from './figures'
 import { isLibraryMethod, libraryIn, libraryNames, librarySheet, libraryServes } from './library'
 import { AssistantModelError, type MethodWriter, type ModelChoice } from './model'
@@ -102,7 +103,11 @@ export type ReadingResult =
           readonly reading: MethodReadingRecord
           readonly elsewhere: readonly string[]
       }
-    | { readonly asked: string; readonly found: readonly FoundAccount[] }
+    | {
+          readonly asked: string
+          readonly place: string
+          readonly found: readonly FoundAccount[]
+      }
     | { readonly asked: string; readonly why: string; readonly elsewhere: readonly string[] }
 
 /** What a writer reads of the methods of a project before it writes. */
@@ -481,7 +486,7 @@ export function createMethodService(options: {
             throw new MethodError(
                 409,
                 'method_kept',
-                'They already use this method: open_method, then write one post with it.'
+                'They already use this method: use_method, then write one post with it.'
             )
         if (known !== undefined && known.state !== 'waiting')
             throw new MethodError(
@@ -577,7 +582,7 @@ export function createMethodService(options: {
 
     async function keepReading(
         projectId: string,
-        account: Pick<MethodReadingRecord, 'name' | 'network' | 'url' | 'posts'>
+        account: Pick<MethodReadingRecord, 'name' | 'network' | 'place' | 'url' | 'posts'>
     ): Promise<MethodReadingRecord> {
         const reading = {
             ...account,
@@ -605,7 +610,7 @@ export function createMethodService(options: {
         const results: ReadingResult[] = await Promise.all(
             accounts.map(async (asked): Promise<ReadingResult> => {
                 const found = await reader.read(asked, signal)
-                if (found.kind === 'which') return { asked, found: found.found }
+                if (found.kind === 'which') return { asked, place: found.place, found: found.found }
                 if (found.kind === 'nothing')
                     return { asked, why: found.why, elsewhere: found.elsewhere }
                 const { elsewhere, ...account } = found.account
@@ -621,6 +626,7 @@ export function createMethodService(options: {
                 reading: await keepReading(projectId, {
                     name: input.pasted!.name.trim().slice(0, 80) || project.name,
                     network: 'pasted',
+                    place: null,
                     url: null,
                     posts: pasted.slice(0, 40).map(text => ({
                         text: text.slice(0, 1_500),
@@ -650,6 +656,7 @@ export function createMethodService(options: {
                     reading: await keepReading(projectId, {
                         name: posts[0]!.channelName,
                         network: 'project',
+                        place: null,
                         url: null,
                         posts: posts.map(
                             ({ channelId: _id, channelName: _name, ...post }): ReadPost => post
@@ -678,6 +685,7 @@ export function createMethodService(options: {
             id: reading.id,
             name: reading.name,
             network: reading.network,
+            place: reading.place,
             url: reading.url,
             readAt: reading.readAt,
             figures: reading.figures,

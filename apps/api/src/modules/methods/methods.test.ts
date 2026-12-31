@@ -42,7 +42,7 @@ const mind =
     }
 const tries = (more: object = {}) =>
     mind([
-        'try_method',
+        'use_method',
         () => ({ project: garden.id, method: 'developers', subject: 'The pump', facts, ...more }),
     ])
 const read = async (id: string): Promise<ProjectMethod> =>
@@ -181,12 +181,20 @@ describe('the same post without and with a method', () => {
         world.mind = seen => {
             opened.push(...seen.results)
             return seen.results.length === 0
-                ? { call: 'open_method', args: { project: garden.id, method: id } }
+                ? {
+                      call: 'use_method',
+                      args: {
+                          project: garden.id,
+                          method: id,
+                          subject: 'The bench',
+                          facts: ['a new bench'],
+                      },
+                  }
                 : 'Ok.'
         }
         await say('And one about the bench?')
         expect(opened.join('\n')).toContain(developers.lines[0]!)
-        expect(opened.join('\n')).toContain('Do not mention the method')
+        expect(opened.join('\n')).toContain('do not mention the method')
     })
 
     test('refused, the first text goes on and the method is not proposed again', async () => {

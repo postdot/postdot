@@ -45,6 +45,7 @@ CREATE TABLE "method_readings" (
 	"method_id" text,
 	"name" text NOT NULL,
 	"network" text NOT NULL,
+	"place" text,
 	"url" text,
 	"figures" text NOT NULL,
 	"posts" text NOT NULL,

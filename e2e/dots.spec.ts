@@ -105,7 +105,7 @@ async function companion() {
                 if (turn.includes('We open at seven'))
                     return steps === 0
                         ? {
-                              name: 'try_method',
+                              name: 'use_method',
                               arguments: {
                                   project,
                                   method: 'neighborhood_shop',

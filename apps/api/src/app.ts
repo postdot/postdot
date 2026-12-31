@@ -315,6 +315,7 @@ import { createPostdotLogger, createRequestLogger } from './plugins/logger'
 import { createResponseCompression } from './plugins/response-compression'
 import { createBlueskyMetadataRoutes } from './providers/bluesky/metadata-routes'
 import { providerPostEngagement } from './providers/post-engagement-registry'
+import { providerPublicAccounts } from './providers/public-account-registry'
 import { validateThreadReceipt } from './providers/registry'
 import { recoveryBlocksRequest, type RecoveryService } from './recovery'
 import { guardRequestBody } from './request-body'
@@ -1647,7 +1648,8 @@ export function createApp({
                     ...(sourceResolveHostname === undefined
                         ? {}
                         : { network: { resolveHostname: sourceResolveHostname } }),
-                })
+                }),
+            providerPublicAccounts
         ),
         ...(assistant?.dots?.now === undefined ? {} : { now: assistant.dots.now }),
         onAnswer: method => dots?.life.methodAnswered(method.dotId),

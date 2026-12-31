@@ -62,7 +62,7 @@ import type {
 
 import { createBotTool, createBotToolName, readBotChoice } from '../dots/bots'
 import { methodLines } from '../methods/method-lines'
-import { tryMethodToolName } from '../methods/method-tools'
+import { useMethodToolName } from '../methods/method-tools'
 import type { MethodService } from '../methods/methods'
 import { GuidelineError, type ProjectGuidelineService } from '../projects/guidelines'
 import { isCreatedProject } from '../projects/project-tool'
@@ -1194,7 +1194,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                         const result = await runTool(
                             tool,
                             // Both texts of a trial come from the model of this conversation.
-                            tool.name === tryMethodToolName
+                            tool.name === useMethodToolName
                                 ? { ...args, by: { connectionId, model } }
                                 : args,
                             companion?.within(client.api) ?? client.api,

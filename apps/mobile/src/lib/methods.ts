@@ -101,38 +101,31 @@ export const previewMethod = (connection: SharedConnection, projectId: string, m
         body: { method },
     }) as Promise<{ readonly without: string; readonly with: string }>
 
-const networks: Readonly<Record<MethodPortrait['network'], string | null>> = {
-    bluesky: 'Bluesky',
-    mastodon: 'Mastodon',
-    github: 'GitHub',
-    site: null,
-    pasted: null,
-    project: null,
-}
-export const networkName = ({ network }: MethodPortrait, say: Say): string =>
-    networks[network] ??
+/** Where it was read, as people name it. */
+export const networkName = ({ network, place }: MethodPortrait, say: Say): string =>
+    place ??
     say(
-        network === 'site'
-            ? studioKey('source_site_label')
-            : network === 'pasted'
-              ? studioKey('method_network_pasted_label')
-              : studioKey('method_network_project_label')
+        network === 'pasted'
+            ? studioKey('method_network_pasted_label')
+            : network === 'project'
+              ? studioKey('method_network_project_label')
+              : studioKey('source_site_label')
     )
 
 /** Where a method comes from, in a few words. */
 export const methodOrigin = (method: ProjectMethod, say: Say, locale: MobileLocale): string =>
     method.origin === 'postdot'
-        ? say('method_origin_postdot')
+        ? say('method_origin_postdot_label')
         : method.origin === 'accounts'
-          ? say('method_origin_accounts', {
+          ? say('method_origin_accounts_label', {
                 accounts: formatList(
                     locale,
                     method.portraits.map(portrait => portrait.name)
                 ),
             })
           : method.origin === 'project'
-            ? say('method_origin_project')
-            : say('method_origin_person')
+            ? say('method_origin_project_label')
+            : say('method_origin_person_label')
 
 const problems: Readonly<Record<string, StudioMessageKey>> = {
     methods_full: studioKey('method_full_message'),

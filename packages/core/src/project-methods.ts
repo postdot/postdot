@@ -36,10 +36,10 @@ export type ProjectMethodOrigin =
 export type ProjectMethodState = 'waiting' | 'kept' | 'refused' | 'removed'
 
 export const readingNetworks = [
-    'bluesky',
-    'mastodon',
+    /** An account of a social network that anybody may read. */
+    'account',
     'site',
-    'github',
+    'repository',
     /** Posts the person pasted. */
     'pasted',
     /** A channel of the project itself. */
@@ -80,6 +80,8 @@ export interface MethodPortrait {
     readonly id: string
     readonly name: string
     readonly network: ReadingNetwork
+    /** The name of the social network or the service; null when it has none. */
+    readonly place: string | null
     readonly url: string | null
     readonly readAt: number
     readonly figures: ReadingFigures

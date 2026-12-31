@@ -23,7 +23,7 @@ import { resolveAssistantToolProject } from '../assistant/assistant-tools'
 import type { Companion, CompanionDecision } from '../assistant/companion'
 import { readsOutside } from '../assistant/lent-tab-tools'
 import { isRecord, type AssistantApi } from '../assistant/tool-support'
-import { methodToolNames } from '../methods/method-tools'
+import { methodToolNames, useMethodToolName } from '../methods/method-tools'
 import { createProjectToolName } from '../projects/project-tool'
 import { addReads, readParts, type OutsideReads } from '../sources/source-reads'
 import { readSourceToolName, searchSourcesToolName } from '../sources/source-tools'
@@ -375,7 +375,10 @@ export function createDotHands(options: {
                     why: 'Not done: they are not here to see it. Only tell reaches them.',
                 }
             // A search, an address or a page carries words out as surely as a post.
-            if (alone && answersThem.has(call.name))
+            // Alone, it may follow a method they keep, and never makes them choose one.
+            if (alone && call.name === useMethodToolName)
+                call = { ...call, arguments: { ...call.arguments, facts: [] } }
+            else if (alone && answersThem.has(call.name))
                 return {
                     kind: 'refuse',
                     why: 'Not done: they are not here to choose. Write one post, and propose it.',

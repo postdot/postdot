@@ -61,6 +61,7 @@ export const projectMethodSchema = Type.Object({
             id: Type.String(),
             name: Type.String(),
             network: Type.Enum(readingNetworks),
+            place: nullable,
             url: nullable,
             readAt: Type.Integer(),
             figures: Type.Object(
@@ -323,7 +324,7 @@ export function registerMethodRoutes<const Routes extends Record<string, unknown
                         Type.Array(Type.String({ minLength: 1, maxLength: 500 }), {
                             maxItems: accountsMax,
                             description:
-                                'Addresses or handles on Bluesky or Mastodon, a site with a feed, a GitHub repository, or a name to look for.',
+                                'Addresses or handles on a network that shows them in public, a site with a feed, a GitHub repository, or a name to look for.',
                         })
                     ),
                     pasted: Type.Optional(

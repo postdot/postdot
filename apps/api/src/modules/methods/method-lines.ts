@@ -12,7 +12,7 @@ export function methodLines(
     return [
         kept.length === 0
             ? ''
-            : `Methods ${project} uses for its posts. Before you write a post one of them serves, open_method, then follow it. The guidelines win over a method.\n${kept
+            : `Methods ${project} uses for its posts. Before you write a post one of them serves, use_method, then follow what it says. The guidelines win over a method.\n${kept
                   .map(
                       ({ id, name, serves }) =>
                           `- “${plain(name)}” (${id})${serves === '' ? '' : `: ${plain(serves)}`}`
@@ -20,7 +20,7 @@ export function methodLines(
                   .join('\n')}`,
         offered.length === 0
             ? ''
-            : `Methods ${project} does not know yet. The first post they ask for that one of these clearly serves, by the project or by the subject, starts with try_method, in place of create_draft and propose_versions: they see the same post without and with it, and choose. That is how they learn that methods exist. One at a time; when none serves, say nothing of methods.\n${offered
+            : `Methods ${project} does not know yet. The first post they ask for that one of these clearly serves, by the project or by the subject, starts with use_method, in place of create_draft and propose_versions: they see the same post without and with it, and choose. That is how they learn that methods exist. One at a time; when none serves, say nothing of methods.\n${offered
                   .map(({ key, name, serves }) => `- ${key} (“${plain(name)}”): ${serves}`)
                   .join('\n')}`,
         kept.length >= projectMethodsMax
@@ -93,8 +93,8 @@ export function readingsText(results: readonly ReadingResult[]): string {
             if ('found' in result)
                 return `“${result.asked}” is a name. ${
                     result.found.length === 0
-                        ? 'No account carries it on Bluesky: ask for its address, or for a few posts they like.'
-                        : `Accounts that carry it on Bluesky. When one is clearly the right one, read_accounts with its address; otherwise ask which.\n${result.found.map(({ address, name, about, followers }) => `- ${address} ${name}, ${followers} followers: ${about}`).join('\n')}`
+                        ? `No account carries it on ${result.place}: ask for its address, or for a few posts they like.`
+                        : `Accounts that carry it on ${result.place}. When one is clearly the right one, read_accounts with its address; otherwise ask which.\n${result.found.map(({ address, name, about, followers }) => `- ${address} ${name}, ${followers} followers: ${about}`).join('\n')}`
                 }`
             const elsewhere =
                 result.elsewhere.length === 0
@@ -103,7 +103,7 @@ export function readingsText(results: readonly ReadingResult[]): string {
             if (!('reading' in result))
                 return `“${result.asked}” was not read. ${result.why} Read another place where they publish, or ask for three or four posts they paste here (pasted). When you have a browser that is signed in there, you may read it with it. Say it in one sentence, without a lecture.${elsewhere}`
             const { reading } = result
-            return `# ${reading.name}, reading ${reading.id}, on ${reading.network === 'project' ? 'their own channel' : reading.network}${reading.url === null ? '' : ` (${reading.url})`}\n${figuresText(reading.figures)}${elsewhere}\n${chosenPosts(
+            return `# ${reading.name}, reading ${reading.id}, on ${reading.network === 'project' ? 'their own channel' : (reading.place ?? reading.network)}${reading.url === null ? '' : ` (${reading.url})`}\n${figuresText(reading.figures)}${elsewhere}\n${chosenPosts(
                 result
             )
                 .map(index => {

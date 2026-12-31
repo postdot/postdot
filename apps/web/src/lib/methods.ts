@@ -69,32 +69,31 @@ export function useMethod(projectId: string, id: string, language: string, moved
     }
 }
 
-const networks: Readonly<Record<MethodPortrait['network'], () => string>> = {
-    bluesky: () => 'Bluesky',
-    mastodon: () => 'Mastodon',
-    github: () => 'GitHub',
-    site: m.source_site_label,
-    pasted: m.method_network_pasted_label,
-    project: m.method_network_project_label,
-}
-export const networkName = (portrait: MethodPortrait) => networks[portrait.network]()
+/** Where it was read, as people name it. */
+export const networkName = ({ network, place }: MethodPortrait): string =>
+    place ??
+    (network === 'pasted'
+        ? m.method_network_pasted_label()
+        : network === 'project'
+          ? m.method_network_project_label()
+          : m.source_site_label())
 
 /** Where a method comes from, in a few words. */
 export function methodOrigin(method: ProjectMethod, locale: string): string {
     switch (method.origin) {
         case 'postdot':
-            return m.method_origin_postdot()
+            return m.method_origin_postdot_label()
         case 'accounts':
-            return m.method_origin_accounts({
+            return m.method_origin_accounts_label({
                 accounts: formatList(
                     method.portraits.map(portrait => portrait.name),
                     locale
                 ),
             })
         case 'project':
-            return m.method_origin_project()
+            return m.method_origin_project_label()
         case 'person':
-            return m.method_origin_person()
+            return m.method_origin_person_label()
     }
 }
 

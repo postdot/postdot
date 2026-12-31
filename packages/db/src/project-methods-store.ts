@@ -51,6 +51,7 @@ export interface MethodReadingRecord {
     readonly methodId: string | null
     readonly name: string
     readonly network: ReadingNetwork
+    readonly place: string | null
     readonly url: string | null
     readonly figures: ReadingFigures
     readonly posts: readonly ReadPost[]
@@ -63,7 +64,7 @@ const readingKept = 7 * 24 * 60 * 60_000
 const methodColumns = `id, project_id as "projectId", dot_id as "dotId", key, origin, name, serves,
     lines, state, portraits, trial, revision, created_by as "createdBy",
     decided_by as "decidedBy", created_at as "createdAt", updated_at as "updatedAt"`
-const readingColumns = `id, project_id as "projectId", method_id as "methodId", name, network, url,
+const readingColumns = `id, project_id as "projectId", method_id as "methodId", name, network, place, url,
     figures, posts, read_at as "readAt"`
 
 type Row = Record<string, unknown>
@@ -229,7 +230,7 @@ export function createProjectMethodsStore({ sql }: DatabaseHandle) {
             )
             await run(
                 `insert into method_readings (id, project_id, method_id, name, network, url, figures,
-                    posts, read_at) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)`,
+                    posts, read_at, place) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)`,
                 value.id,
                 value.projectId,
                 value.methodId,
@@ -238,7 +239,8 @@ export function createProjectMethodsStore({ sql }: DatabaseHandle) {
                 value.url,
                 JSON.stringify(value.figures),
                 JSON.stringify(value.posts),
-                value.readAt
+                value.readAt,
+                value.place
             )
         },
         async reading(projectId: string, id: string): Promise<MethodReadingRecord | null> {

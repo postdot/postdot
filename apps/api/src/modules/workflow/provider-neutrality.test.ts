@@ -33,6 +33,7 @@ const apiComposition = new Set([
     'providers/pin-registry.ts',
     'providers/post-engagement-registry.ts',
     'providers/project-routes.ts',
+    'providers/public-account-registry.ts',
     'providers/registry.ts',
     'providers/removal-registry.ts',
     'providers/routes.ts',

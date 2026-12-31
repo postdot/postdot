@@ -242,7 +242,7 @@ export function ProjectMethodScreen({
                                     <MethodLines lines={one.lines} />
                                 </Sheet>
                                 <Words muted small>
-                                    {`${used === undefined ? say('method_origin_postdot') : methodOrigin(used, say, locale)}\n${say('method_wins_note')}`}
+                                    {`${used === undefined ? say('method_origin_postdot_label') : methodOrigin(used, say, locale)}\n${say('method_wins_note')}`}
                                 </Words>
                             </View>
                         )}

@@ -254,7 +254,7 @@ function OneMethod({
                     <div className="text-[13px] text-muted-foreground">
                         <p>
                             {used === undefined
-                                ? m.method_origin_postdot()
+                                ? m.method_origin_postdot_label()
                                 : methodOrigin(used, locale)}
                         </p>
                         <p>{m.method_wins_note()}</p>

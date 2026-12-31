@@ -36,6 +36,7 @@ const toolSubjects = {
         'set_source_ours',
     ],
     inbox: ['list_inbox_comments', 'reply_to_comment'],
+    channel_health: ['list_channel_health'],
     voice: ['propose_voice'],
     methods: ['read_accounts', 'propose_method'],
     all_projects_analytics: ['read_workspace_analytics'],
@@ -57,6 +58,7 @@ const subjectNotes: Partial<Record<ToolSubject, string>> = {
     sources:
         '(project websites, pages, public GitHub/GitLab repositories, library files and notes: list, add, rename, read again, remove, mark as ours; not social profiles)',
     inbox: '(public comments under published posts, and replies)',
+    channel_health: '(whether the channels can still publish)',
     voice: '(propose a sentence that says how a project speaks)',
     methods:
         '(read how accounts they admire communicate, or what worked for the project, and make a method of it)',

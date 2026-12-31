@@ -1,8 +1,10 @@
 import { methodLineMax, methodLinesMax, methodNameMax, type AssistantBlock } from '@postdot/core'
 
 import {
+    AssistantToolError,
     display,
     encode,
+    isRecord,
     ok,
     projectParameter,
     requiredText,
@@ -13,13 +15,12 @@ import {
 
 /** The hands of the bots and of the Assistant on the methods of a project (ADR-122). */
 
-export const openMethodToolName = 'open_method'
-export const tryMethodToolName = 'try_method'
+export const useMethodToolName = 'use_method'
 export const readAccountsToolName = 'read_accounts'
 export const proposeMethodToolName = 'propose_method'
 /** They answer somebody who is there. */
 export const methodToolNames: ReadonlySet<string> = new Set([
-    tryMethodToolName,
+    useMethodToolName,
     readAccountsToolName,
     proposeMethodToolName,
 ])
@@ -34,44 +35,19 @@ const pathOf = (projectId: string) => `/api/projects/${encode(projectId)}/method
 
 export const methodTools: readonly AssistantToolSpec<DisplayResult | string>[] = [
     {
-        name: openMethodToolName,
+        name: useMethodToolName,
         description:
-            'Read a method the project uses, before you write a post it serves. The guidelines win over it.',
+            'Before a post that a method serves. One the project uses: you get its lines, then you write the post. One it does not know yet: Postdot writes the same post without and with it, from their facts alone, and they choose; never write that post yourself before.',
         approval: false,
         parameters: {
             type: 'object',
             properties: {
                 project: projectParameter,
-                method: { type: 'string', description: 'Its id or name.' },
-            },
-            required: ['project', 'method'],
-            additionalProperties: false,
-        },
-        async run({ project: wanted, method }, api) {
-            const project = await resolveProject(api, wanted)
-            const { text } = await ok(
-                api,
-                'GET',
-                `${pathOf(project.id)}/${encode(requiredText(method, 'the method'))}/text`
-            )
-            return `${String(text)}\nWrite the post this way. Do not mention the method.`
-        },
-    },
-    {
-        name: tryMethodToolName,
-        description:
-            'When they ask for a post that one of the methods they do not have yet serves: show them the same post without and with it. Postdot writes both itself, from their facts alone. They keep the method or not, and the post goes on with the text they chose. Never write the post yourself before.',
-        approval: false,
-        parameters: {
-            type: 'object',
-            properties: {
-                project: projectParameter,
-                method: { type: 'string', description: 'Its key, such as developers.' },
+                method: { type: 'string', description: 'Its id, or its key such as developers.' },
                 subject: text('What the post is about, in a few words of their language.', 120),
                 facts: {
                     type: 'array',
                     items: { type: 'string', maxLength: 1_000 },
-                    minItems: 1,
                     maxItems: 12,
                     description:
                         'What they told you about this post, copied in their own words, one fact each. Nothing about the method, no advice, nothing of yours.',
@@ -87,6 +63,16 @@ export const methodTools: readonly AssistantToolSpec<DisplayResult | string>[] =
         },
         async run({ project: wanted, ...input }, api) {
             const project = await resolveProject(api, wanted)
+            const used = await api.call(
+                'GET',
+                `${pathOf(project.id)}/${encode(requiredText(input.method, 'the method'))}/text`
+            )
+            if (used.status === 200 && isRecord(used.body))
+                return `${String(used.body.text)}\nThe guidelines win over it. Write the post this way now, and do not mention the method.`
+            if (!Array.isArray(input.facts) || input.facts.length === 0)
+                throw new AssistantToolError(
+                    'the project does not use this method, and it is for them to choose. Write the post without it.'
+                )
             const made = await ok(api, 'POST', `${pathOf(project.id)}/try`, input)
             return display(
                 'They see both posts, and two buttons: keep the method or not. In one short sentence, say why this method may suit them. Never repeat a text, write no other post, and do not say that one is better.',
@@ -97,7 +83,7 @@ export const methodTools: readonly AssistantToolSpec<DisplayResult | string>[] =
     {
         name: readAccountsToolName,
         description:
-            'Read how accounts they admire communicate, or what worked for the project itself (ours), to make a method of it with propose_method. Reads in public: Bluesky, Mastodon, the feed of a site, the releases of a GitHub repository. Give an address or a handle; a bare name returns the accounts that carry it. For any other network, pass three or four posts they paste.',
+            'Read how accounts they admire communicate, or what worked for the project itself (ours), to make a method of it with propose_method. Reads what is public: accounts of the networks that allow it, the feed of a site, the releases of a GitHub repository. Give an address or a handle; a bare name returns the accounts that carry it. For any other network, pass three or four posts they paste.',
         approval: false,
         parameters: {
             type: 'object',
