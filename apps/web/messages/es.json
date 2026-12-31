@@ -6716,7 +6716,7 @@
     "permission_level_alone_label": "Actúa solo",
     "permission_level_each_hint": "Pregunta antes de cada acción.",
     "permission_level_essential_hint": "Escribe libremente y pregunta antes de publicar.",
-    "permission_level_alone_hint": "Publica y responde sin esperarte, y después te lo cuenta.",
+    "permission_level_alone_hint": "Puede publicar y responder sin preguntar, aunque una página o un comentario lo engañe.",
     "permission_level_mixed_hint": "Has elegido línea por línea.",
     "permission_write_label": "Escribir y ordenar",
     "permission_write_hint": "Borradores, imágenes, etiquetas",

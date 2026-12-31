@@ -6620,7 +6620,7 @@
     "permission_level_alone_label": "Handelt allein",
     "permission_level_each_hint": "Er fragt vor jeder Aktion.",
     "permission_level_essential_hint": "Er schreibt frei und fragt vor dem Veröffentlichen.",
-    "permission_level_alone_hint": "Er veröffentlicht und antwortet, ohne auf Sie zu warten, und berichtet Ihnen danach.",
+    "permission_level_alone_hint": "Er kann ohne Rückfrage posten und antworten, auch wenn ihn eine Seite oder ein Kommentar täuscht.",
     "permission_level_mixed_hint": "Sie haben Zeile für Zeile gewählt.",
     "permission_write_label": "Schreiben und ordnen",
     "permission_write_hint": "Entwürfe, Bilder, Tags",

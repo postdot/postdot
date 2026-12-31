@@ -2558,7 +2558,7 @@
     "permission_chosen_hint": "Wybrane przez Ciebie {date}",
     "permission_delete_label": "Usuwanie z własnej inicjatywy",
     "permission_extension_hint": "W rozszerzeniu przeglądarki liczy się wybrany tam poziom, dopóki nie zmienisz tu wiersza.",
-    "permission_level_alone_hint": "Publikuje i odpowiada bez czekania, a potem o tym informuje.",
+    "permission_level_alone_hint": "Może publikować i odpowiadać bez pytania, nawet gdy strona lub komentarz wprowadzi go w błąd.",
     "permission_level_alone_label": "Działa samodzielnie",
     "permission_level_each_hint": "Pyta przed każdym działaniem.",
     "permission_level_each_label": "Za każdym razem",

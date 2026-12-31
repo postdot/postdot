@@ -2628,7 +2628,7 @@
     "permission_chosen_hint": "اخترته في {date}",
     "permission_delete_label": "الحذف بمبادرة منه",
     "permission_extension_hint": "في إضافة المتصفح، يسري المستوى المختار هناك إلى أن تغيّر سطرًا هنا.",
-    "permission_level_alone_hint": "ينشر ويرد دون انتظارك، ثم يخبرك.",
+    "permission_level_alone_hint": "يمكنه النشر والرد دون سؤالك حتى لو خدعته صفحة أو تعليق.",
     "permission_level_alone_label": "يتصرف وحده",
     "permission_level_each_hint": "يسأل قبل كل إجراء.",
     "permission_level_each_label": "في كل مرة",

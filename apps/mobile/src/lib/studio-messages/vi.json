@@ -2488,7 +2488,7 @@
     "permission_chosen_hint": "Bạn chọn ngày {date}",
     "permission_delete_label": "Tự ý xóa",
     "permission_extension_hint": "Trong tiện ích trình duyệt, mức đã chọn ở đó được áp dụng cho đến khi bạn đổi một dòng tại đây.",
-    "permission_level_alone_hint": "Đăng và trả lời mà không chờ bạn, rồi báo lại cho bạn.",
+    "permission_level_alone_hint": "Bot có thể đăng và trả lời mà không hỏi, kể cả khi bị một trang hoặc bình luận đánh lừa.",
     "permission_level_alone_label": "Tự làm",
     "permission_level_each_hint": "Hỏi trước mỗi hành động.",
     "permission_level_each_label": "Mỗi lần",

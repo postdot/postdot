@@ -1804,7 +1804,11 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             }
             if (!isApprovalSnapshot(await api.memo(APPROVAL_SNAPSHOT_MEMO, context))) {
                 try {
-                    const snapshot = await companions!.propose(userId, call.arguments)
+                    const said =
+                        (await conversationWork(context)).everReadOutside || due != null
+                            ? ''
+                            : (ownWords((await storedUserTexts(api, context)).slice(0, 1))[0] ?? '')
+                    const snapshot = await companions!.propose(userId, call.arguments, said)
                     await api.memo(
                         APPROVAL_SNAPSHOT_MEMO,
                         snapshot as unknown as JsonValue,

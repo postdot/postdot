@@ -69,8 +69,8 @@ export const botNameMax = 60
 /** One sentence. */
 export const botPurposeMax = 200
 
-/** What a proposed bot may do alone: never more than the drafts nobody sees. */
-export type ProposedBotLevel = 'each' | 'essential'
+/** What the person may approve on the creation card. */
+export type ProposedBotLevel = 'each' | 'essential' | 'alone'
 
 export interface BotChoice {
     readonly name: string

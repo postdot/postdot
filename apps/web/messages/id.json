@@ -6612,7 +6612,7 @@
     "permission_level_alone_label": "Bertindak sendiri",
     "permission_level_each_hint": "Bertanya sebelum setiap tindakan.",
     "permission_level_essential_hint": "Menulis dengan bebas dan bertanya sebelum menerbitkan.",
-    "permission_level_alone_hint": "Menerbitkan dan membalas tanpa menunggu Anda, lalu memberi tahu Anda.",
+    "permission_level_alone_hint": "Bot bisa menerbitkan dan membalas tanpa bertanya, meski tertipu halaman atau komentar.",
     "permission_level_mixed_hint": "Anda memilih baris demi baris.",
     "permission_write_label": "Menulis dan merapikan",
     "permission_write_hint": "Draf, gambar, tag",

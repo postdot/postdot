@@ -6716,7 +6716,7 @@
     "permission_level_alone_label": "Agisce da solo",
     "permission_level_each_hint": "Chiede prima di ogni azione.",
     "permission_level_essential_hint": "Scrive liberamente e chiede prima di pubblicare.",
-    "permission_level_alone_hint": "Pubblica e risponde senza aspettarti, poi ti racconta.",
+    "permission_level_alone_hint": "Può pubblicare e rispondere senza chiedere, anche se una pagina o un commento lo inganna.",
     "permission_level_mixed_hint": "Hai scelto riga per riga.",
     "permission_write_label": "Scrivere e riordinare",
     "permission_write_hint": "Bozze, immagini, tag",

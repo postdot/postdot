@@ -2488,7 +2488,7 @@
     "permission_chosen_hint": "آپ نے {date} کو منتخب کیا",
     "permission_delete_label": "اپنی مرضی سے حذف کرنا",
     "permission_extension_hint": "براؤزر ایکسٹینشن میں وہاں منتخب کی گئی سطح لاگو رہتی ہے، جب تک آپ یہاں کوئی سطر نہ بدلیں۔",
-    "permission_level_alone_hint": "آپ کا انتظار کیے بغیر شائع کرتا اور جواب دیتا ہے، پھر آپ کو بتاتا ہے۔",
+    "permission_level_alone_hint": "کوئی صفحہ یا تبصرہ اسے گمراہ کر دے تب بھی یہ پوچھے بغیر پوسٹ اور جواب دے سکتا ہے۔",
     "permission_level_alone_label": "خود کام کرتا ہے",
     "permission_level_each_hint": "ہر کام سے پہلے پوچھتا ہے۔",
     "permission_level_each_label": "ہر بار",

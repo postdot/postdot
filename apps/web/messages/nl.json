@@ -6618,7 +6618,7 @@
     "permission_level_alone_label": "Handelt alleen",
     "permission_level_each_hint": "Vraagt het vóór elke actie.",
     "permission_level_essential_hint": "Schrijft vrij en vraagt het vóór het publiceren.",
-    "permission_level_alone_hint": "Publiceert en antwoordt zonder op je te wachten en vertelt het je daarna.",
+    "permission_level_alone_hint": "Hij kan zonder te vragen plaatsen en reageren, ook als een pagina of reactie hem misleidt.",
     "permission_level_mixed_hint": "Je koos regel voor regel.",
     "permission_write_label": "Schrijven en opruimen",
     "permission_write_hint": "Concepten, afbeeldingen, tags",

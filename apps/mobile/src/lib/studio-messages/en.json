@@ -2488,7 +2488,7 @@
     "permission_chosen_hint": "Chosen by you on {date}",
     "permission_delete_label": "Delete on its own initiative",
     "permission_extension_hint": "In the browser extension, the level chosen there counts until you change a line here.",
-    "permission_level_alone_hint": "It publishes and replies without waiting for you, then tells you.",
+    "permission_level_alone_hint": "It can publish and reply without asking, even if a page or comment misleads it.",
     "permission_level_alone_label": "Acts alone",
     "permission_level_each_hint": "It asks before each action.",
     "permission_level_each_label": "Each time",

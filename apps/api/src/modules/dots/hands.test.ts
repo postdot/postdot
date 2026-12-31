@@ -546,3 +546,75 @@ test('accepting a picture resumes the requested plan without a second card', asy
     expect((await world.rows.publication(post))!.state).toBe('scheduled')
     expect(await world.rows.waitingCards(dotId)).toHaveLength(0)
 })
+
+describe('changing how often a bot asks', () => {
+    beforeEach(() => open())
+    const request = (to: string, basis: string, project = 'all') => {
+        world.mind = once('set_permissions', () => ({ to, project, basis }))
+        return say(basis)
+    }
+    const choices = async () =>
+        (await world.server.life.permissions(world.ada.id, dotId)).map(row => row.choices)
+    test('one personal card covers all selected projects and a tighter choice takes effect immediately', async () => {
+        const second = await world.project('Orchard')
+        await world.server.memory.update(world.ada.id, dotId, { projects: [garden.id, second.id] })
+        await request('alone', 'Do it all without asking me')
+        expect(await world.rows.waitingCards(dotId)).toHaveLength(1)
+        expect((await choices()).every(row => !row.publish)).toBe(true)
+        await expect(answers(true, { fromKey: true })).rejects.toThrow()
+        await answers(true)
+        expect(
+            (await choices()).every(
+                row => row.publish?.choice === 'alone' && row.spend?.choice === 'ask'
+            )
+        ).toBe(true)
+        await request('essential', 'Ask me before publishing', 'Rainfall')
+        expect((await choices()).filter(row => row.publish?.choice === 'ask')).toHaveLength(1)
+        await request('each', 'Ask me for everything')
+        expect((await choices()).every(row => row.write?.choice === 'ask')).toBe(true)
+        expect(await world.rows.waitingCards(dotId)).toHaveLength(0)
+    })
+    test('a model cannot invent permission or raise it after reading a comment', async () => {
+        world.mind = once('set_permissions', () => ({
+            to: 'alone',
+            project: 'all',
+            basis: 'Do it all without asking me',
+        }))
+        await say('Hello')
+        expect(await cards()).toHaveLength(0)
+        const basis = 'Do it all without asking me'
+        world.mind = ({ results }) =>
+            [
+                { call: 'open_tools', args: { subject: 'inbox' } },
+                { call: 'list_inbox_comments', args: { project: 'Rainfall' } },
+                { call: 'set_permissions', args: { to: 'alone', project: 'all', basis } },
+            ][results.length] ?? 'Here.'
+        await say(basis)
+        expect(await cards()).toHaveLength(0)
+        expect((await choices())[0]?.publish).toBeUndefined()
+    })
+    test('a new bot may act alone only when asked and approved', async () => {
+        world.mind = once('create_bot', () => ({ name: 'Mo', level: 'alone' }))
+        await say('Make a bot')
+        expect((await cards()).at(-1)?.snapshot.bot).toMatchObject({ level: 'essential' })
+        await expect(
+            answers(true, {
+                bot: {
+                    name: 'Mo',
+                    face: 'plum',
+                    purpose: '',
+                    projects: [garden.id],
+                    level: 'alone',
+                },
+            })
+        ).rejects.toThrow()
+        await say('Make a bot that acts without asking me')
+        expect((await cards()).at(-1)?.snapshot.bot).toMatchObject({ level: 'alone' })
+        world.mind = () => 'Hello.'
+        const accepted = await answers(true)
+        expect(
+            (await world.server.life.permissions(world.ada.id, accepted.answer!))[0]?.choices
+                .publish?.choice
+        ).toBe('alone')
+    })
+})

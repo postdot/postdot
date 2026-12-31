@@ -6612,7 +6612,7 @@
     "permission_level_alone_label": "自行处理",
     "permission_level_each_hint": "每次操作前都会询问。",
     "permission_level_essential_hint": "自由撰写，发布前询问。",
-    "permission_level_alone_hint": "无需等你即可发布和回复，之后告诉你。",
+    "permission_level_alone_hint": "即使受到网页或评论误导，它也能直接发帖和回复，无需询问。",
     "permission_level_mixed_hint": "你已逐项选择。",
     "permission_write_label": "撰写和整理",
     "permission_write_hint": "草稿、图片、标签",

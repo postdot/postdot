@@ -6618,7 +6618,7 @@
     "permission_level_alone_label": "अपने आप",
     "permission_level_each_hint": "हर काम से पहले पूछता है।",
     "permission_level_essential_hint": "खुलकर लिखता है और प्रकाशित करने से पहले पूछता है।",
-    "permission_level_alone_hint": "आपका इंतज़ार किए बिना प्रकाशित करता और जवाब देता है, फिर आपको बताता है।",
+    "permission_level_alone_hint": "किसी पेज या टिप्पणी से गुमराह होने पर भी यह बिना पूछे पोस्ट और जवाब दे सकता है।",
     "permission_level_mixed_hint": "आपने हर पंक्ति अलग से चुनी है।",
     "permission_write_label": "लिखना और सँवारना",
     "permission_write_hint": "ड्राफ़्ट, चित्र, टैग",

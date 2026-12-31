@@ -6716,7 +6716,7 @@
     "permission_level_alone_label": "Agir seul",
     "permission_level_each_hint": "Il demande avant chaque action.",
     "permission_level_essential_hint": "Il écrit librement et demande avant de publier.",
-    "permission_level_alone_hint": "Il publie et répond sans vous attendre, puis vous raconte.",
+    "permission_level_alone_hint": "Il peut publier et répondre sans demander, même si une page ou un commentaire le trompe.",
     "permission_level_mixed_hint": "Vous avez choisi ligne par ligne.",
     "permission_write_label": "Écrire et ranger",
     "permission_write_hint": "Brouillons, images, étiquettes",

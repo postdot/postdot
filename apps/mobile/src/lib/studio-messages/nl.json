@@ -2488,7 +2488,7 @@
     "permission_chosen_hint": "Door jou gekozen op {date}",
     "permission_delete_label": "Op eigen initiatief verwijderen",
     "permission_extension_hint": "In de browserextensie telt het niveau dat je daar koos, tot je hier een regel wijzigt.",
-    "permission_level_alone_hint": "Publiceert en antwoordt zonder op je te wachten en vertelt het je daarna.",
+    "permission_level_alone_hint": "Hij kan zonder te vragen plaatsen en reageren, ook als een pagina of reactie hem misleidt.",
     "permission_level_alone_label": "Handelt alleen",
     "permission_level_each_hint": "Vraagt het vóór elke actie.",
     "permission_level_each_label": "Elke keer",

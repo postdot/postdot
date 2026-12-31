@@ -2488,7 +2488,7 @@
     "permission_chosen_hint": "你于 {date} 选择",
     "permission_delete_label": "自行决定删除",
     "permission_extension_hint": "在浏览器扩展中，以那里选择的级别为准，直到你在此更改某一项。",
-    "permission_level_alone_hint": "无需等你即可发布和回复，之后告诉你。",
+    "permission_level_alone_hint": "即使受到网页或评论误导，它也能直接发帖和回复，无需询问。",
     "permission_level_alone_label": "自行处理",
     "permission_level_each_hint": "每次操作前都会询问。",
     "permission_level_each_label": "每次",

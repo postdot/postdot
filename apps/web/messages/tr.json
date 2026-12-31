@@ -6618,7 +6618,7 @@
     "permission_level_alone_label": "Tek başına",
     "permission_level_each_hint": "Her işlemden önce sorar.",
     "permission_level_essential_hint": "Serbestçe yazar, yayınlamadan önce sorar.",
-    "permission_level_alone_hint": "Sizi beklemeden yayınlar ve yanıtlar, sonra size anlatır.",
+    "permission_level_alone_hint": "Bir sayfa veya yorum onu yanıltırsa bile sormadan paylaşım yapabilir ve yanıt verebilir.",
     "permission_level_mixed_hint": "Satır satır seçtiniz.",
     "permission_write_label": "Yazma ve düzenleme",
     "permission_write_hint": "Taslaklar, görseller, etiketler",

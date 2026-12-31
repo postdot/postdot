@@ -6814,7 +6814,7 @@
     "permission_level_alone_label": "Действует сам",
     "permission_level_each_hint": "Спрашивает перед каждым действием.",
     "permission_level_essential_hint": "Пишет свободно и спрашивает перед публикацией.",
-    "permission_level_alone_hint": "Публикует и отвечает, не дожидаясь вас, а потом рассказывает.",
+    "permission_level_alone_hint": "Может публиковать и отвечать без спроса, даже если страница или комментарий введут его в заблуждение.",
     "permission_level_mixed_hint": "Вы выбрали построчно.",
     "permission_write_label": "Писать и упорядочивать",
     "permission_write_hint": "Черновики, изображения, теги",

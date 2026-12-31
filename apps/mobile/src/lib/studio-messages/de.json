@@ -2488,7 +2488,7 @@
     "permission_chosen_hint": "Von Ihnen am {date} gewählt",
     "permission_delete_label": "Aus eigener Initiative löschen",
     "permission_extension_hint": "In der Browsererweiterung gilt die dort gewählte Stufe, bis Sie hier eine Zeile ändern.",
-    "permission_level_alone_hint": "Er veröffentlicht und antwortet, ohne auf Sie zu warten, und berichtet Ihnen danach.",
+    "permission_level_alone_hint": "Er kann ohne Rückfrage posten und antworten, auch wenn ihn eine Seite oder ein Kommentar täuscht.",
     "permission_level_alone_label": "Handelt allein",
     "permission_level_each_hint": "Er fragt vor jeder Aktion.",
     "permission_level_each_label": "Jedes Mal",

@@ -6612,7 +6612,7 @@
     "permission_level_alone_label": "ทำเอง",
     "permission_level_each_hint": "ถามก่อนทำทุกครั้ง",
     "permission_level_essential_hint": "เขียนได้อย่างอิสระและถามก่อนเผยแพร่",
-    "permission_level_alone_hint": "เผยแพร่และตอบโดยไม่ต้องรอคุณ แล้วแจ้งให้ทราบ",
+    "permission_level_alone_hint": "บอตอาจโพสต์และตอบโดยไม่ถาม แม้หน้าเว็บหรือความคิดเห็นจะทำให้เข้าใจผิด",
     "permission_level_mixed_hint": "คุณเลือกทีละรายการ",
     "permission_write_label": "เขียนและจัดระเบียบ",
     "permission_write_hint": "ฉบับร่าง รูปภาพ แท็ก",

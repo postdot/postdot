@@ -6716,7 +6716,7 @@
     "permission_level_alone_label": "Age sozinho",
     "permission_level_each_hint": "Ele pergunta antes de cada ação.",
     "permission_level_essential_hint": "Ele escreve livremente e pergunta antes de publicar.",
-    "permission_level_alone_hint": "Ele publica e responde sem esperar por você e depois conta o que fez.",
+    "permission_level_alone_hint": "Pode publicar e responder sem perguntar, mesmo se uma página ou um comentário o enganar.",
     "permission_level_mixed_hint": "Você escolheu linha por linha.",
     "permission_write_label": "Escrever e organizar",
     "permission_write_hint": "Rascunhos, imagens, tags",
