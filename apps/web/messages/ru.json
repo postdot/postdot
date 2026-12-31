@@ -6990,6 +6990,7 @@
     "dot_cause_reminder_label": "Напоминание по вашей просьбе, {time}",
     "dot_card_unplanned_label": "Ещё не запланировано",
     "dot_card_undone_label": "Ещё не сделано",
+    "dot_card_stays_note": "Пост остался в черновиках.",
     "dot_card_gone_note": "Черновик убран вместе с карточкой.",
     "dot_card_back_button": "Вернуть черновик",
     "dot_memory_forget_messages_label": "Стереть и сообщения об этом",

@@ -6892,6 +6892,7 @@
     "dot_cause_reminder_label": "Recordatorio pedido para {time}",
     "dot_card_unplanned_label": "Aún sin programar",
     "dot_card_undone_label": "Aún sin hacer",
+    "dot_card_stays_note": "La publicación sigue en Borradores.",
     "dot_card_gone_note": "El borrador se fue con ella.",
     "dot_card_back_button": "Recuperar el borrador",
     "dot_memory_forget_messages_label": "Borrar también los mensajes que hablan de ello",

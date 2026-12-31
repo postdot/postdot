@@ -6794,6 +6794,7 @@
     "dot_cause_reminder_label": "یادآوری درخواستی شما، {time}",
     "dot_card_unplanned_label": "هنوز زمان‌بندی نشده",
     "dot_card_undone_label": "هنوز انجام نشده",
+    "dot_card_stays_note": "پست در پیش‌نویس‌ها ماند.",
     "dot_card_gone_note": "پیش‌نویس هم همراه آن برداشته شد.",
     "dot_card_back_button": "بازگرداندن پیش‌نویس",
     "dot_memory_forget_messages_label": "پیام‌های مربوط به آن هم پاک شود",

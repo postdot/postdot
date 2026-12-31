@@ -6788,6 +6788,7 @@
     "dot_cause_reminder_label": "요청하신 알림, {time}",
     "dot_card_unplanned_label": "아직 예약되지 않음",
     "dot_card_undone_label": "아직 실행되지 않음",
+    "dot_card_stays_note": "게시물이 초안에 남아 있습니다.",
     "dot_card_gone_note": "초안도 함께 치웠습니다.",
     "dot_card_back_button": "초안 되찾기",
     "dot_memory_forget_messages_label": "관련 메시지도 지우기",

@@ -291,6 +291,15 @@ export interface DotCardAnswer {
 export type DotCardTarget = DotCard['snapshot']['targets'][number]
 export type DotCardText = DotCard['texts'][number]
 
+export const refusedDraftStayed = (card: DotCard) =>
+    card.state === 'refused' &&
+    !card.kept &&
+    card.texts.length > 0 &&
+    ['schedule_publications', 'submit_for_approval', 'publish_manual_publication'].includes(
+        card.tool
+    ) &&
+    card.snapshot.targets.every(target => target.state === 'draft')
+
 /** One text for the channels that receive the same one. */
 export function versionsOf(card: DotCard) {
     const versions = new Map<

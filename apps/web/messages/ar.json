@@ -7186,6 +7186,7 @@
     "dot_cause_reminder_label": "تذكير طلبتموه، {time}",
     "dot_card_unplanned_label": "لم يُجدول بعد",
     "dot_card_undone_label": "لم يُنفّذ بعد",
+    "dot_card_stays_note": "بقي المنشور في المسودات.",
     "dot_card_gone_note": "أُزيلت المسودة معها.",
     "dot_card_back_button": "استعادة المسودة",
     "dot_memory_forget_messages_label": "محو الرسائل التي تتحدث عنه أيضًا",

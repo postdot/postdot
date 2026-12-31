@@ -6788,6 +6788,7 @@
     "dot_cause_reminder_label": "การเตือนที่คุณขอไว้ {time}",
     "dot_card_unplanned_label": "ยังไม่ได้ตั้งเวลา",
     "dot_card_undone_label": "ยังไม่ได้ทำ",
+    "dot_card_stays_note": "โพสต์ยังอยู่ในฉบับร่าง",
     "dot_card_gone_note": "ฉบับร่างถูกนำออกไปด้วย",
     "dot_card_back_button": "นำฉบับร่างกลับมา",
     "dot_memory_forget_messages_label": "ลบข้อความที่พูดถึงเรื่องนี้ด้วย",

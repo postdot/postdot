@@ -6788,6 +6788,7 @@
     "dot_cause_reminder_label": "你要的提醒，{time}",
     "dot_card_unplanned_label": "尚未排定",
     "dot_card_undone_label": "尚未执行",
+    "dot_card_stays_note": "帖子仍在草稿中。",
     "dot_card_gone_note": "草稿也一并移除了。",
     "dot_card_back_button": "取回草稿",
     "dot_memory_forget_messages_label": "同时清除提到它的消息",

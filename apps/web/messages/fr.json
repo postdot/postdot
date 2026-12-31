@@ -6892,6 +6892,7 @@
     "dot_cause_reminder_label": "Rappel demandé pour {time}",
     "dot_card_unplanned_label": "Pas encore planifié",
     "dot_card_undone_label": "Pas encore fait",
+    "dot_card_stays_note": "Le post reste dans les brouillons.",
     "dot_card_gone_note": "Le brouillon est parti avec.",
     "dot_card_back_button": "Reprendre le brouillon",
     "dot_memory_forget_messages_label": "Effacer aussi ce que j’en ai dit",

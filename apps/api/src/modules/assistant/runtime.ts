@@ -946,7 +946,12 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         snapshot: AssistantApprovalSnapshot | undefined
     ) {
         const run = async () => {
+            const updated =
+                tool.name === 'edit_draft' && snapshot
+                    ? await api.beforeDraftEdit?.(snapshot)
+                    : undefined
             const result = await tool.run(args, api, snapshot)
+            await updated?.()
             if (tool.name === 'edit_draft' && snapshot?.post)
                 await options.voice?.editedPost(userId, snapshot.project.id, snapshot.post.id)
             return result

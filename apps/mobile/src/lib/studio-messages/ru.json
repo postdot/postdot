@@ -1391,6 +1391,7 @@
     "dot_card_reply_button": "Ответить",
     "dot_card_running_label": "Выполняется",
     "dot_card_schedule_button": "Запланировать",
+    "dot_card_stays_note": "Пост остался в черновиках.",
     "dot_card_under_label": "под «{post}»",
     "dot_card_undone_label": "Ещё не сделано",
     "dot_card_unplanned_label": "Ещё не запланировано",

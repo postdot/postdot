@@ -6794,6 +6794,7 @@
     "dot_cause_reminder_label": "आपका माँगा हुआ रिमाइंडर, {time}",
     "dot_card_unplanned_label": "अभी शेड्यूल नहीं हुआ",
     "dot_card_undone_label": "अभी नहीं हुआ",
+    "dot_card_stays_note": "पोस्ट ड्राफ़्ट में रही।",
     "dot_card_gone_note": "मसौदा भी साथ हटा दिया गया।",
     "dot_card_back_button": "मसौदा वापस लें",
     "dot_memory_forget_messages_label": "इससे जुड़े संदेश भी मिटाएँ",

@@ -6794,6 +6794,7 @@
     "dot_cause_reminder_label": "آپ کی مانگی ہوئی یاد دہانی، {time}",
     "dot_card_unplanned_label": "ابھی شیڈول نہیں ہوا",
     "dot_card_undone_label": "ابھی نہیں ہوا",
+    "dot_card_stays_note": "پوسٹ مسودوں میں رہی۔",
     "dot_card_gone_note": "مسودہ بھی ساتھ ہٹا دیا گیا۔",
     "dot_card_back_button": "مسودہ واپس لیں",
     "dot_memory_forget_messages_label": "اس سے متعلق پیغامات بھی مٹائیں",

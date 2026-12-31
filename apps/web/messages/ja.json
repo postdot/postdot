@@ -6788,6 +6788,7 @@
     "dot_cause_reminder_label": "頼まれたリマインダー、{time}",
     "dot_card_unplanned_label": "まだ予定されていません",
     "dot_card_undone_label": "まだ実行されていません",
+    "dot_card_stays_note": "投稿は下書きに残りました。",
     "dot_card_gone_note": "下書きも一緒に取り下げました。",
     "dot_card_back_button": "下書きを戻す",
     "dot_memory_forget_messages_label": "これについてのメッセージも消去する",

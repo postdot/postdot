@@ -6794,6 +6794,7 @@
     "dot_cause_reminder_label": "Reminder you asked for, {time}",
     "dot_card_unplanned_label": "Not planned yet",
     "dot_card_undone_label": "Not done yet",
+    "dot_card_stays_note": "The post stayed in Drafts.",
     "dot_card_gone_note": "The draft went away with it.",
     "dot_card_back_button": "Take the draft back",
     "dot_memory_forget_messages_label": "Also erase the messages that speak of it",

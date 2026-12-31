@@ -6794,6 +6794,7 @@
     "dot_cause_reminder_label": "İstediğiniz hatırlatma, {time}",
     "dot_card_unplanned_label": "Henüz planlanmadı",
     "dot_card_undone_label": "Henüz yapılmadı",
+    "dot_card_stays_note": "Gönderi taslaklarda kaldı.",
     "dot_card_gone_note": "Taslak da onunla birlikte kaldırıldı.",
     "dot_card_back_button": "Taslağı geri al",
     "dot_memory_forget_messages_label": "Bundan söz eden mesajları da sil",

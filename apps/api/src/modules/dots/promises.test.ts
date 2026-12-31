@@ -281,6 +281,24 @@ describe('what waits on a card', () => {
         })
     })
 
+    test('a draft translated only by the bot goes away with its card', async () => {
+        const id = await publish('Frost tonight')
+        const card = await propose(id)
+        world.mind = calls(
+            'edit_draft',
+            { project: 'Rainfall', post: id, text: 'Expect frost overnight.' },
+            'Done.'
+        )
+        await say('Reword it')
+        expect((await world.rows.publication(id))!.text).toBe('Expect frost overnight.')
+        await refuse(card.id)
+        expect(await world.rows.publication(id)).toBeNull()
+        expect((await view()).cards.find(item => item.id === card.id)).toMatchObject({
+            kept: true,
+            texts: [{ text: 'Expect frost overnight.' }],
+        })
+    })
+
     test('a draft they wrote, or changed, stays', async () => {
         const theirs = await world.post(garden, 'My own words')
         await refuse((await propose(theirs)).id)
@@ -298,6 +316,13 @@ describe('what waits on a card', () => {
             }
         )
         expect(changed.status).toBe(200)
+        world.mind = calls(
+            'edit_draft',
+            { project: 'Rainfall', post: id, text: 'Reworded again.' },
+            'Done.'
+        )
+        await say('Reword it')
+        expect((await world.rows.publication(id))!.text).toBe('Reworded again.')
         await refuse(card.id)
         expect((await world.rows.publication(id))!.state).toBe('draft')
     })

@@ -2483,13 +2483,21 @@ export function createDotLife(options: DotLifeOptions) {
     }
 
     /** What a draft is now, to tell whether somebody changed it since its card was made. */
-    async function draftMark(userId: string, card: DotCardRecord): Promise<string | null> {
+    async function draftMark(
+        userId: string,
+        card: DotCardRecord,
+        after?: AssistantApprovalSnapshot
+    ): Promise<string | null> {
         const { targets } = card.snapshot as unknown as AssistantApprovalSnapshot
         if (!sendsDraft.has(card.tool) || targets.length === 0) return null
         const drafts = []
         for (const { id } of targets) {
             const editor = await manual.getPublicationEditorState(card.projectId, id, userId)
             if (editor === null || editor.publication.state !== 'draft') return null
+            if (after) {
+                const revision = after.targets.find(target => target.id === id)?.draftRevision
+                if (revision == null || editor.draft.revision !== revision + 1) return null
+            }
             const { title, sourceContent } = editor.post
             drafts.push([id, title, sourceContent, editor.draft.content])
         }
@@ -2586,6 +2594,32 @@ export function createDotLife(options: DotLifeOptions) {
             )
             return {
                 ...scoped,
+                async beforeDraftEdit(snapshot) {
+                    const { userId } = await memory.requireDot(dotId)
+                    const untouched: DotCardRecord[] = []
+                    for (const card of await life.waitingCards(dotId)) {
+                        if (
+                            card.seen === null ||
+                            card.projectId !== snapshot.project.id ||
+                            !sendsDraft.has(card.tool)
+                        )
+                            continue
+                        const { targets } = card.snapshot as unknown as AssistantApprovalSnapshot
+                        if (
+                            !targets.every(item =>
+                                snapshot.targets.some(target => target.id === item.id)
+                            )
+                        )
+                            continue
+                        if (card.seen === (await draftMark(userId, card))) untouched.push(card)
+                    }
+                    return async () => {
+                        for (const card of untouched) {
+                            const mark = await draftMark(userId, card, snapshot)
+                            if (mark !== null) await life.cardSeen(card.id, mark)
+                        }
+                    }
+                },
                 readingLanguage: async () => languageOf(await memory.requireDot(dotId)),
                 hasReminders: true,
                 alertChannels: async () =>

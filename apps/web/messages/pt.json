@@ -6892,6 +6892,7 @@
     "dot_cause_reminder_label": "Lembrete pedido para {time}",
     "dot_card_unplanned_label": "Ainda não agendado",
     "dot_card_undone_label": "Ainda não feito",
+    "dot_card_stays_note": "O post ficou nos rascunhos.",
     "dot_card_gone_note": "O rascunho saiu junto.",
     "dot_card_back_button": "Recuperar o rascunho",
     "dot_memory_forget_messages_label": "Apagar também as mensagens que falam disso",

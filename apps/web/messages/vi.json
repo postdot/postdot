@@ -6794,6 +6794,7 @@
     "dot_cause_reminder_label": "Lời nhắc bạn yêu cầu, {time}",
     "dot_card_unplanned_label": "Chưa lên lịch",
     "dot_card_undone_label": "Chưa thực hiện",
+    "dot_card_stays_note": "Bài viết vẫn ở trong bản nháp.",
     "dot_card_gone_note": "Bản nháp cũng được gỡ theo.",
     "dot_card_back_button": "Lấy lại bản nháp",
     "dot_memory_forget_messages_label": "Xóa cả những tin nhắn nói về điều này",

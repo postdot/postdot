@@ -6794,6 +6794,7 @@
     "dot_cause_reminder_label": "Gevraagde herinnering, {time}",
     "dot_card_unplanned_label": "Nog niet ingepland",
     "dot_card_undone_label": "Nog niet gedaan",
+    "dot_card_stays_note": "Het bericht blijft bij de concepten.",
     "dot_card_gone_note": "Het concept is mee verwijderd.",
     "dot_card_back_button": "Concept terughalen",
     "dot_memory_forget_messages_label": "Wis ook de berichten erover",

@@ -1413,6 +1413,7 @@
     "dot_card_reply_button": "رد",
     "dot_card_running_label": "قيد التنفيذ",
     "dot_card_schedule_button": "جدولة",
+    "dot_card_stays_note": "بقي المنشور في المسودات.",
     "dot_card_under_label": "تحت «{post}»",
     "dot_card_undone_label": "لم يُنفّذ بعد",
     "dot_card_unplanned_label": "لم يُجدول بعد",

@@ -6796,6 +6796,7 @@
     "dot_cause_reminder_label": "Gewünschte Erinnerung, {time}",
     "dot_card_unplanned_label": "Noch nicht geplant",
     "dot_card_undone_label": "Noch nicht ausgeführt",
+    "dot_card_stays_note": "Der Beitrag bleibt in den Entwürfen.",
     "dot_card_gone_note": "Der Entwurf wurde mit entfernt.",
     "dot_card_back_button": "Entwurf zurückholen",
     "dot_memory_forget_messages_label": "Auch die Nachrichten dazu löschen",

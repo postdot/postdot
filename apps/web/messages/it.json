@@ -6892,6 +6892,7 @@
     "dot_cause_reminder_label": "Promemoria richiesto per {time}",
     "dot_card_unplanned_label": "Non ancora programmato",
     "dot_card_undone_label": "Non ancora fatto",
+    "dot_card_stays_note": "Il post resta nelle bozze.",
     "dot_card_gone_note": "La bozza è stata tolta con la scheda.",
     "dot_card_back_button": "Riprendi la bozza",
     "dot_memory_forget_messages_label": "Cancella anche i messaggi che ne parlano",

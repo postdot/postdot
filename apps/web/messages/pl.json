@@ -6990,6 +6990,7 @@
     "dot_cause_reminder_label": "Przypomnienie na prośbę, {time}",
     "dot_card_unplanned_label": "Jeszcze nie zaplanowane",
     "dot_card_undone_label": "Jeszcze nie zrobione",
+    "dot_card_stays_note": "Post pozostał w szkicach.",
     "dot_card_gone_note": "Szkic zniknął razem z kartą.",
     "dot_card_back_button": "Przywróć szkic",
     "dot_memory_forget_messages_label": "Usuń też wiadomości na ten temat",
