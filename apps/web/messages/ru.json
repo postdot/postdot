@@ -6405,6 +6405,8 @@
     "assistant_budgets_paused_message": "Автоматизации на паузе",
     "assistant_budgets_resumed_message": "Автоматизации возобновлены",
     "assistant_budgets_image_count_message": "Изображения, созданные в этом месяце: {count}.",
+    "api_keys_action_read_bots": "Просмотр ботов",
+    "api_keys_action_write_bots": "Управление ботами",
     "api_keys_action_read_automations_label": "Чтение автоматизаций",
     "api_keys_action_write_automations_label": "Управление автоматизациями",
     "automations_title": "Автоматизации",

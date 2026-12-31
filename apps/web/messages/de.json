@@ -6211,6 +6211,8 @@
     "assistant_budgets_paused_message": "Automatisierungen angehalten",
     "assistant_budgets_resumed_message": "Automatisierungen fortgesetzt",
     "assistant_budgets_image_count_message": "Diesen Monat erzeugte Bilder: {count}.",
+    "api_keys_action_read_bots": "Bots ansehen",
+    "api_keys_action_write_bots": "Bots verwalten",
     "api_keys_action_read_automations_label": "Automatisierungen lesen",
     "api_keys_action_write_automations_label": "Automatisierungen verwalten",
     "automations_title": "Automatisierungen",
