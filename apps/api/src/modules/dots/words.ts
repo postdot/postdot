@@ -182,7 +182,35 @@ export const screens: Readonly<Record<string, readonly string[]>> = {
     fa: ['تنظیمات', 'عمومی', 'دستیار', 'آزمایشگاه', 'جستجوی وب', 'فیدها'],
     ur: ['ترتیبات', 'عمومی', 'معاون', 'لیبز', 'ویب تلاش', 'فیڈز'],
 }
+/** What a bot says when it lowers by itself how much it proposes, with the way back (ADR-120). */
+const lessWords: Readonly<Record<string, string>> = {
+    en: 'I’ll suggest less from now on. Just say so if you want more again.',
+    fr: 'Je propose moins de choses à partir de maintenant. Un mot suffit pour que j’en propose davantage.',
+    es: 'A partir de ahora propongo menos cosas. Basta una palabra para que vuelva a proponer más.',
+    de: 'Ich schlage ab jetzt weniger vor. Ein Wort genügt, und ich schlage wieder mehr vor.',
+    it: 'D’ora in poi propongo meno cose. Basta una parola perché ne proponga di più.',
+    pt: 'A partir de agora proponho menos coisas. Basta uma palavra para eu voltar a propor mais.',
+    'pt-pt':
+        'A partir de agora proponho menos coisas. Basta uma palavra para eu voltar a propor mais.',
+    nl: 'Ik stel vanaf nu minder voor. Eén woord is genoeg om me weer meer te laten voorstellen.',
+    pl: 'Od teraz proponuję mniej. Wystarczy jedno słowo, a znów będę proponować więcej.',
+    ru: 'Теперь буду предлагать меньше. Одного слова достаточно, чтобы идей снова стало больше.',
+    tr: 'Bundan sonra daha az öneride bulunacağım. Yeniden daha fazlası için bir söz yeter.',
+    ja: 'これからは提案を減らします。もっと必要になったら、ひと言ください。',
+    zh: '从现在起我会少提些建议。想多要一些时，说一声就行。',
+    ko: '이제부터는 제안을 줄일게요. 더 필요하면 한마디만 해 주세요.',
+    id: 'Mulai sekarang saya lebih jarang mengusulkan sesuatu. Cukup bilang kalau ingin lebih banyak lagi.',
+    vi: 'Từ giờ tôi sẽ đề xuất ít hơn. Chỉ cần nói một tiếng khi bạn muốn nhiều hơn.',
+    th: 'จากนี้ไปจะเสนอไอเดียน้อยลง หากอยากได้มากขึ้นอีก บอกได้เลย',
+    hi: 'अब से सुझाव कम मिलेंगे। फिर से ज़्यादा चाहिए हों, तो बस कह दें।',
+    ar: 'سأقلّل اقتراحاتي من الآن فصاعدًا. تكفي كلمة واحدة لأقترح المزيد من جديد.',
+    fa: 'از این پس کمتر پیشنهاد می‌دهم. برای پیشنهادهای بیشتر، یک کلمه کافی است.',
+    ur: 'اب سے تجاویز کم ہوں گی۔ دوبارہ زیادہ چاہییں تو بس ایک لفظ کافی ہے۔',
+}
 /* cspell:enable */
+
+export const proposesLess = (locale: string | null): string =>
+    lessWords[locale ?? 'en'] ?? lessWords.en!
 
 export const dotNoticeLocales = Object.keys(words)
 

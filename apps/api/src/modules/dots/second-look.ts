@@ -97,6 +97,24 @@ export const askedInstructions = `You receive JSON: message, which a companion w
 
 Answer with one JSON object only: {"send":true|false,"why":"a few words"}. send is true when they asked for it.`
 
+export const addedInstructions = `You compare posts with what a person told their writer. You receive JSON: project, its name; said, all they told; and posts. Find in each post what it states as a fact and said does not hold: a moment, a place, a gesture, a reason, a result, a number, a promise. A joke, an opinion, another wording, a sum or an invitation to come is not one.
+
+Answer with one JSON object only: {"added":["the words of the post, copied"]}. An empty list is right when nothing was added.`
+
+/** The words that are really in the posts among those an answer names. */
+export function readAdded(answer: string, posts: readonly string[]): readonly string[] {
+    try {
+        const { added } = JSON.parse(/\{[\s\S]*\}/.exec(answer)?.[0] ?? '') as { added?: unknown }
+        return Array.isArray(added)
+            ? [...new Set(added.filter(item => typeof item === 'string'))]
+                  .filter(item => item.trim() !== '' && posts.some(post => post.includes(item)))
+                  .slice(0, 8)
+            : []
+    } catch {
+        return []
+    }
+}
+
 export function readVerdict(
     answer: string,
     /** The word of the question that is answered yes or no. */

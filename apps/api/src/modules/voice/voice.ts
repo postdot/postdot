@@ -130,7 +130,8 @@ export function createVoiceService(options: {
     const { manual, guidelines, access, compiler } = options
     const store = createPostVersionsStore(options.database)
     const now = options.now ?? Date.now
-    const refusals = new Map<string, number>()
+    /** The versions that were sent back, and how often in a row. */
+    const refusals = new Map<string, { readonly at: number; readonly tries: number }>()
     const published = options.database.sql.statement<{ count: number | string }, [string]>(
         `select count(*) as count from publications where project_id = ?1 and state = 'published'`
     )
@@ -324,27 +325,31 @@ export function createVoiceService(options: {
             }
         }
         // Said once; then what differs is shown, rather than asking a small model again and again.
-        const repeated = repeatedVersions(versions.map(({ texts }) => Object.values(texts)[0]!))
-        if (repeated.length > 0) {
-            const key = `${userId} ${projectId}`
-            const again = (refusals.get(key) ?? 0) > now() - retried
-            if (!again) refusals.set(key, now())
-            const names = repeated.map(index => versions[index]!.name).join(', ')
-            if (!again)
-                throw new VoiceError(
-                    422,
-                    'versions_too_close',
-                    `Too close: ${names} says the same thing as another version, in almost the same words. Keep the facts and start from another idea: another first sentence, another length, another ending.`
-                )
-            versions = versions.filter((_, index) => !repeated.includes(index))
-            if (versions.length < postVersionsMin)
-                throw new VoiceError(
-                    422,
-                    'versions_too_close',
-                    'Still the same text. Do not try again: write one post.'
-                )
+        const key = `${userId} ${projectId}`
+        const before = refusals.get(key)
+        const tries = before !== undefined && before.at > now() - retried ? before.tries : 0
+        const refuse = (message: string) => {
+            refusals.set(key, { at: now(), tries: tries + 1 })
+            return new VoiceError(422, 'versions_too_close', message)
         }
-        refusals.delete(`${userId} ${projectId}`)
+        const main = versions.map(({ texts }) => Object.values(texts)[0]!)
+        let repeated = repeatedVersions(main, true)
+        if (tries === 0 && repeated.length > 0) {
+            const names = repeated.map(index => versions[index]!.name).join(', ')
+            throw refuse(
+                `Too close: ${names} tells the same things as another version, and another order or other words change nothing. Send all of them again, with that one written anew: it keeps the news and what a reader needs to come or buy, leaves out what the others explain, and tells or jokes about something they do not.`
+            )
+        }
+        // A subject with few facts leaves no other way: only the same words are too much then.
+        if (versions.length - repeated.length < postVersionsMin) repeated = repeatedVersions(main)
+        versions = versions.filter((_, index) => !repeated.includes(index))
+        if (versions.length < postVersionsMin)
+            throw refuse(
+                tries < 2
+                    ? 'Still the same text. One last time, send two: one plain sentence with the news, and one that starts from another of their facts and laughs at the project.'
+                    : 'Still the same text. Do not try again: write one post.'
+            )
+        refusals.delete(key)
 
         let given: number | undefined
         const media = []

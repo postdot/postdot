@@ -93,7 +93,8 @@ describe('versions of one post', () => {
             project: 'Rainfall',
             subject: 'The pump',
             channels: ['Rainfall News'],
-            versions: pump.map(version => ({ starts_from: 'a fact', ...version })),
+            news: 'A free pump',
+            versions: pump.map(version => ({ tells: 'a fact', ...version })),
         }))
         await say('Give me several proposals about the pump')
         const [block] = await blocks()
@@ -238,6 +239,63 @@ describe('versions of one post', () => {
         ])
     })
 
+    test('the same facts in another order are the same text', async () => {
+        const facts = [
+            {
+                name: 'Sober',
+                text: 'The choir needs tenors. Rehearsal on Tuesday at seven in the market hall, and nobody has to read music.',
+            },
+            {
+                name: 'Warm',
+                text: 'Tuesday at seven, rehearsal in the market hall: nobody has to read music, and the choir needs tenors.',
+            },
+            {
+                name: 'Deadpan',
+                text: 'Two tenors against thirty-one sopranos: the vote was quick. Rehearsal on Tuesday at seven.',
+            },
+        ]
+        const body = { subject: 'Tenors', channels: ['Rainfall News'], versions: facts }
+        const first = await http('POST', '/post-versions', body)
+        expect(first.body.error).toMatchObject({ code: 'versions_too_close' })
+        expect(first.body.error.message).toContain('Warm')
+        const second = await http('POST', '/post-versions', body)
+        expect(second.body.versions.map(({ name }: { name: string }) => name)).toEqual([
+            'Sober',
+            'Deadpan',
+        ])
+    })
+
+    test('what nobody told the bot is sent back once, and only what is really in a text', async () => {
+        const asked: string[] = []
+        world.small = async ({ system, user }) => {
+            if (!system.includes('compare posts')) return { text: '' }
+            asked.push(user)
+            return { text: '{"added":["never frowns","a word that is in none"]}' }
+        }
+        const results: string[] = []
+        world.mind = seen => {
+            results.splice(0, results.length, ...seen.results)
+            return seen.results.length < 2
+                ? {
+                      call: 'propose_versions',
+                      args: {
+                          project: 'Rainfall',
+                          subject: 'The pump',
+                          channels: ['Rainfall News'],
+                          news: 'A free pump',
+                          versions: pump.map(version => ({ tells: 'a fact', ...version })),
+                      },
+                  }
+                : 'Here.'
+        }
+        await say('Give me several proposals about the pump that works nights')
+        expect(asked).toHaveLength(1)
+        expect(asked[0]).toContain('the pump that works nights')
+        expect(results[0]).toContain('never frowns')
+        expect(results[0]).not.toContain('a word that is in none')
+        expect(await blocks()).toMatchObject([{ kind: 'versions' }])
+    })
+
     test('somebody outside the project sees nothing; a viewer reads and does not choose', async () => {
         const set = await propose()
         const eve = await world.signUp('Eve')
@@ -303,7 +361,8 @@ describe('a post asked for while nothing says how the project speaks', () => {
                             project: 'Rainfall',
                             subject: 'The pump',
                             channels: ['Rainfall News'],
-                            versions: pump.map(version => ({ starts_from: 'a fact', ...version })),
+                            news: 'A free pump',
+                            versions: pump.map(version => ({ tells: 'a fact', ...version })),
                         },
                     }
                   : 'Take one, and tell me who it is for.'

@@ -26,8 +26,9 @@ import { isRecord, type AssistantApi } from '../assistant/tool-support'
 import { createProjectToolName } from '../projects/project-tool'
 import { addReads, readParts, type OutsideReads } from '../sources/source-reads'
 import { readSourceToolName, searchSourcesToolName } from '../sources/source-tools'
-import { voiceToolNames } from '../voice/voice-tools'
+import { proposeVersionsToolName, voiceToolNames } from '../voice/voice-tools'
 import { usesDashes } from './dashes'
+import { waitingCardsMax } from './initiative'
 import type { DotMemory } from './memory'
 import { commentBlock, inboxComment } from './shows'
 
@@ -74,9 +75,6 @@ export interface CardReason {
     /** What it read elsewhere, as far as it is known. */
     readonly seen?: readonly OutsideSight[]
 }
-
-/** Cards that may wait at once after turns the person did not start. */
-export const waitingCardsMax = 3
 
 export const dotPermissions = (
     database: DatabaseHandle,
@@ -241,14 +239,30 @@ export function createDotHands(options: {
         dot: DotRecord,
         snapshot: AssistantApprovalSnapshot
     ) => Promise<string | null>
+    /** What these posts say that nobody told the bot; empty when they stand on something it read. */
+    readonly notTheirs: (
+        dot: DotRecord,
+        turn: DotTurnRecord,
+        project: { readonly id: string; readonly name: string },
+        posts: readonly string[]
+    ) => Promise<readonly string[]>
     /** Whether something says how a project speaks (ADR-121); null when nobody can tell. */
     readonly voiceKnown: (projectId: string) => Promise<boolean | null>
     /** The switch that stops everything nobody started (ADR-105). */
     readonly stopped: () => Promise<boolean>
 }) {
     const { life, memory, now } = options
-    /** The turns that were told to show versions. */
-    const suggested = new Set<string>()
+    /** What a turn was told once. */
+    const told = new Set<string>()
+    /** Whether this is the first time. */
+    function once(turn: DotTurnRecord, what: string): boolean {
+        const key = `${what}:${turn.id}`
+        if (told.has(key)) return false
+        // A turn is short: what is old here is over.
+        if (told.size > 200) told.clear()
+        told.add(key)
+        return true
+    }
 
     /** The first private word an action would let out. */
     async function leak(dotId: string, text: string): Promise<string | null> {
@@ -289,10 +303,23 @@ export function createDotHands(options: {
                             target
         )
         const alone = turn.kind === 'wake' || turn.kind === 'event'
-        if (alone && waiting.length - same.length >= waitingCardsMax)
+        // Somebody who wants few proposals gets those they count on, and what repairs something.
+        if (
+            alone &&
+            dot.initiative === 'little' &&
+            !(await life.turnHappenings(dot.id, turn.id)).some(
+                ({ kind }) => kind === 'wake' || kind === 'failed'
+            )
+        )
             return {
                 kind: 'refuse',
-                why: `Not done: ${waitingCardsMax} cards already wait for their answer. Another one now would only pile up.`,
+                why: 'Not done: they want few proposals, and nobody asked for this one. When it must not wait, tell them in a few words; otherwise leave it.',
+            }
+        const most = waitingCardsMax[dot.initiative]
+        if (alone && waiting.length - same.length >= most)
+            return {
+                kind: 'refuse',
+                why: `Not done: ${most === 1 ? 'a card already waits' : `${most} cards already wait`} for their answer. Another one now would only pile up.`,
             }
         // One turn, one call, one card: a restart finds the one it made.
         const id = createHash('sha256').update(`${turn.id}:${call.id}`).digest('hex').slice(0, 32)
@@ -373,7 +400,20 @@ export function createDotHands(options: {
             )
                 await options.readElsewhere(turn, call)
             if (voiceToolNames.has(call.name)) {
-                const { id } = await resolveAssistantToolProject(api, call.arguments.project)
+                const project = await resolveAssistantToolProject(api, call.arguments.project)
+                const { id } = project
+                if (call.name === proposeVersionsToolName && once(turn, 'added')) {
+                    const { versions } = call.arguments
+                    const posts = (Array.isArray(versions) ? versions : []).flatMap(version =>
+                        isRecord(version) && typeof version.text === 'string' ? [version.text] : []
+                    )
+                    const added = await options.notTheirs(dot, turn, project, posts)
+                    if (added.length > 0)
+                        return {
+                            kind: 'refuse',
+                            why: `Not shown yet: they may never have said ${added.map(part => `“${part}”`).join(', ')}. Send the same versions again and change only that: what is not theirs goes, a joke or what they did say stays.`,
+                        }
+                }
                 return {
                     kind: 'run',
                     projectId: id,
@@ -417,17 +457,13 @@ export function createDotHands(options: {
             if (
                 call.name === 'create_draft' &&
                 !alone &&
-                !suggested.has(turn.id) &&
-                (await options.voiceKnown(project.id)) === false
-            ) {
-                // A turn is short: what is old here is over.
-                if (suggested.size > 200) suggested.clear()
-                suggested.add(turn.id)
+                (await options.voiceKnown(project.id)) === false &&
+                once(turn, 'versions')
+            )
                 return {
                     kind: 'refuse',
                     why: 'Not done: nothing says yet how this project speaks. Show versions with propose_versions, and they take one. Only if they gave you the exact text, or asked for a single post, call create_draft again.',
                 }
-            }
             if (call.name === 'create_draft') {
                 const silent = await withoutDescription(api, project.id, call.arguments)
                 if (silent !== null)

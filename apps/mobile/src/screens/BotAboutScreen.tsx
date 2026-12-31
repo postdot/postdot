@@ -11,7 +11,7 @@ import {
     type DotPermissions,
     type DotWaking,
 } from '@postdot/core/bot-conversation'
-import { botNameMax, botPurposeMax } from '@postdot/core/bots'
+import { botInitiatives, botNameMax, botPurposeMax, type BotInitiative } from '@postdot/core/bots'
 import { useRouter } from 'expo-router'
 import { useEffect, useEffectEvent, useState, type ReactNode } from 'react'
 import { Pressable, Text, TextInput, View } from 'react-native'
@@ -958,6 +958,23 @@ function Permissions({
     )
 }
 
+const INITIATIVES: Readonly<
+    Record<BotInitiative, { readonly name: StudioMessageKey; readonly note: StudioMessageKey }>
+> = {
+    little: {
+        name: studioKey('dot_initiative_little_label'),
+        note: studioKey('dot_initiative_little_note'),
+    },
+    some: {
+        name: studioKey('dot_initiative_some_label'),
+        note: studioKey('dot_initiative_some_note'),
+    },
+    lot: {
+        name: studioKey('dot_initiative_lot_label'),
+        note: studioKey('dot_initiative_lot_note'),
+    },
+}
+
 const AMOUNTS: Readonly<Record<DotAmount, StudioMessageKey>> = {
     little: studioKey('dot_monthly_little_label'),
     normal: studioKey('dot_monthly_normal_label'),
@@ -1045,6 +1062,23 @@ function Settings({
                                 change('PATCH', '', { manner: text === '' ? null : text })
                             }
                         />
+                        {bot.initiative === undefined ? null : (
+                            <MenuRow
+                                fill
+                                label={say('dot_initiative_label')}
+                                value={say(INITIATIVES[bot.initiative].name)}
+                                detail={say(INITIATIVES[bot.initiative].note)}
+                                disabled={pending}
+                                groups={[
+                                    botInitiatives.map(level => ({
+                                        id: level,
+                                        label: say(INITIATIVES[level].name),
+                                        selected: level === bot.initiative,
+                                        onPress: () => save({ initiative: level }),
+                                    })),
+                                ]}
+                            />
+                        )}
                     </GroupedSection>
                     <GroupedSection>
                         <SettingsRow

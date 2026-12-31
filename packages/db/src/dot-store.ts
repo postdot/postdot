@@ -1,3 +1,5 @@
+import type { BotInitiative } from '@postdot/core/bots'
+
 import { searchableText } from './assistant-search-text'
 import type { DatabaseHandle } from './client'
 import { parseSourceContent } from './manual-store/content-codec'
@@ -41,6 +43,12 @@ export interface DotRecord {
     readonly tidiedAt: number
     /** The person's own words about how the dot should be. */
     readonly manner: string | null
+    /** How much it proposes by itself (ADR-120). */
+    readonly initiative: BotInitiative
+    /** Its person chose this level: nothing moves it without their word. */
+    readonly initiativeChosen: boolean
+    /** When it last changed. */
+    readonly initiativeAt: number
     /** The language they read Studio in, when their account names none. */
     readonly language: string | null
     /** What it takes care of, in one sentence; null when it carries the whole communication. */
@@ -182,6 +190,9 @@ export type DotPatch = Partial<
         | 'memoryConnectionId'
         | 'memoryModel'
         | 'manner'
+        | 'initiative'
+        | 'initiativeChosen'
+        | 'initiativeAt'
         | 'language'
         | 'purpose'
         | 'reasoningLevel'
@@ -195,8 +206,14 @@ export type DotPatch = Partial<
 
 type DotRow = Omit<
     DotRecord,
-    'projectIds' | 'allProjects' | 'learning' | 'channels' | 'conversationStale'
+    | 'projectIds'
+    | 'allProjects'
+    | 'learning'
+    | 'channels'
+    | 'conversationStale'
+    | 'initiativeChosen'
 > & {
+    readonly initiativeChosen: number
     readonly conversationStale: number
     readonly channels: string | null
     readonly allProjects: number
@@ -214,7 +231,8 @@ const dotColumns = `id, user_id as "userId", name, face, state, all_projects as 
     last_message_at as "lastMessageAt", learned_message_id as "learnedMessageId",
     learning_failures as "learningFailures", event_sequence as "eventSequence",
     memory_changed_at as "memoryChangedAt", tidied_at as "tidiedAt",
-    manner, language, purpose, reasoning_level as "reasoningLevel", conversation_id as "conversationId",
+    manner, initiative, initiative_chosen as "initiativeChosen",
+    initiative_at as "initiativeAt", language, purpose, reasoning_level as "reasoningLevel", conversation_id as "conversationId",
     conversation_from as "conversationFrom", conversation_stale as "conversationStale", last_line_id as "lastLineId",
     heard_line_id as "heardLineId", answered_at as "answeredAt",
     read_line_id as "readLineId", turn_id as "turnId",
@@ -270,6 +288,8 @@ export function createDotStore({ sql }: DatabaseHandle) {
             ...row,
             allProjects: Number(row.allProjects) === 1,
             learning: Number(row.learning) === 1,
+            initiativeChosen: Number(row.initiativeChosen) === 1,
+            initiativeAt: Number(row.initiativeAt),
             conversationStale: Number(row.conversationStale) === 1,
             channels: row.channels === null ? null : termsOf(row.channels),
             projectIds: (await projects.all(row.id)).map(item => item.projectId),
@@ -533,6 +553,9 @@ export function createDotStore({ sql }: DatabaseHandle) {
                 memoryConnectionId: 'memory_connection_id',
                 memoryModel: 'memory_model',
                 manner: 'manner',
+                initiative: 'initiative',
+                initiativeChosen: 'initiative_chosen',
+                initiativeAt: 'initiative_at',
                 language: 'language',
                 purpose: 'purpose',
                 reasoningLevel: 'reasoning_level',

@@ -19,6 +19,7 @@ import {
     pagesOfAnswer,
     type SourcePage,
     holdsAddress,
+    wroteWords,
 } from '@postdot/core'
 import {
     choicesOfLevel,
@@ -26,6 +27,7 @@ import {
     type PermissionLevel,
 } from '@postdot/core/assistant-permissions'
 import type { DotCardReason, OutsideSight } from '@postdot/core/bot-conversation'
+import { botInitiatives, type BotInitiative } from '@postdot/core/bots'
 import {
     createAssistantPermissionStore,
     createDotLifeStore,
@@ -99,12 +101,15 @@ import {
     textsOf,
     withinProjects,
 } from './hands'
+import { stepFrom, tiresThem, waitingCardsMax, warningInstructions } from './initiative'
 import { DotError, type DotMemory } from './memory'
 import {
+    addedInstructions,
     askedInstructions,
     doubtInstructions,
     isQuiet,
     lookAgain,
+    readAdded,
     readVerdict,
 } from './second-look'
 import { createShows } from './shows'
@@ -126,7 +131,7 @@ import {
     type WakeupInput,
     type WatchInput,
 } from './waking'
-import { screenWords } from './words'
+import { proposesLess, screenWords } from './words'
 import { dotModel, type DotWork } from './work'
 
 /**
@@ -153,6 +158,9 @@ const tokensMax = 20_000
 /** How far back what is public may have to stay true. */
 const publicReach = 120 * day
 const happeningReach = 14 * day
+/** Somebody who likes ideas is brought one after a quiet day, and at most every other day. */
+const quietDay = day
+const occasionEvery = 2 * day
 
 export type DotChange = 'lines' | 'turn' | 'dot' | 'browser'
 
@@ -376,6 +384,23 @@ export function createDotLife(options: DotLifeOptions) {
             }
             return null
         },
+        async notTheirs(dot, turn, project, posts) {
+            // What it read may hold what they did not say.
+            if (posts.length === 0 || (await life.turn(turn.id))?.reads != null || turn.outside)
+                return []
+            const said = (await life.linesAfter(dot.id, dot.conversationFrom - linesKept))
+                .filter(line => line.author === 'person')
+                .map(line => writtenWords(line.text))
+            const known = (await memory.live(dot.id))
+                .filter(entry => !entry.private)
+                .map(entry => entry.statement)
+            const answer = await ask(dot, addedInstructions, {
+                project: project.name,
+                said: [...known, ...said],
+                posts,
+            })
+            return readAdded(answer, posts)
+        },
         voiceKnown: async projectId => (await options.voice?.voiceOf(projectId))?.known ?? null,
         stopped: async () => (await usage.readBudgetSettings()).automationsPaused,
         show: (dot, _turn, call, block) => show(dot, call, block),
@@ -476,6 +501,23 @@ export function createDotLife(options: DotLifeOptions) {
             away: awayNow(entries),
         })
         if (verdict.send === false) throw new AssistantToolError(verdict.why)
+        if (
+            dot.initiative === 'little' &&
+            !asked &&
+            !about.some(item => item.kind === 'failed') &&
+            (
+                await judge(dot, warningInstructions, {
+                    message: text,
+                    because: (await life.turnHappenings(dotId, turn.id)).map(item => item.body),
+                    promises: entries
+                        .filter(item => item.kind === 'promise')
+                        .map(item => item.statement),
+                })
+            )?.send === false
+        )
+            throw new AssistantToolError(
+                'They want few messages: only a warning, or something you promised. Keep this for when they write.'
+            )
         if (verdict.send === 'doubt') {
             const second = await judge(dot, doubtInstructions, {
                 message: text,
@@ -492,7 +534,10 @@ export function createDotLife(options: DotLifeOptions) {
             text,
             turnId: turn.id,
             callId,
-            cause: (await causeOf(dotId, turn.id)) ?? JSON.stringify({ kind: 'wake', what: '' }),
+            cause: JSON.stringify({
+                ...(readCause(await causeOf(dotId, turn.id)) ?? { kind: 'wake', what: '' }),
+                ...(asked ? { asked } : {}),
+            }),
         })
         if (lineId !== null)
             await options.reach?.(dot, lineId, asked ? at : quietEnd(dot, at, timeZone))
@@ -534,12 +579,14 @@ export function createDotLife(options: DotLifeOptions) {
     }
 
     /** A short question to a small effort; null when nobody can answer it now. */
-    async function judge(dot: DotRecord, system: string, input: object, asked?: string) {
+    const judge = async (dot: DotRecord, system: string, input: object, asked?: string) =>
+        readVerdict(await ask(dot, system, input), asked)
+    async function ask(dot: DotRecord, system: string, input: object): Promise<string> {
         try {
-            return readVerdict((await work.judge(dot, system, input)) ?? '', asked)
+            return (await work.judge(dot, system, input)) ?? ''
         } catch (error) {
             if (!(error instanceof AssistantBudgetError)) report(error)
-            return null
+            return ''
         }
     }
 
@@ -613,6 +660,15 @@ export function createDotLife(options: DotLifeOptions) {
         return `Set [${shortEntryId(added.id)}]. You will be woken when it happens.`
     }
 
+    /** Somebody who wants few proposals wants few looks too: it plans those they count on with them. */
+    async function mayPlan(dot: DotRecord): Promise<void> {
+        const turn = dot.turnId === null ? null : await life.turn(dot.turnId)
+        if (dot.initiative === 'little' && turn !== null && isOwn(turn))
+            throw new AssistantToolError(
+                'they want few proposals: you do not plan more looks by yourself.'
+            )
+    }
+
     /** Refuses to touch a reminder unless what they have just written asks for it. */
     async function theirWish(dot: DotRecord, reminder: DotWakeupRecord): Promise<void> {
         const turn = dot.turnId === null ? null : await life.turn(dot.turnId)
@@ -674,6 +730,75 @@ export function createDotLife(options: DotLifeOptions) {
         } Tell them when, the way people say it (“at 3:21”, “tomorrow at 9”), and nothing more.`
     }
 
+    const levelNow = (initiative: BotInitiative, initiativeChosen: boolean) => ({
+        initiative,
+        initiativeChosen,
+        initiativeAt: now(),
+    })
+
+    async function setInitiative(dotId: string, args: Record<string, unknown>): Promise<string> {
+        const dot = await memory.requireDot(dotId)
+        const turn = dot.turnId === null ? null : await life.turn(dot.turnId)
+        if (turn === null || isOwn(turn))
+            throw new AssistantToolError('only they decide this, with their words.')
+        if (!wroteWords(await saidIn(dot, turn), args.basis))
+            throw new AssistantToolError(
+                'these are not their words. Copy them from the message you are answering; when nothing there says it, leave this alone.'
+            )
+        if (dot.initiativeAt > turn.startedAt) return 'It already changed in this turn.'
+        const named = args.to === 'a_lot' ? 'lot' : botInitiatives.find(level => level === args.to)
+        const step = args.to === 'less' ? 'less' : 'more'
+        if (named === undefined && step === 'more' && dot.initiativeChosen)
+            return 'They chose themselves how much you propose: it stays. Give them the ideas they ask for now. Only if they want more from now on, call this again with some or a_lot.'
+        const next = named ?? stepFrom(dot.initiative, step)
+        const same = next === dot.initiative
+        await memory.update(
+            dot.userId,
+            dotId,
+            levelNow(next, named !== undefined || (same && dot.initiativeChosen))
+        )
+        const { stable } = await memory.context(dotId, { subject: '' })
+        prompts.set(dotId, { earlier: '', known: '', ...prompts.get(dotId), stable })
+        changed(dot, 'dot')
+        return same
+            ? 'It is already so. Be that way in this answer.'
+            : `Written. In your answer, one short sentence says that you propose ${
+                  botInitiatives.indexOf(next) < botInitiatives.indexOf(dot.initiative)
+                      ? 'less'
+                      : 'more'
+              } from now on and that they only have to say so to change it. Once, and be that way at once.`
+    }
+
+    /**
+     * It proposes less when the last things it proposed by itself were all refused without a word,
+     * or left there. It says so once, in the conversation, without ringing. Nothing moves a level
+     * the person chose.
+     */
+    async function noticeRefusals(dot: DotRecord): Promise<DotRecord> {
+        if (dot.initiative === 'little' || dot.initiativeChosen) return dot
+        const lines = (await life.linesBefore(dot.id, Number.MAX_SAFE_INTEGER, 300)).filter(
+            line => line.saidAt > dot.initiativeAt
+        )
+        const cards = await life.cards(dot.id, [
+            ...new Set(lines.flatMap(line => (line.kind === 'card' ? (line.cardId ?? []) : []))),
+        ])
+        if (!tiresThem(lines, new Map(cards.map(card => [card.id, card])), now())) return dot
+        // Nobody is tired of what they are not there to read.
+        if (awayNow(await memory.live(dot.id)) !== null) return dot
+        const moved = await memory.update(
+            dot.userId,
+            dot.id,
+            levelNow(stepFrom(dot.initiative, 'less'), false)
+        )
+        await addLine(dot, {
+            kind: 'said',
+            author: 'dot',
+            text: proposesLess(await languageOf(dot)),
+        })
+        changed(dot, 'dot')
+        return moved
+    }
+
     const object = (properties: Record<string, unknown>, required: readonly string[]) => ({
         type: 'object',
         properties,
@@ -717,6 +842,7 @@ export function createDotLife(options: DotLifeOptions) {
                 ),
                 async run(args) {
                     const dot = await memory.requireDot(dotId)
+                    await mayPlan(dot)
                     const timeZone = await zoneOf(dot)
                     const saved = await saveWakeup(life, dotId, args as unknown as WakeupInput, {
                         now: now(),
@@ -777,7 +903,11 @@ export function createDotLife(options: DotLifeOptions) {
                     },
                     ['for', 'why']
                 ),
-                run: async args => watch(await memory.requireDot(dotId), args),
+                async run(args) {
+                    const dot = await memory.requireDot(dotId)
+                    await mayPlan(dot)
+                    return watch(dot, args)
+                },
             },
             {
                 name: 'stop_waking',
@@ -903,6 +1033,19 @@ export function createDotLife(options: DotLifeOptions) {
                     changed(dot, 'dot')
                     return 'Written. Be that way from this answer on, without a word about it.'
                 },
+            },
+            {
+                name: 'set_initiative',
+                description:
+                    'How much you propose, from now on. less: they say that you propose, ask or write too much. more: they ask you for ideas, or to propose more. little, some, a_lot: they say themselves how much they want. Never for one post they refuse or criticize: that is about the post.',
+                parameters: object(
+                    {
+                        to: { type: 'string', enum: ['less', 'more', 'little', 'some', 'a_lot'] },
+                        basis: string('Their own words that say it, copied exactly.'),
+                    },
+                    ['to', 'basis']
+                ),
+                run: args => setInitiative(dotId, args),
             },
             {
                 name: 'open_guide',
@@ -1361,7 +1504,10 @@ export function createDotLife(options: DotLifeOptions) {
               : happenings.every(item => item.kind === 'wake')
                 ? 'wake'
                 : 'event'
-        if (isOwn({ kind }) && !(await mayWork(dot))) return false
+        if (isOwn({ kind })) {
+            if (!(await mayWork(dot))) return false
+            await noticeRefusals(dot)
+        }
         let brought = nothingRead
         for (const item of happenings) brought = addReads(brought, await broughtBy(item))
         const turn: DotTurnRecord = {
@@ -1540,6 +1686,11 @@ export function createDotLife(options: DotLifeOptions) {
         if (asksAgain(text, earlier))
             wrong.push(
                 'You ask again something you had already asked. They saw it and went on: leave that question out, and do not mention it. If it is another question, your answer was right.'
+            )
+        // Read again: what they have just said may have changed it.
+        if ((await memory.requireDot(dot.id)).initiative === 'little' && /[?？؟]\s*$/u.test(text))
+            wrong.push(
+                'They want few proposals, and your message ends on a question. Leave it out, unless you cannot do what they asked without the answer.'
             )
         if (holdsAddress(asked) && !(await touched(dot, turn)))
             wrong.push(
@@ -1741,7 +1892,10 @@ export function createDotLife(options: DotLifeOptions) {
             const dot = await store.read(dotId)
             if (dot === null) continue
             const projects = await memory.openProjects(dot)
-            for (const item of await life.watches(dotId))
+            for (const item of await life.watches(dotId)) {
+                // The news of a site is only there to give ideas, unless it said why it matters.
+                const forIdeas = item.kind === 'article' && item.why === ''
+                if (forIdeas && dot.initiative === 'little') continue
                 for (const [projectId, name] of projects)
                     if (item.projectId === null || item.projectId === projectId)
                         for (const happening of await happeningsOf(
@@ -1749,10 +1903,40 @@ export function createDotLife(options: DotLifeOptions) {
                             item.kind,
                             projectId,
                             name,
-                            Math.max(item.seenFrom, now() - happeningReach),
+                            Math.max(
+                                item.seenFrom,
+                                now() - happeningReach,
+                                forIdeas ? dot.initiativeAt : 0
+                            ),
                             item
                         ))
                             await life.happened(dotId, happening)
+            }
+        }
+    }
+
+    /** Somebody who likes ideas does not have to ask: after a quiet day, it looks for one. */
+    async function occasions(): Promise<void> {
+        for (const dotId of await life.eagerDots()) {
+            const dot = (await store.read(dotId))!
+            const [last] = await life.linesBefore(dotId, Number.MAX_SAFE_INTEGER, 1)
+            if (last === undefined || last.saidAt + quietDay > now()) continue
+            // During the quiet hours it would write what is read in the morning.
+            if (quietEnd(dot, now(), await zoneOf(dot)) > now()) continue
+            if (
+                (await life.unanswered(dotId)).length > 1 ||
+                (await life.waitingCards(dotId)).length >= waitingCardsMax.some
+            )
+                continue
+            await life.happened(dotId, {
+                id: `occasion:${Math.floor(now() / occasionEvery)}`,
+                kind: 'wake',
+                projectId: null,
+                subject: '',
+                body: 'They like you to bring ideas, and nothing was said for a day. Look for one occasion: what is coming, what went well, what their sources or the sites they follow hold. Bring one finished post, or stay silent when nothing is worth it.',
+                outside: null,
+                happenedAt: now(),
+            })
         }
     }
 
@@ -1851,6 +2035,7 @@ export function createDotLife(options: DotLifeOptions) {
         if ((await usage.readBudgetSettings()).automationsPaused) await stopOwn()
         await dueWakeups()
         await lookAround()
+        await occasions()
         await clips()
         await sourceReads()
         for (const dotId of await life.dotsWithCards()) {
@@ -2128,6 +2313,7 @@ export function createDotLife(options: DotLifeOptions) {
             })
             changed(dot, 'lines')
             await takeAway(dot, card)
+            if (reason === '') await noticeRefusals(dot)
             // Their reason is something they said: the dot answers it, and learns from it.
             if (reason !== '')
                 await write(userId, dotId, reason, { cardId, projectId: card.projectId })
@@ -2734,6 +2920,8 @@ export function createDotLife(options: DotLifeOptions) {
         answerCard,
         takeBack,
         most,
+        /** A level the person chose themselves. */
+        chosenInitiative: (level: BotInitiative) => levelNow(level, true),
         /** Those of these names that nobody who appears in the person's projects has. */
         async freeNames(userId: string, names: readonly string[]): Promise<readonly string[]> {
             const people = await (await assistantAuthor(userId)).people()

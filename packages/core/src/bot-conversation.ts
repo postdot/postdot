@@ -1,7 +1,7 @@
 import type { AssistantApprovalSnapshot } from './assistant-approval'
 import type { AssistantBlock } from './assistant-block'
 import type { PermissionChoice, PermissionFamily, PermissionLevel } from './assistant-permissions'
-import type { BotChoice } from './bots'
+import type { BotChoice, BotInitiative } from './bots'
 import type { SourcePage } from './source-pages'
 
 /** The conversation with a bot, as Studio and the phone read it (ADR-118). */
@@ -17,6 +17,8 @@ export interface Dot {
     readonly manner: string | null
     /** What it takes care of; null when it carries the whole communication. */
     readonly purpose: string | null
+    /** How much it proposes by itself; absent on older servers. */
+    readonly initiative?: BotInitiative
     readonly learning: boolean
     /** Whether it learns now: an administrator may have switched memory off. */
     readonly learns: boolean

@@ -874,6 +874,14 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                     dotId
                 )
             ).map(decodeCard),
+        /** Those whose person likes them to bring ideas, while nothing keeps them busy. */
+        eagerDots: async (): Promise<string[]> =>
+            (
+                await all<{ id: string }>(
+                    `select id from dots where state = 'active' and initiative = 'lot'
+                        and turn_id is null order by id`
+                )
+            ).map(row => row.id),
         dotsWithCards: async (): Promise<string[]> =>
             (
                 await all<{ id: string }>(

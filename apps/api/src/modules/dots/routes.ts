@@ -1,5 +1,13 @@
 import type { PostdotAuth } from '@postdot/auth'
-import { botPurposeMax, readAssistantBlock, type BotChoice, type SourcePage } from '@postdot/core'
+import {
+    botInitiatives,
+    botPurposeMax,
+    isBotInitiative,
+    readAssistantBlock,
+    type BotChoice,
+    type BotInitiative,
+    type SourcePage,
+} from '@postdot/core'
 import {
     choicesOfLevel,
     isPermissionChoice,
@@ -103,6 +111,11 @@ const whole = (value: unknown, least: number, most: number, what: string): numbe
 const orNull = <T>(value: unknown, read: (value: unknown) => T): T | null =>
     value === null ? null : read(value)
 
+function readInitiative(value: unknown): BotInitiative {
+    if (!isBotInitiative(value)) throw invalid(`Choose one of: ${botInitiatives.join(', ')}.`)
+    return value
+}
+
 /** One of the drawn faces: a picture comes through its own route. */
 function drawnFace(value: unknown): string {
     const face = text(value, 'a face')
@@ -199,6 +212,7 @@ export function createDotRoutes(options: DotRoutesOptions) {
             projects: dot.allProjects ? ('all' as const) : dot.projectIds,
             manner: dot.manner,
             purpose: dot.purpose,
+            initiative: dot.initiative,
             learning: dot.learning,
             /** Whether it learns now: the memory switch of the installation counts too. */
             learns: memory.learns(dot),
@@ -319,6 +333,9 @@ export function createDotRoutes(options: DotRoutesOptions) {
                           return purpose === '' ? null : purpose
                       }),
                   }),
+            ...(body.initiative === undefined
+                ? {}
+                : { ...life.chosenInitiative(readInitiative(body.initiative)) }),
             ...conversation,
             ...(reading === undefined
                 ? {}

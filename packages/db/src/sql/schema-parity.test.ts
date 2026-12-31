@@ -135,6 +135,7 @@ describe('portable schema parity (ADR-097 §6)', () => {
                     '0118_project_sources',
                     '0119_source_screens',
                     '0120_post_versions',
+                    '0121_bot_initiative',
                 ])
                 expect(await describeSchema(opened.database)).toEqual(await portableSchema(engine))
             } finally {

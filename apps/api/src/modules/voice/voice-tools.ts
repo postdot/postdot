@@ -47,7 +47,7 @@ const versionsBlock = (projectId: string, value: Record<string, unknown>): Assis
 export const voiceTools: readonly AssistantToolSpec<DisplayResult>[] = [
     {
         name: proposeVersionsToolName,
-        description: `Show versions of one post, for one choice: when they ask for several, or while nothing says how the project speaks. Three, unless they give a number (${postVersionsMin} to ${postVersionsMax}). Not one text in three tones: three ideas nobody could mix up. For example, one says the fact and nothing else, in one or two sentences; one jokes with a straight face, the project laughing at itself, never at its customers; one tells what happened to somebody, from beginning to end. Another first sentence, another length, another ending each time. Only the facts they gave you or you read: no scene, reaction or detail of your own. No slogan, no opening question, no emoji. Nothing is planned and no draft is made until they take one.`,
+        description: `Show versions of one post, for one choice: when they ask for several, or while nothing says how the project speaks. Three, unless they give a number (${postVersionsMin} to ${postVersionsMax}). Not one text said three ways: each gives the news and one other fact of theirs, and leaves the rest to the others: all the facts in every version make one text. For example, one gives the news alone; one jokes with a straight face, the project laughing at itself, never at its customers; one is built on a single detail they gave, a number, a person or what happened. Another first sentence, another length, another ending each time. No slogan, no opening question, no emoji. Nothing is planned and no draft is made until they take one.`,
         approval: false,
         parameters: {
             type: 'object',
@@ -59,6 +59,11 @@ export const voiceTools: readonly AssistantToolSpec<DisplayResult>[] = [
                     description: 'What the post is about, in a few words of their language.',
                 },
                 channels: { type: 'array', items: { type: 'string' }, minItems: 1 },
+                news: {
+                    type: 'string',
+                    description:
+                        'The only facts all versions share, in their words: the news, and what a reader needs to come or buy (when, where, how much). As little as possible.',
+                },
                 versions: {
                     type: 'array',
                     minItems: postVersionsMin,
@@ -66,10 +71,10 @@ export const voiceTools: readonly AssistantToolSpec<DisplayResult>[] = [
                     items: {
                         type: 'object',
                         properties: {
-                            starts_from: {
+                            tells: {
                                 type: 'string',
                                 description:
-                                    'The one fact this version starts from, and no other version does.',
+                                    'The one other fact this version tells and no other does, copied from their words. Empty for the version that gives the news alone.',
                             },
                             name: {
                                 type: 'string',
@@ -77,10 +82,15 @@ export const voiceTools: readonly AssistantToolSpec<DisplayResult>[] = [
                                 description:
                                     'Its way of speaking and not its subject, in one or two everyday words of the language they write to you in: the word there for sober, straight-faced, story. Never an English word to somebody who writes in French. The same way keeps the same name from one post to the next.',
                             },
-                            text: { type: 'string', maxLength: 20_000 },
+                            text: {
+                                type: 'string',
+                                maxLength: 20_000,
+                                description:
+                                    'The post: news and tells and no other fact, in one to three short sentences. Whoever reads only this version knows the news. A gesture, place, moment, reason, feeling or promise they did not write is a mistake, in a story and in a joke too.',
+                            },
                             others,
                         },
-                        required: ['starts_from', 'name', 'text'],
+                        required: ['tells', 'name', 'text'],
                         additionalProperties: false,
                     },
                 },
@@ -100,10 +110,10 @@ export const voiceTools: readonly AssistantToolSpec<DisplayResult>[] = [
                     description: 'The draft these are other versions of, when there is one.',
                 },
             },
-            required: ['project', 'subject', 'channels', 'versions'],
+            required: ['project', 'subject', 'channels', 'news', 'versions'],
             additionalProperties: false,
         },
-        async run({ project: wanted, versions, ...input }, api) {
+        async run({ project: wanted, versions, news: _news, ...input }, api) {
             const project = await resolveProject(api, wanted)
             const made = await ok(
                 api,
@@ -111,10 +121,8 @@ export const voiceTools: readonly AssistantToolSpec<DisplayResult>[] = [
                 `/api/projects/${encode(project.id)}/post-versions`,
                 {
                     ...input,
-                    // Where each starts from only helps to write it.
-                    versions: records(versions).map(
-                        ({ starts_from: _start, ...version }) => version
-                    ),
+                    // The facts only help to write it.
+                    versions: records(versions).map(({ tells: _facts, ...version }) => version),
                 }
             )
             return display(

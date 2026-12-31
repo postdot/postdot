@@ -1,6 +1,6 @@
 import type { AssistantReasoningLevel } from '@postdot/core/assistant-models'
 import type { PermissionChoice } from '@postdot/core/assistant-permissions'
-import { botPurposeMax } from '@postdot/core/bots'
+import { botInitiatives, botPurposeMax, type BotInitiative } from '@postdot/core/bots'
 import { Button } from '@postdot/ui/components/button'
 import { Checkbox } from '@postdot/ui/components/checkbox'
 import {
@@ -898,6 +898,14 @@ const amountLabels: Readonly<Record<DotAmount, () => string>> = {
     free: m.dot_monthly_free_label,
 }
 
+const initiativeLabels: Readonly<
+    Record<BotInitiative, { readonly name: () => string; readonly note: () => string }>
+> = {
+    little: { name: m.dot_initiative_little_label, note: m.dot_initiative_little_note },
+    some: { name: m.dot_initiative_some_label, note: m.dot_initiative_some_note },
+    lot: { name: m.dot_initiative_lot_label, note: m.dot_initiative_lot_note },
+}
+
 const minutesOf = (time: string) => {
     const [hours, minutes] = time.split(':').map(Number)
     return Number.isInteger(hours) && Number.isInteger(minutes) ? hours! * 60 + minutes! : null
@@ -1001,6 +1009,34 @@ function Settings({ dot, change }: { readonly dot: Dot; readonly change: Change 
                         onBlur={saveManner}
                     />
                 </div>
+                {dot.initiative === undefined ? null : (
+                    <SettingsRow
+                        className="flex-nowrap [&>span]:min-w-0"
+                        title={m.dot_initiative_label()}
+                        description={initiativeLabels[dot.initiative].note()}
+                        control={
+                            <Select
+                                value={dot.initiative}
+                                disabled={change.isPending}
+                                onValueChange={initiative => save({ initiative })}>
+                                <SelectTrigger
+                                    aria-label={m.dot_initiative_label()}
+                                    className="min-w-32 justify-between">
+                                    <SelectValue>
+                                        {(key: BotInitiative) => initiativeLabels[key].name()}
+                                    </SelectValue>
+                                </SelectTrigger>
+                                <SelectContent align="end">
+                                    {botInitiatives.map(key => (
+                                        <SelectItem key={key} value={key}>
+                                            {initiativeLabels[key].name()}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        }
+                    />
+                )}
             </SettingsCard>
             <SettingsCard>
                 <SettingsRow
