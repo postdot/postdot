@@ -99,6 +99,26 @@ describe('it moves by itself', () => {
         expect(await said()).toHaveLength(before + 1)
     })
 
+    test('what it did meanwhile, named in plain words, changes nothing', async () => {
+        for (const text of ['One', 'Two', 'Three']) {
+            const refused = await proposes(`${text} frost`)
+            await world.rows.addLine({
+                dotId,
+                kind: 'did',
+                author: 'dot',
+                text: 'create_draft',
+                cause: 'A word for beginners',
+                projectId: garden.id,
+                turnId: null,
+                cardId: null,
+                callId: null,
+                saidAt: world.clock,
+            })
+            await refuse(refused)
+        }
+        expect(await level()).toBe('little')
+    })
+
     test('a refusal that says what is wrong with the post is no sign', async () => {
         await refuse(await proposes('The first frost'))
         await refuse(await proposes('The second frost'), 'Too long')
@@ -187,6 +207,22 @@ describe('their words move it', () => {
         world.mind = calls({ to: 'a_lot', basis: 'propose as much as you can' })
         await say('From now on, propose as much as you can.')
         expect(await level()).toBe('lot')
+    })
+})
+
+describe('said and not written', () => {
+    test('it is looked at again; a complaint about one post is left alone', async () => {
+        world.mind = ({ turn, results }) =>
+            !turn.includes('check by Postdot')
+                ? 'Ok, I slow down.'
+                : results.length === 0
+                  ? { call: 'set_initiative', args: { to: 'less', basis: 'Tu m’en proposes trop' } }
+                  : 'I propose less from now on.'
+        await say('Ce post est trop long.')
+        expect(await level()).toBe('some')
+        await say('Tu m’en proposes trop.')
+        expect(await level()).toBe('little')
+        expect((await said()).at(-1)).toBe('I propose less from now on.')
     })
 })
 

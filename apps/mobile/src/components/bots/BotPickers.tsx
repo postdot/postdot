@@ -340,21 +340,23 @@ function Chip({
 }
 
 /** What a bot may do without asking, in three steps, with what the chosen one means under it. */
-export function LevelPicker({
-    level,
-    most = 'alone',
+/** A few levels side by side, the chosen one filled, with what it means under them. */
+export function Segments<Value extends string>({
+    options,
+    value: chosen,
+    hint,
     label,
     disabled = false,
     onChange,
 }: {
-    readonly level: PermissionLevel | null
-    /** The highest level that may be chosen. */
-    readonly most?: PermissionLevel
+    readonly options: readonly { readonly value: Value; readonly label: string }[]
+    readonly value: Value | null
+    readonly hint: string
     readonly label: string
     readonly disabled?: boolean
-    readonly onChange: (level: PermissionLevel) => void
+    readonly onChange: (value: Value) => void
 }) {
-    const { say, theme, locale } = useApp()
+    const { theme, locale } = useApp()
     return (
         <View style={{ gap: 8 }}>
             <View
@@ -368,8 +370,8 @@ export function LevelPicker({
                     borderCurve: 'continuous',
                     backgroundColor: theme.recessed,
                 }}>
-                {permissionLevels.slice(0, permissionLevels.indexOf(most) + 1).map(value => {
-                    const selected = value === level
+                {options.map(({ value, label: name }) => {
+                    const selected = value === chosen
                     return (
                         <Pressable
                             key={value}
@@ -401,15 +403,38 @@ export function LevelPicker({
                                     fontSize: 14,
                                     lineHeight: 19,
                                 }}>
-                                {say(levelWords[value].label)}
+                                {name}
                             </Text>
                         </Pressable>
                     )
                 })}
             </View>
-            <Quiet>
-                {level === null ? say('permission_level_mixed_hint') : say(levelWords[level].hint)}
-            </Quiet>
+            <Quiet>{hint}</Quiet>
         </View>
+    )
+}
+
+export function LevelPicker({
+    level,
+    most = 'alone',
+    ...rest
+}: {
+    readonly level: PermissionLevel | null
+    /** The highest level that may be chosen. */
+    readonly most?: PermissionLevel
+    readonly label: string
+    readonly disabled?: boolean
+    readonly onChange: (level: PermissionLevel) => void
+}) {
+    const { say } = useApp()
+    return (
+        <Segments
+            {...rest}
+            options={permissionLevels
+                .slice(0, permissionLevels.indexOf(most) + 1)
+                .map(value => ({ value, label: say(levelWords[value].label) }))}
+            value={level}
+            hint={level === null ? say('permission_level_mixed_hint') : say(levelWords[level].hint)}
+        />
     )
 }

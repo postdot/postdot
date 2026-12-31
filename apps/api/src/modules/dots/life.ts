@@ -89,7 +89,7 @@ import { projectSourcesContextSection } from '../sources/source-tools'
 import type { ProjectVoice, VoiceService } from '../voice/voice'
 import { versionsText, voiceLines } from '../voice/voice-lines'
 import { acceptedBot, createBotTool, proposeBot, type BotAuthor } from './bots'
-import { asksAgain, asksForPost, asksForReminder, claimsDone } from './claims'
+import { asksAgain, asksForPost, asksForReminder, claimsDone, speaksOfInitiative } from './claims'
 import { seenMark, shortEntryId } from './context'
 import { asksForDashes, usesDashes, withoutDashes } from './dashes'
 import { guideText, guideTopics, openGuideDescription } from './guides'
@@ -1037,7 +1037,7 @@ export function createDotLife(options: DotLifeOptions) {
             {
                 name: 'set_initiative',
                 description:
-                    'How much you propose, from now on. less: they say that you propose, ask or write too much. more: they ask you for ideas, or to propose more. little, some, a_lot: they say themselves how much they want. Never for one post they refuse or criticize: that is about the post.',
+                    'How much you propose, from now on. less: they say that you propose, ask or write too much. more: they want ideas from you in general, or more of them; not one idea for one occasion. little, some, a_lot: they say themselves how much they want. Never for one post they refuse or criticize: that is about the post.',
                 parameters: object(
                     {
                         to: { type: 'string', enum: ['less', 'more', 'little', 'some', 'a_lot'] },
@@ -1688,7 +1688,18 @@ export function createDotLife(options: DotLifeOptions) {
                 'You ask again something you had already asked. They saw it and went on: leave that question out, and do not mention it. If it is another question, your answer was right.'
             )
         // Read again: what they have just said may have changed it.
-        if ((await memory.requireDot(dot.id)).initiative === 'little' && /[?？؟]\s*$/u.test(text))
+        const current = await memory.requireDot(dot.id)
+        const wish = speaksOfInitiative(asked)
+        if (
+            wish !== null &&
+            current.initiativeAt === dot.initiativeAt &&
+            current.initiative !== (wish === 'less' ? 'little' : 'lot') &&
+            !(wish === 'more' && current.initiativeChosen)
+        )
+            wrong.push(
+                `They seem to ${wish === 'less' ? 'say that you propose too much' : 'want more ideas from you'}, and nothing was written. If so, call set_initiative with ${wish}, copy their words, and say in one short sentence that you propose ${wish} from now on and that a word changes it; keep the rest of your answer. If they spoke of something else, your answer was right.`
+            )
+        if (current.initiative === 'little' && /[?？؟]\s*$/u.test(text))
             wrong.push(
                 'They want few proposals, and your message ends on a question. Leave it out, unless you cannot do what they asked without the answer.'
             )

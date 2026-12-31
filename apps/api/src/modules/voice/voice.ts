@@ -340,13 +340,13 @@ export function createVoiceService(options: {
                 `Too close: ${names} tells the same things as another version, and another order or other words change nothing. Send all of them again, with that one written anew: it keeps the news and what a reader needs to come or buy, leaves out what the others explain, and tells or jokes about something they do not.`
             )
         }
-        // A subject with few facts leaves no other way: only the same words are too much then.
+        // A subject with few facts leaves no other way: each only has to add something then.
         if (versions.length - repeated.length < postVersionsMin) repeated = repeatedVersions(main)
         versions = versions.filter((_, index) => !repeated.includes(index))
         if (versions.length < postVersionsMin)
             throw refuse(
                 tries < 2
-                    ? 'Still the same text. One last time, send two: one plain sentence with the news, and one that starts from another of their facts and laughs at the project.'
+                    ? 'Still the same: both tell everything. One last time, send two. The first says the news in one plain sentence and leaves every other fact out. The second starts from one of those other facts, or laughs at the project.'
                     : 'Still the same text. Do not try again: write one post.'
             )
         refusals.delete(key)

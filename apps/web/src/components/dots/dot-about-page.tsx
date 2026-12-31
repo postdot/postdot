@@ -43,7 +43,12 @@ import { AssistantModelPicker } from '@/components/assistant-model-picker'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { FaceOf } from '@/components/dot-face'
 import { DotMissing, useDotProjects } from '@/components/dots/dot-conversation-page'
-import { DotFacePicker, DotLevelPicker, DotProjectPicker } from '@/components/dots/dot-create-page'
+import {
+    DotFacePicker,
+    DotLevelPicker,
+    DotProjectPicker,
+    DotSegments,
+} from '@/components/dots/dot-create-page'
 import { RemoveDot } from '@/components/dots/dot-remove'
 import {
     SettingsCard,
@@ -93,15 +98,19 @@ export function DotAboutPage({ dotId }: { readonly dotId: string }) {
 
 function Section({
     title,
+    id: given,
     anchor,
     children,
 }: {
     readonly title: string
+    /** The id of the title, when something in the section is named by it. */
+    readonly id?: string
     /** What the address names to open the page here. */
     readonly anchor?: string
     readonly children: ReactNode
 }) {
-    const id = useId()
+    const made = useId()
+    const id = given ?? made
     return (
         <section id={anchor} aria-labelledby={id} className="scroll-mt-4 space-y-2">
             <h2 id={id} className="px-1 text-[13px] font-medium text-muted-foreground">
@@ -236,6 +245,23 @@ function About({ dot }: { readonly dot: Dot }) {
                     {data => <Waking dot={dot} waking={data} change={change} />}
                 </Loaded>
             </Section>
+            {dot.initiative === undefined ? null : (
+                <Section title={m.dot_initiative_label()} id={`${dot.id}-initiative`}>
+                    <DotSegments
+                        labelledBy={`${dot.id}-initiative`}
+                        options={botInitiatives.map(value => ({
+                            value,
+                            label: initiativeLabels[value].name(),
+                        }))}
+                        value={dot.initiative}
+                        hint={initiativeLabels[dot.initiative].note()}
+                        disabled={change.isPending}
+                        onChange={initiative =>
+                            change.mutate({ method: 'PATCH', body: { initiative } })
+                        }
+                    />
+                </Section>
+            )}
             <Section title={m.dot_may_title()}>
                 <Loaded query={permissions}>
                     {data => <Permissions permissions={data} change={change} />}
@@ -1009,34 +1035,6 @@ function Settings({ dot, change }: { readonly dot: Dot; readonly change: Change 
                         onBlur={saveManner}
                     />
                 </div>
-                {dot.initiative === undefined ? null : (
-                    <SettingsRow
-                        className="flex-nowrap [&>span]:min-w-0"
-                        title={m.dot_initiative_label()}
-                        description={initiativeLabels[dot.initiative].note()}
-                        control={
-                            <Select
-                                value={dot.initiative}
-                                disabled={change.isPending}
-                                onValueChange={initiative => save({ initiative })}>
-                                <SelectTrigger
-                                    aria-label={m.dot_initiative_label()}
-                                    className="min-w-32 justify-between">
-                                    <SelectValue>
-                                        {(key: BotInitiative) => initiativeLabels[key].name()}
-                                    </SelectValue>
-                                </SelectTrigger>
-                                <SelectContent align="end">
-                                    {botInitiatives.map(key => (
-                                        <SelectItem key={key} value={key}>
-                                            {initiativeLabels[key].name()}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        }
-                    />
-                )}
             </SettingsCard>
             <SettingsCard>
                 <SettingsRow

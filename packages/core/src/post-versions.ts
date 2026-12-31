@@ -101,11 +101,11 @@ function told(text: string): ReadonlySet<string> {
           )
 }
 
-/** How much of the longer text the other one tells, from 0 to 1. A few words tell too little. */
-function tellsTheSame(left: string, right: string): number {
+/** How much of the longer text the other one tells, from 0 to 1; null for too few words. */
+function tellsTheSame(left: string, right: string): number | null {
     const [a, b] = [told(left), told(right)]
     const most = Math.max(a.size, b.size)
-    return most < 6 ? 0 : [...a].filter(word => b.has(word)).length / most
+    return most < 6 ? null : [...a].filter(word => b.has(word)).length / most
 }
 
 /** How much two texts are the same one, from 0 to 1: their facts alone never reach a half. */
@@ -125,13 +125,15 @@ const opening = (text: string) => {
 }
 
 /**
- * Whether a reader would say that these are the same post. Asked `strictly`, the same facts in
- * another order are the same post too; a subject with few facts may leave no other way.
+ * Whether a reader would say that these are the same post. Asked `strictly`, most of the same facts
+ * in another order are the same post too. Otherwise a version only has to add something: news that
+ * needs a day, a place and a price takes much of a short post.
  */
 export function samePostText(left: string, right: string, strictly = false): boolean {
-    if (postTextLikeness(left, right) >= 0.5) return true
+    const same = tellsTheSame(left, right)
+    if (!strictly) return same === null ? postTextLikeness(left, right) >= 0.5 : same >= 0.8
     const opens = opening(left) !== null && opening(left) === opening(right)
-    return strictly && tellsTheSame(left, right) >= (opens ? 0.5 : 0.65)
+    return postTextLikeness(left, right) >= 0.5 || (same ?? 0) >= (opens ? 0.5 : 0.6)
 }
 
 /** The positions of those that repeat an earlier one. */

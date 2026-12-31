@@ -56,7 +56,7 @@ function ofCard(card: DotCardRecord, now: number): Reception {
 
 /**
  * Whether the last things it proposed by itself were all refused without a word, or left there. A
- * warning, a reminder, what they asked for and what they said a word about are no sign.
+ * post that could not leave, a reminder, what they asked for and what they said a word about are no sign.
  */
 export function tiresThem(
     /** The conversation, oldest first. */
@@ -71,6 +71,8 @@ export function tiresThem(
             if (line.cardId === null) asked = line.text
             continue
         }
+        // What it did has its subject there, in plain words.
+        if (line.kind !== 'card' && line.kind !== 'said') continue
         const card =
             line.kind === 'card' && line.cardId !== null ? cards.get(line.cardId) : undefined
         const cause = causeOf(line)

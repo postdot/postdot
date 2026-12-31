@@ -27,6 +27,7 @@ import {
     LevelPicker,
     ProjectPicker,
     Quiet,
+    Segments,
 } from '../components/bots/BotPickers'
 import { askToRemove } from '../components/bots/remove-bot'
 import { useBot, useBotProjects } from '../components/bots/use-bots'
@@ -238,6 +239,22 @@ function About({ bot, onClose }: { readonly bot: Dot; readonly onClose: () => vo
                             <Waking bot={bot} waking={data} pending={pending} change={change} />
                         )}
                     </Loaded>
+                    {bot.initiative === undefined ? null : (
+                        <PageSection title={say('dot_initiative_label')}>
+                            <Heading>{say('dot_initiative_label')}</Heading>
+                            <Segments
+                                label={say('dot_initiative_label')}
+                                options={botInitiatives.map(value => ({
+                                    value,
+                                    label: say(INITIATIVES[value].name),
+                                }))}
+                                value={bot.initiative}
+                                hint={say(INITIATIVES[bot.initiative].note)}
+                                disabled={pending}
+                                onChange={initiative => void change('PATCH', '', { initiative })}
+                            />
+                        </PageSection>
+                    )}
                     <Loaded query={permissions} title={say('dot_may_title')}>
                         {data => (
                             <Permissions permissions={data} pending={pending} change={change} />
@@ -1062,23 +1079,6 @@ function Settings({
                                 change('PATCH', '', { manner: text === '' ? null : text })
                             }
                         />
-                        {bot.initiative === undefined ? null : (
-                            <MenuRow
-                                fill
-                                label={say('dot_initiative_label')}
-                                value={say(INITIATIVES[bot.initiative].name)}
-                                detail={say(INITIATIVES[bot.initiative].note)}
-                                disabled={pending}
-                                groups={[
-                                    botInitiatives.map(level => ({
-                                        id: level,
-                                        label: say(INITIATIVES[level].name),
-                                        selected: level === bot.initiative,
-                                        onPress: () => save({ initiative: level }),
-                                    })),
-                                ]}
-                            />
-                        )}
                     </GroupedSection>
                     <GroupedSection>
                         <SettingsRow

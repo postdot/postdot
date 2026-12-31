@@ -204,7 +204,7 @@ export function registerVoiceRoutes<const Routes extends Record<string, unknown>
                     operationId: 'proposePostVersions',
                     summary: 'Propose versions of one post to choose from',
                     description:
-                        'Two to four versions of the same post, for one choice. Nothing becomes a draft until one is taken. Versions that say the same thing in almost the same words are refused once.',
+                        'Two to four versions of the same post, for one choice. Nothing becomes a draft until one is taken. Versions that tell the same things, whatever the order, are refused once.',
                     tags: ['Posts'],
                 },
             },

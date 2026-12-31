@@ -62,7 +62,7 @@ export const voiceTools: readonly AssistantToolSpec<DisplayResult>[] = [
                 news: {
                     type: 'string',
                     description:
-                        'The only facts all versions share, in their words: the news, and what a reader needs to come or buy (when, where, how much). As little as possible.',
+                        'What all versions share, in one short sentence of their words: what is new, and the day, place and price a reader needs. A number, a reason, a condition, an apology or a person is not in it: each goes to one version.',
                 },
                 versions: {
                     type: 'array',
