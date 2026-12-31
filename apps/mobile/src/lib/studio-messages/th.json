@@ -2488,7 +2488,7 @@
     "permission_chosen_hint": "คุณเลือกเมื่อ {date}",
     "permission_delete_label": "ลบด้วยตัวเอง",
     "permission_extension_hint": "ในส่วนขยายเบราว์เซอร์ จะใช้ระดับที่เลือกไว้ที่นั่นจนกว่าคุณจะเปลี่ยนรายการที่นี่",
-    "permission_level_alone_hint": "เผยแพร่และตอบโดยไม่ต้องรอคุณ แล้วแจ้งให้ทราบ",
+    "permission_level_alone_hint": "บอตอาจโพสต์และตอบโดยไม่ถาม แม้หน้าเว็บหรือความคิดเห็นจะทำให้เข้าใจผิด",
     "permission_level_alone_label": "ทำเอง",
     "permission_level_each_hint": "ถามก่อนทำทุกครั้ง",
     "permission_level_each_label": "ทุกครั้ง",

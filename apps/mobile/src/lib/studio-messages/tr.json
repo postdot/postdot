@@ -2488,7 +2488,7 @@
     "permission_chosen_hint": "{date} tarihinde seçtiniz",
     "permission_delete_label": "Kendi kararıyla silme",
     "permission_extension_hint": "Burada bir satırı değiştirene kadar tarayıcı uzantısında orada seçilen düzey geçerlidir.",
-    "permission_level_alone_hint": "Sizi beklemeden yayınlar ve yanıtlar, sonra size anlatır.",
+    "permission_level_alone_hint": "Bir sayfa veya yorum onu yanıltırsa bile sormadan paylaşım yapabilir ve yanıt verebilir.",
     "permission_level_alone_label": "Tek başına",
     "permission_level_each_hint": "Her işlemden önce sorar.",
     "permission_level_each_label": "Her seferinde",

@@ -6815,7 +6815,7 @@
     "permission_level_alone_label": "Działa samodzielnie",
     "permission_level_each_hint": "Pyta przed każdym działaniem.",
     "permission_level_essential_hint": "Pisze swobodnie i pyta przed publikacją.",
-    "permission_level_alone_hint": "Publikuje i odpowiada bez czekania, a potem o tym informuje.",
+    "permission_level_alone_hint": "Może publikować i odpowiadać bez pytania, nawet gdy strona lub komentarz wprowadzi go w błąd.",
     "permission_level_mixed_hint": "Wybór wiersz po wierszu.",
     "permission_write_label": "Pisanie i porządkowanie",
     "permission_write_hint": "Wersje robocze, obrazy, tagi",

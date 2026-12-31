@@ -6619,7 +6619,7 @@
     "permission_level_alone_label": "خودش انجام می‌دهد",
     "permission_level_each_hint": "پیش از هر کار می‌پرسد.",
     "permission_level_essential_hint": "آزادانه می‌نویسد و پیش از انتشار می‌پرسد.",
-    "permission_level_alone_hint": "بدون انتظار برای شما منتشر می‌کند و پاسخ می‌دهد، سپس به شما می‌گوید.",
+    "permission_level_alone_hint": "حتی اگر صفحه یا نظری آن را گمراه کند، می‌تواند بدون پرسیدن پست بگذارد و پاسخ دهد.",
     "permission_level_mixed_hint": "شما سطر به سطر انتخاب کرده‌اید.",
     "permission_write_label": "نوشتن و مرتب کردن",
     "permission_write_hint": "پیش‌نویس‌ها، تصویرها، برچسب‌ها",

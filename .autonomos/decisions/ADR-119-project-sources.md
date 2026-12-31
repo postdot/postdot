@@ -42,7 +42,10 @@ Behind the off-by-default Labs switch `assistant-source-shell`, `explore_sources
 
 ### 5. "It is ours"
 
-A bot that may act alone still asks once it has read something outside ([ADR-118](ADR-118-dot-life.md) §6). A person can say of one source that the people of the project write everything in it. Reading that source then no longer makes the bot ask, for what it does in that project.
+With leave to act alone, a bot can publish and reply after reading outside
+([ADR-123](ADR-123-bot-approvals.md)). For actions where outside reading still matters, a
+person can say that the project writes everything in a source. Reading it then counts as
+reading the project's own words in that project.
 
 - **It gives nothing else.** The bot needs its leave as before, and the text stays data. It does not concern the Assistant, nor another project of the bot.
 - **It is off until somebody says it**, source by source: an editor of the project, signed in, or an API key with `automation:write`. The key of the Assistant and of the bots does not have that right, and the route refuses it by name too. A bot can say why it asks; the person answers on the card.

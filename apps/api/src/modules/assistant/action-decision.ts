@@ -12,7 +12,7 @@ import {
 import type { PageAutonomy } from '@postdot/core/page-actions'
 
 import type { OutsideReads } from '../sources/source-reads'
-import { personRequests, personWords, type PersonRequest } from './person-request'
+import { offeredActions, personRequests, personWords, type PersonRequest } from './person-request'
 import { contextPrefix } from './view'
 
 /**
@@ -82,6 +82,8 @@ interface PersonAction extends ConversationWork {
     readonly said: string
     readonly snapshot: AssistantApprovalSnapshot
     readonly now: number
+    /** They just said yes to its question. */
+    readonly agreed?: string | null
 }
 
 /** Closer than this, a post is on its way before anybody could look at it. */
@@ -142,17 +144,33 @@ function personAsked(action: PersonAction): boolean {
     const reach = spends.has(tool) ? 'change' : reaches[tool]
     if (reach === undefined) return false
     const { asks, later } = personRequests(said)
+    const proposal = action.agreed ? offeredActions(action.agreed) : null
+    // A question in words the server does not know counts too, except for what cannot be taken back.
+    const agreed =
+        proposal !== null &&
+        (proposal.offers.has(reach) ||
+            (reach === 'publish' && proposal.offers.has('plan')) ||
+            (['publish', 'change'].includes(reach) && proposal.offers.size === 0) ||
+            (reach === 'change' &&
+                !isDated(snapshot) &&
+                (proposal.offers.has('publish') || proposal.offers.has('plan'))))
     const sends = asks.has('publish') || asks.has('plan')
     if (reach === 'publish') {
-        if (!sends) return false
+        if (!sends && !agreed) return false
         const at = snapshot.scheduledAt
         const atOnce = tool === 'retry_failed' || (at !== undefined && at - now < soonMs)
         // Asked for tomorrow, it does not go now.
-        if (atOnce && (!asks.has('publish') || later)) return false
+        if (
+            atOnce &&
+            (agreed
+                ? !proposal.offers.has('publish') || proposal.later
+                : !asks.has('publish') || later)
+        )
+            return false
     } else if (reach === 'change') {
         // Making a draft fit is part of planning it. Another text for what has a date is not.
-        if (!asks.has('change') && !(sends && !isDated(snapshot))) return false
-    } else if (!asks.has(reach)) return false
+        if (!asks.has('change') && !agreed && !(sends && !isDated(snapshot))) return false
+    } else if (!asks.has(reach) && !agreed) return false
 
     // What a reply answers was always written by somebody else: the request alone counts.
     if (reach === 'reply') return true
@@ -170,7 +188,10 @@ function personAsked(action: PersonAction): boolean {
     }
     // A page, or a quotation of one, may name other posts: only what was made here, or what the
     // person pointed at, goes on from there.
-    return !readSomething(action) || snapshot.targets.every(({ id }) => ours(id, action))
+    return (
+        !(readSomething(action) || (agreed && action.everReadOutside)) ||
+        snapshot.targets.every(({ id }) => ours(id, action))
+    )
 }
 
 const readSomething = ({ readOutside, said }: PersonAction) =>
@@ -231,6 +252,8 @@ export interface ActionFacts {
     readonly crossProject: boolean
     /** The newest words of the person, without the choices the model offered them. */
     readonly said: string
+    /** Their newest words only say yes, right after its one question. */
+    agreed?(): Promise<string | null>
     /** The level of the panel, when the person wrote there. Read again at the last moment. */
     level(): Promise<PageAutonomy | null>
     /** What the person chose for this line in this project; null when they chose nothing. */
@@ -240,9 +263,9 @@ export interface ActionFacts {
     /** The bot started this turn on its own initiative (wake-up or watched event). */
     readonly initiative?: boolean
     /**
-     * The leave was given to somebody lasting, for what they do by themselves: a dot told to reply
-     * answers what strangers write, which is what the leave is about. It also goes on with the
-     * drafts it made itself, which nobody sees. It covers nothing else.
+     * The leave was given to somebody lasting, for what they do by themselves (ADR-123): what they
+     * read outside does not take back a leave the person chose. Losing something, spending and the
+     * settings of a project stay out of it.
      */
     readonly standing?: boolean
     /** What the action touches, looked up only when the answer depends on it. */
@@ -310,13 +333,17 @@ export async function decideAction(facts: ActionFacts): Promise<ActionDecision> 
     // Past the limit of a channel is for the person to agree to.
     if (!mayStayQuiet || snapshot.exceedCadence === true) return { kind: 'ask', snapshot }
     const now = facts.now()
-    const action: PersonAction = { tool, said, snapshot, ...work, now }
+    const agreed = inPanel ? null : ((await facts.agreed?.()) ?? null)
+    const action: PersonAction = { tool, said, snapshot, ...work, now, agreed }
     const family = free ? 'write' : familyOf(tool, snapshot, now)
     // Both are read at the last moment: the person may have changed them.
     const levelNow = inPanel ? await facts.level() : null
     if (levelNow === 'each') return { kind: 'ask', snapshot }
     if (family === null || unattended) return { kind: 'ask', snapshot }
     const choice = await facts.choice(family)
+    // A previous grant must not override a later request to review every action.
+    if (!inPanel && family !== 'write' && (await facts.choice('write')) === 'ask')
+        return { kind: 'ask', snapshot }
     const outside = work.everReadOutside || readSomething(action)
     // On a bot's own initiative, Class A settings changes show a card unless the person
     // explicitly gave it leave to act alone, and never run when outside content is in view.
@@ -361,17 +388,24 @@ export async function decideAction(facts: ActionFacts): Promise<ActionDecision> 
         !outside
     )
         return { kind: 'run', snapshot }
+    // They asked for it, or said yes: a card would only ask the same thing again (ADR-123). Asking
+    // before each action, which the line of what it writes tells, still wins.
+    if (
+        !inPanel &&
+        reaches[tool] !== undefined &&
+        (await facts.choice('write')) !== 'ask' &&
+        personAsked(action)
+    )
+        return { kind: 'run', snapshot }
     if ((choice ?? (inPanel ? 'ask' : defaultPermissions[family])) === 'alone') {
-        // What was read from outside may ask for things too. Then the words of the person decide.
-        if (settingsWriteTools.has(tool) && outside)
+        // What was read from outside may ask for things too: without a lasting leave, the words of
+        // the person decide.
+        if ((settingsWriteTools.has(tool) || sourceManageWriteTools.has(tool)) && outside)
             return { kind: 'ask', snapshot, cautious: true }
         const leave =
             facts.standing === true &&
-            (family === 'reply'
-                ? choice === 'alone'
-                : family === 'write' &&
-                  snapshot.targets.length > 0 &&
-                  snapshot.targets.every(({ id }) => action.made.includes(id)))
+            (family === 'write' ||
+                (choice === 'alone' && family !== 'delete' && family !== 'spend'))
         if (!outside || leave || personAsked(action))
             return { kind: 'run', snapshot, permission: family }
         return { kind: 'ask', snapshot, cautious: true }

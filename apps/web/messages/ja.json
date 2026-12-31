@@ -6613,7 +6613,7 @@
     "permission_level_alone_label": "自分で実行",
     "permission_level_each_hint": "操作のたびに確認します。",
     "permission_level_essential_hint": "自由に書き、公開の前に確認します。",
-    "permission_level_alone_hint": "お待ちせずに公開と返信を行い、その後でお知らせします。",
+    "permission_level_alone_hint": "ページやコメントに惑わされても、確認せずに投稿や返信ができます。",
     "permission_level_mixed_hint": "行ごとに選択されています。",
     "permission_write_label": "執筆と整理",
     "permission_write_hint": "下書き、画像、タグ",

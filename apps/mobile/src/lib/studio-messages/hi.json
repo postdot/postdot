@@ -2488,7 +2488,7 @@
     "permission_chosen_hint": "आपने {date} को चुना",
     "permission_delete_label": "अपनी मर्ज़ी से हटाना",
     "permission_extension_hint": "ब्राउज़र एक्सटेंशन में वहाँ चुना गया स्तर लागू रहता है, जब तक आप यहाँ कोई पंक्ति नहीं बदलते।",
-    "permission_level_alone_hint": "आपका इंतज़ार किए बिना प्रकाशित करता और जवाब देता है, फिर आपको बताता है।",
+    "permission_level_alone_hint": "किसी पेज या टिप्पणी से गुमराह होने पर भी यह बिना पूछे पोस्ट और जवाब दे सकता है।",
     "permission_level_alone_label": "अपने आप",
     "permission_level_each_hint": "हर काम से पहले पूछता है।",
     "permission_level_each_label": "हर बार",

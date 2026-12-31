@@ -17,7 +17,7 @@ export const initiativeLines: Readonly<Record<BotInitiative, string>> = {
     lot: 'They like you to bring ideas. Look for occasions by yourself, in what is coming, what went well and what their sources hold, and bring one at a time, ready to use.',
 }
 
-/** Cards that may wait at once after turns the person did not start. */
+/** Turns with waiting proposals before another unsolicited task has to wait. */
 export const waitingCardsMax: Readonly<Record<BotInitiative, number>> = {
     little: 1,
     some: 3,

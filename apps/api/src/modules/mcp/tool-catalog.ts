@@ -417,6 +417,11 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     { operationId: 'correctBotMemory' },
     { operationId: 'eraseBotMemory', confirm: true },
     { operationId: 'getBotPermissions' },
+    {
+        operationId: 'requestBotPermissions',
+        guidance:
+            'Choose each, essential or alone. A non-null cardId needs approval by the person in Postdot.',
+    },
     // Methods: ways of going about posts (ADR-122).
     {
         operationId: 'listProjectMethods',

@@ -104,6 +104,7 @@ export const assistantActionLabels: Readonly<Record<string, () => string>> = {
     read_due_publication: m.assistant_action_read_publication,
     publish_manual_publication: m.assistant_action_mark_published,
     generate_image: m.assistant_slash_command_image_description,
+    set_permissions: m.dot_alone_label,
     create_bot: () => m.assistant_action_create_bot_label({ bot: botWords().bot }),
     generate_video: m.assistant_action_generate_video_label,
     list_inbox_comments: m.assistant_action_list_inbox_comments_label,

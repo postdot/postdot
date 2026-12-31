@@ -2488,7 +2488,7 @@
     "permission_chosen_hint": "{date}に選択",
     "permission_delete_label": "自らの判断での削除",
     "permission_extension_hint": "ブラウザー拡張機能では、ここで行を変更するまで、そちらで選んだレベルが有効です。",
-    "permission_level_alone_hint": "お待ちせずに公開と返信を行い、その後でお知らせします。",
+    "permission_level_alone_hint": "ページやコメントに惑わされても、確認せずに投稿や返信ができます。",
     "permission_level_alone_label": "自分で実行",
     "permission_level_each_hint": "操作のたびに確認します。",
     "permission_level_each_label": "毎回",

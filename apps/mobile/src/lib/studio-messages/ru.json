@@ -2558,7 +2558,7 @@
     "permission_chosen_hint": "Выбрано вами {date}",
     "permission_delete_label": "Удалять по своей инициативе",
     "permission_extension_hint": "В расширении браузера действует выбранный там уровень, пока вы не измените строку здесь.",
-    "permission_level_alone_hint": "Публикует и отвечает, не дожидаясь вас, а потом рассказывает.",
+    "permission_level_alone_hint": "Может публиковать и отвечать без спроса, даже если страница или комментарий введут его в заблуждение.",
     "permission_level_alone_label": "Действует сам",
     "permission_level_each_hint": "Спрашивает перед каждым действием.",
     "permission_level_each_label": "Каждый раз",

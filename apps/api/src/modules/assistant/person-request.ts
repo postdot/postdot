@@ -159,6 +159,21 @@ export function personWords(message: string): string {
         .replace(/“[^”]*”|«[^»]*»|„[^“”]*[“”]|"[^"\n]*"|「[^」]*」|『[^』]*』/gu, ' … ')
 }
 
+/**
+ * What a question of the Assistant offers to do ("Je le publie ?"), and whether it gives a time.
+ * Nobody gives an order there, so the word may stand anywhere.
+ */
+export function offeredActions(question: string): {
+    readonly offers: ReadonlySet<PersonRequest>
+    readonly later: boolean
+} {
+    const words = personWords(question).normalize('NFC').replaceAll('\u200c', ' ')
+    const offers = new Set<PersonRequest>()
+    for (const { kind, verb, noun } of spelled)
+        if ([verb, noun, forms[kind]].some(found => words.search(found) >= 0)) offers.add(kind)
+    return { offers, later: later.test(words) }
+}
+
 /** What the person asks for in this message, and whether they gave a later time for it. */
 export function personRequests(message: string): {
     readonly asks: ReadonlySet<PersonRequest>

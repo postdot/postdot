@@ -941,7 +941,8 @@ describe('"It is ours" by talking, through the person session (bots and Assistan
             readAt: world.clock,
             nextRefreshAt: null,
         })
-        const draftId = await world.post(garden, 'Sensor update')
+        await world.server.life.setPermissions(world.ada.id, dotId, garden.id, { delete: 'alone' })
+        const plannedId = await world.post(garden, 'Sensor update', 'planned')
         await say(
             'Good morning',
             {
@@ -949,12 +950,12 @@ describe('"It is ours" by talking, through the person session (bots and Assistan
                 args: { projectId: garden.id, query: 'sensor', issues: true },
             },
             {
-                call: 'schedule_publications',
-                args: { project: 'Rainfall', publications: [draftId], time: '2027-01-06 09:30' },
+                call: 'cancel_publications',
+                args: { project: 'Rainfall', publications: [plannedId] },
             },
             'Waiting for your ok.'
         )
-        expect((await world.rows.publication(draftId))!.state).toBe('draft')
+        expect((await world.rows.publication(plannedId))!.state).toBe('scheduled')
         expect((await linesOf()).cards.at(-1)!.because).toMatchObject([
             { sourceId: repo.id, issues: true, canSay: false },
         ])

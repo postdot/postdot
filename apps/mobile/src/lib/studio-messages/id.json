@@ -2488,7 +2488,7 @@
     "permission_chosen_hint": "Anda pilih pada {date}",
     "permission_delete_label": "Menghapus atas inisiatif sendiri",
     "permission_extension_hint": "Di ekstensi browser, tingkat yang dipilih di sana berlaku sampai Anda mengubah satu baris di sini.",
-    "permission_level_alone_hint": "Menerbitkan dan membalas tanpa menunggu Anda, lalu memberi tahu Anda.",
+    "permission_level_alone_hint": "Bot bisa menerbitkan dan membalas tanpa bertanya, meski tertipu halaman atau komentar.",
     "permission_level_alone_label": "Bertindak sendiri",
     "permission_level_each_hint": "Bertanya sebelum setiap tindakan.",
     "permission_level_each_label": "Setiap kali",

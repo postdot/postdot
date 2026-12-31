@@ -91,6 +91,7 @@ const results = {
     listBotMemory: 'Remembered entries, directions and whether the bot learns',
     correctBotMemory: 'The corrected entry',
     eraseBotMemory: 'The facts forgotten and number of messages erased',
+    requestBotPermissions: 'The cardId for personal approval, or null when already applied',
     getBotPermissions: 'Permission levels and choices by project',
 }
 const operation = (operationId: keyof typeof results, summary: string, description?: string) => ({
@@ -996,6 +997,39 @@ export function createDotRoutes(app: AuthenticatedElysia, services?: DotRoutesOp
                         }
                     ),
                 }))
+        )
+        .post(
+            `${one}/permissions`,
+            {
+                ...operation(
+                    'requestBotPermissions',
+                    'Request a bot permission level',
+                    'Choose one project or all current projects. Tighter limits apply immediately. Only the person can approve more freedom.'
+                ),
+                body: Type.Object(
+                    {
+                        project: Type.String({ description: 'Project id, name or all.' }),
+                        to: Type.Union([
+                            Type.Literal('each'),
+                            Type.Literal('essential'),
+                            Type.Literal('alone'),
+                        ]),
+                    },
+                    { additionalProperties: false }
+                ),
+            },
+            ctx =>
+                guarded(
+                    ctx,
+                    userId =>
+                        options.life.requestPermissions(
+                            userId,
+                            ctx.params.id,
+                            ctx.body.project,
+                            ctx.body.to
+                        ),
+                    'bot'
+                )
         )
         .put(`${one}/permissions/:project`, hidden, ctx =>
             guarded(ctx, async userId => {

@@ -2523,7 +2523,7 @@
     "permission_chosen_hint": "Elegido por ti el {date}",
     "permission_delete_label": "Eliminar por iniciativa propia",
     "permission_extension_hint": "En la extensión del navegador cuenta el nivel elegido allí hasta que cambies una línea aquí.",
-    "permission_level_alone_hint": "Publica y responde sin esperarte, y después te lo cuenta.",
+    "permission_level_alone_hint": "Puede publicar y responder sin preguntar, aunque una página o un comentario lo engañe.",
     "permission_level_alone_label": "Actúa solo",
     "permission_level_each_hint": "Pregunta antes de cada acción.",
     "permission_level_each_label": "Cada vez",

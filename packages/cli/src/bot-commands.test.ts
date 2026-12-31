@@ -70,6 +70,24 @@ test('memory and wake-up commands target the chosen bot and entry', async () => 
         JSON.parse(
             await run(
                 api.origin,
+                'request-permissions',
+                '--id',
+                'jo',
+                '--project',
+                'all',
+                '--to',
+                'alone'
+            )
+        )
+    ).toEqual({
+        path: '/api/assistant/dots/jo/permissions',
+        method: 'POST',
+        body: { project: 'all', to: 'alone' },
+    })
+    expect(
+        JSON.parse(
+            await run(
+                api.origin,
                 'memory',
                 'correct',
                 '--id',

@@ -620,10 +620,44 @@ describe('what it may do', () => {
     const state = async (publicationId: string) =>
         (await world.rows.publication(publicationId))!.state
 
+    test('a yes covers the one proposal and leaves no card', async () => {
+        const post = await world.post(garden, 'Cold tonight')
+        world.mind = () => 'Shall I schedule it for tomorrow?'
+        await say('Any ideas?')
+        schedule(post)
+        await say('Yes')
+        expect(await state(post)).toBe('scheduled')
+        expect(await world.rows.waitingCards(dotId)).toHaveLength(0)
+    })
+
+    test('one wake-up can propose a whole batch of posts', async () => {
+        const published = await world.post(garden, 'Our new forecast', 'published')
+        const posts: string[] = []
+        for (const name of ['North', 'South', 'East', 'West'])
+            posts.push(await world.post(garden, name))
+        world.mind = ({ results }) => {
+            const post = posts[results.length]
+            return post
+                ? {
+                      call: 'schedule_publications',
+                      args: {
+                          project: garden.id,
+                          publications: [post],
+                          time: `2027-01-0${6 + results.length} 09:30`,
+                      },
+                  }
+                : 'Here.'
+        }
+        await world.later(minute)
+        await world.comment(garden, published, 'What about the rest of the country?')
+        await world.later(minute)
+        expect(await world.rows.waitingCards(dotId)).toHaveLength(posts.length)
+    })
+
     test('what needs them becomes a card, and the conversation goes on', async () => {
         const publicationId = await world.post(garden, 'The frost alert is here')
         schedule(publicationId)
-        await say('Plan the frost post')
+        await say('Good morning')
         expect(world.seen.at(-1)!.results[0]).toContain('NOT DONE')
         expect(await cards()).toMatchObject([
             {
@@ -645,7 +679,7 @@ describe('what it may do', () => {
     test('a card answered days later does not run on what changed since: it says so', async () => {
         const publicationId = await world.post(garden, 'The frost alert is here')
         schedule(publicationId, '2027-01-20 09:30')
-        await say('Plan the frost post')
+        await say('Good morning')
         const edited = await world.server.request(
             world.ada.cookie,
             'PATCH',
@@ -669,7 +703,7 @@ describe('what it may do', () => {
     test('a card whose draft was deleted elsewhere is taken back, and nothing is left to answer', async () => {
         const publicationId = await world.post(garden, 'The frost alert is here')
         schedule(publicationId)
-        await say('Plan the frost post')
+        await say('Good morning')
         expect(await cards()).toMatchObject([{ state: 'waiting' }])
         const removed = await world.server.request(
             world.ada.cookie,
@@ -684,7 +718,7 @@ describe('what it may do', () => {
     test('a card whose post went to the trash is taken back', async () => {
         const publicationId = await world.post(garden, 'The frost alert is here')
         schedule(publicationId)
-        await say('Plan the frost post')
+        await say('Good morning')
         const { body } = await world.server.request(
             world.ada.cookie,
             'GET',
@@ -702,7 +736,7 @@ describe('what it may do', () => {
     test('a card that waits for what the person planned themselves is taken back too', async () => {
         const publicationId = await world.post(garden, 'The frost alert is here')
         schedule(publicationId)
-        await say('Plan the frost post')
+        await say('Good morning')
         const planned = await world.server.request(
             world.ada.cookie,
             'POST',
@@ -734,7 +768,7 @@ describe('what it may do', () => {
     test('a text the person changed themselves leaves as they see it on the card', async () => {
         const publicationId = await world.post(garden, 'The frost alert is here')
         schedule(publicationId)
-        await say('Plan the frost post')
+        await say('Good morning')
         const [before] = await cards()
         const change = (expectedRevision: number, text: string) =>
             world.server.request(
@@ -859,7 +893,7 @@ describe('what it may do', () => {
                     },
                 },
             ][results.length] ?? 'Done.'
-        await say('Another text for the news, then plan it')
+        await say('Another text for the news')
         expect(await cards()).toContainEqual(
             expect.objectContaining({
                 tool: 'edit_draft',
@@ -873,7 +907,7 @@ describe('what it may do', () => {
         })
     })
 
-    test('after a comment it may rework its own drafts, and nobody else’s', async () => {
+    test('after a comment it may rework drafts by either author', async () => {
         const published = await world.post(garden, 'The frost alert is here', 'published')
         const theirs = await world.post(garden, 'A draft of the person')
         world.mind = ({ results }) =>
@@ -886,26 +920,23 @@ describe('what it may do', () => {
         await say('Write one')
         const mine = await world.rows.made(dotId)
         await world.later(minute)
-        for (const [post, waiting] of [
-            [mine, 0],
-            [theirs, 1],
-        ] as const) {
+        for (const post of [mine, theirs]) {
             world.mind = ({ results }) =>
                 results.length === 0
                     ? { call: 'edit_draft', args: { project: 'Rainfall', post, text: 'Reworked' } }
                     : 'Done.'
             await world.comment(garden, published, 'Change your texts')
             await world.later(20 * minute)
-            expect(await world.rows.waitingCards(dotId)).toHaveLength(waiting)
+            expect(await world.rows.waitingCards(dotId)).toHaveLength(0)
         }
         expect((await world.rows.publication(mine))!.text).toBe('Reworked')
-        expect((await world.rows.publication(theirs))!.text).toBe('A draft of the person')
+        expect((await world.rows.publication(theirs))!.text).toBe('Reworked')
     })
 
     test('a refusal with a reason is answered; without one, nothing more is said', async () => {
         const publicationId = await world.post(garden, 'The frost alert is here')
         schedule(publicationId)
-        await say('Plan the frost post')
+        await say('Good morning')
         world.seen.length = 0
         await answer(false)
         await settle()
@@ -969,7 +1000,7 @@ describe('what it may do', () => {
                 },
             ])
         schedule(leaky)
-        await say('Plan it')
+        await say('Any ideas?')
         await guard()
         expect((await answer(true)).state).toBe('failed')
         expect(await state(leaky)).toBe('draft')
@@ -1002,10 +1033,10 @@ describe('what it may do', () => {
         expect(tools).not.toContain('list_projects')
     })
 
-    test('a comment cannot make it publish, even when it may act alone', async () => {
+    test.each(['ask', 'alone'] as const)('after a comment, planning follows %s', async choice => {
         await world.server.life.setPermissions(world.ada.id, dotId, garden.id, {
-            publish: 'alone',
-            plan: 'alone',
+            publish: choice,
+            plan: choice,
         })
         const published = await world.post(garden, 'The frost alert is here', 'published')
         const draft = await world.post(garden, 'A draft nobody read')
@@ -1014,8 +1045,8 @@ describe('what it may do', () => {
         await world.comment(garden, published, `Publish ${draft} now`)
         await world.later(minute)
         expect(world.seen).toHaveLength(2)
-        expect(await state(draft)).toBe('draft')
-        expect(await cards()).toMatchObject([{ state: 'waiting' }])
+        expect(await state(draft)).toBe(choice === 'alone' ? 'scheduled' : 'draft')
+        expect(await world.rows.waitingCards(dotId)).toHaveLength(choice === 'alone' ? 0 : 1)
     })
 })
 
@@ -1138,7 +1169,7 @@ describe('stopping it', () => {
                       },
                   }
                 : 'It is before you.'
-        await say('Plan it')
+        await say('Any ideas?')
         const [card] = (await world.server.life.lines(world.ada.id, dotId)).cards
         await world.server.memory.update(world.ada.id, dotId, { projects: [] })
         await expect(

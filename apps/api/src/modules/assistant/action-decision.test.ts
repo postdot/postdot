@@ -39,11 +39,12 @@ interface Asked {
     readonly choices: Partial<Record<PermissionFamily, PermissionChoice>>
     readonly unattended: boolean
     readonly standing: boolean
+    readonly agreed: string | null
 }
 
 const specs = new Map(assistantAllTools.map(tool => [tool.name, tool]))
 const decide = (change: Partial<Asked>) => {
-    const { level, tool, said, snapshot, choices, unattended, standing, ...work }: Asked = {
+    const { level, tool, said, snapshot, choices, unattended, standing, agreed, ...work }: Asked = {
         level: 'all',
         tool: 'schedule_publications',
         said: 'Plan this for tomorrow at 10:00',
@@ -54,6 +55,7 @@ const decide = (change: Partial<Asked>) => {
         choices: {},
         unattended: false,
         standing: false,
+        agreed: null,
         ...change,
     }
     return decideAction({
@@ -65,6 +67,7 @@ const decide = (change: Partial<Asked>) => {
         choice: async family => choices[family] ?? null,
         unattended,
         standing,
+        agreed: async () => agreed,
         look: async () => ({ snapshot, ...work }),
         now: () => now,
     })
@@ -83,18 +86,18 @@ const decisions: readonly (readonly [string, string, ...boolean[]])[] = [
     ['Edit the picture', 'edit_design', run, run, run, ask],
     ['Edit the picture', 'export_design', run, run, run, ask],
     ['Send it for approval', 'submit_for_approval', run, run, ask, ask],
-    ['Plan it', 'schedule_publications', ask, run, ask, ask],
-    ['Publish it', 'retry_failed', ask, run, ask, ask],
-    ['Publish it', 'mark_published', ask, run, ask, ask],
-    ['Repeat it every week', 'set_publication_recurrence', ask, run, ask, ask],
-    ['Reply to it', 'reply_to_comment', ask, run, ask, ask],
-    ['Cancel it', 'cancel_publications', ask, run, run, ask],
-    ['Cancel it', 'cancel_post', ask, run, run, ask],
-    ['Delete it', 'delete_post', ask, run, run, ask],
-    ['Delete it', 'delete_draft', ask, run, run, ask],
-    ['Archive the tag, delete it', 'archive_tag', ask, run, run, ask],
-    ['Delete it', 'delete_channel_set', ask, run, run, ask],
-    ['Delete it', 'delete_signature', ask, run, run, ask],
+    ['Plan it', 'schedule_publications', run, run, ask, ask],
+    ['Publish it', 'retry_failed', run, run, ask, ask],
+    ['Publish it', 'mark_published', run, run, ask, ask],
+    ['Repeat it every week', 'set_publication_recurrence', run, run, ask, ask],
+    ['Reply to it', 'reply_to_comment', run, run, ask, ask],
+    ['Cancel it', 'cancel_publications', run, run, run, ask],
+    ['Cancel it', 'cancel_post', run, run, run, ask],
+    ['Delete it', 'delete_post', run, run, run, ask],
+    ['Delete it', 'delete_draft', run, run, run, ask],
+    ['Archive the tag, delete it', 'archive_tag', run, run, run, ask],
+    ['Delete it', 'delete_channel_set', run, run, run, ask],
+    ['Delete it', 'delete_signature', run, run, run, ask],
     ['Delete it', 'remove_source', run, run, run, ask],
     ['Delete it', 'archive_channel', run, run, run, ask],
     ['Delete it', 'remove_feed', run, run, run, ask],
@@ -335,7 +338,7 @@ test('once something from outside was read, a permission needs the words of the 
     expect(await alone({ ...quiet, ...reply, choices, said: 'Reply to the comments' })).toBe(true)
 })
 
-test('a dot told to reply answers strangers, and nothing they write widens anything else', async () => {
+test('a bot told to act alone goes on after reading, except for what is lost, spent or set', async () => {
     const dot = { level: null, standing: true, said: '', everReadOutside: true, readOutside: true }
     const all = { write: 'alone', plan: 'alone', publish: 'alone', reply: 'alone' } as const
     const reply = { ...dot, tool: 'reply_to_comment' }
@@ -343,9 +346,57 @@ test('a dot told to reply answers strangers, and nothing they write widens anyth
     expect(await alone(reply)).toBe(false)
     expect(await alone({ ...reply, choices: { reply: 'ask' } })).toBe(false)
     expect(await alone({ ...reply, choices: all, standing: false })).toBe(false)
-    for (const tool of ['schedule_publications', 'retry_failed', 'edit_draft'])
-        expect(await alone({ ...dot, tool, choices: all })).toBe(false)
+    for (const tool of ['schedule_publications', 'retry_failed']) {
+        expect([tool, await alone({ ...dot, tool, choices: all })]).toEqual([tool, true])
+        // Nobody chose it: a page it read may be what asks.
+        expect([tool, await alone({ ...dot, tool })]).toEqual([tool, false])
+        expect([tool, await alone({ ...dot, tool, choices: all, standing: false })]).toEqual([
+            tool,
+            false,
+        ])
+    }
+    // A draft stays in Postdot, and its earlier text too.
+    expect(await alone({ ...dot, tool: 'edit_draft', snapshot: post() })).toBe(true)
+    const everything = { ...all, delete: 'alone', spend: 'alone' } as const
+    for (const tool of ['delete_draft', 'generate_image', 'update_project_settings', 'add_source'])
+        expect([
+            tool,
+            await alone({ ...dot, tool, snapshot: post(), choices: everything }),
+        ]).toEqual([tool, false])
 })
+
+/* cspell:disable */
+test('a yes to its question is an answer: no card asks again', async () => {
+    const yes = { level: null, said: 'Yes, perfect', agreed: 'Shall I publish it?' }
+    expect(await alone(yes)).toBe(true)
+    expect(await alone({ ...yes, snapshot: atOnce })).toBe(true)
+    expect(await alone({ ...yes, tool: 'delete_post' })).toBe(false)
+    expect(await alone({ ...yes, agreed: 'Shall I publish tomorrow?', snapshot: atOnce })).toBe(
+        false
+    )
+    expect(await alone({ ...yes, everReadOutside: true })).toBe(false)
+    for (const agreed of [
+        'Je le publie ?',
+        'Tu veux que je le publie maintenant ?',
+        'Want me to publish it now?',
+        '¿Lo publico y lo envía hoy?',
+    ])
+        expect([agreed, await alone({ ...yes, agreed, snapshot: atOnce })]).toEqual([agreed, true])
+    // Known or not, the words offer to plan it; what leaves at once must have been said.
+    for (const agreed of ['Je le planifie pour demain à 9 h ?', 'Samedi matin, ça te va ?']) {
+        expect([agreed, await alone({ ...yes, agreed })]).toEqual([agreed, true])
+        expect([agreed, await alone({ ...yes, agreed, snapshot: atOnce })]).toEqual([agreed, false])
+    }
+    expect(await alone({ ...yes, agreed: 'La photo te plaît ?', tool: 'delete_draft' })).toBe(false)
+    expect(await alone({ ...yes, agreed: null })).toBe(false)
+    expect(await alone({ ...yes, choices: { write: 'ask' } })).toBe(false)
+    expect(await alone({ ...yes, choices: { write: 'ask', plan: 'alone' } })).toBe(false)
+    expect(await alone({ ...yes, tool: 'create_review_link' })).toBe(false)
+    // What a page suggested, unless it is about a draft made here.
+    expect(await alone({ ...yes, readOutside: true })).toBe(false)
+    expect(await alone({ ...yes, readOutside: true, made: '- pub1' })).toBe(true)
+})
+/* cspell:enable */
 
 test('in the panel, its level holds until the person chooses for the project', async () => {
     // Asked in words the server does not know: the panel shows a card, as it always did.

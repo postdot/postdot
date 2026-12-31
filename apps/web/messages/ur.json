@@ -6619,7 +6619,7 @@
     "permission_level_alone_label": "خود کام کرتا ہے",
     "permission_level_each_hint": "ہر کام سے پہلے پوچھتا ہے۔",
     "permission_level_essential_hint": "آزادی سے لکھتا ہے اور شائع کرنے سے پہلے پوچھتا ہے۔",
-    "permission_level_alone_hint": "آپ کا انتظار کیے بغیر شائع کرتا اور جواب دیتا ہے، پھر آپ کو بتاتا ہے۔",
+    "permission_level_alone_hint": "کوئی صفحہ یا تبصرہ اسے گمراہ کر دے تب بھی یہ پوچھے بغیر پوسٹ اور جواب دے سکتا ہے۔",
     "permission_level_mixed_hint": "آپ نے ہر سطر الگ منتخب کی ہے۔",
     "permission_write_label": "لکھنا اور ترتیب دینا",
     "permission_write_hint": "مسودے، تصاویر، ٹیگ",

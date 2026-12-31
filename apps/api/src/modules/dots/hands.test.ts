@@ -531,3 +531,122 @@ describe('what its projects say about themselves', () => {
         await settle()
     })
 })
+
+test.each(['request', 'agreement'])(
+    'accepting a picture resumes the plan after explicit %s without a second card',
+    async source => {
+        await open({ pictures: true })
+        const post = await world.post(garden, 'Frost tonight')
+        if (source === 'agreement') {
+            world.mind = () => 'Shall I make a picture and plan the frost post for tomorrow?'
+            await say('Any thoughts?')
+        }
+        world.mind = once('generate_image', () => ({
+            project: 'Rainfall',
+            prompt: 'A frozen leaf',
+        }))
+        await say(
+            source === 'agreement' ? 'Yes' : 'Make a picture and plan the frost post for tomorrow'
+        )
+        world.mind = once('schedule_publications', () => ({
+            project: 'Rainfall',
+            publications: [post],
+            time: '2027-01-06 09:30',
+        }))
+        await answers(true)
+        expect((await world.rows.publication(post))!.state).toBe('scheduled')
+        expect(await world.rows.waitingCards(dotId)).toHaveLength(0)
+    }
+)
+
+describe('changing how often a bot asks', () => {
+    beforeEach(() => open())
+    const request = (to: string, basis: string, project = 'all') => {
+        world.mind = once('set_permissions', () => ({ to, project, basis }))
+        return say(basis)
+    }
+    const choices = async () =>
+        (await world.server.life.permissions(world.ada.id, dotId)).map(row => row.choices)
+    test('one personal card covers all selected projects and a tighter choice takes effect immediately', async () => {
+        const second = await world.project('Orchard')
+        await world.server.memory.update(world.ada.id, dotId, { projects: [garden.id, second.id] })
+        await request('alone', 'Do it all without asking me')
+        expect(await world.rows.waitingCards(dotId)).toHaveLength(1)
+        expect((await choices()).every(row => !row.publish)).toBe(true)
+        await expect(answers(true, { fromKey: true })).rejects.toThrow()
+        await answers(true)
+        expect(
+            (await choices()).every(
+                row => row.publish?.choice === 'alone' && row.spend?.choice === 'ask'
+            )
+        ).toBe(true)
+        await request('essential', 'Ask me before publishing', 'Rainfall')
+        expect((await choices()).filter(row => row.publish?.choice === 'ask')).toHaveLength(1)
+        await request('each', 'Ask me for everything')
+        expect((await choices()).every(row => row.write?.choice === 'ask')).toBe(true)
+        expect(await world.rows.waitingCards(dotId)).toHaveLength(0)
+    })
+    test('a model cannot invent a permission, and a comment read meanwhile leaves the choice to their card', async () => {
+        world.mind = once('set_permissions', () => ({
+            to: 'alone',
+            project: 'all',
+            basis: 'Do it all without asking me',
+        }))
+        await say('Hello')
+        expect(await cards()).toHaveLength(0)
+        const basis = 'Do it all without asking me'
+        world.mind = ({ results }) =>
+            [
+                { call: 'open_tools', args: { subject: 'inbox' } },
+                { call: 'list_inbox_comments', args: { project: 'Rainfall' } },
+                { call: 'set_permissions', args: { to: 'alone', project: 'all', basis } },
+            ][results.length] ?? 'Here.'
+        await say(basis)
+        expect(await world.rows.waitingCards(dotId)).toHaveLength(1)
+        expect((await choices())[0]?.publish).toBeUndefined()
+        await answers(true)
+        expect((await choices())[0]?.publish?.choice).toBe('alone')
+    })
+    test('a mixed request tightens one project while the other waits for its own grant', async () => {
+        const second = await world.project('Orchard')
+        await world.server.memory.update(world.ada.id, dotId, { projects: [garden.id, second.id] })
+        await world.server.life.setPermissions(world.ada.id, dotId, garden.id, { publish: 'alone' })
+        await world.server.life.setPermissions(world.ada.id, dotId, second.id, { write: 'ask' })
+        await request('essential', 'Ask me before publishing')
+        const projects = await world.server.life.permissions(world.ada.id, dotId)
+        expect(projects.find(row => row.projectId === garden.id)?.choices.publish?.choice).toBe(
+            'ask'
+        )
+        expect(projects.find(row => row.projectId === second.id)?.choices.write?.choice).toBe('ask')
+        expect(await world.rows.waitingCards(dotId)).toHaveLength(1)
+        await answers(true)
+        expect((await choices()).every(row => row.write?.choice === 'alone')).toBe(true)
+    })
+    test('a new bot acts alone only when they ask for it, or choose it on the card', async () => {
+        world.mind = once('create_bot', () => ({ name: 'Mo', level: 'alone' }))
+        await say('Make a bot')
+        expect((await cards()).at(-1)?.snapshot.bot).toMatchObject({ level: 'essential' })
+        const chosen = await answers(true, {
+            bot: {
+                name: 'Mo',
+                face: 'plum',
+                purpose: '',
+                projects: [garden.id],
+                level: 'alone',
+            },
+        })
+        expect(
+            (await world.server.life.permissions(world.ada.id, chosen.answer!))[0]?.choices.publish
+                ?.choice
+        ).toBe('alone')
+        world.mind = once('create_bot', () => ({ name: 'Pim', level: 'alone' }))
+        await say('Make a bot that acts without asking me')
+        expect((await cards()).at(-1)?.snapshot.bot).toMatchObject({ level: 'alone' })
+        world.mind = () => 'Hello.'
+        const accepted = await answers(true)
+        expect(
+            (await world.server.life.permissions(world.ada.id, accepted.answer!))[0]?.choices
+                .publish?.choice
+        ).toBe('alone')
+    })
+})

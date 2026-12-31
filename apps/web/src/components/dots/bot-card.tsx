@@ -102,7 +102,7 @@ export function BotCard({
                         level={bot.level}
                         most={proposal.within.level}
                         labelledBy={`${id}-level`}
-                        onChange={level => level !== 'alone' && change({ level })}
+                        onChange={level => change({ level })}
                     />
                 </div>
             ) : (

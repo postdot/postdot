@@ -122,7 +122,8 @@ export interface CompanionHost {
     /** The card of a bot the Assistant proposes, checked; what cannot be done is thrown. */
     propose(
         userId: string,
-        args: Readonly<Record<string, unknown>>
+        args: Readonly<Record<string, unknown>>,
+        said: string
     ): Promise<AssistantApprovalSnapshot>
     /** Creates the bot of a card the person accepted, with what they changed on it. */
     create(

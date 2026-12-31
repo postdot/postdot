@@ -219,7 +219,7 @@ describe('what waits on a card', () => {
             { project: 'Rainfall', publications: [publicationId], time: '2027-01-06 09:30' },
             then
         )
-        await say('Plan it for Wednesday')
+        await say('What about Wednesday?')
         return (await view()).cards.at(-1)!
     }
     const refuse = (cardId: string, reason?: string) =>
@@ -243,7 +243,7 @@ describe('what waits on a card', () => {
                         },
                     }
                   : 'Moved to Wednesday morning.'
-        await say('Plan it for Wednesday')
+        await say('What about Wednesday?')
         expect((await said()).at(-1)).toBe('dot: Wednesday morning, when you accept.')
         expect(await said()).not.toContain('dot: Moved to Wednesday morning.')
         // Once accepted, it may say so.

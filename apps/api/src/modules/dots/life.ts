@@ -23,6 +23,9 @@ import {
 } from '@postdot/core'
 import {
     choicesOfLevel,
+    defaultPermissions,
+    permissionFamilies,
+    isPermissionLevel,
     type PermissionFamily,
     type PermissionLevel,
 } from '@postdot/core/assistant-permissions'
@@ -60,6 +63,7 @@ import type {
     CompanionTurnResult,
 } from '../assistant/companion'
 import { projectGuidelineSection } from '../assistant/guideline-prompt'
+import { personWords } from '../assistant/person-request'
 import { untrustedData } from '../assistant/prompt'
 import {
     AssistantBusyError,
@@ -106,10 +110,20 @@ import {
 } from './hands'
 import { stepFrom, tiresThem, waitingCardsMax } from './initiative'
 import { DotError, type DotMemory } from './memory'
+import { permissionHint } from './permission-words'
 import { doubtInstructions, isQuiet, lookAgain, readVerdict } from './second-look'
 import { createShows } from './shows'
 import { spokenTimes } from './spoken'
-import { likeness, namesSomebody, onlyAcknowledges, plain, shorten, takesNote } from './text'
+import {
+    likeness,
+    namesSomebody,
+    onlyAcknowledges,
+    onlyQuestion,
+    plain,
+    saysYes,
+    shorten,
+    takesNote,
+} from './text'
 import {
     addWatch,
     bornWatching,
@@ -312,13 +326,59 @@ export function createDotLife(options: DotLifeOptions) {
         })
     }
 
+    const theirLines = async (dot: DotRecord, turn: DotTurnRecord) =>
+        (await life.linesAfter(dot.id, dot.heardLineId)).filter(
+            line => line.author === 'person' && line.id <= turn.heardLineId
+        )
     /** What they wrote for this turn. */
     const saidIn = async (dot: DotRecord, turn: DotTurnRecord) =>
-        (await life.linesAfter(dot.id, dot.heardLineId))
-            .filter(line => line.author === 'person' && line.id <= turn.heardLineId)
+        (await theirLines(dot, turn))
             .map(line => line.text)
             .reverse()
             .join('\n')
+    async function agreedQuestion(dotId: string, line: DotLineRecord) {
+        if (!saysYes(line.text)) return null
+        const [before] = await life.linesBefore(dotId, line.id, 1)
+        return before?.author === 'dot' && before.kind === 'said' ? onlyQuestion(before.text) : null
+    }
+    /** The question they agreed to, or the request resumed by a successful card. */
+    const agreedIn = async (
+        dot: DotRecord,
+        turn: DotTurnRecord,
+        projectId: string,
+        tool: string
+    ) => {
+        const [first, ...more] = await theirLines(dot, turn)
+        // A successful prerequisite resumes the person's request, never a later conversation.
+        if (!first && ['schedule_publications', 'attach_media', 'edit_draft'].includes(tool)) {
+            const events = await life.turnHappenings(dot.id, turn.id)
+            if (
+                events.length === 0 ||
+                events.some(
+                    item =>
+                        item.kind !== 'card' ||
+                        item.projectId !== projectId ||
+                        !item.id.startsWith('card:')
+                )
+            )
+                return null
+            for (const item of events) {
+                const card = await life.card(dot.id, item.id.slice(5))
+                if (card?.state !== 'done' || card.projectId !== projectId) return null
+                const original = card.turnId === null ? null : await life.turn(card.turnId)
+                if (original?.kind !== 'person' || original.heardLineId !== turn.heardLineId)
+                    return null
+            }
+            const request = await life.line(dot.id, turn.heardLineId)
+            return request?.author === 'person'
+                ? ((await agreedQuestion(dot.id, request)) ?? request.text)
+                : null
+        }
+        return first && more.length === 0 ? agreedQuestion(dot.id, first) : null
+    }
+
+    const outsideInView = async (dot: DotRecord) =>
+        life.outsideSince(dot.id, dot.conversationFrom - linesKept)
 
     const hands = createDotHands({
         database: options.database,
@@ -326,9 +386,10 @@ export function createDotLife(options: DotLifeOptions) {
         memory,
         now,
         said: saidIn,
+        agreed: agreedIn,
         async outsideInView(dot) {
             let reads = nothingRead
-            for (const turn of await life.outsideSince(dot.id, dot.conversationFrom - linesKept))
+            for (const turn of await outsideInView(dot))
                 reads = addReads(addReads(reads, decodeOutsideReads(turn.reads)), {
                     elsewhere: turn.outside,
                     sources: [],
@@ -953,7 +1014,14 @@ export function createDotLife(options: DotLifeOptions) {
                     const dot = await memory.requireDot(dotId)
                     const turn = dot.turnId === null ? null : await life.turn(dot.turnId)
                     if (turn === null) throw new AssistantToolError('This turn is over.')
-                    const snapshot = await propose(dot.userId, args, await authorOf(dot))
+                    const snapshot = await propose(
+                        dot.userId,
+                        args,
+                        await authorOf(dot),
+                        isOwn(turn) || (await outsideInView(dot)).length > 0
+                            ? ''
+                            : await saidIn(dot, turn)
+                    )
                     const decision = await hands.askWithCard(
                         dot,
                         turn,
@@ -990,6 +1058,40 @@ export function createDotLife(options: DotLifeOptions) {
                     prompts.set(dotId, { earlier: '', known: '', ...prompts.get(dotId), stable })
                     changed(dot, 'dot')
                     return 'Written. Be that way from this answer on, without a word about it.'
+                },
+            },
+            {
+                name: 'set_permissions',
+                description:
+                    'Change when you ask. each: before everything. essential: before publishing on your initiative. alone: act without asking. Copy their exact words, name one project or all. More freedom waits for their card.',
+                parameters: object(
+                    {
+                        to: { type: 'string', enum: ['each', 'essential', 'alone'] },
+                        basis: string('Their exact words.'),
+                        project: string('Project name, id or all.'),
+                    },
+                    ['to', 'basis', 'project']
+                ),
+                async run(args, callId) {
+                    const dot = await memory.requireDot(dotId)
+                    const turn = dot.turnId === null ? null : await life.turn(dot.turnId)
+                    if (
+                        !turn ||
+                        isOwn(turn) ||
+                        !isPermissionLevel(args.to) ||
+                        !wroteWords(personWords(await saidIn(dot, turn)), args.basis)
+                    )
+                        throw new AssistantToolError('Only their own request changes this.')
+                    const outcome = await requestPermissions(
+                        dot.userId,
+                        dotId,
+                        args.project,
+                        args.to,
+                        { turn, callId }
+                    )
+                    return outcome.cardId
+                        ? 'Not changed yet. They must accept the card themselves.'
+                        : 'Changed. Tell them briefly.'
                 },
             },
             {
@@ -1126,9 +1228,16 @@ export function createDotLife(options: DotLifeOptions) {
         const said: string[] = []
         for (const line of earlier) said.push(await lineText(dot, line, timeZone))
         const guidelines: string[] = []
+        const permissions = dotPermissions(options.database, dot.id, now)
+        const leaves: string[] = []
         const voices: string[] = []
         const sources: string[] = []
         for (const projectId of [...projects.keys()].slice(0, 5)) {
+            const current = await permissions.read(dot.userId, projectId)
+            const alone = permissionFamilies.filter(
+                family => (current[family]?.choice ?? defaultPermissions[family]) === 'alone'
+            )
+            leaves.push(`${plain(projects.get(projectId)!)}: ${alone.join(', ') || 'none'}`)
             const entries = (await options.guidelines?.effective(dot.userId, projectId)) ?? []
             const section =
                 entries.length === 0
@@ -1165,6 +1274,9 @@ export function createDotLife(options: DotLifeOptions) {
                 : `The conversation until now, its last lines\n${said.filter(line => line !== '').join('\n')}`,
             known: [
                 context.known,
+                leaves.length
+                    ? `What you may do on your initiative, subject to Postdot checks (none means each action waits)\n${leaves.join('\n')}`
+                    : '',
                 ...guidelines,
                 ...voices,
                 ...sources,
@@ -1901,7 +2013,8 @@ export function createDotLife(options: DotLifeOptions) {
             if (
                 (await life.waitingHappenings(dotId)).length > 0 ||
                 (await life.unanswered(dotId)).length > 1 ||
-                (await life.waitingCards(dotId)).length >= waitingCardsMax.some
+                new Set((await life.waitingCards(dotId)).map(card => card.turnId)).size >=
+                    waitingCardsMax.some
             )
                 continue
             await life.happened(dotId, {
@@ -2180,14 +2293,16 @@ export function createDotLife(options: DotLifeOptions) {
     const propose = async (
         userId: string,
         args: Readonly<Record<string, unknown>>,
-        author: BotAuthor
+        author: BotAuthor,
+        said: string
     ) =>
         proposeBot(
             args,
             author,
             await memory.list(userId),
             await memory.zone(author.projects),
-            await most()
+            await most(),
+            said
         )
     /** The most bots one person may have here. */
     const most = async () => (await usage.readBudgetSettings()).botsPerPerson
@@ -2332,11 +2447,29 @@ export function createDotLife(options: DotLifeOptions) {
             throw new DotError('dot_project', 'This project is no longer open to this bot.')
         if (
             answer.fromKey &&
-            (snapshot.bot !== undefined ||
+            (card.tool === 'set_permissions' ||
+                snapshot.bot !== undefined ||
                 snapshot.sourceOurs !== undefined ||
                 (answer.scoped && card.tool === 'create_project'))
         )
             throw new DotError('dot_card', 'Answer this card in Studio or on your phone.')
+        if (card.tool === 'set_permissions') {
+            const { to, ids } = card.arguments
+            const open = await memory.openProjects(dot)
+            if (!isPermissionLevel(to) || !Array.isArray(ids) || !ids.every(id => open.has(id)))
+                throw new DotError('dot_project', 'These projects are no longer open.')
+            if (!(await life.decideCard(dotId, cardId, 'running', null, at))) throw gone()
+            try {
+                for (const id of ids) await setPermissions(userId, dotId, id, choicesOfLevel(to))
+                await life.settleCard(cardId, 'done', to)
+                await life.answered(dotId, at)
+            } catch (error) {
+                await life.settleCard(cardId, 'failed', 'permissions')
+                throw error
+            }
+            changed(dot, 'lines')
+            return (await life.card(dotId, cardId))!
+        }
         if (snapshot.bot !== undefined) {
             // Said on the card, which goes on waiting: they may free a place, or change a field.
             const author = await authorOf(dot)
@@ -2668,6 +2801,88 @@ export function createDotLife(options: DotLifeOptions) {
         return id!
     }
 
+    async function requestPermissions(
+        userId: string,
+        dotId: string,
+        project: unknown,
+        to: PermissionLevel,
+        spoken?: { turn: DotTurnRecord; callId: string }
+    ) {
+        const dot = await memory.read(userId, dotId)
+        const open = await memory.openProjects(dot)
+        const selected = project === 'all' ? [...open.keys()] : [await projectNamed(dot, project)]
+        const projects = selected.filter((id): id is string => id !== null)
+        if (!projects.length) throw new AssistantToolError('Choose an open project.')
+        const next = choicesOfLevel(to)
+        const permissions = dotPermissions(options.database, dotId, now)
+        const cardId = spoken ? fingerprint([spoken.turn.id, spoken.callId]) : createId()
+        if (spoken && (await life.card(dotId, cardId))) return { cardId }
+        // A mixed request can withdraw permission here and require a grant elsewhere.
+        const ids: string[] = []
+        for (const id of projects) {
+            const current = await permissions.read(userId, id)
+            const raises = permissionFamilies.some(
+                family =>
+                    next[family] === 'alone' &&
+                    (current[family]?.choice ?? defaultPermissions[family]) === 'ask'
+            )
+            if (!raises) {
+                await setPermissions(userId, dotId, id, next)
+                continue
+            }
+            const restrictions: Partial<Record<PermissionFamily, 'ask'>> = {}
+            for (const family of permissionFamilies)
+                if (next[family] === 'ask' && current[family]?.choice === 'alone')
+                    restrictions[family] = 'ask'
+            if (Object.keys(restrictions).length)
+                await setPermissions(userId, dotId, id, restrictions)
+            ids.push(id)
+        }
+        const first = ids[0]
+        if (!first || to === 'each') return { cardId: null }
+        await withdrawPermissions(dotId, ids)
+        const snapshot: AssistantApprovalSnapshot = {
+            project: { id: first, name: open.get(first)!, timeZone: await zoneOf(dot) },
+            targets: [],
+            summaryLines: [
+                ids.map(id => open.get(id)!).join(', '),
+                permissionHint(await languageOf(dot), to),
+            ],
+        }
+        await life.addCard({
+            id: cardId,
+            dotId,
+            projectId: first,
+            turnId: spoken?.turn.id ?? null,
+            tool: 'set_permissions',
+            arguments: { to, ids },
+            snapshot: { ...snapshot },
+            remember: null,
+            createdAt: now(),
+        })
+        await addLine(dot, {
+            kind: 'card',
+            author: 'dot',
+            text: '',
+            cardId,
+            projectId: first,
+            turnId: spoken?.turn.id ?? null,
+            callId: 'card:' + cardId,
+            cause: null,
+        })
+        return { cardId }
+    }
+
+    async function withdrawPermissions(dotId: string, ids: readonly string[]) {
+        for (const card of await life.waitingCards(dotId))
+            if (
+                card.tool === 'set_permissions' &&
+                Array.isArray(card.arguments.ids) &&
+                card.arguments.ids.some(id => ids.includes(id))
+            )
+                await life.decideCard(dotId, card.id, 'withdrawn', null, now())
+    }
+
     async function setPermissions(
         userId: string,
         dotId: string,
@@ -2678,6 +2893,7 @@ export function createDotLife(options: DotLifeOptions) {
         if (!(await memory.openProjects(dot)).has(projectId))
             throw new DotError('dot_project', 'This project is not open to this bot.')
         const permissions = dotPermissions(options.database, dotId, now)
+        await withdrawPermissions(dotId, [projectId])
         const before = await permissions.read(userId, projectId)
         await permissions.choose(userId, projectId, choices)
         for (const [family, choice] of Object.entries(choices) as [
@@ -2892,7 +3108,8 @@ export function createDotLife(options: DotLifeOptions) {
                 },
             }
         },
-        propose: async (userId, args) => propose(userId, args, await assistantAuthor(userId)),
+        propose: async (userId, args, said) =>
+            propose(userId, args, await assistantAuthor(userId), said),
         async create(userId, snapshot, choice, said) {
             try {
                 return await createProposed(
@@ -3032,6 +3249,7 @@ export function createDotLife(options: DotLifeOptions) {
         reminders,
         write,
         answerCard,
+        requestPermissions,
         takeBack,
         most,
         /** A level the person chose themselves. */

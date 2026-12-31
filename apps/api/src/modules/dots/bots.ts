@@ -10,6 +10,7 @@ import {
 } from '@postdot/core'
 import type { DotRecord } from '@postdot/db'
 
+import { personWords } from '../assistant/person-request'
 import { AssistantToolError, isRecord, type AssistantToolSpec } from '../assistant/tool-support'
 import { DotError } from './memory'
 import { namesSomebody, plain } from './text'
@@ -19,6 +20,19 @@ import { namesSomebody, plain } from './text'
  * always a card, whatever its author may do alone. The card opens with what was proposed and lets
  * the person change everything, within what the author itself has.
  */
+
+// Only the person's own words can offer a wider choice on a creation card.
+/* cspell:disable */
+export function asksForFreedom(said: string): boolean {
+    const words = personWords(said)
+    return (
+        !/[?？؟]|\b(?:not|never|pas|nicht)\b/iu.test(words) &&
+        /without (?:ever )?asking|don[’']t ask me|(?:act|work)(?:s)? alone|do (?:it all|everything) (?:on your own|yourself)|full autonomy|sans (?:me )?demander|agir seul|agis seul|(?:tout|toute) seule?|débrouille-toi|arrête de (?:me )?demander|(?:plus besoin de|sans) mon accord|sin preguntar|no me preguntes|ohne (?:nachzufragen|rückfrage)|senza chiedere|sem perguntar|zonder te vragen|bez pytania|без спроса|не спрашивая|tanpa bertanya|sormadan|không cần hỏi|確認せず|聞かず|无需询问|不用问|묻지 않고|ไม่ต้องถาม|बिना पूछे|(?:دون|بدون) (?:سؤالي|أن تسألني|ان تسألني)|بدون پرسیدن|پوچھے بغیر/iu.test(
+            words
+        )
+    )
+}
+/* cspell:enable */
 
 export const createBotToolName = 'create_bot'
 
@@ -45,6 +59,11 @@ export const createBotTool: AssistantToolSpec = {
                 type: 'array',
                 items: { type: 'string' },
                 description: 'Project names or ids, when they said which.',
+            },
+            level: {
+                type: 'string',
+                enum: ['each', 'essential', 'alone'],
+                description: 'Only when requested. Alone can publish even after reading outside.',
             },
             asks_first: {
                 type: 'boolean',
@@ -82,7 +101,8 @@ export async function proposeBot(
     existing: readonly Pick<DotRecord, 'name' | 'face'>[],
     timeZone: string,
     /** The most bots one person may have here. */
-    most: number
+    most: number,
+    said: string
 ): Promise<AssistantApprovalSnapshot> {
     if (existing.length >= most)
         throw new AssistantToolError(
@@ -117,6 +137,9 @@ export async function proposeBot(
     })
     let level: ProposedBotLevel = 'essential'
     for (const [id] of open) if (!(await author.writesAlone(id))) level = 'each'
+    const start = level === 'essential' && asksForFreedom(said) ? 'alone' : level
+    // They may choose more on the card, which only they can accept.
+    if (level === 'essential') level = 'alone'
     const proposal: BotProposal = {
         by: author.name,
         name,
@@ -127,7 +150,7 @@ export async function proposeBot(
             .slice(0, botPurposeMax)
             .replace(/^\p{Ll}/u, letter => letter.toLocaleUpperCase()),
         projects: chosen.length > 0 ? [...new Set(chosen)] : author.allProjects ? 'all' : ids(open),
-        level: args.asks_first === true ? 'each' : level,
+        level: args.asks_first === true || args.level === 'each' ? 'each' : start,
         within: {
             projects: open.map(([id, title]) => ({ id, name: title })),
             all: author.allProjects,
@@ -166,7 +189,7 @@ export function readBotChoice(value: unknown): BotChoice | undefined {
                 projects.length > 0 &&
                 projects.length <= 200 &&
                 projects.every(id => typeof id === 'string' && id.length <= 100))) &&
-        (level === 'each' || level === 'essential')
+        (level === 'each' || level === 'essential' || level === 'alone')
         ? { name, face, purpose, projects: projects as 'all' | string[], level }
         : undefined
 }
@@ -179,6 +202,8 @@ export function acceptedBot(
     const { bot } = snapshot
     if (bot === undefined) throw new DotError('dot_card', 'This card no longer waits.')
     const wanted = choice ?? bot
+    if (wanted.level === 'alone' && bot.within.level !== 'alone')
+        throw new DotError('dot_card', 'This level was not offered.')
     const allowed = new Set(bot.within.projects.map(({ id }) => id))
     if (wanted.projects === 'all' ? !bot.within.all : wanted.projects.some(id => !allowed.has(id)))
         throw new DotError('dot_project', 'This project is not open to who proposes this bot.')

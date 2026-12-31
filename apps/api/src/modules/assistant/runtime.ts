@@ -62,6 +62,7 @@ import type {
 } from '@postdot/db'
 
 import { createBotTool, createBotToolName, readBotChoice } from '../dots/bots'
+import { onlyQuestion, saysYes } from '../dots/text'
 import { methodLines } from '../methods/method-lines'
 import { useMethodToolName } from '../methods/method-tools'
 import type { MethodService } from '../methods/methods'
@@ -1803,7 +1804,11 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             }
             if (!isApprovalSnapshot(await api.memo(APPROVAL_SNAPSHOT_MEMO, context))) {
                 try {
-                    const snapshot = await companions!.propose(userId, call.arguments)
+                    const said =
+                        (await conversationWork(context)).everReadOutside || due != null
+                            ? ''
+                            : (ownWords((await storedUserTexts(api, context)).slice(0, 1))[0] ?? '')
+                    const snapshot = await companions!.propose(userId, call.arguments, said)
                     await api.memo(
                         APPROVAL_SNAPSHOT_MEMO,
                         snapshot as unknown as JsonValue,
@@ -3697,11 +3702,38 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                     crossProject,
                                     project,
                                 })
+                            const said = ownWords(userTexts)[0] ?? ''
                             const decision = await decideAction({
                                 tool: spec.name,
                                 free: !spec.approval,
                                 crossProject,
-                                said: ownWords(userTexts)[0] ?? '',
+                                said,
+                                async agreed() {
+                                    if (
+                                        !saysYes(said) ||
+                                        ownWords(userTexts.slice(0, 1))[0] !== said
+                                    )
+                                        return null
+                                    const page = await api.entries(
+                                        { order: 'descending' },
+                                        200,
+                                        undefined,
+                                        context
+                                    )
+                                    const at = page.items.findIndex(
+                                        entry => entryUserText(entry) !== null
+                                    )
+                                    if (at < 0) return null
+                                    for (const entry of page.items.slice(at + 1)) {
+                                        if (entryUserText(entry) !== null) return null
+                                        if (entry.kind === 'pi.assistant')
+                                            return onlyQuestion(
+                                                renderEntry({ ...entry, id: String(entry.id) })
+                                                    ?.text ?? ''
+                                            )
+                                    }
+                                    return null
+                                },
                                 unattended: due !== null && due !== undefined,
                                 level: () => panelLevel(userTexts[0], project.id),
                                 choice: family => chosen(project.id, family),

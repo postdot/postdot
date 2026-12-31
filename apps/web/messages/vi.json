@@ -6619,7 +6619,7 @@
     "permission_level_alone_label": "Tự làm",
     "permission_level_each_hint": "Hỏi trước mỗi hành động.",
     "permission_level_essential_hint": "Tự do viết và hỏi trước khi đăng.",
-    "permission_level_alone_hint": "Đăng và trả lời mà không chờ bạn, rồi báo lại cho bạn.",
+    "permission_level_alone_hint": "Bot có thể đăng và trả lời mà không hỏi, kể cả khi bị một trang hoặc bình luận đánh lừa.",
     "permission_level_mixed_hint": "Bạn đã chọn từng dòng.",
     "permission_write_label": "Viết và sắp xếp",
     "permission_write_hint": "Bản nháp, hình ảnh, thẻ",

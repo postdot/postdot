@@ -7011,7 +7011,7 @@
     "permission_level_alone_label": "يتصرف وحده",
     "permission_level_each_hint": "يسأل قبل كل إجراء.",
     "permission_level_essential_hint": "يكتب بحرية ويسأل قبل النشر.",
-    "permission_level_alone_hint": "ينشر ويرد دون انتظارك، ثم يخبرك.",
+    "permission_level_alone_hint": "يمكنه النشر والرد دون سؤالك حتى لو خدعته صفحة أو تعليق.",
     "permission_level_mixed_hint": "اخترت كل سطر على حدة.",
     "permission_write_label": "الكتابة والترتيب",
     "permission_write_hint": "المسودات والصور والوسوم",
