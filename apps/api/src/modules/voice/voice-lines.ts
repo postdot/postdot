@@ -37,6 +37,8 @@ export function versionsText(set: PostVersionsRecord, plain: (text: string) => s
             ? set.leftAt === null
                 ? 'Nothing taken yet.'
                 : 'They took none.'
-            : `They took ${set.chosen + 1}; to change its text now, edit_draft on it (publications ${Object.values(set.publications).join(', ')}).`
+            : set.channels.length === 0
+              ? `They took ${set.chosen + 1}, waiting for a channel; once a channel exists, call take_version with id ${set.id}, versions [${set.chosen + 1}] and channels to put it there without writing it again.`
+              : `They took ${set.chosen + 1}; to change its text now, edit_draft on it (publications ${Object.values(set.publications).join(', ')}).`
     return `versions ${set.id} about “${plain(set.subject)}”. ${list.join(' ')} ${after}`
 }

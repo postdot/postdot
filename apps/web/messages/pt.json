@@ -6307,6 +6307,8 @@
     "assistant_budgets_paused_message": "Automações pausadas",
     "assistant_budgets_resumed_message": "Automações retomadas",
     "assistant_budgets_image_count_message": "Imagens geradas este mês: {count}.",
+    "api_keys_action_read_bots_label": "Ver bots",
+    "api_keys_action_write_bots_label": "Gerenciar bots",
     "api_keys_action_read_automations_label": "Ler automações",
     "api_keys_action_write_automations_label": "Gerenciar automações",
     "automations_title": "Automações",
@@ -7238,5 +7240,19 @@
                 "countPlural=other": "{c} diretrizes"
             }
         }
-    ]
+    ],
+    "versions_no_channel_label": "Nenhum canal ainda",
+    "assistant_action_create_channel_label": "Criar um canal",
+    "assistant_action_rename_channel_label": "Renomear um canal",
+    "assistant_action_archive_channel_label": "Arquivar um canal",
+    "assistant_action_restore_channel_label": "Restaurar um canal",
+    "assistant_action_get_channel_cadence_label": "Ler ritmo e horários",
+    "assistant_action_set_channel_cadence_label": "Definir ritmo e horários",
+    "assistant_action_connect_channel_label": "Conectar um canal",
+    "assistant_action_check_channel_connection_label": "Verificar conexão do canal",
+    "assistant_action_get_project_settings_label": "Ler configurações do projeto",
+    "assistant_action_update_project_settings_label": "Atualizar configurações do projeto",
+    "assistant_action_list_feeds_label": "Listar sites seguidos",
+    "assistant_action_add_feed_label": "Seguir um site",
+    "assistant_action_remove_feed_label": "Deixar de seguir um site"
 }

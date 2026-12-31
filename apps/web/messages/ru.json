@@ -6405,6 +6405,8 @@
     "assistant_budgets_paused_message": "Автоматизации на паузе",
     "assistant_budgets_resumed_message": "Автоматизации возобновлены",
     "assistant_budgets_image_count_message": "Изображения, созданные в этом месяце: {count}.",
+    "api_keys_action_read_bots_label": "Просмотр ботов",
+    "api_keys_action_write_bots_label": "Управление ботами",
     "api_keys_action_read_automations_label": "Чтение автоматизаций",
     "api_keys_action_write_automations_label": "Управление автоматизациями",
     "automations_title": "Автоматизации",
@@ -7349,5 +7351,19 @@
                 "countPlural=other": "{c} рекомендации"
             }
         }
-    ]
+    ],
+    "versions_no_channel_label": "Канала пока нет",
+    "assistant_action_create_channel_label": "Создать канал",
+    "assistant_action_rename_channel_label": "Переименовать канал",
+    "assistant_action_archive_channel_label": "Архивировать канал",
+    "assistant_action_restore_channel_label": "Восстановить канал",
+    "assistant_action_get_channel_cadence_label": "Прочитать ритм и время",
+    "assistant_action_set_channel_cadence_label": "Настроить ритм и время",
+    "assistant_action_connect_channel_label": "Подключить канал",
+    "assistant_action_check_channel_connection_label": "Проверить подключение канала",
+    "assistant_action_get_project_settings_label": "Прочитать настройки проекта",
+    "assistant_action_update_project_settings_label": "Изменить настройки проекта",
+    "assistant_action_list_feeds_label": "Список отслеживаемых сайтов",
+    "assistant_action_add_feed_label": "Отслеживать сайт",
+    "assistant_action_remove_feed_label": "Убрать отслеживаемый сайт"
 }

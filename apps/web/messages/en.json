@@ -6209,6 +6209,8 @@
     "assistant_budgets_paused_message": "Automations paused",
     "assistant_budgets_resumed_message": "Automations resumed",
     "assistant_budgets_image_count_message": "Images generated this month: {count}.",
+    "api_keys_action_read_bots_label": "Read bots",
+    "api_keys_action_write_bots_label": "Manage bots",
     "api_keys_action_read_automations_label": "Read automations",
     "api_keys_action_write_automations_label": "Manage automations",
     "automations_title": "Automations",
@@ -7127,5 +7129,19 @@
                 "countPlural=other": "{c} guidelines"
             }
         }
-    ]
+    ],
+    "versions_no_channel_label": "No channel yet",
+    "assistant_action_create_channel_label": "Create a channel",
+    "assistant_action_rename_channel_label": "Rename a channel",
+    "assistant_action_archive_channel_label": "Archive a channel",
+    "assistant_action_restore_channel_label": "Restore a channel",
+    "assistant_action_get_channel_cadence_label": "Read channel rhythm and times",
+    "assistant_action_set_channel_cadence_label": "Set channel rhythm and times",
+    "assistant_action_connect_channel_label": "Connect a channel",
+    "assistant_action_check_channel_connection_label": "Check channel connection",
+    "assistant_action_get_project_settings_label": "Read project settings",
+    "assistant_action_update_project_settings_label": "Update project settings",
+    "assistant_action_list_feeds_label": "List followed sites",
+    "assistant_action_add_feed_label": "Follow a site",
+    "assistant_action_remove_feed_label": "Unfollow a site"
 }

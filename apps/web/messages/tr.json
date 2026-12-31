@@ -6209,6 +6209,8 @@
     "assistant_budgets_paused_message": "Otomasyonlar duraklatıldı",
     "assistant_budgets_resumed_message": "Otomasyonlar sürdürülüyor",
     "assistant_budgets_image_count_message": "Bu ay {count} görsel oluşturuldu.",
+    "api_keys_action_read_bots_label": "Botları görüntüle",
+    "api_keys_action_write_bots_label": "Botları yönet",
     "api_keys_action_read_automations_label": "Otomasyonları oku",
     "api_keys_action_write_automations_label": "Otomasyonları yönet",
     "automations_title": "Otomasyonlar",
@@ -7127,5 +7129,19 @@
                 "countPlural=other": "{c} yönerge"
             }
         }
-    ]
+    ],
+    "versions_no_channel_label": "Henüz kanal yok",
+    "assistant_action_create_channel_label": "Kanal oluştur",
+    "assistant_action_rename_channel_label": "Kanalı yeniden adlandır",
+    "assistant_action_archive_channel_label": "Kanalı arşivle",
+    "assistant_action_restore_channel_label": "Kanalı geri yükle",
+    "assistant_action_get_channel_cadence_label": "Ritim ve saatleri oku",
+    "assistant_action_set_channel_cadence_label": "Ritim ve saatleri ayarla",
+    "assistant_action_connect_channel_label": "Kanal bağla",
+    "assistant_action_check_channel_connection_label": "Kanal bağlantısını kontrol et",
+    "assistant_action_get_project_settings_label": "Proje ayarlarını oku",
+    "assistant_action_update_project_settings_label": "Proje ayarlarını güncelle",
+    "assistant_action_list_feeds_label": "Takip edilen siteleri listele",
+    "assistant_action_add_feed_label": "Bir siteyi takip et",
+    "assistant_action_remove_feed_label": "Site takibini bırak"
 }

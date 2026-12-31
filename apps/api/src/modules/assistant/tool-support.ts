@@ -18,6 +18,12 @@ export interface AssistantApi {
         structureAcknowledgement?: string
     ): Promise<{ readonly status: number; readonly body: unknown }>
     readonly now: () => number
+    /** Alert channels that can actually ring the person (e.g. `mobile`, `email`, `telegram`). */
+    readonly alertChannels?: () => Promise<readonly string[]>
+    /** True when the caller is a bot that can set promises/reminders with `remind`. */
+    readonly hasReminders?: boolean
+    /** True when this conversation has already explained what a manual channel means. */
+    readonly manualExplainedBefore?: () => Promise<boolean>
 }
 
 export interface AssistantToolSpec<TResult = string> {
@@ -299,6 +305,30 @@ export function isSourceToolResult(value: unknown): value is SourceToolResult {
         projectSourceKinds.includes(value.source.kind as ProjectSourceKind) &&
         (value.source.address === null || typeof value.source.address === 'string') &&
         typeof value.source.state === 'string'
+    )
+}
+
+export interface ConnectionLinkToolMetadata {
+    readonly id: string
+    readonly channelId: string
+    readonly channelName: string
+    readonly providerId: string
+}
+
+export interface ConnectionLinkToolResult {
+    readonly text: string
+    readonly connectionLink: ConnectionLinkToolMetadata
+}
+
+export function isConnectionLinkToolResult(value: unknown): value is ConnectionLinkToolResult {
+    return (
+        isRecord(value) &&
+        typeof value.text === 'string' &&
+        isRecord(value.connectionLink) &&
+        typeof value.connectionLink.id === 'string' &&
+        typeof value.connectionLink.channelId === 'string' &&
+        typeof value.connectionLink.channelName === 'string' &&
+        typeof value.connectionLink.providerId === 'string'
     )
 }
 

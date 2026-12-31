@@ -73,6 +73,7 @@ import { AssistantBudgetError, checkAssistantBudget } from '../assistant/usage'
 import { methodLines, methodSummary } from '../methods/method-lines'
 import type { MethodService } from '../methods/methods'
 import { createProjectToolName } from '../projects/project-tool'
+import { connectChannelToolName, createChannelToolName } from '../projects/settings-tools'
 import {
     addSourceToolName,
     restoreSourceToolName,
@@ -679,12 +680,16 @@ export function createDotLife(options: DotLifeOptions) {
         )
         changed(dot, 'dot')
         const channels = await options.rings?.(dot)
+        const noPhone =
+            channels !== undefined && channels.length > 0 && !channels.includes('mobile')
         return `Set [${shortEntryId(saved.id)}] for ${formatAssistantLocalTime(saved.nextAt, timeZone)}. Postdot gives it to them itself, in this conversation${
             channels === undefined || channels.length === 0 ? '' : ` and on: ${channels.join(', ')}`
         }.${
             channels?.length === 0
                 ? ' It will not ring anywhere, because they have no phone or other channel set up for alerts: say so in a few words.'
-                : ''
+                : noPhone
+                  ? ' Nothing will ring on their phone (no phone is set up for alerts): say so plainly in a few words.'
+                  : ''
         } Tell them when, the way people say it (“at 3:21”, “tomorrow at 9”), and nothing more.`
     }
 
@@ -2004,6 +2009,7 @@ export function createDotLife(options: DotLifeOptions) {
         await occasions()
         await clips()
         await sourceReads()
+        await connectedChannels()
         for (const dotId of await life.dotsWithCards()) {
             const dot = await store.read(dotId)
             if (dot !== null) await tidyCards(dot)
@@ -2100,6 +2106,34 @@ export function createDotLife(options: DotLifeOptions) {
                 projectId: source.projectId,
                 subject: shorten(plain(label), 120),
                 body,
+                outside: null,
+                happenedAt: now(),
+            })
+            if (added) toWake.add(dot.id)
+        }
+        for (const id of toWake) void wake(id)
+    }
+
+    /** A channel connection link a bot gave the person is now connected: wake the bot to go on. */
+    async function connectedChannels(): Promise<void> {
+        const toWake = new Set<string>()
+        for (const item of await life.connectedLinksFinished(now() - day)) {
+            const dot = await store.read(item.dotId)
+            if (dot === null) continue
+            if (!(await memory.openProjects(dot)).has(item.projectId)) continue
+            const waiting =
+                (await options.voice?.waitingForChannel(item.projectId, dot.userId)) ?? []
+            const [firstWaiting] = waiting
+            const placeHint =
+                firstWaiting !== undefined && firstWaiting.chosen !== null
+                    ? ` Their taken post (versions ${firstWaiting.id} about “${shorten(plain(firstWaiting.subject), 80)}”) was waiting for a channel: call take_version with project "${item.projectId}", id "${firstWaiting.id}", versions [${firstWaiting.chosen + 1}], and channels ["${item.channelId}"] to put it on ${plain(item.channelName)} without rewriting it, then continue.`
+                    : ''
+            const added = await life.happened(dot.id, {
+                id: `channel-connected:${item.linkId}`,
+                kind: 'card',
+                projectId: item.projectId,
+                subject: shorten(plain(item.channelName), 120),
+                body: `The person just connected their account to channel "${plain(item.channelName)}" (id ${item.channelId}, ${item.providerId}) in ${plain(item.projectName)}.${placeHint} Go on with what you were doing.`,
                 outside: null,
                 happenedAt: now(),
             })
@@ -2239,6 +2273,8 @@ export function createDotLife(options: DotLifeOptions) {
         answer: {
             readonly allow: boolean
             readonly reason?: string
+            readonly fromKey?: boolean
+            readonly scoped?: boolean
             readonly remember?: boolean
             /** What the card showed when they answered, as `cardView` names it. */
             readonly seen?: string
@@ -2288,7 +2324,14 @@ export function createDotLife(options: DotLifeOptions) {
         const runtime = options.runtime()
         if (runtime === undefined) throw new AssistantRuntimeUnavailableError()
         if (!(await memory.openProjects(dot)).has(card.projectId))
-            throw new DotError('dot_project', 'This project is no longer open to this dot.')
+            throw new DotError('dot_project', 'This project is no longer open to this bot.')
+        if (
+            answer.fromKey &&
+            (snapshot.bot !== undefined ||
+                snapshot.sourceOurs !== undefined ||
+                (answer.scoped && card.tool === 'create_project'))
+        )
+            throw new DotError('dot_card', 'Answer this card in Studio or on your phone.')
         if (snapshot.bot !== undefined) {
             // Said on the card, which goes on waiting: they may free a place, or change a field.
             const author = await authorOf(dot)
@@ -2389,6 +2432,8 @@ export function createDotLife(options: DotLifeOptions) {
             )
             const createdSourceId =
                 card.tool === addSourceToolName ? (result.source?.id ?? null) : null
+            const createdLinkId =
+                card.tool === connectChannelToolName ? (result.connectionLink?.id ?? null) : null
             // The bot that proposed a project works there too: the card said so.
             if (result.createdProjectId !== undefined) {
                 const mine = await memory.requireDot(dotId)
@@ -2409,7 +2454,11 @@ export function createDotLife(options: DotLifeOptions) {
                         taken: true,
                     } satisfies KeptDraft)
                 )
-            await life.settleCard(cardId, 'done', createdSourceId ?? result.text.slice(0, 1_000))
+            await life.settleCard(
+                cardId,
+                'done',
+                createdSourceId ?? createdLinkId ?? result.text.slice(0, 1_000)
+            )
             await tidyCards(await memory.requireDot(dotId))
             await memory.record(dotId, { ...recorded, type: 'card_accepted' })
             if (
@@ -2498,7 +2547,7 @@ export function createDotLife(options: DotLifeOptions) {
         if (card === null || kept === null || kept.taken === true)
             throw new DotError('dot_card', 'This draft is not here any more.')
         if (!(await memory.openProjects(dot)).has(card.projectId))
-            throw new DotError('dot_project', 'This project is no longer open to this dot.')
+            throw new DotError('dot_project', 'This project is no longer open to this bot.')
         const made = await manual.createPost({
             // Pressed twice, it comes back once.
             submissionId: `dot-card:${card.id}`,
@@ -2514,7 +2563,7 @@ export function createDotLife(options: DotLifeOptions) {
         })
         const [first] = made?.publications ?? []
         if (first === undefined)
-            throw new DotError('dot_project', 'This project is no longer open to this dot.')
+            throw new DotError('dot_project', 'This project is no longer open to this bot.')
         await life.keepDraft(card.id, JSON.stringify({ ...kept, taken: true } satisfies KeptDraft))
         // Under the subject of the card, it takes the place of the refusal.
         await memory.record(dotId, {
@@ -2531,8 +2580,18 @@ export function createDotLife(options: DotLifeOptions) {
     }
 
     const scopeOf = (dotId: string): Pick<Companion, 'within' | 'openProjects'> => ({
-        within: api =>
-            withinProjects(api, async () => memory.openProjects(await memory.requireDot(dotId))),
+        within: api => {
+            const scoped = withinProjects(api, async () =>
+                memory.openProjects(await memory.requireDot(dotId))
+            )
+            return {
+                ...scoped,
+                hasReminders: true,
+                alertChannels: async () =>
+                    (await options.rings?.(await memory.requireDot(dotId))) ?? [],
+                manualExplainedBefore: () => life.hasExplainedManual(dotId),
+            }
+        },
         openProjects: async () => [
             ...(await memory.openProjects(await memory.requireDot(dotId))).keys(),
         ],
@@ -2577,7 +2636,7 @@ export function createDotLife(options: DotLifeOptions) {
     ): Promise<void> {
         const dot = await memory.read(userId, dotId)
         if (!(await memory.openProjects(dot)).has(projectId))
-            throw new DotError('dot_project', 'This project is not open to this dot.')
+            throw new DotError('dot_project', 'This project is not open to this bot.')
         const permissions = dotPermissions(options.database, dotId, now)
         const before = await permissions.read(userId, projectId)
         await permissions.choose(userId, projectId, choices)
@@ -2662,10 +2721,15 @@ export function createDotLife(options: DotLifeOptions) {
                     if (!prompts.has(dot.id)) await prepare(await memory.requireDot(dot.id), '')
                     return prompts.get(dot.id)![name]
                 },
-                async did(call, snapshot, result, block, source) {
+                async did(call, snapshot, result, block, source, connectionLink) {
                     const current = await memory.requireDot(dot.id)
                     const addedSourceId =
                         call.name === addSourceToolName ? (source?.id ?? null) : null
+                    const createdLinkId =
+                        call.name === connectChannelToolName ? (connectionLink?.id ?? null) : null
+                    const createdManualChannel =
+                        call.name === createChannelToolName &&
+                        result.startsWith('Created manual channel ')
                     const sourceName =
                         (call.name === addSourceToolName || call.name === restoreSourceToolName) &&
                         source !== undefined
@@ -2677,6 +2741,7 @@ export function createDotLife(options: DotLifeOptions) {
                         text: call.name,
                         cause:
                             sourceName ??
+                            connectionLink?.channelName ??
                             snapshot?.targets[0]?.title ??
                             (typeof call.arguments.title === 'string'
                                 ? call.arguments.title
@@ -2687,9 +2752,15 @@ export function createDotLife(options: DotLifeOptions) {
                         made:
                             addedSourceId !== null
                                 ? [addedSourceId]
-                                : makesPublications.has(call.name)
-                                  ? [...result.matchAll(/^- (\S+) on /gm)].map(match => match[1]!)
-                                  : [],
+                                : createdLinkId !== null
+                                  ? [createdLinkId]
+                                  : createdManualChannel
+                                    ? ['manual']
+                                    : makesPublications.has(call.name)
+                                      ? [...result.matchAll(/^- (\S+) on /gm)].map(
+                                            match => match[1]!
+                                        )
+                                      : [],
                         block: block === undefined ? null : JSON.stringify(block),
                     })
                     if (block?.kind === 'method')
@@ -2891,6 +2962,7 @@ export function createDotLife(options: DotLifeOptions) {
         methodAnswered: (dotId: string | null) => later(methodAnswered(dotId)),
         pass,
         sourceReads,
+        connectedChannels,
         wake,
         reminders,
         write,
@@ -2970,6 +3042,10 @@ export function createDotLife(options: DotLifeOptions) {
                     found.set(messageId, [...(found.get(messageId) ?? []), statement])
             return found
         },
+        async waitingCards(userId: string, dotId: string) {
+            await tidyCards(await memory.read(userId, dotId))
+            return Promise.all((await life.waitingCards(dotId)).map(card => cardView(userId, card)))
+        },
         /** The conversation, a page at a time, newest page first. */
         async lines(userId: string, dotId: string, before?: number, limit = 50) {
             await tidyCards(await memory.read(userId, dotId))
@@ -3010,7 +3086,7 @@ export function createDotLife(options: DotLifeOptions) {
         async addWatch(userId: string, dotId: string, input: WatchInput) {
             const dot = await memory.read(userId, dotId)
             if (input.projectId !== null && !(await memory.openProjects(dot)).has(input.projectId))
-                throw new DotError('dot_project', 'This project is not open to this dot.')
+                throw new DotError('dot_project', 'This project is not open to this bot.')
             const watch = await addWatch(life, dotId, input, { now: now(), createId })
             changed(dot, 'dot')
             return watch

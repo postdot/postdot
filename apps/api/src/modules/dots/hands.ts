@@ -283,21 +283,25 @@ export function createDotHands(options: {
             // One bot at a time, and one page: what it shows now is what the newest card is about.
             snapshot.bot !== undefined
                 ? card.tool === call.name
-                : call.name === createProjectToolName
+                : call.name === createProjectToolName || call.name === 'create_channel'
                   ? card.tool === call.name &&
+                    card.projectId === snapshot.project.id &&
                     (card.snapshot as unknown as AssistantApprovalSnapshot).targets[0]?.title ===
                         snapshot.targets[0]?.title
                   : snapshot.browserSubmit !== undefined
                     ? card.projectId === snapshot.project.id && card.tool.startsWith('browser_')
-                    : call.name === 'add_source' && snapshot.url !== undefined
+                    : (call.name === 'add_source' || call.name === 'add_feed') &&
+                        snapshot.url !== undefined
                       ? card.projectId === snapshot.project.id &&
                         card.tool === call.name &&
                         (card.snapshot as unknown as AssistantApprovalSnapshot).url === snapshot.url
-                      : target !== undefined &&
-                        target !== 'new' &&
-                        card.tool === call.name &&
-                        (card.snapshot as unknown as AssistantApprovalSnapshot).targets[0]?.id ===
-                            target
+                      : call.name === 'update_project_settings'
+                        ? card.projectId === snapshot.project.id && card.tool === call.name
+                        : target !== undefined &&
+                          target !== 'new' &&
+                          card.tool === call.name &&
+                          (card.snapshot as unknown as AssistantApprovalSnapshot).targets[0]?.id ===
+                              target
         )
         const alone = turn.kind === 'wake' || turn.kind === 'event'
         // Somebody who wants few proposals gets those they count on, and what repairs something.
@@ -470,6 +474,7 @@ export function createDotHands(options: {
                 crossProject: false,
                 said,
                 unattended: false,
+                initiative: alone,
                 standing: true,
                 level: async () => null,
                 choice: async family => permissions[family]?.choice ?? null,

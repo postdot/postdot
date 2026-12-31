@@ -39,6 +39,8 @@ export const postdotApiKeyCapabilities = [
     'browser:write',
     'browser:manage',
     'browser:lend',
+    'bot:read',
+    'bot:write',
     'automation:read',
     'automation:write',
 ] as const
@@ -99,6 +101,8 @@ const capabilityStatements: Record<PostdotApiKeyCapability, readonly [string, st
     'browser:write': ['browser', 'write'],
     'browser:manage': ['browser', 'manage'],
     'browser:lend': ['browser', 'lend'],
+    'bot:read': ['bot', 'read'],
+    'bot:write': ['bot', 'write'],
     'automation:read': ['automation', 'read'],
     'automation:write': ['automation', 'write'],
 }
@@ -305,6 +309,34 @@ export function requiredApiKeyCapability(
         return segments[2] === 'studio-frame' && normalizedMethod === 'POST' ? 'browser:lend' : null
 
     if (segments[1] === 'assistant') {
+        if (segments[2] === 'dots') {
+            const [, resource] = segments.slice(3)
+            const depth = segments.length - 3
+            if (
+                normalizedMethod === 'GET' &&
+                (depth <= 1 ||
+                    (depth === 2 &&
+                        ['lines', 'cards', 'memory', 'permissions', 'waking'].includes(
+                            resource ?? ''
+                        )))
+            )
+                return 'bot:read'
+            if (
+                normalizedMethod === 'POST' &&
+                (depth === 0 ||
+                    (depth === 2 && ['pause', 'resume', 'messages'].includes(resource ?? '')) ||
+                    (depth === 3 && resource === 'cards'))
+            )
+                return 'bot:write'
+            if (
+                ['PATCH', 'DELETE'].includes(normalizedMethod) &&
+                (depth === 1 || (depth === 3 && resource === 'memory'))
+            )
+                return 'bot:write'
+            if (normalizedMethod === 'DELETE' && depth === 3 && resource === 'waking')
+                return 'bot:write'
+            return null
+        }
         if (segments.length === 3 && segments[2] === 'search' && normalizedMethod === 'GET')
             return 'conversation:read'
         // The browser extension answers for the tab its person lent (SPEC-031, step 3).
@@ -738,11 +770,12 @@ export function requiredApiKeyCapability(
     }
 
     if (resource === 'post-versions') {
+        if (detail.length === 0 && normalizedMethod === 'GET') return 'project:read'
         if (detail.length === 1 && normalizedMethod === 'GET') return 'project:read'
         if (detail.length === 0 && normalizedMethod === 'POST') return 'publication:draft'
         if (detail.length !== 2 || normalizedMethod !== 'POST') return null
         // Making the draft, changing what has a date and planning ask for their own rights too.
-        if (detail[1] === 'take') return 'publication:draft'
+        if (detail[1] === 'take' || detail[1] === 'channels') return 'publication:draft'
         if (detail[1] === 'leave') return 'publication:delete'
         return detail[1] === 'plan' ? 'publication:dispatch' : null
     }

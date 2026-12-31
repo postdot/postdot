@@ -104,13 +104,13 @@ function Choice({
     const [opened, setOpened] = useState<number | null>(null)
     const id = useId()
     const channel = set.channels.find(item => item.id === channelId) ?? set.channels[0]
-    if (channel === undefined) return null
+    const activeChannelId = channel?.id ?? ''
     const many = set.versions.length
     const lines = many <= 2 ? 6 : many === 3 ? 4 : 3
     return (
         <div ref={ref} className="flex flex-col gap-2">
             <PostPictures projectId={set.projectId} media={set.media} className="mt-0" />
-            {set.channels.length > 1 ? (
+            {set.channels.length > 1 && channel !== undefined ? (
                 <div role="group" aria-label={m.versions_list_label({ subject: set.subject })}>
                     <div className="flex flex-wrap gap-1">
                         {set.channels.map(item => (
@@ -130,7 +130,7 @@ function Choice({
             ) : null}
             <ol className={cn('grid gap-2', room && (many === 3 ? 'grid-cols-3' : 'grid-cols-2'))}>
                 {set.versions.map((version, index) => {
-                    const text = textOf(version, channel.id)
+                    const text = textOf(version, activeChannelId)
                     // One that fits on a phone is shown whole, with its button beside its name.
                     const short = text.length <= lines * 42 && text.split('\n').length <= lines
                     const open = room || short || opened === index
@@ -194,7 +194,9 @@ function Choice({
                     )
                 })}
             </ol>
-            <ChannelLine channel={channel} timeZone={set.timeZone} apart={!room} />
+            {channel === undefined ? null : (
+                <ChannelLine channel={channel} timeZone={set.timeZone} apart={!room} />
+            )}
         </div>
     )
 }
@@ -231,9 +233,14 @@ function Others({
                     {set.versions.map((version, index) => {
                         const taken = index === set.chosen
                         const shown = opened === index
-                        const texts = [
-                            ...new Set(set.channels.map(channel => textOf(version, channel.id))),
-                        ]
+                        const texts =
+                            set.channels.length === 0
+                                ? [...new Set(Object.values(version.texts))]
+                                : [
+                                      ...new Set(
+                                          set.channels.map(channel => textOf(version, channel.id))
+                                      ),
+                                  ]
                         return (
                             <li key={index}>
                                 <button
@@ -313,25 +320,34 @@ function Taken({
     readonly onLeave: () => void
 }) {
     const version = set.versions[set.chosen!]!
-    const groups = Map.groupBy(set.channels, channel => textOf(version, channel.id))
+    const hasChannels = set.channels.length > 0
+    const groups = hasChannels
+        ? Map.groupBy(set.channels, channel => textOf(version, channel.id))
+        : new Map<string, PostVersionChannel[]>([
+              [textOf(version, '') || (Object.values(version.texts)[0] ?? ''), []],
+          ])
     const editable = set.channels.find(channel => channel.publicationId !== null)?.publicationId
     const waits = set.state === 'taken'
     return (
         <div className="flex max-w-[30rem] flex-col gap-2">
-            {[...groups].map(([text, channels]) => (
-                <div key={channels[0]!.id} className="rounded-md bg-surface-raised p-3.5">
+            {[...groups].map(([text, channels], groupIndex) => (
+                <div
+                    key={channels[0]?.id ?? `draft-${groupIndex}`}
+                    className="rounded-md bg-surface-raised p-3.5">
                     <Text text={text} />
                     <PostPictures projectId={set.projectId} media={set.media} />
-                    <div className="mt-2.5 flex flex-col gap-1">
-                        {channels.map(channel => (
-                            <ChannelLine
-                                key={channel.id}
-                                channel={channel}
-                                timeZone={set.timeZone}
-                                apart
-                            />
-                        ))}
-                    </div>
+                    {channels.length > 0 ? (
+                        <div className="mt-2.5 flex flex-col gap-1">
+                            {channels.map(channel => (
+                                <ChannelLine
+                                    key={channel.id}
+                                    channel={channel}
+                                    timeZone={set.timeZone}
+                                    apart
+                                />
+                            ))}
+                        </div>
+                    ) : null}
                 </div>
             ))}
             <p
@@ -341,14 +357,16 @@ function Taken({
                     waits ? 'text-muted-foreground' : 'text-state-published'
                 )}>
                 {waits
-                    ? m.dot_card_unplanned_label()
+                    ? hasChannels
+                        ? m.dot_card_unplanned_label()
+                        : m.versions_no_channel_label()
                     : set.state === 'planned'
                       ? m.publication_state_queued()
                       : m.publication_state_published()}
             </p>
             {set.state === 'published' ? null : (
                 <div className="flex flex-wrap items-center gap-2">
-                    {waits ? (
+                    {waits && hasChannels ? (
                         <Button
                             type="button"
                             size="lg"

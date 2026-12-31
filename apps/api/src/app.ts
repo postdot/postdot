@@ -222,7 +222,7 @@ import {
 import { createDotLife, type DotLife } from './modules/dots/life'
 import { createDotMemory, type DotMemory } from './modules/dots/memory'
 import type { DotReach } from './modules/dots/reach'
-import { createDotRoutes } from './modules/dots/routes'
+import type { DotRoutesOptions } from './modules/dots/routes'
 import { createDotWork, type DotComplete, type DotWork } from './modules/dots/work'
 import type { EmailSettingsService } from './modules/email/settings'
 import { createStudioFrames, studioPersonReader } from './modules/extension/studio-frame'
@@ -533,6 +533,7 @@ export interface PostdotAppOptions {
     /** Reads the public accounts a method is drawn from. */
     readonly accountHttp?: Pick<SourceHttpClient, 'request'>
     readonly onSourceChanged?: () => void
+    readonly onConnectionLinkConnected?: () => void
     readonly webhookSender?: WebhookEventSender
     readonly webhookStudioOrigin?: string | null
     readonly publicationFirstComments?: PublicationFirstCommentService
@@ -721,6 +722,7 @@ function createDomainApp({
     sourceResolveHostname,
     sourceOwnOrigins,
     onSourceChanged,
+    onConnectionLinkConnected,
     webhookSender,
     webhookStudioOrigin,
     publicationReplies,
@@ -777,6 +779,7 @@ function createDomainApp({
     mediumFetcher,
     assistantMemory,
     dotMemory,
+    dotRoutes,
     assistantSearch,
     guidelines,
     voice,
@@ -808,6 +811,7 @@ function createDomainApp({
     linksPageRoutes: ReturnType<typeof createLinksPageRoutes>
     signatures: ProjectSignatureService
     assistantMemory?: AssistantMemoryService
+    dotRoutes?: DotRoutesOptions
     dotMemory?: DotMemory
     assistantSearch?: AssistantSearchStore
     /** Asks the shared Assistant worker to poll now; owned by the caller that starts it. */
@@ -850,6 +854,9 @@ function createDomainApp({
         store: createChannelConnectionLinkStore(database, { now: manualStoreOptions?.now }),
         // Providers answer to the API's own address, so the page lives there too.
         publicOrigin: oauthSecurity.issuer ?? accountOrigins?.[0] ?? 'http://localhost:3000',
+        ...(onConnectionLinkConnected === undefined
+            ? {}
+            : { onConnected: onConnectionLinkConnected }),
     })
     const resolvedAgentOnboarding = agentOnboarding ?? createAgentOnboardingStore(database)
     const resolvedProjectOverviews = projectOverviews ?? createProjectOverviewStore(database)
@@ -1213,6 +1220,7 @@ function createDomainApp({
                 ...(transcriptionSettings === undefined ? {} : { transcriptionSettings }),
                 ...(webSearch === undefined ? {} : { webSearch }),
                 ...(assistantMemory === undefined ? {} : { assistantMemory }),
+                ...(dotRoutes === undefined ? {} : { dotRoutes }),
                 ...(dotMemory === undefined ? {} : { dotMemory }),
                 ...(assistantSearch === undefined ? {} : { assistantSearch }),
                 sharedAssistant,
@@ -1783,6 +1791,28 @@ export function createApp({
             ...(dots === undefined ? {} : { companions: dots.life.companions }),
             due: createAssistantDueStore(database, manualStoreOptions?.now),
             canPublishDue,
+            alertChannels: async userId => {
+                const store =
+                    personalNotifications?.store ??
+                    createPersonalNotificationStore(database, {
+                        channelIds: ['email', 'ntfy', 'telegram'],
+                        emailChannelId: 'email',
+                        ...(manualStoreOptions?.createId === undefined
+                            ? {}
+                            : { createId: manualStoreOptions.createId }),
+                    })
+                const personal = await store.getSettings(userId)
+                return personal.channels
+                    .filter(item => item.configured)
+                    .map(item => item.channel)
+                    .filter(
+                        channel =>
+                            channel === 'mobile' ||
+                            personal.preferences.some(
+                                pref => pref.channel === channel && pref.enabled
+                            )
+                    )
+            },
             ...(settings.instanceId === undefined ? {} : { instanceId: settings.instanceId }),
             directory: settings.directory,
             sharedDirectory: settings.cluster !== undefined,
@@ -1926,12 +1956,22 @@ export function createApp({
                   createRuntime: () => startAssistant(assistant),
               })
             : undefined
+    const authenticateToken = createAgentTokenAuthenticator({
+        auth,
+        oauth: resolvedOAuth,
+        access: assistantAccess,
+        usage: apiKeyUsage ?? createApiKeyUsageStore(database),
+        now: manualStoreOptions?.now,
+        onFirstUse: onApiKeyFirstUse,
+    })
     const relay =
         cluster && leadership
             ? createAssistantRelay({
                   auth,
                   configured,
                   authSecret: cluster.authSecret,
+                  authenticateToken,
+                  dispatchSecret: oauthSecurity.cookieSecret,
                   isLeader: cluster.isLeader,
                   state: leadership.state,
                   findAddress: cluster.findAddress,
@@ -2073,6 +2113,22 @@ export function createApp({
         assistantState,
         assistantMemory,
         dotMemory,
+        ...(dots === undefined || assistant === undefined
+            ? {}
+            : {
+                  dotRoutes: {
+                      auth,
+                      ...dots,
+                      memory: dotMemory,
+                      runtime: () => leadership?.current() ?? localAssistant,
+                      settings: assistant.settings,
+                      ...(assistant.dots?.language === undefined
+                          ? {}
+                          : { language: assistant.dots.language }),
+                      requiresTwoFactorSetup: userId =>
+                          assistantSecuritySettings.requiresTwoFactorSetup(userId),
+                  },
+              }),
         ...(assistant === undefined ? {} : { assistantSearch }),
         guidelines,
         voice,
@@ -2109,6 +2165,13 @@ export function createApp({
         sourceResolveHostname,
         sourceOwnOrigins,
         onSourceChanged,
+        ...(dots === undefined
+            ? {}
+            : {
+                  onConnectionLinkConnected: () => {
+                      void dots.life.connectedChannels().catch(error => assistant?.onError?.(error))
+                  },
+              }),
         webhookSender,
         webhookStudioOrigin,
         publicationReplies,
@@ -2195,14 +2258,7 @@ export function createApp({
                 onFirstUse: onApiKeyFirstUse,
                 ...(oauthSecurity.issuer === undefined ? {} : { issuer: oauthSecurity.issuer }),
                 dispatchSecret: oauthSecurity.cookieSecret,
-                authenticateToken: createAgentTokenAuthenticator({
-                    auth,
-                    oauth: resolvedOAuth,
-                    access: assistantAccess,
-                    usage: apiKeyUsage ?? createApiKeyUsageStore(database),
-                    now: manualStoreOptions?.now,
-                    onFirstUse: onApiKeyFirstUse,
-                }),
+                authenticateToken,
             })
         )
         .use(
@@ -2223,22 +2279,6 @@ export function createApp({
                     ? {}
                     : { transcription: assistant.transcription }),
             })
-        )
-        .use(
-            dots === undefined || assistant === undefined
-                ? new Elysia()
-                : createDotRoutes({
-                      auth,
-                      ...dots,
-                      memory: dotMemory,
-                      runtime: () => leadership?.current() ?? localAssistant,
-                      settings: assistant.settings,
-                      ...(assistant.dots?.language === undefined
-                          ? {}
-                          : { language: assistant.dots.language }),
-                      requiresTwoFactorSetup: userId =>
-                          assistantSecuritySettings.requiresTwoFactorSetup(userId),
-                  })
         )
         .use(
             createAssistantPermissionRoutes({

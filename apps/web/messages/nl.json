@@ -6209,6 +6209,8 @@
     "assistant_budgets_paused_message": "Automatiseringen gepauzeerd",
     "assistant_budgets_resumed_message": "Automatiseringen hervat",
     "assistant_budgets_image_count_message": "Afbeeldingen gegenereerd deze maand: {count}.",
+    "api_keys_action_read_bots_label": "Bots bekijken",
+    "api_keys_action_write_bots_label": "Bots beheren",
     "api_keys_action_read_automations_label": "Automatiseringen lezen",
     "api_keys_action_write_automations_label": "Automatiseringen beheren",
     "automations_title": "Automatiseringen",
@@ -7127,5 +7129,19 @@
                 "countPlural=other": "{c} richtlijnen"
             }
         }
-    ]
+    ],
+    "versions_no_channel_label": "Nog geen kanaal",
+    "assistant_action_create_channel_label": "Kanaal aanmaken",
+    "assistant_action_rename_channel_label": "Kanaal hernoemen",
+    "assistant_action_archive_channel_label": "Kanaal archiveren",
+    "assistant_action_restore_channel_label": "Kanaal herstellen",
+    "assistant_action_get_channel_cadence_label": "Ritme en tijden lezen",
+    "assistant_action_set_channel_cadence_label": "Ritme en tijden instellen",
+    "assistant_action_connect_channel_label": "Kanaal verbinden",
+    "assistant_action_check_channel_connection_label": "Kanaalverbinding controleren",
+    "assistant_action_get_project_settings_label": "Projectinstellingen lezen",
+    "assistant_action_update_project_settings_label": "Projectinstellingen bijwerken",
+    "assistant_action_list_feeds_label": "Gevolgde sites tonen",
+    "assistant_action_add_feed_label": "Site volgen",
+    "assistant_action_remove_feed_label": "Site ontvolgen"
 }

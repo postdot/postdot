@@ -25,8 +25,9 @@ const cookieLimit = 8
 export function createConnectionLinkService(options: {
     readonly store: ChannelConnectionLinkStore
     readonly publicOrigin: string
+    readonly onConnected?: (link: ChannelConnectionLink) => void
 }) {
-    const { store } = options
+    const { store, onConnected } = options
     const origin = new URL(options.publicOrigin).origin
     // Only this process can sign, so no caller outside it can send the header.
     const key = randomBytes(32)
@@ -108,7 +109,11 @@ export function createConnectionLinkService(options: {
             const choice = target.searchParams.get(pageChoiceParameter)
             const next = new URL(`/connect/result/${link.id}`, origin)
             if (choice !== null) next.searchParams.set('selection', choice)
-            else await store.settle(link.id, target.searchParams.get('publisher') ?? 'failed')
+            else {
+                const outcome = target.searchParams.get('publisher') ?? 'failed'
+                await store.settle(link.id, outcome)
+                if (outcome === 'connected') onConnected?.(link)
+            }
             return new Response(null, {
                 status: 303,
                 headers: {
@@ -131,6 +136,10 @@ export function createConnectionLinkService(options: {
         async forBrowser(request: Request, id: string): Promise<ChannelConnectionLink | null> {
             const secret = browserSecrets(request).get(id)
             return secret === undefined ? null : await store.findForBrowser(id, secret)
+        },
+
+        notifyConnected(link: ChannelConnectionLink) {
+            onConnected?.(link)
         },
 
         /** A request of this process to one of the link's doors. */

@@ -6209,6 +6209,8 @@
     "assistant_budgets_paused_message": "آٹومیشن روک دی گئی",
     "assistant_budgets_resumed_message": "آٹومیشن دوبارہ شروع ہو گئی",
     "assistant_budgets_image_count_message": "اس ماہ بنائی گئی تصاویر: {count}۔",
+    "api_keys_action_read_bots_label": "بوٹس دیکھیں",
+    "api_keys_action_write_bots_label": "بوٹس کا نظم کریں",
     "api_keys_action_read_automations_label": "آٹومیشن پڑھیں",
     "api_keys_action_write_automations_label": "آٹومیشن کا انتظام کریں",
     "automations_title": "خودکار کاریاں",
@@ -7127,5 +7129,19 @@
                 "countPlural=other": "{c} رہنما ہدایات"
             }
         }
-    ]
+    ],
+    "versions_no_channel_label": "ابھی کوئی چینل نہیں",
+    "assistant_action_create_channel_label": "چینل بنائیں",
+    "assistant_action_rename_channel_label": "چینل کا نام بدلیں",
+    "assistant_action_archive_channel_label": "چینل محفوظ کریں",
+    "assistant_action_restore_channel_label": "چینل بحال کریں",
+    "assistant_action_get_channel_cadence_label": "چینل کی رفتار اور اوقات پڑھیں",
+    "assistant_action_set_channel_cadence_label": "چینل کی رفتار اور اوقات مقرر کریں",
+    "assistant_action_connect_channel_label": "چینل جوڑیں",
+    "assistant_action_check_channel_connection_label": "چینل کنکشن چیک کریں",
+    "assistant_action_get_project_settings_label": "پروجیکٹ سیٹنگز پڑھیں",
+    "assistant_action_update_project_settings_label": "پروجیکٹ سیٹنگز بدلیں",
+    "assistant_action_list_feeds_label": "فالو کی گئی سائٹس دیکھیں",
+    "assistant_action_add_feed_label": "سائٹ فالو کریں",
+    "assistant_action_remove_feed_label": "سائٹ ان فالو کریں"
 }

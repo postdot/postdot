@@ -7,6 +7,23 @@
  * operation has to either gain a command or record why the CLI stays out.
  */
 export const cliCoveredOperationIds: readonly string[] = [
+    'listBots',
+    'createBot',
+    'getBot',
+    'updateBot',
+    'removeBot',
+    'pauseBot',
+    'resumeBot',
+    'listBotLines',
+    'sendBotMessage',
+    'listBotCards',
+    'answerBotCard',
+    'listBotWakeups',
+    'stopBotWakeup',
+    'listBotMemory',
+    'correctBotMemory',
+    'eraseBotMemory',
+    'getBotPermissions',
     'createBackup',
     'deleteBackup',
     'listBackupHistory',
@@ -615,6 +632,8 @@ export const cliExcludedOperationIds: Readonly<Record<string, string>> = {
     proposePostVersions:
         'conversation: an agent shows versions side by side and a person takes one there. In a terminal, posts create writes the post.',
     getPostVersions: 'conversation: read by the screen that shows the versions.',
+    listWaitingPostVersions: 'conversation: read by the screen that shows the versions.',
+    placePostVersionsOnChannels: 'conversation: the choice is made where the versions are shown.',
     takePostVersion: 'conversation: the choice is made where the versions are shown.',
     leavePostVersions: 'conversation: the choice is made where the versions are shown.',
     planPostVersion: 'conversation: publications schedule plans the same draft.',
