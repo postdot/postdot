@@ -2724,6 +2724,31 @@ export function createDotLife(options: DotLifeOptions) {
                 },
                 async did(call, snapshot, result, block, source, connectionLink) {
                     const current = await memory.requireDot(dot.id)
+                    if (call.name === 'edit_draft' && snapshot && current.turnId !== null) {
+                        const cardId = fingerprint([current.turnId, call.id, 'completed'])
+                        await life.addCard({
+                            id: cardId,
+                            dotId: dot.id,
+                            turnId: current.turnId,
+                            projectId: snapshot.project.id,
+                            tool: call.name,
+                            arguments: call.arguments,
+                            snapshot: snapshot as unknown as Record<string, unknown>,
+                            remember: null,
+                            createdAt: now(),
+                            completed: true,
+                        })
+                        await addLine(current, {
+                            kind: 'card',
+                            author: 'dot',
+                            text: '',
+                            cardId,
+                            projectId: snapshot.project.id,
+                            turnId: current.turnId,
+                            callId: `did:${call.id}`,
+                        })
+                        return
+                    }
                     const addedSourceId =
                         call.name === addSourceToolName ? (source?.id ?? null) : null
                     const createdLinkId =

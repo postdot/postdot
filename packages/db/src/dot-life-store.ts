@@ -881,11 +881,11 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
             card: Omit<
                 DotCardRecord,
                 'state' | 'answer' | 'decidedAt' | 'seen' | 'kept' | 'because'
-            > & { readonly because?: string | null }
+            > & { readonly because?: string | null; readonly completed?: boolean }
         ): Promise<void> {
             await run(
                 `insert into dot_cards (id, dot_id, project_id, turn_id, tool, arguments, snapshot,
-                    remember, created_at, because) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+                    remember, created_at, because, state, decided_at) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
                  on conflict do nothing`,
                 card.id,
                 card.dotId,
@@ -896,7 +896,9 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                 JSON.stringify(card.snapshot),
                 card.remember,
                 card.createdAt,
-                card.because ?? null
+                card.because ?? null,
+                card.completed ? 'done' : 'waiting',
+                card.completed ? card.createdAt : null
             )
         },
         async card(dotId: string, id: string): Promise<DotCardRecord | null> {

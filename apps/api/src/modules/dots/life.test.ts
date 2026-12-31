@@ -860,6 +860,13 @@ describe('what it may do', () => {
                 },
             ][results.length] ?? 'Done.'
         await say('Another text for the news, then plan it')
+        expect(await cards()).toContainEqual(
+            expect.objectContaining({
+                tool: 'edit_draft',
+                state: 'done',
+                texts: [expect.objectContaining({ text: 'Only for the news' })],
+            })
+        )
         expect((await cards()).at(-1)).toMatchObject({
             tool: 'schedule_publications',
             texts: [{ text: 'Only for the news', thread: [], media: [] }],
