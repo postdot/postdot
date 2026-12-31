@@ -2881,7 +2881,7 @@ export function createDotLife(options: DotLifeOptions) {
                                 oursSnapshot
                             )
                             if (decision.kind === 'answer')
-                                return 'A confirmation card is already waiting in the conversation asking only whether this source is theirs. If they ignore or decline it, the source stays in place (not marked as ours). Do not call set_source_ours again.'
+                                return 'Tell them the source was added and one question remains on the card: is this source theirs? Do not imply ownership was confirmed. If they ignore or decline it, the source stays in place (not marked as ours). Do not call set_source_ours again.'
                         }
                     }
                 },

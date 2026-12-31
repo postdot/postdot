@@ -737,6 +737,7 @@ describe('"It is ours" by talking, through the person session (bots and Assistan
             },
             'Added it, tap the card to confirm it is yours.'
         )
+        expect(world.seen.flatMap(turn => turn.results).join(' ')).toContain('one question remains')
         const beforeTap = await sources.list(garden.id)
         expect(beforeTap).toHaveLength(1)
         expect(beforeTap[0]!.address).toBe('https://ours.rainfall.example/')
