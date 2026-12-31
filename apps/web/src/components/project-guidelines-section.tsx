@@ -229,6 +229,7 @@ function GuidelineRow({
     entry,
     channels,
     from,
+    people,
     timeZone,
     menu,
     deleting,
@@ -242,6 +243,8 @@ function GuidelineRow({
     readonly entry: Entry
     readonly channels: string
     readonly from: string
+    /** Who said it and who changed it, where several people talk. */
+    readonly people: string | null
     readonly timeZone: string
     readonly menu: boolean
     readonly deleting: boolean
@@ -262,6 +265,9 @@ function GuidelineRow({
                 <p dir="auto" className="text-[13px] wrap-anywhere text-muted-foreground">
                     {from}
                 </p>
+                {people === null ? null : (
+                    <p className="text-[13px] text-muted-foreground">{people}</p>
+                )}
                 {channels === '' ? null : (
                     <p className="text-[13px] text-muted-foreground">
                         <bdi>{channels}</bdi>
@@ -489,6 +495,15 @@ export function ProjectGuidelinesSection() {
                                                 from={withFixedSpaces(
                                                     origin(entry, project.timeZone, locale)
                                                 )}
+                                                people={
+                                                    entry.conversationSource === undefined
+                                                        ? null
+                                                        : provenance(
+                                                              entry,
+                                                              project.timeZone,
+                                                              locale
+                                                          )
+                                                }
                                                 timeZone={project.timeZone}
                                                 menu={canManage && editing === null}
                                                 deleting={deleting?.id === entry.id}
