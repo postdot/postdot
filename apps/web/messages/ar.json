@@ -7120,7 +7120,7 @@
     "dot_memory_forget_title": "هل تريد نسيان هذا؟",
     "dot_memory_forget_description": "ينساه {name} نهائيًا. تبقى رسائلك في المحادثة.",
     "dot_memory_fact_label": "ما هو صحيح",
-    "dot_memory_menu_label": "إجراءات هذه الذكرى",
+    "dot_memory_menu_label": "إجراءات هذه الذاكرة",
     "dot_source_said_label": "أنت، {date}",
     "dot_source_refused_label": "رفضك، {date}",
     "dot_source_written_label": "صحّحته أنت، {date}",
@@ -7180,8 +7180,8 @@
     "dot_page_show_button": "عرض الصفحة",
     "assistant_action_create_bot_label": "إنشاء {bot}",
     "dot_kept_label": "حُفظ: {what}",
-    "dot_reminder_label": "تذكير طلبتموه",
-    "dot_cause_reminder_label": "تذكير طلبتموه، {time}",
+    "dot_reminder_label": "تذكير طلبته",
+    "dot_cause_reminder_label": "تذكير طلبته، {time}",
     "dot_card_unplanned_label": "لم يُجدول بعد",
     "dot_card_undone_label": "لم يُنفّذ بعد",
     "dot_card_gone_note": "أُزيلت المسودة معها.",
@@ -7362,7 +7362,7 @@
     "voice_keep_button": "احتفاظ",
     "voice_correct_button": "تصحيح",
     "voice_refuse_button": "لا",
-    "voice_scope_note": "تسري على المساعد وكل الروبوتات.",
+    "voice_scope_note": "تسري على المساعد وكل البوتات.",
     "voice_kept_message": "أُضيفت إلى إرشادات {project}",
     "voice_refused_message": "لم يُحتفظ بها.",
     "voice_ask_editor_message": "يمكن لمحرر في المشروع الاحتفاظ بها.",
@@ -7386,8 +7386,8 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=zero": "{cA} صيغ",
-                "countPlural=one": "صيغة واحدة",
-                "countPlural=two": "صيغتان",
+                "countPlural=one": "{cA} صيغة",
+                "countPlural=two": "{cA} صيغتان",
                 "countPlural=few": "{cA} صيغ",
                 "countPlural=many": "{cA} صيغة",
                 "countPlural=other": "{cA} صيغة"
@@ -7404,8 +7404,8 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=zero": "{cA} صيغ، لم تُختر أي منها",
-                "countPlural=one": "صيغة واحدة، لم تُختر",
-                "countPlural=two": "صيغتان، لم تُختر أي منهما",
+                "countPlural=one": "{cA} صيغة، لم تُختر",
+                "countPlural=two": "{cA} صيغتان، لم تُختر أي منهما",
                 "countPlural=few": "{cA} صيغ، لم تُختر أي منها",
                 "countPlural=many": "{cA} صيغة، لم تُختر أي منها",
                 "countPlural=other": "{cA} صيغة، لم تُختر أي منها"
@@ -7423,8 +7423,8 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=zero": "{name}، و{cA} صيغ أخرى",
-                "countPlural=one": "{name}، وصيغة أخرى",
-                "countPlural=two": "{name}، وصيغتان أخريان",
+                "countPlural=one": "{name}، و{cA} صيغة أخرى",
+                "countPlural=two": "{name}، و{cA} صيغتان أخريان",
                 "countPlural=few": "{name}، و{cA} صيغ أخرى",
                 "countPlural=many": "{name}، و{cA} صيغة أخرى",
                 "countPlural=other": "{name}، و{cA} صيغة أخرى"
@@ -7441,8 +7441,8 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=zero": "من {cA} منشورات",
-                "countPlural=one": "من منشور واحد",
-                "countPlural=two": "من منشورين",
+                "countPlural=one": "من {cA} منشور",
+                "countPlural=two": "من {cA} منشورين",
                 "countPlural=few": "من {cA} منشورات",
                 "countPlural=many": "من {cA} منشوراً",
                 "countPlural=other": "من {cA} منشور"
@@ -7460,8 +7460,8 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=zero": "من {cA} منشورات مختارة، {date}",
-                "countPlural=one": "من منشور مختار واحد، {date}",
-                "countPlural=two": "من منشورين مختارين، {date}",
+                "countPlural=one": "من {cA} منشور مختار، {date}",
+                "countPlural=two": "من {cA} منشورين مختارين، {date}",
                 "countPlural=few": "من {cA} منشورات مختارة، {date}",
                 "countPlural=many": "من {cA} منشوراً مختاراً، {date}",
                 "countPlural=other": "من {cA} منشور مختار، {date}"
@@ -7470,7 +7470,7 @@
     ],
     "guideline_menu_label": "خيارات «{guideline}»",
     "dot_card_quote_label": "«{text}»",
-    "project_bots_tab": "المساعد والروبوتات",
+    "project_bots_tab": "المساعد والبوتات",
     "project_bots_read_title": "ما تقرأه",
     "project_bots_write_title": "كيف تكتب",
     "project_bots_write_note": "الإرشادات تسبق الطرائق دائمًا.",
@@ -7494,7 +7494,7 @@
     "method_wins_note": "إرشاداتك تأتي أولًا دائمًا.",
     "method_origin_postdot_label": "كتبها Postdot",
     "method_origin_accounts_label": "استنادًا إلى {accounts}",
-    "method_origin_project_label": "مما نجح لديكم",
+    "method_origin_project_label": "مما نجح لك",
     "method_origin_person_label": "أُعدّت لك",
     "method_keep_button": "الاحتفاظ بالطريقة",
     "method_read_button": "قراءة الطريقة",
@@ -7528,8 +7528,8 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=zero": "{cA} منشورات",
-                "countPlural=one": "منشور واحد",
-                "countPlural=two": "منشوران",
+                "countPlural=one": "{cA} منشور",
+                "countPlural=two": "{cA} منشوران",
                 "countPlural=few": "{cA} منشورات",
                 "countPlural=many": "{cA} منشورًا",
                 "countPlural=other": "{cA} منشور"
@@ -7546,8 +7546,8 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=zero": "{cA} طرائق",
-                "countPlural=one": "طريقة واحدة",
-                "countPlural=two": "طريقتان",
+                "countPlural=one": "{cA} طريقة",
+                "countPlural=two": "{cA} طريقتان",
                 "countPlural=few": "{cA} طرائق",
                 "countPlural=many": "{cA} طريقة",
                 "countPlural=other": "{cA} طريقة"
@@ -7564,8 +7564,8 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=zero": "{cA} إرشادات",
-                "countPlural=one": "إرشاد واحد",
-                "countPlural=two": "إرشادان",
+                "countPlural=one": "{cA} إرشاد",
+                "countPlural=two": "{cA} إرشادان",
                 "countPlural=few": "{cA} إرشادات",
                 "countPlural=many": "{cA} إرشادًا",
                 "countPlural=other": "{cA} إرشاد"

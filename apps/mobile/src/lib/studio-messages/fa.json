@@ -1407,7 +1407,7 @@
     "dot_memory_forget_description": "{name} برای همیشه فراموشش می‌کند. پیام‌های شما در گفتگو می‌ماند.",
     "dot_memory_forget_messages_label": "پیام‌های مربوط به آن هم پاک شود",
     "dot_memory_forget_title": "این فراموش شود؟",
-    "dot_memory_menu_label": "کارهای این خاطره",
+    "dot_memory_menu_label": "کارهای این حافظه",
     "dot_memory_note": "پاسخ‌های شما به کارت‌ها و سرنوشت پست‌ها هم نگه داشته می‌شود.",
     "dot_memory_off_message": "یک مدیر حافظه را خاموش کرده است: {name} چیز تازه‌ای یاد نمی‌گیرد.",
     "dot_memory_private_button": "هرگز عمومی گفته نشود",

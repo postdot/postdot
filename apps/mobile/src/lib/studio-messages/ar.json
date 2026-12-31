@@ -1407,7 +1407,7 @@
     "dot_cause_comment_label": "تعليق جديد في {what}",
     "dot_cause_failed_label": "تعذّر نشره: {what}",
     "dot_cause_published_label": "نُشر: {what}",
-    "dot_cause_reminder_label": "تذكير طلبتموه، {time}",
+    "dot_cause_reminder_label": "تذكير طلبته، {time}",
     "dot_cause_results_label": "نتائج: {what}",
     "dot_closed_button": "اختيار مشاريع",
     "dot_closed_message": "لم تعد مشاريع {name} متاحة لك. اختر غيرها.",
@@ -1451,7 +1451,7 @@
     "dot_memory_forget_description": "ينساه {name} نهائيًا. تبقى رسائلك في المحادثة.",
     "dot_memory_forget_messages_label": "محو الرسائل التي تتحدث عنه أيضًا",
     "dot_memory_forget_title": "هل تريد نسيان هذا؟",
-    "dot_memory_menu_label": "إجراءات هذه الذكرى",
+    "dot_memory_menu_label": "إجراءات هذه الذاكرة",
     "dot_memory_note": "يُحفظ أيضًا ردك على البطاقات وما يؤول إليه أمر منشوراتك.",
     "dot_memory_off_message": "أوقف مسؤول الذاكرة: لا يتعلّم {name} شيئًا جديدًا.",
     "dot_memory_private_button": "عدم ذكره علنًا أبدًا",
@@ -1488,7 +1488,7 @@
     "dot_reading_all_label": "{name} يقرأ مشاريعك",
     "dot_reading_label": "{name} يقرأ {project}",
     "dot_ready_label": "{name} هنا، وسيكتب إليك أولًا.",
-    "dot_reminder_label": "تذكير طلبتموه",
+    "dot_reminder_label": "تذكير طلبته",
     "dot_remove_button": "إزالة {name}",
     "dot_remove_description": "تُمسح محادثته وذاكرته وبطاقاته المنتظرة. تبقى منشوراتك.",
     "dot_remove_title": "هل تريد إزالة {name}؟",
@@ -1663,8 +1663,8 @@
         "by": "count",
         "forms": {
             "zero": "{count} إرشادات",
-            "one": "إرشاد واحد",
-            "two": "إرشادان",
+            "one": "{count} إرشاد",
+            "two": "{count} إرشادان",
             "few": "{count} إرشادات",
             "many": "{count} إرشادًا",
             "other": "{count} إرشاد"
@@ -1677,8 +1677,8 @@
         "by": "count",
         "forms": {
             "zero": "من {count} منشورات مختارة، {date}",
-            "one": "من منشور مختار واحد، {date}",
-            "two": "من منشورين مختارين، {date}",
+            "one": "من {count} منشور مختار، {date}",
+            "two": "من {count} منشورين مختارين، {date}",
             "few": "من {count} منشورات مختارة، {date}",
             "many": "من {count} منشوراً مختاراً، {date}",
             "other": "من {count} منشور مختار، {date}"
@@ -2345,8 +2345,8 @@
         "by": "count",
         "forms": {
             "zero": "{count} طرائق",
-            "one": "طريقة واحدة",
-            "two": "طريقتان",
+            "one": "{count} طريقة",
+            "two": "{count} طريقتان",
             "few": "{count} طرائق",
             "many": "{count} طريقة",
             "other": "{count} طريقة"
@@ -2375,14 +2375,14 @@
     "method_origin_accounts_label": "استنادًا إلى {accounts}",
     "method_origin_person_label": "أُعدّت لك",
     "method_origin_postdot_label": "كتبها Postdot",
-    "method_origin_project_label": "مما نجح لديكم",
+    "method_origin_project_label": "مما نجح لك",
     "method_period_label": "من {from} إلى {to}",
     "method_posts_count": {
         "by": "count",
         "forms": {
             "zero": "{count} منشورات",
-            "one": "منشور واحد",
-            "two": "منشوران",
+            "one": "{count} منشور",
+            "two": "{count} منشوران",
             "few": "{count} منشورات",
             "many": "{count} منشورًا",
             "other": "{count} منشور"
@@ -2913,7 +2913,7 @@
     "project_archive_too_large_message": "هذا الأرشيف أكبر من 128 MB. اختر أرشيفا أصغر.",
     "project_archive_too_many_files_message": "يحتوي هذا الأرشيف على ملفات كثيرة جدا. اختر أرشيفا أصغر.",
     "project_bots_read_title": "ما تقرأه",
-    "project_bots_tab": "المساعد والروبوتات",
+    "project_bots_tab": "المساعد والبوتات",
     "project_bots_write_note": "الإرشادات تسبق الطرائق دائمًا.",
     "project_bots_write_title": "كيف تكتب",
     "project_client_description": "العميل الذي ينتمي إليه هذا المشروع. يجمع المشاريع ويرشّحها فقط.",
@@ -3889,8 +3889,8 @@
         "by": "count",
         "forms": {
             "zero": "{count} صيغ",
-            "one": "صيغة واحدة",
-            "two": "صيغتان",
+            "one": "{count} صيغة",
+            "two": "{count} صيغتان",
             "few": "{count} صيغ",
             "many": "{count} صيغة",
             "other": "{count} صيغة"
@@ -3904,8 +3904,8 @@
         "by": "count",
         "forms": {
             "zero": "{count} صيغ، لم تُختر أي منها",
-            "one": "صيغة واحدة، لم تُختر",
-            "two": "صيغتان، لم تُختر أي منهما",
+            "one": "{count} صيغة، لم تُختر",
+            "two": "{count} صيغتان، لم تُختر أي منهما",
             "few": "{count} صيغ، لم تُختر أي منها",
             "many": "{count} صيغة، لم تُختر أي منها",
             "other": "{count} صيغة، لم تُختر أي منها"
@@ -3915,8 +3915,8 @@
         "by": "count",
         "forms": {
             "zero": "{name}، و{count} صيغ أخرى",
-            "one": "{name}، وصيغة أخرى",
-            "two": "{name}، وصيغتان أخريان",
+            "one": "{name}، و{count} صيغة أخرى",
+            "two": "{name}، و{count} صيغتان أخريان",
             "few": "{name}، و{count} صيغ أخرى",
             "many": "{name}، و{count} صيغة أخرى",
             "other": "{name}، و{count} صيغة أخرى"
@@ -3939,8 +3939,8 @@
         "by": "count",
         "forms": {
             "zero": "من {count} منشورات",
-            "one": "من منشور واحد",
-            "two": "من منشورين",
+            "one": "من {count} منشور",
+            "two": "من {count} منشورين",
             "few": "من {count} منشورات",
             "many": "من {count} منشوراً",
             "other": "من {count} منشور"
@@ -3948,7 +3948,7 @@
     },
     "voice_refuse_button": "لا",
     "voice_refused_message": "لم يُحتفظ بها.",
-    "voice_scope_note": "تسري على المساعد وكل الروبوتات.",
+    "voice_scope_note": "تسري على المساعد وكل البوتات.",
     "web_search_settings_api_key_hint": "من حسابك في TinyFish. يتضمن TinyFish حصة يومية مجانية ثم تُحتسب عمليات البحث.",
     "web_search_settings_description": "اسمح للمساعد بالبحث عن معلومات حالية وقراءة صفحات عامة أثناء مساعدته في المنشورات.",
     "web_search_settings_error_api_key": "أدخل مفتاح API لـ TinyFish.",

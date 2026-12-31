@@ -6728,7 +6728,7 @@
     "dot_memory_forget_title": "این فراموش شود؟",
     "dot_memory_forget_description": "{name} برای همیشه فراموشش می‌کند. پیام‌های شما در گفتگو می‌ماند.",
     "dot_memory_fact_label": "آنچه درست است",
-    "dot_memory_menu_label": "کارهای این خاطره",
+    "dot_memory_menu_label": "کارهای این حافظه",
     "dot_source_said_label": "شما، {date}",
     "dot_source_refused_label": "رد شما، {date}",
     "dot_source_written_label": "اصلاح شما، {date}",
