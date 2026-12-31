@@ -7125,5 +7125,12 @@
                 "countPlural=other": "За {c} дня, начиная с: {day}."
             }
         }
-    ]
+    ],
+    "assistant_action_list_sources_label": "Список источников",
+    "assistant_action_add_source_label": "Добавить источник",
+    "assistant_action_rename_source_label": "Переименовать источник",
+    "assistant_action_refresh_source_label": "Перечитать источник",
+    "assistant_action_remove_source_label": "Удалить источник",
+    "assistant_action_restore_source_label": "Восстановить источник",
+    "assistant_action_set_source_ours_label": "Отметить источник как свой"
 }

@@ -6913,5 +6913,12 @@
                 "countPlural=other": "{day}부터 {c}일에 걸쳐."
             }
         }
-    ]
+    ],
+    "assistant_action_list_sources_label": "소스 목록 보기",
+    "assistant_action_add_source_label": "소스 추가",
+    "assistant_action_rename_source_label": "소스 이름 변경",
+    "assistant_action_refresh_source_label": "소스 다시 읽기",
+    "assistant_action_remove_source_label": "소스 제거",
+    "assistant_action_restore_source_label": "소스 복원",
+    "assistant_action_set_source_ours_label": "소스를 팀 소유로 표시"
 }

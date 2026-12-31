@@ -6919,5 +6919,12 @@
                 "countPlural=other": "On {c} days, since {day}."
             }
         }
-    ]
+    ],
+    "assistant_action_list_sources_label": "List sources",
+    "assistant_action_add_source_label": "Add a source",
+    "assistant_action_rename_source_label": "Rename a source",
+    "assistant_action_refresh_source_label": "Read a source again",
+    "assistant_action_remove_source_label": "Remove a source",
+    "assistant_action_restore_source_label": "Restore a source",
+    "assistant_action_set_source_ours_label": "Mark a source as yours"
 }

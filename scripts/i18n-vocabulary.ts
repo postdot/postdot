@@ -710,6 +710,21 @@ export const VOCABULARY_ALLOWLIST = new Map<string, string>([
         'empty_message',
         'searching_label',
     ].map(key => [`source_${key}`, 'Sources of a project (ADR-119), not a post'] as const),
+    ...[
+        'list_sources',
+        'add_source',
+        'rename_source',
+        'refresh_source',
+        'remove_source',
+        'restore_source',
+        'set_source_ours',
+    ].map(
+        key =>
+            [
+                `assistant_action_${key}_label`,
+                'Project source management actions (ADR-119), not a post',
+            ] as const
+    ),
     ['help_source', 'Help page names the open source code repository, not a post'],
     ['account_profile', 'Account settings section legitimately names the user profile'],
     ['account_saved', 'Account settings confirmation legitimately refers to the user profile'],

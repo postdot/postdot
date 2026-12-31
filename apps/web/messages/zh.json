@@ -6913,5 +6913,12 @@
                 "countPlural=other": "自{day}起，分布在 {c} 天。"
             }
         }
-    ]
+    ],
+    "assistant_action_list_sources_label": "列出资料来源",
+    "assistant_action_add_source_label": "添加资料来源",
+    "assistant_action_rename_source_label": "重命名资料来源",
+    "assistant_action_refresh_source_label": "重新读取资料来源",
+    "assistant_action_remove_source_label": "移除资料来源",
+    "assistant_action_restore_source_label": "恢复资料来源",
+    "assistant_action_set_source_ours_label": "将资料来源标为自有"
 }

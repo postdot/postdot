@@ -6913,5 +6913,12 @@
                 "countPlural=other": "ใน {c} วัน ตั้งแต่ {day}"
             }
         }
-    ]
+    ],
+    "assistant_action_list_sources_label": "แสดงรายการแหล่งข้อมูล",
+    "assistant_action_add_source_label": "เพิ่มแหล่งข้อมูล",
+    "assistant_action_rename_source_label": "เปลี่ยนชื่อแหล่งข้อมูล",
+    "assistant_action_refresh_source_label": "อ่านแหล่งข้อมูลอีกครั้ง",
+    "assistant_action_remove_source_label": "ลบแหล่งข้อมูล",
+    "assistant_action_restore_source_label": "กู้คืนแหล่งข้อมูล",
+    "assistant_action_set_source_ours_label": "ระบุว่าเป็นแหล่งข้อมูลของคุณ"
 }

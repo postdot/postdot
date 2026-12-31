@@ -6913,5 +6913,12 @@
                 "countPlural=other": "Dalam {c} hari, sejak {day}."
             }
         }
-    ]
+    ],
+    "assistant_action_list_sources_label": "Daftar sumber",
+    "assistant_action_add_source_label": "Tambah sumber",
+    "assistant_action_rename_source_label": "Ubah nama sumber",
+    "assistant_action_refresh_source_label": "Baca ulang sumber",
+    "assistant_action_remove_source_label": "Hapus sumber",
+    "assistant_action_restore_source_label": "Pulihkan sumber",
+    "assistant_action_set_source_ours_label": "Tandai sumber milik tim"
 }

@@ -6919,5 +6919,12 @@
                 "countPlural=other": "در {cE} روز، از {day}."
             }
         }
-    ]
+    ],
+    "assistant_action_list_sources_label": "فهرست منابع",
+    "assistant_action_add_source_label": "افزودن منبع",
+    "assistant_action_rename_source_label": "تغییر نام منبع",
+    "assistant_action_refresh_source_label": "خواندن دوباره منبع",
+    "assistant_action_remove_source_label": "حذف منبع",
+    "assistant_action_restore_source_label": "بازیابی منبع",
+    "assistant_action_set_source_ours_label": "علامت‌گذاری منبع به عنوان خودی"
 }

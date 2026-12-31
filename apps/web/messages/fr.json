@@ -7022,5 +7022,12 @@
                 "countPlural=other": "Sur {c} jours, depuis le {day}."
             }
         }
-    ]
+    ],
+    "assistant_action_list_sources_label": "Lister les sources",
+    "assistant_action_add_source_label": "Ajouter une source",
+    "assistant_action_rename_source_label": "Renommer une source",
+    "assistant_action_refresh_source_label": "Relire une source",
+    "assistant_action_remove_source_label": "Retirer une source",
+    "assistant_action_restore_source_label": "Restaurer une source",
+    "assistant_action_set_source_ours_label": "Indiquer une source comme vôtre"
 }

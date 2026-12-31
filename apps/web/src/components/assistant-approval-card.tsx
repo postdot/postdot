@@ -15,8 +15,10 @@ import { loadApprovalDetails } from '@/lib/assistant-approval'
 import { assistantProjectPath } from '@/lib/assistant-block-navigation'
 import { permissionScope } from '@/lib/assistant-permissions'
 import { formatProjectDateTime } from '@/lib/date-time'
+import { botWords } from '@/lib/dots'
 import { formatNumber } from '@/lib/format'
 import { formatMessageNumber } from '@/lib/message-number'
+import { withFixedSpaces } from '@/lib/typography'
 import * as m from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
 
@@ -343,6 +345,30 @@ export function ApprovalCard({
                                     <bdi>{line}</bdi>
                                 </p>
                             ))}
+                        </div>
+                    ) : null}
+                    {snapshot.sourceOurs !== undefined ? (
+                        <div className="space-y-0.5 pt-1">
+                            {snapshot.sourceOurs.ours ? (
+                                <p className="font-medium">{m.source_ours_label()}</p>
+                            ) : null}
+                            <p className="text-muted-foreground">
+                                {withFixedSpaces(
+                                    !snapshot.sourceOurs.ours
+                                        ? m.source_ours_off_hint({
+                                              bot: botWords().bot,
+                                          })
+                                        : snapshot.sourceOurs.kind === 'repository'
+                                          ? m.source_ours_repository_description({
+                                                bot: botWords().bot,
+                                                level: m.permission_level_alone_label(),
+                                            })
+                                          : m.source_ours_description({
+                                                bot: botWords().bot,
+                                                level: m.permission_level_alone_label(),
+                                            })
+                                )}
+                            </p>
                         </div>
                     ) : null}
                 </div>

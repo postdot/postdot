@@ -7331,5 +7331,12 @@
                 "countPlural=other": "في {cA} يوم، منذ {day}."
             }
         }
-    ]
+    ],
+    "assistant_action_list_sources_label": "عرض المصادر",
+    "assistant_action_add_source_label": "إضافة مصدر",
+    "assistant_action_rename_source_label": "إعادة تسمية مصدر",
+    "assistant_action_refresh_source_label": "إعادة قراءة مصدر",
+    "assistant_action_remove_source_label": "إزالة مصدر",
+    "assistant_action_restore_source_label": "استعادة مصدر",
+    "assistant_action_set_source_ours_label": "تحديد المصدر كخاص بكم"
 }
