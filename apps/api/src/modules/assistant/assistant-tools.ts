@@ -474,6 +474,29 @@ function publicationLines(body: Json, project: Project): PublicationLine[] {
         })
 }
 
+/** The text the person left in the editor. Studio lists it with the drafts, but it is not a post. */
+async function editorText(api: AssistantApi, project: Project): Promise<string | null> {
+    const response = await api.call(
+        'GET',
+        `/api/projects/${encode(project.id)}/publication-composer-draft`
+    )
+    const draft = isRecord(response.body) ? response.body.draft : null
+    if (response.status !== 200 || !isRecord(draft) || !isRecord(draft.content)) return null
+    const parts = [draft.content.postTitle, draft.content.postContent]
+    const text = parts
+        .filter(part => typeof part === 'string' && part.trim() !== '')
+        .join('\n')
+        .trim()
+    return text === '' ? null : text
+}
+
+function editorTextNote(text: string): string {
+    return [
+        'A draft the person began is still open in their editor. It has no id, so no tool can change it. To work on it, use its text in a new draft and tell the person that theirs stays in the editor.',
+        `Its text:\n${text.slice(0, 4_000)}`,
+    ].join('\n')
+}
+
 async function publicationStates(
     api: AssistantApi,
     project: Project,
@@ -2310,8 +2333,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
             const project = await resolveProject(api, input.project)
             const query = new URLSearchParams({ limit: '50', sort: 'scheduled_asc' })
             const state = typeof input.state === 'string' ? input.state : 'all'
-            if (state === 'draft' || state === 'scheduled' || state === 'published')
-                query.set('state', state)
+            if (state !== 'all') query.set('state', state)
             for (const key of ['from', 'to'] as const) {
                 if (input[key] === undefined) continue
                 const time =
@@ -2326,13 +2348,23 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                 'GET',
                 `/api/projects/${encode(project.id)}/publications?${query}`
             )
-            const lines = publicationLines(body, project).filter(
-                line => state !== 'failed' || line.state === 'failed'
-            )
-            if (lines.length === 0) return `No ${state === 'all' ? '' : `${state} `}publications.`
+            const lines = publicationLines(body, project)
+            const undated = input.from === undefined && input.to === undefined
+            const inEditor =
+                undated && (state === 'all' || state === 'draft')
+                    ? await editorText(api, project)
+                    : null
             return [
-                `Times in ${project.timeZone}. id | post | channel | delivery | state | time | Studio path`,
-                ...lines.map(line => line.line),
+                ...(lines.length === 0
+                    ? [`No ${state === 'all' ? '' : `${state} `}publications.`]
+                    : [
+                          `Times in ${project.timeZone}. id | post | channel | delivery | state | time | Studio path`,
+                          ...lines.map(line => line.line),
+                      ]),
+                ...(typeof body.nextCursor === 'string'
+                    ? ['There are more. Narrow with state, from or to, or use search.']
+                    : []),
+                ...(inEditor === null ? [] : [editorTextNote(inEditor)]),
             ].join('\n')
         },
     },
@@ -2802,18 +2834,24 @@ export const assistantTools: readonly AssistantToolSpec[] = [
         approval: false,
         async run(input, api) {
             const query = new URLSearchParams({ q: String(input.query), kind: 'content' })
-            if (input.project !== undefined)
-                query.set('projectId', (await resolveProject(api, input.project)).id)
+            const project =
+                input.project === undefined ? null : await resolveProject(api, input.project)
+            if (project !== null) query.set('projectId', project.id)
             const body = await ok(api, 'GET', `/api/search?${query}`)
             const results = (Array.isArray(body.results) ? body.results : []).filter(isRecord)
-            if (results.length === 0) return 'Nothing found.'
-            return results
-                .slice(0, 20)
-                .map(
-                    result =>
-                        `- ${String(result.kind ?? result.type ?? 'item')}: ${String(result.title ?? result.name ?? '')} (id ${String(result.id)}${result.projectId ? `, project ${String(result.projectId)}` : ''})`
-                )
-                .join('\n')
+            const text = project === null ? null : await editorText(api, project)
+            const words = String(input.query).toLowerCase().split(/\s+/).filter(Boolean)
+            const inEditor = text !== null && words.every(word => text.toLowerCase().includes(word))
+            if (results.length === 0 && !inEditor) return 'Nothing found.'
+            return [
+                ...results
+                    .slice(0, 20)
+                    .map(
+                        result =>
+                            `- ${String(result.kind ?? result.type ?? 'item')}: ${String(result.title ?? result.name ?? '')} (id ${String(result.id)}${result.projectId ? `, project ${String(result.projectId)}` : ''})`
+                    ),
+                ...(inEditor ? [editorTextNote(text)] : []),
+            ].join('\n')
         },
     },
     {

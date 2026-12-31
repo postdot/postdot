@@ -717,6 +717,59 @@ describe('assistant tools', () => {
     })
 })
 
+describe('the text left in the editor', () => {
+    const editor = (postContent: string) => () => ({
+        status: 200,
+        body: { draft: { id: 'c1', content: { postTitle: '', postContent } } },
+    })
+    const routes = (postContent: string) => ({
+        'GET /api/projects': projects,
+        'GET /api/projects/p1/publications': () => ({
+            status: 200,
+            body: { publications: [], nextCursor: null },
+        }),
+        'GET /api/search': () => ({ status: 200, body: { results: [] } }),
+        'GET /api/projects/p1/publication-composer-draft': editor(postContent),
+    })
+
+    test('is found in the list and by its words, as a text no tool can change', async () => {
+        const { api } = fakeApi(routes('Open day on Saturday at the workshop'))
+        for (const text of [
+            await tool('list_publications').run({ project: 'Launch', state: 'draft' }, api),
+            await tool('search').run({ project: 'Launch', query: 'saturday open' }, api),
+        ]) {
+            expect(text).toContain('Open day on Saturday at the workshop')
+            expect(text).toContain('no id')
+        }
+    })
+
+    test('stays out of answers it does not belong to', async () => {
+        const { api } = fakeApi(routes('Open day on Saturday'))
+        for (const text of [
+            await tool('list_publications').run({ project: 'Launch', state: 'published' }, api),
+            await tool('search').run({ project: 'Launch', query: 'holidays' }, api),
+        ])
+            expect(text).not.toContain('Open day')
+        const empty = fakeApi(routes('  '))
+        expect(await tool('list_publications').run({ project: 'Launch' }, empty.api)).toBe(
+            'No publications.'
+        )
+    })
+})
+
+test('a list cut at its limit says there is more, and failures are asked of the server', async () => {
+    const { api, calls } = fakeApi({
+        'GET /api/projects': projects,
+        'GET /api/projects/p1/publications': () => ({
+            status: 200,
+            body: { publications: [{ id: 'a', state: 'failed' }], nextCursor: 'next' },
+        }),
+    })
+    const text = await tool('list_publications').run({ project: 'Launch', state: 'failed' }, api)
+    expect(text).toContain('There are more')
+    expect(calls.at(-1)!.path).toContain('state=failed')
+})
+
 describe('approval hardening', () => {
     test('read_reference resolves projects by exact id, never by name', async () => {
         const { api, calls } = fakeApi({ 'GET /api/projects': projects })
