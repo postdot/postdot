@@ -107,12 +107,12 @@ test('the bot calls the screens of Studio by the names Studio gives them', async
 
 describe('a question asked again', () => {
     const before = [
-        'Hello, I am Lou. Who is the workshop for: neighbours who come for a repair, or volunteers?',
+        'Hello, I am Lou. Who is the workshop for: neighbors who come for a repair, or volunteers?',
     ]
     test.each([
-        ['Added. My question still stands: neighbours who want a repair, or volunteers?', true],
+        ['Added. My question still stands: neighbors who want a repair, or volunteers?', true],
         ['Is the workshop open on Saturday?', false],
-        ['Neighbours come for a repair, volunteers help them.', false],
+        ['Neighbors come for a repair, volunteers help them.', false],
         ['It is planned.', false],
     ])('%s', (text, again) => {
         expect(asksAgain(text, before)).toBe(again)
