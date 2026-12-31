@@ -3571,6 +3571,8 @@
     "usage_telemetry_state_off": "tắt",
     "usage_telemetry_state_on": "bật",
     "usage_telemetry_title": "Đo từ xa",
+    "versions_more_button": "Xem cách nói khác",
+    "versions_taken_label": "Đã chọn",
     "web_search_settings_api_key_hint": "Từ tài khoản TinyFish. TinyFish có hạn mức miễn phí hằng ngày và tính phí các lần tìm sau đó.",
     "web_search_settings_description": "Cho trợ lý tra cứu thông tin hiện tại và đọc trang công khai trong khi hỗ trợ bài đăng.",
     "web_search_settings_error_api_key": "Nhập khóa API TinyFish.",

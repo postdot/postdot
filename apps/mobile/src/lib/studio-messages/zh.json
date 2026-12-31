@@ -3571,6 +3571,8 @@
     "usage_telemetry_state_off": "关闭",
     "usage_telemetry_state_on": "开启",
     "usage_telemetry_title": "遥测",
+    "versions_more_button": "看看其他写法",
+    "versions_taken_label": "已选用",
     "web_search_settings_api_key_hint": "来自你的 TinyFish 账户。TinyFish 每天包含免费额度，超出后按搜索计费。",
     "web_search_settings_description": "让助手在协助写帖子时查询最新事实并阅读公开网页。",
     "web_search_settings_error_api_key": "请输入 TinyFish API 密钥。",

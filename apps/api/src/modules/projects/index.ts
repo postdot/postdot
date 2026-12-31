@@ -177,6 +177,8 @@ import type { UpdateStatusReader } from '../updates/release-check'
 import { registerUpdateSettingsRoutes } from '../updates/settings-routes'
 import type { UsagePulseService } from '../usage-telemetry/pulse'
 import { registerUsageTelemetryRoutes } from '../usage-telemetry/routes'
+import type { VoiceService } from '../voice/voice'
+import { registerVoiceRoutes } from '../voice/voice-routes'
 import type { WebhookEventSender } from '../webhooks/runtime'
 import { registerProjectAccessGrantRoutes } from './access-grant-routes'
 import { registerAnalyticsInsightRoutes } from './analytics-insight-routes'
@@ -384,6 +386,9 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly transcriptionSettings?: TranscriptionSettingsService
     readonly webSearch?: WebSearchAdministration
     readonly guidelines: ProjectGuidelineService
+    readonly voice: VoiceService
+    /** The whole API, for a choice that makes and plans posts as the person who chooses. */
+    readonly dispatch: (request: Request) => Promise<Response>
     readonly channelSets: ProjectChannelSetService
     readonly imageDesigns: ImageDesignService
     readonly linksPage: LinksPageService
@@ -916,19 +921,21 @@ export function createProjectModule(input: ProjectModuleOptions) {
             (await options.labsSettings.isEnabled('shared-assistant-conversations')) &&
             (await options.sharedAssistant.conversations.read({ userId }, id)) !== null
     )
-    const automationRoutes = registerAutomationRoutes(
+    const voiceRoutes = registerVoiceRoutes(
         widenAuthenticatedElysia(projectGuidelineRoutes),
-        {
-            store: automationStore,
-            access: options.access,
-            runNow: automationRunNow,
-            ...(options.now === undefined ? {} : { now: options.now }),
-            listChannelIds: async (projectId, userId) =>
-                (await options.manualStore.listChannels(projectId, userId))?.map(
-                    channel => channel.id
-                ) ?? null,
-        }
+        options.voice,
+        { dispatch: options.dispatch, ...(options.now === undefined ? {} : { now: options.now }) }
     )
+    const automationRoutes = registerAutomationRoutes(widenAuthenticatedElysia(voiceRoutes), {
+        store: automationStore,
+        access: options.access,
+        runNow: automationRunNow,
+        ...(options.now === undefined ? {} : { now: options.now }),
+        listChannelIds: async (projectId, userId) =>
+            (await options.manualStore.listChannels(projectId, userId))?.map(
+                channel => channel.id
+            ) ?? null,
+    })
     const projectChannelSetRoutes = registerProjectChannelSetRoutes(
         widenAuthenticatedElysia(automationRoutes),
         options.channelSets
@@ -1405,6 +1412,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
                 (typeof projectOverviewRoutes)['~Routes'] &
                 (typeof onboardingChecklistRoutes)['~Routes'] &
                 (typeof projectGuidelineRoutes)['~Routes'] &
+                (typeof voiceRoutes)['~Routes'] &
                 (typeof automationRoutes)['~Routes'] &
                 (typeof projectChannelSetRoutes)['~Routes'] &
                 (typeof projectSignatureRoutes)['~Routes'] &

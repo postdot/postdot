@@ -3571,6 +3571,8 @@
     "usage_telemetry_state_off": "mati",
     "usage_telemetry_state_on": "aktif",
     "usage_telemetry_title": "Telemetri",
+    "versions_more_button": "Lihat cara lain",
+    "versions_taken_label": "Dipilih",
     "web_search_settings_api_key_hint": "Dari akun TinyFish Anda. TinyFish memberi kuota harian gratis dan menagih pencarian setelahnya.",
     "web_search_settings_description": "Izinkan asisten mencari fakta terkini dan membaca halaman publik saat membantu postingan.",
     "web_search_settings_error_api_key": "Masukkan kunci API TinyFish.",

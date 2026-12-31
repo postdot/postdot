@@ -3673,6 +3673,8 @@
     "usage_telemetry_state_off": "wyłączona",
     "usage_telemetry_state_on": "włączona",
     "usage_telemetry_title": "Telemetria",
+    "versions_more_button": "Zobacz inne wersje",
+    "versions_taken_label": "Wybrana",
     "web_search_settings_api_key_hint": "Z Twojego konta TinyFish. TinyFish obejmuje darmowy dzienny pakiet i rozlicza wyszukiwania po jego przekroczeniu.",
     "web_search_settings_description": "Pozwól asystentowi wyszukiwać bieżące fakty i czytać publiczne strony podczas pomocy przy postach.",
     "web_search_settings_error_api_key": "Wpisz klucz API TinyFish.",

@@ -3571,6 +3571,8 @@
     "usage_telemetry_state_off": "خاموش",
     "usage_telemetry_state_on": "روشن",
     "usage_telemetry_title": "سنجش از دور",
+    "versions_more_button": "دیدن شیوه‌های دیگر",
+    "versions_taken_label": "انتخاب‌شده",
     "web_search_settings_api_key_hint": "از حساب TinyFish شما. TinyFish سهمیه روزانه رایگان دارد و پس از آن جستجوها را صورت‌حساب می‌کند.",
     "web_search_settings_description": "بگذارید دستیار هنگام کمک به پست‌ها واقعیت‌های تازه را جستجو و صفحه‌های عمومی را بخواند.",
     "web_search_settings_error_api_key": "کلید API TinyFish را وارد کنید.",

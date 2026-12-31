@@ -18,8 +18,10 @@ import {
 } from '@/components/media-ai-generated-badge'
 import { MediaPreview, readyRepresentation } from '@/components/media-asset-card'
 import { PostChannelPreview } from '@/components/post-composer/post-channel-preview'
+import { nowhere, PostVersionsBlock, type BlockPlace } from '@/components/post-versions'
 import { PublicationCalendar } from '@/components/publication-calendar'
 import { PublicationDaysChart } from '@/components/publication-days-chart'
+import { VoiceNoteBlock } from '@/components/voice-note'
 import { api } from '@/lib/api'
 import type {
     ChannelListItem,
@@ -48,7 +50,16 @@ import { providerRegistry } from '@/providers/registry'
 
 type DataBlock = Exclude<
     AssistantBlock,
-    { kind: 'choices' | 'memory-saved' | 'guideline-saved' | 'web-sources' | 'bot' }
+    {
+        kind:
+            | 'choices'
+            | 'memory-saved'
+            | 'guideline-saved'
+            | 'web-sources'
+            | 'bot'
+            | 'versions'
+            | 'voice-note'
+    }
 >
 type WebSources = Extract<AssistantBlock, { kind: 'web-sources' }>
 type PublicationBlock = Extract<DataBlock, { kind: 'calendar-extract' | 'publication-list' }>
@@ -60,12 +71,31 @@ export function AssistantBlockView({
     choice,
     disabled,
     onChoose,
+    place = nowhere,
 }: {
     readonly block: AssistantBlock
     readonly choice?: string
     readonly disabled: boolean
     readonly onChoose: (option: string) => void
+    /** Where it stands in the conversation. */
+    readonly place?: BlockPlace
 }) {
+    if (block.kind === 'versions')
+        return (
+            <div data-assistant-block={block.kind} className="min-w-0">
+                <PostVersionsBlock
+                    projectId={block.projectId}
+                    versionsId={block.versionsId}
+                    place={place}
+                />
+            </div>
+        )
+    if (block.kind === 'voice-note')
+        return (
+            <div data-assistant-block={block.kind} className="min-w-0">
+                <VoiceNoteBlock projectId={block.projectId} noteId={block.noteId} place={place} />
+            </div>
+        )
     return (
         <div data-assistant-block={block.kind} className="min-w-0 rounded-md bg-surface-raised p-3">
             {block.kind === 'choices' ? (

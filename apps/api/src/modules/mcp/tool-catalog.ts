@@ -374,6 +374,20 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     { operationId: 'saveProjectGuideline', confirm: true },
     { operationId: 'updateProjectGuideline', confirm: true },
     { operationId: 'deleteProjectGuideline', confirm: true, destructive: true },
+    // Versions of a post, and how the project speaks (ADR-120).
+    {
+        operationId: 'proposePostVersions',
+        guidance:
+            'Two to four versions of one post, for one choice by a person. Three ideas, not three tones of one text, and only known facts. No draft is made until one is taken.',
+    },
+    { operationId: 'getPostVersions' },
+    { operationId: 'takePostVersion' },
+    { operationId: 'leavePostVersions', destructive: true },
+    { operationId: 'planPostVersion', confirm: true },
+    { operationId: 'keepProjectLanguage', confirm: true },
+    { operationId: 'proposeProjectVoice' },
+    { operationId: 'getProjectVoiceNote' },
+    { operationId: 'answerProjectVoiceNote', confirm: true },
     { operationId: 'getProjectGuidelineLimits' },
     { operationId: 'saveProjectGuidelineLimits', confirm: true },
     // Channel sets and signatures: project settings the composer applies, never publish-time

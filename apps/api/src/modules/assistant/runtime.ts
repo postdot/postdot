@@ -34,6 +34,7 @@ import {
     type AssistantMemorySnapshot,
     type BotChoice,
     type SourceRead,
+    wroteWords,
 } from '@postdot/core'
 import { lentTabProfile, type LentTabPage } from '@postdot/core/assistant-browser'
 import {
@@ -77,6 +78,8 @@ import {
     projectSourceToolDeclarations,
     runProjectSourceTool,
 } from '../sources/source-tools'
+import type { VoiceService } from '../voice/voice'
+import { versionsText, voiceLines } from '../voice/voice-lines'
 import {
     decideAction,
     decideOnPage,
@@ -119,6 +122,7 @@ import { seeDesignToolName } from './design-tools'
 import type { AssistantDueAuthorizationInput } from './due-authorization'
 import { decideSettledDueRun, type AssistantDueRecoveryDecision } from './due-recovery'
 import {
+    escaped,
     guidelineAuthority,
     guidelineProposalRules,
     projectGuidelineSection,
@@ -262,6 +266,8 @@ export interface AssistantRuntimeOptions {
     /** Assistant memory (ADR-106): injected into the prompt and written through cards. */
     readonly memory?: AssistantMemoryService
     readonly guidelines?: ProjectGuidelineService
+    /** Versions to choose from, and how each project speaks (ADR-120). */
+    readonly voice?: VoiceService
     /** What each person lets their Assistant do without asking. Absent, every card asks. */
     readonly permissions?: Pick<AssistantPermissionStore, 'read' | 'allow'>
     /** Web search and page reading (SPEC-019): offered only while its Labs switch is on. */
@@ -1146,6 +1152,11 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                 ],
                             }
                         }
+                        const basis = tool.grounded?.(args)
+                        if (basis !== undefined && !wroteWords(await personSaid(context), basis))
+                            return toolText(
+                                'Not done: copy the exact words they wrote. When they did not ask for this, leave it.'
+                            )
                         const result = await runTool(
                             tool,
                             args,
@@ -1278,6 +1289,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                       undefined,
                                       () => personSaid(context)
                                   )
+                                  if (tool.name !== 'web_search' && result.sources.length > 0)
+                                      await companion?.pagesRead(result.sources)
                                   const output = [{ type: 'text' as const, text: result.text }]
                                   if (result.sources.length === 0)
                                       return result.text.startsWith('Not done:')
@@ -3878,6 +3891,22 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                     ),
                 ],
             })
+        /** How the open project speaks, and the versions shown to this person lately. */
+        async function projectVoice(voice: VoiceService, rules: ProjectGuidelineService) {
+            const projectId = memoryContext.projectId
+            try {
+                if (projectId === null || !(await rules.canRead(userId, projectId)))
+                    return undefined
+                const shown = await voice.shownTo(userId, projectId)
+                return [
+                    voiceLines('this project', await voice.voiceOf(projectId), escaped),
+                    ...shown.map(set => `You showed ${versionsText(set, escaped)}`),
+                ].join('\n')
+            } catch (error) {
+                report(error)
+                return undefined
+            }
+        }
         const postdotExtension = lib.durable.defineExtension({
             name: 'postdot',
             tools: [...postdotTools, openTools],
@@ -3956,6 +3985,15 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                       return undefined
                                   }
                               },
+                              { tag: false }
+                          ),
+                      ]),
+                ...(guidelines === undefined || options.voice === undefined || due
+                    ? []
+                    : [
+                          lib.durable.section(
+                              'postdot-project-voice',
+                              () => projectVoice(options.voice!, guidelines),
                               { tag: false }
                           ),
                       ]),

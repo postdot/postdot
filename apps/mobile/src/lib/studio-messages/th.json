@@ -3571,6 +3571,8 @@
     "usage_telemetry_state_off": "ปิด",
     "usage_telemetry_state_on": "เปิด",
     "usage_telemetry_title": "ข้อมูลการใช้งาน",
+    "versions_more_button": "ดูแบบอื่น",
+    "versions_taken_label": "เลือกแล้ว",
     "web_search_settings_api_key_hint": "จากบัญชี TinyFish ของคุณ TinyFish มีโควตาฟรีรายวันและคิดค่าค้นหลังจากนั้น",
     "web_search_settings_description": "ให้ผู้ช่วยค้นข้อเท็จจริงปัจจุบันและอ่านหน้าสาธารณะขณะช่วยเรื่องโพสต์",
     "web_search_settings_error_api_key": "ใส่คีย์ API ของ TinyFish",

@@ -90,6 +90,18 @@ export interface DotLine {
     readonly saidAt: number
 }
 
+/** Something somebody else wrote, as the bot read it: who, where and the passage. */
+export interface OutsideSight {
+    readonly kind: 'comment' | 'page'
+    /** Who wrote the comment, or the title of the page. */
+    readonly name: string
+    /** The post it is under, or the site. */
+    readonly where: string
+    readonly passage: string | null
+    readonly url: string | null
+    readonly publicationId: string | null
+}
+
 /** A bot that may act alone asks because of what it read. */
 export interface DotCardReason {
     /** The source; null when it read something else, such as a page or a comment. */
@@ -101,6 +113,8 @@ export interface DotCardReason {
     readonly ours: boolean
     /** The person may say it here. */
     readonly canSay: boolean
+    /** What it read elsewhere, when that is known; absent on older servers. */
+    readonly seen?: readonly OutsideSight[]
 }
 
 export interface DotCard {

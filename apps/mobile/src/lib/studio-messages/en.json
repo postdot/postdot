@@ -3571,6 +3571,8 @@
     "usage_telemetry_state_off": "off",
     "usage_telemetry_state_on": "on",
     "usage_telemetry_title": "Telemetry",
+    "versions_more_button": "See other ways",
+    "versions_taken_label": "Taken",
     "web_search_settings_api_key_hint": "From your TinyFish account. TinyFish includes a free daily allowance and bills searches after that.",
     "web_search_settings_description": "Let the assistant look up current facts and read public pages while it helps with posts.",
     "web_search_settings_error_api_key": "Enter the TinyFish API key.",

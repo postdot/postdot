@@ -1,0 +1,42 @@
+import { voiceChoicesNeeded } from '@postdot/core'
+import type { PostVersionsRecord } from '@postdot/db'
+
+import type { ProjectVoice } from './voice'
+
+/** What a model reads of how a project speaks: whether to show versions, and which way first. */
+export function voiceLines(
+    project: string,
+    { known, ways, ripe }: ProjectVoice,
+    plain: (text: string) => string
+): string {
+    const named = ways.map(way => `“${plain(way)}”`)
+    return [
+        known
+            ? `How ${project} speaks is known: write one post, and propose_versions only when they ask for several.`
+            : `Nothing says yet how ${project} speaks: when they want a post, call propose_versions at once, with what they told you, rather than one draft. Write first and ask after: at most one question, once they see the versions.`,
+        named.length === 0
+            ? ''
+            : `Ways they took lately, newest first: ${named.join(', ')}. When you show versions, put ${named[0]} first, under that very name, with other ways after it. One choice is no rule.`,
+        ripe === null
+            ? ''
+            : `They took “${plain(ripe.way)}” for ${ripe.posts.length} posts (${voiceChoicesNeeded} are enough): when they are done with what they asked, open_tools "voice", then call propose_voice once.`,
+    ]
+        .filter(line => line !== '')
+        .join('\n')
+}
+
+/** The versions of a set and what became of them, for the model. */
+export function versionsText(set: PostVersionsRecord, plain: (text: string) => string): string {
+    const short = (text: string) => (text.length > 700 ? `${text.slice(0, 699)}…` : text)
+    const list = set.versions.map(
+        ({ name, texts }, index) =>
+            `${index + 1} “${plain(name)}”: “${short(plain(Object.values(texts)[0] ?? ''))}”`
+    )
+    const after =
+        set.chosen === null
+            ? set.leftAt === null
+                ? 'Nothing taken yet.'
+                : 'They took none.'
+            : `They took ${set.chosen + 1}; to change its text now, edit_draft on it (publications ${Object.values(set.publications).join(', ')}).`
+    return `versions ${set.id} about “${plain(set.subject)}”. ${list.join(' ')} ${after}`
+}

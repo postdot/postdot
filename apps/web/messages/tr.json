@@ -6926,5 +6926,108 @@
     "assistant_action_refresh_source_label": "Kaynağı yeniden oku",
     "assistant_action_remove_source_label": "Kaynağı kaldır",
     "assistant_action_restore_source_label": "Kaynağı geri yükle",
-    "assistant_action_set_source_ours_label": "Kaynağı size ait işaretle"
+    "assistant_action_set_source_ours_label": "Kaynağı size ait işaretle",
+    "versions_take_button": "Seç",
+    "versions_take_this_button": "Bunu seç",
+    "versions_take_instead_button": "Bunun yerine seç",
+    "versions_taken_label": "Seçildi",
+    "versions_list_label": "Sürümler: {subject}",
+    "versions_changed_message": "Bu arada biri seçim yaptı. Şu anki seçim bu.",
+    "versions_missing_message": "Bu sürümler artık burada değil.",
+    "versions_tone_button": "Üslup",
+    "versions_content_button": "Anlattığı şey",
+    "versions_length_button": "Uzunluk",
+    "versions_more_button": "Başka anlatımlar gör",
+    "versions_more_message": "Bu gönderinin başka anlatımlarını göster.",
+    "voice_keep_title": "{project} için saklansın mı?",
+    "voice_keep_button": "Sakla",
+    "voice_correct_button": "Düzelt",
+    "voice_refuse_button": "Hayır",
+    "voice_scope_note": "Asistan ve tüm botlar için geçerli olur.",
+    "voice_kept_message": "{project} yönergelerine eklendi",
+    "voice_refused_message": "Saklanmadı.",
+    "voice_ask_editor_message": "Bir proje düzenleyicisi saklayabilir.",
+    "voice_language_message": "Akılda: {statement}",
+    "voice_language_once_button": "Yalnızca bu gönderi",
+    "voice_language_once_message": "Yalnızca bu gönderi için.",
+    "guideline_words_label": "“{basis}” sözünden, {date}",
+    "dot_card_read_title": "{name} okuduğu şey yüzünden soruyor",
+    "dot_card_comment_label": "{author} adlı kişinin yorumu",
+    "dot_card_under_label": "“{post}” altında",
+    "dot_card_read_note": "Bunu başkaları yazdı. Bir metin başka bir şey yayımlatmaya çalışabilir.",
+    "source_ours_title": "{source} sizin mi?",
+    "source_add_refuse_button": "Hayır, teşekkürler",
+    "versions_count_label": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} sürüm",
+                "countPlural=other": "{c} sürüm"
+            }
+        }
+    ],
+    "versions_none_label": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} sürüm, hiçbiri seçilmedi",
+                "countPlural=other": "{c} sürüm, hiçbiri seçilmedi"
+            }
+        }
+    ],
+    "versions_others_label": [
+        {
+            "declarations": [
+                "input count",
+                "input name",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{name} ve {c} sürüm daha",
+                "countPlural=other": "{name} ve {c} sürüm daha"
+            }
+        }
+    ],
+    "voice_posts_label": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} gönderiden",
+                "countPlural=other": "{c} gönderiden"
+            }
+        }
+    ],
+    "guideline_posts_label": [
+        {
+            "declarations": [
+                "input count",
+                "input date",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Seçilen {c} gönderiden, {date}",
+                "countPlural=other": "Seçilen {c} gönderiden, {date}"
+            }
+        }
+    ],
+    "guideline_menu_label": "“{guideline}” seçenekleri"
 }

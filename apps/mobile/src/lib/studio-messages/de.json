@@ -3571,6 +3571,8 @@
     "usage_telemetry_state_off": "aus",
     "usage_telemetry_state_on": "an",
     "usage_telemetry_title": "Telemetrie",
+    "versions_more_button": "Andere Fassungen sehen",
+    "versions_taken_label": "Gewählt",
     "web_search_settings_api_key_hint": "Aus Ihrem TinyFish-Konto. TinyFish enthält ein kostenloses Tageskontingent und berechnet Suchen danach.",
     "web_search_settings_description": "Lassen Sie den Assistenten aktuelle Fakten nachschlagen und öffentliche Seiten lesen, während er bei Beiträgen hilft.",
     "web_search_settings_error_api_key": "Geben Sie den TinyFish-API-Schlüssel ein.",

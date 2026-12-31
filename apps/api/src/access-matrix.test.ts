@@ -270,6 +270,10 @@ const unprovenWriteReasonPatterns: ReadonlyArray<{
         reason: 'Requires external browser sidecar process',
     },
     {
+        match: /\/post-versions|\/voice(\/:noteId\/answer)?$/,
+        reason: 'A choice among texts, and what follows from several, covered by voice.test.ts',
+    },
+    {
         match: /\/api\/assistant\/(?!shared\/|memories|memory-settings)/,
         reason: 'Requires configured LLM/transcription provider runtime',
     },
@@ -1204,6 +1208,12 @@ describe('systematic HTTP & MCP access control matrix', () => {
                     method: 'PATCH',
                     path: `/api/projects/${p1a.id}/guidelines/${guidelineId}`,
                     body: { statement: 'MARKER_P1A_GUIDELINE', topic: 'tone', revision: 1 },
+                },
+                {
+                    key: 'POST /api/projects/:projectId/voice/language',
+                    method: 'POST',
+                    path: `/api/projects/${p1a.id}/voice/language`,
+                    body: { statement: 'The posts are in French.', basis: 'in French please' },
                 },
                 {
                     key: 'POST /api/projects/:projectId/signatures',

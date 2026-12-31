@@ -3571,6 +3571,8 @@
     "usage_telemetry_state_off": "बंद",
     "usage_telemetry_state_on": "चालू",
     "usage_telemetry_title": "टेलीमेट्री",
+    "versions_more_button": "दूसरे तरीके देखें",
+    "versions_taken_label": "चुना गया",
     "web_search_settings_api_key_hint": "आपके TinyFish खाते से। TinyFish रोज़ाना मुफ़्त सीमा देता है और उसके बाद खोजों का बिल करता है।",
     "web_search_settings_description": "सहायक को पोस्ट में मदद करते समय मौजूदा तथ्य खोजने और सार्वजनिक पेज पढ़ने दें।",
     "web_search_settings_error_api_key": "TinyFish API कुंजी दर्ज करें।",

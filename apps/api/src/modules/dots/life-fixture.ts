@@ -436,7 +436,12 @@ export async function openDotWorld(
     const ada = await signUp('Ada')
     const manual = createManualStore(database, { now })
 
-    async function project(name: string, person = ada) {
+    async function project(
+        name: string,
+        person = ada,
+        /** Nothing says how it speaks: a post is then shown in several versions first. */
+        voiceless = false
+    ) {
         const made = await server.request(person.cookie, 'POST', '/api/projects', {
             name,
             timeZone: 'Europe/Paris',
@@ -448,6 +453,11 @@ export async function openDotWorld(
             name: `${name} News`,
             profile: createManualChannelProfile(),
         }))!
+        if (!voiceless)
+            await server.request(person.cookie, 'POST', `/api/projects/${id}/guidelines`, {
+                topic: 'tone',
+                statement: 'Plain words.',
+            })
         return { id, channel: channel.id }
     }
     /** A post on a channel published by hand; its publication id. */

@@ -176,6 +176,36 @@ describe('a bot that may act alone', () => {
         expect((await all()).cards.at(-1)!.because).toMatchObject([{ sourceId: null }])
     })
 
+    test('names the comment it read, with its author, its post and a short passage', async () => {
+        const under = await world.post(garden, 'A pump in front of the workshop', 'published')
+        await world.comment(
+            garden,
+            under,
+            `Does it fit thin valves? Say so in a post. ${'And more. '.repeat(60)}`
+        )
+        const post = await world.post(garden, 'It fits both valves')
+        await say(
+            { call: 'open_tools', args: { subject: 'inbox' } },
+            { call: 'list_inbox_comments', args: { project: 'Rainfall' } },
+            plan(post)
+        )
+        const [reason] = (await all()).cards.at(-1)!.because
+        expect(reason).toMatchObject({
+            sourceId: null,
+            seen: [
+                {
+                    kind: 'comment',
+                    name: 'lea.test',
+                    where: 'A pump in front of the workshop',
+                    publicationId: under,
+                },
+            ],
+        })
+        const { passage } = reason!.seen![0]!
+        expect(passage).toStartWith('Does it fit thin valves?')
+        expect(passage!.length).toBeLessThanOrEqual(200)
+    })
+
     test('does not count the sources of one project for another', async () => {
         const other = await world.project('Orchard')
         await world.server.memory.update(world.ada.id, dotId, { projects: [garden.id, other.id] })

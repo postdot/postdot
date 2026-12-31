@@ -7338,5 +7338,128 @@
     "assistant_action_refresh_source_label": "إعادة قراءة مصدر",
     "assistant_action_remove_source_label": "إزالة مصدر",
     "assistant_action_restore_source_label": "استعادة مصدر",
-    "assistant_action_set_source_ours_label": "تحديد المصدر كخاص بكم"
+    "assistant_action_set_source_ours_label": "تحديد المصدر كخاص بكم",
+    "versions_take_button": "اختيار",
+    "versions_take_this_button": "اختيار هذه",
+    "versions_take_instead_button": "اختيارها بدلاً منها",
+    "versions_taken_label": "المختارة",
+    "versions_list_label": "الصيغ: {subject}",
+    "versions_changed_message": "اختار شخص آخر في هذه الأثناء. هذا هو الاختيار الحالي.",
+    "versions_missing_message": "لم تعد هذه الصيغ هنا.",
+    "versions_tone_button": "الأسلوب",
+    "versions_content_button": "ما يُروى",
+    "versions_length_button": "الطول",
+    "versions_more_button": "عرض صيغ أخرى",
+    "versions_more_message": "أرني صيغاً أخرى لهذا المنشور.",
+    "voice_keep_title": "هل نحتفظ بها لمشروع {project}؟",
+    "voice_keep_button": "احتفاظ",
+    "voice_correct_button": "تصحيح",
+    "voice_refuse_button": "لا",
+    "voice_scope_note": "تسري على المساعد وكل الروبوتات.",
+    "voice_kept_message": "أُضيفت إلى إرشادات {project}",
+    "voice_refused_message": "لم يُحتفظ بها.",
+    "voice_ask_editor_message": "يمكن لمحرر في المشروع الاحتفاظ بها.",
+    "voice_language_message": "حُفظ: {statement}",
+    "voice_language_once_button": "هذا المنشور فقط",
+    "voice_language_once_message": "لهذا المنشور فقط.",
+    "guideline_words_label": "من «{basis}»، {date}",
+    "dot_card_read_title": "يسألك {name} بسبب ما قرأه",
+    "dot_card_comment_label": "تعليق من {author}",
+    "dot_card_under_label": "تحت «{post}»",
+    "dot_card_read_note": "كتبه أشخاص آخرون. قد يحاول نص ما دفعه إلى نشر شيء آخر.",
+    "source_ours_title": "هل {source} لكم؟",
+    "source_add_refuse_button": "لا شكراً",
+    "versions_count_label": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cA = count: number numberingSystem=arab"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=zero": "{cA} صيغ",
+                "countPlural=one": "صيغة واحدة",
+                "countPlural=two": "صيغتان",
+                "countPlural=few": "{cA} صيغ",
+                "countPlural=many": "{cA} صيغة",
+                "countPlural=other": "{cA} صيغة"
+            }
+        }
+    ],
+    "versions_none_label": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cA = count: number numberingSystem=arab"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=zero": "{cA} صيغ، لم تُختر أي منها",
+                "countPlural=one": "صيغة واحدة، لم تُختر",
+                "countPlural=two": "صيغتان، لم تُختر أي منهما",
+                "countPlural=few": "{cA} صيغ، لم تُختر أي منها",
+                "countPlural=many": "{cA} صيغة، لم تُختر أي منها",
+                "countPlural=other": "{cA} صيغة، لم تُختر أي منها"
+            }
+        }
+    ],
+    "versions_others_label": [
+        {
+            "declarations": [
+                "input count",
+                "input name",
+                "local countPlural = count: plural",
+                "local cA = count: number numberingSystem=arab"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=zero": "{name}، و{cA} صيغ أخرى",
+                "countPlural=one": "{name}، وصيغة أخرى",
+                "countPlural=two": "{name}، وصيغتان أخريان",
+                "countPlural=few": "{name}، و{cA} صيغ أخرى",
+                "countPlural=many": "{name}، و{cA} صيغة أخرى",
+                "countPlural=other": "{name}، و{cA} صيغة أخرى"
+            }
+        }
+    ],
+    "voice_posts_label": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cA = count: number numberingSystem=arab"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=zero": "من {cA} منشورات",
+                "countPlural=one": "من منشور واحد",
+                "countPlural=two": "من منشورين",
+                "countPlural=few": "من {cA} منشورات",
+                "countPlural=many": "من {cA} منشوراً",
+                "countPlural=other": "من {cA} منشور"
+            }
+        }
+    ],
+    "guideline_posts_label": [
+        {
+            "declarations": [
+                "input count",
+                "input date",
+                "local countPlural = count: plural",
+                "local cA = count: number numberingSystem=arab"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=zero": "من {cA} منشورات مختارة، {date}",
+                "countPlural=one": "من منشور مختار واحد، {date}",
+                "countPlural=two": "من منشورين مختارين، {date}",
+                "countPlural=few": "من {cA} منشورات مختارة، {date}",
+                "countPlural=many": "من {cA} منشوراً مختاراً، {date}",
+                "countPlural=other": "من {cA} منشور مختار، {date}"
+            }
+        }
+    ],
+    "guideline_menu_label": "خيارات «{guideline}»"
 }

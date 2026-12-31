@@ -3775,6 +3775,8 @@
     "usage_telemetry_state_off": "معطّل",
     "usage_telemetry_state_on": "مفعّل",
     "usage_telemetry_title": "القياس عن بُعد",
+    "versions_more_button": "عرض صيغ أخرى",
+    "versions_taken_label": "المختارة",
     "web_search_settings_api_key_hint": "من حسابك في TinyFish. يتضمن TinyFish حصة يومية مجانية ثم تُحتسب عمليات البحث.",
     "web_search_settings_description": "اسمح للمساعد بالبحث عن معلومات حالية وقراءة صفحات عامة أثناء مساعدته في المنشورات.",
     "web_search_settings_error_api_key": "أدخل مفتاح API لـ TinyFish.",

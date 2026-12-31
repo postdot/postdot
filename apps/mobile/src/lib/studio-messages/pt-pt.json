@@ -3622,6 +3622,8 @@
     "usage_telemetry_state_off": "desativada",
     "usage_telemetry_state_on": "ativada",
     "usage_telemetry_title": "Telemetria",
+    "versions_more_button": "Ver outras formas",
+    "versions_taken_label": "Escolhida",
     "web_search_settings_api_key_hint": "Da sua conta TinyFish. O TinyFish inclui uma franquia diária gratuita e cobra as pesquisas seguintes.",
     "web_search_settings_description": "Permita que o Assistente consulte factos atuais e leia páginas públicas enquanto ajuda com publicações.",
     "web_search_settings_error_api_key": "Introduza a chave de API do TinyFish.",

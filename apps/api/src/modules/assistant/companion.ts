@@ -93,6 +93,8 @@ export interface Companion {
     browsing(project: AssistantProject, action: string): Promise<void>
     /** Told what a search or a reading showed of the sources of a project, before the model reads it. */
     sourcesRead(reads: readonly SourceRead[]): Promise<void>
+    /** Told which pages of the web were opened, before the model reads them. */
+    pagesRead(pages: readonly { readonly url: string; readonly title: string }[]): Promise<void>
     /** Told once an action that changes or shows something is done. May return a follow-up note for the model. */
     did(
         call: CompanionCall,

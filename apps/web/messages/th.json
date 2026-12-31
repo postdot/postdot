@@ -6920,5 +6920,108 @@
     "assistant_action_refresh_source_label": "อ่านแหล่งข้อมูลอีกครั้ง",
     "assistant_action_remove_source_label": "ลบแหล่งข้อมูล",
     "assistant_action_restore_source_label": "กู้คืนแหล่งข้อมูล",
-    "assistant_action_set_source_ours_label": "ระบุว่าเป็นแหล่งข้อมูลของคุณ"
+    "assistant_action_set_source_ours_label": "ระบุว่าเป็นแหล่งข้อมูลของคุณ",
+    "versions_take_button": "เลือก",
+    "versions_take_this_button": "เลือกแบบนี้",
+    "versions_take_instead_button": "เปลี่ยนเป็นแบบนี้",
+    "versions_taken_label": "เลือกแล้ว",
+    "versions_list_label": "แบบ: {subject}",
+    "versions_changed_message": "มีคนเลือกไปแล้ว นี่คือตัวเลือกปัจจุบัน",
+    "versions_missing_message": "ไม่มีแบบเหล่านี้แล้ว",
+    "versions_tone_button": "น้ำเสียง",
+    "versions_content_button": "เรื่องที่เล่า",
+    "versions_length_button": "ความยาว",
+    "versions_more_button": "ดูแบบอื่น",
+    "versions_more_message": "ขอดูโพสต์นี้ในแบบอื่น",
+    "voice_keep_title": "เก็บไว้ให้ {project} ไหม",
+    "voice_keep_button": "เก็บไว้",
+    "voice_correct_button": "แก้ไข",
+    "voice_refuse_button": "ไม่",
+    "voice_scope_note": "ใช้กับผู้ช่วยและบอตทุกตัว",
+    "voice_kept_message": "เพิ่มในแนวทางของ {project} แล้ว",
+    "voice_refused_message": "ไม่ได้เก็บไว้",
+    "voice_ask_editor_message": "ผู้แก้ไขโปรเจกต์เก็บไว้ได้",
+    "voice_language_message": "จำไว้แล้ว: {statement}",
+    "voice_language_once_button": "เฉพาะโพสต์นี้",
+    "voice_language_once_message": "สำหรับโพสต์นี้เท่านั้น",
+    "guideline_words_label": "จาก “{basis}”, {date}",
+    "dot_card_read_title": "{name} ถามเพราะสิ่งที่อ่านมา",
+    "dot_card_comment_label": "ความคิดเห็นจาก {author}",
+    "dot_card_under_label": "ใต้ “{post}”",
+    "dot_card_read_note": "คนอื่นเป็นผู้เขียน ข้อความอาจพยายามให้เผยแพร่อย่างอื่น",
+    "source_ours_title": "{source} เป็นของคุณไหม",
+    "source_add_refuse_button": "ไม่ ขอบคุณ",
+    "versions_count_label": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} แบบ",
+                "countPlural=other": "{c} แบบ"
+            }
+        }
+    ],
+    "versions_none_label": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} แบบ ไม่ได้เลือก",
+                "countPlural=other": "{c} แบบ ไม่ได้เลือก"
+            }
+        }
+    ],
+    "versions_others_label": [
+        {
+            "declarations": [
+                "input count",
+                "input name",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{name} และอีก {c} แบบ",
+                "countPlural=other": "{name} และอีก {c} แบบ"
+            }
+        }
+    ],
+    "voice_posts_label": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "จาก {c} โพสต์",
+                "countPlural=other": "จาก {c} โพสต์"
+            }
+        }
+    ],
+    "guideline_posts_label": [
+        {
+            "declarations": [
+                "input count",
+                "input date",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "จาก {c} โพสต์ที่เลือก, {date}",
+                "countPlural=other": "จาก {c} โพสต์ที่เลือก, {date}"
+            }
+        }
+    ],
+    "guideline_menu_label": "ตัวเลือกของ “{guideline}”"
 }

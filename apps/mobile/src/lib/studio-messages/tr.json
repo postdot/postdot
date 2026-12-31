@@ -3571,6 +3571,8 @@
     "usage_telemetry_state_off": "kapalı",
     "usage_telemetry_state_on": "açık",
     "usage_telemetry_title": "Telemetri",
+    "versions_more_button": "Başka anlatımlar gör",
+    "versions_taken_label": "Seçildi",
     "web_search_settings_api_key_hint": "TinyFish hesabınızdan. TinyFish günlük ücretsiz bir kota verir, sonrasında aramaları faturalandırır.",
     "web_search_settings_description": "Asistanın gönderilere yardım ederken güncel bilgileri aramasına ve herkese açık sayfaları okumasına izin verin.",
     "web_search_settings_error_api_key": "TinyFish API anahtarını girin.",

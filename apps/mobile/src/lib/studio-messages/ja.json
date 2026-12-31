@@ -3571,6 +3571,8 @@
     "usage_telemetry_state_off": "オフ",
     "usage_telemetry_state_on": "オン",
     "usage_telemetry_title": "テレメトリ",
+    "versions_more_button": "別の書き方を見る",
+    "versions_taken_label": "選択中",
     "web_search_settings_api_key_hint": "TinyFishのアカウントで取得します。TinyFishには1日の無料枠があり、それを超えると課金されます。",
     "web_search_settings_description": "投稿作成の際に、アシスタントが最新の情報を調べたり公開ページを読んだりできるようにします。",
     "web_search_settings_error_api_key": "TinyFishのAPIキーを入力してください。",

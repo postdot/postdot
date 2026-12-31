@@ -7029,5 +7029,113 @@
     "assistant_action_refresh_source_label": "Volver a leer una fuente",
     "assistant_action_remove_source_label": "Quitar una fuente",
     "assistant_action_restore_source_label": "Restaurar una fuente",
-    "assistant_action_set_source_ours_label": "Marcar una fuente como tuya"
+    "assistant_action_set_source_ours_label": "Marcar una fuente como tuya",
+    "versions_take_button": "Elegir",
+    "versions_take_this_button": "Elegir esta",
+    "versions_take_instead_button": "Elegir en su lugar",
+    "versions_taken_label": "Elegida",
+    "versions_list_label": "Versiones: {subject}",
+    "versions_changed_message": "Alguien eligió mientras tanto. Esta es la elección actual.",
+    "versions_missing_message": "Estas versiones ya no están.",
+    "versions_tone_button": "El tono",
+    "versions_content_button": "Lo que cuenta",
+    "versions_length_button": "La longitud",
+    "versions_more_button": "Ver otras formas",
+    "versions_more_message": "Muéstrame otras formas de decir este post.",
+    "voice_keep_title": "¿Guardar para {project}?",
+    "voice_keep_button": "Guardar",
+    "voice_correct_button": "Corregir",
+    "voice_refuse_button": "No",
+    "voice_scope_note": "Valdrá para el Asistente y todos los bots.",
+    "voice_kept_message": "Añadido a las directrices de {project}",
+    "voice_refused_message": "No se guardó.",
+    "voice_ask_editor_message": "Un editor del proyecto puede guardarla.",
+    "voice_language_message": "Guardado: {statement}",
+    "voice_language_once_button": "Solo este post",
+    "voice_language_once_message": "Solo para este post.",
+    "guideline_words_label": "A partir de “{basis}”, {date}",
+    "dot_card_read_title": "{name} pregunta por lo que ha leído",
+    "dot_card_comment_label": "Un comentario de {author}",
+    "dot_card_under_label": "en “{post}”",
+    "dot_card_read_note": "Lo escribieron otras personas. Un texto puede intentar que se publique otra cosa.",
+    "source_ours_title": "¿{source} es tuyo?",
+    "source_add_refuse_button": "No, gracias",
+    "versions_count_label": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} versión",
+                "countPlural=many": "{c} versiones",
+                "countPlural=other": "{c} versiones"
+            }
+        }
+    ],
+    "versions_none_label": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} versión, sin elegir",
+                "countPlural=many": "{c} versiones, ninguna elegida",
+                "countPlural=other": "{c} versiones, ninguna elegida"
+            }
+        }
+    ],
+    "versions_others_label": [
+        {
+            "declarations": [
+                "input count",
+                "input name",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{name}, y {c} versión más",
+                "countPlural=many": "{name}, y {c} versiones más",
+                "countPlural=other": "{name}, y {c} versiones más"
+            }
+        }
+    ],
+    "voice_posts_label": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "A partir de {c} post",
+                "countPlural=many": "A partir de {c} posts",
+                "countPlural=other": "A partir de {c} posts"
+            }
+        }
+    ],
+    "guideline_posts_label": [
+        {
+            "declarations": [
+                "input count",
+                "input date",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "A partir de {c} post elegido, {date}",
+                "countPlural=many": "A partir de {c} posts elegidos, {date}",
+                "countPlural=other": "A partir de {c} posts elegidos, {date}"
+            }
+        }
+    ],
+    "guideline_menu_label": "Opciones de “{guideline}”"
 }

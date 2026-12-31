@@ -3673,6 +3673,8 @@
     "usage_telemetry_state_off": "выкл",
     "usage_telemetry_state_on": "вкл",
     "usage_telemetry_title": "Телеметрия",
+    "versions_more_button": "Другие варианты",
+    "versions_taken_label": "Выбран",
     "web_search_settings_api_key_hint": "Из вашего аккаунта TinyFish. TinyFish даёт бесплатный дневной лимит, а дальше берёт плату за поиски.",
     "web_search_settings_description": "Позвольте ассистенту искать актуальные факты и читать публичные страницы, пока он помогает с постами.",
     "web_search_settings_error_api_key": "Введите API-ключ TinyFish.",

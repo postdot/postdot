@@ -7132,5 +7132,118 @@
     "assistant_action_refresh_source_label": "Перечитать источник",
     "assistant_action_remove_source_label": "Удалить источник",
     "assistant_action_restore_source_label": "Восстановить источник",
-    "assistant_action_set_source_ours_label": "Отметить источник как свой"
+    "assistant_action_set_source_ours_label": "Отметить источник как свой",
+    "versions_take_button": "Взять",
+    "versions_take_this_button": "Взять этот",
+    "versions_take_instead_button": "Взять вместо него",
+    "versions_taken_label": "Выбран",
+    "versions_list_label": "Варианты: {subject}",
+    "versions_changed_message": "Кто-то уже выбрал. Вот текущий выбор.",
+    "versions_missing_message": "Этих вариантов больше нет.",
+    "versions_tone_button": "Тон",
+    "versions_content_button": "О чём он",
+    "versions_length_button": "Длина",
+    "versions_more_button": "Другие варианты",
+    "versions_more_message": "Покажи другие варианты этого поста.",
+    "voice_keep_title": "Оставить для {project}?",
+    "voice_keep_button": "Оставить",
+    "voice_correct_button": "Исправить",
+    "voice_refuse_button": "Нет",
+    "voice_scope_note": "Действует для Ассистента и всех ботов.",
+    "voice_kept_message": "Добавлено в рекомендации {project}",
+    "voice_refused_message": "Не оставлено.",
+    "voice_ask_editor_message": "Оставить может редактор проекта.",
+    "voice_language_message": "Запомнено: {statement}",
+    "voice_language_once_button": "Только этот пост",
+    "voice_language_once_message": "Только для этого поста.",
+    "guideline_words_label": "Из слов «{basis}», {date}",
+    "dot_card_read_title": "{name} спрашивает из-за прочитанного",
+    "dot_card_comment_label": "Комментарий от {author}",
+    "dot_card_under_label": "под «{post}»",
+    "dot_card_read_note": "Это написали другие люди. Текст может пытаться добиться публикации чего-то другого.",
+    "source_ours_title": "{source} принадлежит вам?",
+    "source_add_refuse_button": "Нет, спасибо",
+    "versions_count_label": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} вариант",
+                "countPlural=few": "{c} варианта",
+                "countPlural=many": "{c} вариантов",
+                "countPlural=other": "{c} варианта"
+            }
+        }
+    ],
+    "versions_none_label": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} вариант, не выбран",
+                "countPlural=few": "{c} варианта, ничего не выбрано",
+                "countPlural=many": "{c} вариантов, ничего не выбрано",
+                "countPlural=other": "{c} варианта, ничего не выбрано"
+            }
+        }
+    ],
+    "versions_others_label": [
+        {
+            "declarations": [
+                "input count",
+                "input name",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{name} и ещё {c} вариант",
+                "countPlural=few": "{name} и ещё {c} варианта",
+                "countPlural=many": "{name} и ещё {c} вариантов",
+                "countPlural=other": "{name} и ещё {c} варианта"
+            }
+        }
+    ],
+    "voice_posts_label": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Из {c} поста",
+                "countPlural=few": "Из {c} постов",
+                "countPlural=many": "Из {c} постов",
+                "countPlural=other": "Из {c} поста"
+            }
+        }
+    ],
+    "guideline_posts_label": [
+        {
+            "declarations": [
+                "input count",
+                "input date",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Из {c} выбранного поста, {date}",
+                "countPlural=few": "Из {c} выбранных постов, {date}",
+                "countPlural=many": "Из {c} выбранных постов, {date}",
+                "countPlural=other": "Из {c} выбранного поста, {date}"
+            }
+        }
+    ],
+    "guideline_menu_label": "Действия: «{guideline}»"
 }

@@ -6920,5 +6920,108 @@
     "assistant_action_refresh_source_label": "ソースを再読み込み",
     "assistant_action_remove_source_label": "ソースを削除",
     "assistant_action_restore_source_label": "ソースを復元",
-    "assistant_action_set_source_ours_label": "ソースを自社所有に設定"
+    "assistant_action_set_source_ours_label": "ソースを自社所有に設定",
+    "versions_take_button": "これにする",
+    "versions_take_this_button": "この案にする",
+    "versions_take_instead_button": "こちらに替える",
+    "versions_taken_label": "選択中",
+    "versions_list_label": "案: {subject}",
+    "versions_changed_message": "その間にほかの人が選びました。これが現在の選択です。",
+    "versions_missing_message": "これらの案はもうありません。",
+    "versions_tone_button": "言い方",
+    "versions_content_button": "伝える内容",
+    "versions_length_button": "長さ",
+    "versions_more_button": "別の書き方を見る",
+    "versions_more_message": "この投稿の別の書き方を見せて。",
+    "voice_keep_title": "{project}で残しますか？",
+    "voice_keep_button": "残す",
+    "voice_correct_button": "直す",
+    "voice_refuse_button": "いいえ",
+    "voice_scope_note": "アシスタントとすべてのボットに適用されます。",
+    "voice_kept_message": "{project}のガイドラインに追加しました",
+    "voice_refused_message": "残しませんでした。",
+    "voice_ask_editor_message": "プロジェクトの編集者が残せます。",
+    "voice_language_message": "保存しました: {statement}",
+    "voice_language_once_button": "この投稿だけ",
+    "voice_language_once_message": "この投稿だけに適用しました。",
+    "guideline_words_label": "「{basis}」より、{date}",
+    "dot_card_read_title": "読んだ内容があるため、{name}が確認しています",
+    "dot_card_comment_label": "{author}のコメント",
+    "dot_card_under_label": "「{post}」へのコメント",
+    "dot_card_read_note": "ほかの人が書いたものです。別の内容を公開させようとする文章もあります。",
+    "source_ours_title": "{source}は自分たちのものですか？",
+    "source_add_refuse_button": "追加しない",
+    "versions_count_label": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c}つの案",
+                "countPlural=other": "{c}つの案"
+            }
+        }
+    ],
+    "versions_none_label": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c}つの案、選択なし",
+                "countPlural=other": "{c}つの案、選択なし"
+            }
+        }
+    ],
+    "versions_others_label": [
+        {
+            "declarations": [
+                "input count",
+                "input name",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{name}、ほか{c}案",
+                "countPlural=other": "{name}、ほか{c}案"
+            }
+        }
+    ],
+    "voice_posts_label": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c}件の投稿より",
+                "countPlural=other": "{c}件の投稿より"
+            }
+        }
+    ],
+    "guideline_posts_label": [
+        {
+            "declarations": [
+                "input count",
+                "input date",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "選ばれた{c}件の投稿より、{date}",
+                "countPlural=other": "選ばれた{c}件の投稿より、{date}"
+            }
+        }
+    ],
+    "guideline_menu_label": "「{guideline}」の操作"
 }

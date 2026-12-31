@@ -3622,6 +3622,8 @@
     "usage_telemetry_state_off": "désactivé",
     "usage_telemetry_state_on": "activé",
     "usage_telemetry_title": "Télémétrie",
+    "versions_more_button": "Voir d’autres façons",
+    "versions_taken_label": "Choisie",
     "web_search_settings_api_key_hint": "Depuis votre compte TinyFish. TinyFish inclut un quota gratuit quotidien, puis facture les recherches.",
     "web_search_settings_description": "Permettre à l’assistant de vérifier des faits récents et de lire des pages publiques pendant qu’il aide à rédiger.",
     "web_search_settings_error_api_key": "Saisissez la clé d’API TinyFish.",

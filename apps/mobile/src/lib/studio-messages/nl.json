@@ -3571,6 +3571,8 @@
     "usage_telemetry_state_off": "uit",
     "usage_telemetry_state_on": "aan",
     "usage_telemetry_title": "Telemetrie",
+    "versions_more_button": "Andere manieren zien",
+    "versions_taken_label": "Gekozen",
     "web_search_settings_api_key_hint": "Uit je TinyFish-account. TinyFish geeft dagelijks gratis zoekopdrachten en rekent daarna per zoekopdracht.",
     "web_search_settings_description": "Laat de assistent actuele feiten opzoeken en openbare pagina’s lezen terwijl hij helpt bij berichten.",
     "web_search_settings_error_api_key": "Voer de TinyFish-API-sleutel in.",

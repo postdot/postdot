@@ -3571,6 +3571,8 @@
     "usage_telemetry_state_off": "꺼짐",
     "usage_telemetry_state_on": "켜짐",
     "usage_telemetry_title": "텔레메트리",
+    "versions_more_button": "다른 표현 보기",
+    "versions_taken_label": "선택됨",
     "web_search_settings_api_key_hint": "TinyFish 계정에서 발급합니다. TinyFish는 매일 무료 할당량을 제공하며 초과분은 과금합니다.",
     "web_search_settings_description": "어시스턴트가 게시물 작성을 도우면서 최신 정보를 찾고 공개 페이지를 읽을 수 있습니다.",
     "web_search_settings_error_api_key": "TinyFish API 키를 입력하세요.",
