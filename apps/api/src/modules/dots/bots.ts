@@ -26,8 +26,8 @@ import { namesSomebody, plain } from './text'
 export function asksForFreedom(said: string): boolean {
     const words = personWords(said)
     return (
-        !/[?？؟]|\b(?:not|never|pas|nicht|no)\b/iu.test(words) &&
-        /without (?:ever )?asking|don[’']t ask me|(?:act|work)(?:s)? alone|do (?:it all|everything) (?:on your own|yourself)|full autonomy|sans (?:me )?demander|agir seul|sin preguntar|ohne (?:nachzufragen|rückfrage)|senza chiedere|sem perguntar|zonder te vragen|bez pytania|без спроса|не спрашивая|tanpa bertanya|sormadan|không cần hỏi|確認せず|聞かず|无需询问|不用问|묻지 않고|ไม่ต้องถาม|बिना पूछे|دون سؤالي|بدون پرسیدن|پوچھے بغیر/iu.test(
+        !/[?？؟]|\b(?:not|never|pas|nicht)\b/iu.test(words) &&
+        /without (?:ever )?asking|don[’']t ask me|(?:act|work)(?:s)? alone|do (?:it all|everything) (?:on your own|yourself)|full autonomy|sans (?:me )?demander|agir seul|agis seul|(?:tout|toute) seule?|débrouille-toi|arrête de (?:me )?demander|(?:plus besoin de|sans) mon accord|sin preguntar|no me preguntes|ohne (?:nachzufragen|rückfrage)|senza chiedere|sem perguntar|zonder te vragen|bez pytania|без спроса|не спрашивая|tanpa bertanya|sormadan|không cần hỏi|確認せず|聞かず|无需询问|不用问|묻지 않고|ไม่ต้องถาม|बिना पूछे|(?:دون|بدون) (?:سؤالي|أن تسألني|ان تسألني)|بدون پرسیدن|پوچھے بغیر/iu.test(
             words
         )
     )
@@ -137,7 +137,9 @@ export async function proposeBot(
     })
     let level: ProposedBotLevel = 'essential'
     for (const [id] of open) if (!(await author.writesAlone(id))) level = 'each'
-    if (level !== 'each' && asksForFreedom(said)) level = 'alone'
+    const start = level === 'essential' && asksForFreedom(said) ? 'alone' : level
+    // They may choose more on the card, which only they can accept.
+    if (level === 'essential') level = 'alone'
     const proposal: BotProposal = {
         by: author.name,
         name,
@@ -148,7 +150,7 @@ export async function proposeBot(
             .slice(0, botPurposeMax)
             .replace(/^\p{Ll}/u, letter => letter.toLocaleUpperCase()),
         projects: chosen.length > 0 ? [...new Set(chosen)] : author.allProjects ? 'all' : ids(open),
-        level: args.asks_first === true || args.level === 'each' ? 'each' : level,
+        level: args.asks_first === true || args.level === 'each' ? 'each' : start,
         within: {
             projects: open.map(([id, title]) => ({ id, name: title })),
             all: author.allProjects,

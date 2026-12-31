@@ -586,7 +586,7 @@ describe('changing how often a bot asks', () => {
         expect((await choices()).every(row => row.write?.choice === 'ask')).toBe(true)
         expect(await world.rows.waitingCards(dotId)).toHaveLength(0)
     })
-    test('a model cannot invent permission or raise it after reading a comment', async () => {
+    test('a model cannot invent a permission, and a comment read meanwhile leaves the choice to their card', async () => {
         world.mind = once('set_permissions', () => ({
             to: 'alone',
             project: 'all',
@@ -602,10 +602,10 @@ describe('changing how often a bot asks', () => {
                 { call: 'set_permissions', args: { to: 'alone', project: 'all', basis } },
             ][results.length] ?? 'Here.'
         await say(basis)
-        expect(await cards()).toHaveLength(0)
+        expect(await world.rows.waitingCards(dotId)).toHaveLength(1)
         expect((await choices())[0]?.publish).toBeUndefined()
-        await request('alone', basis)
-        expect(await cards()).toHaveLength(0)
+        await answers(true)
+        expect((await choices())[0]?.publish?.choice).toBe('alone')
     })
     test('a mixed request tightens one project while the other waits for its own grant', async () => {
         const second = await world.project('Orchard')
@@ -622,21 +622,24 @@ describe('changing how often a bot asks', () => {
         await answers(true)
         expect((await choices()).every(row => row.write?.choice === 'alone')).toBe(true)
     })
-    test('a new bot may act alone only when asked and approved', async () => {
+    test('a new bot acts alone only when they ask for it, or choose it on the card', async () => {
         world.mind = once('create_bot', () => ({ name: 'Mo', level: 'alone' }))
         await say('Make a bot')
         expect((await cards()).at(-1)?.snapshot.bot).toMatchObject({ level: 'essential' })
-        await expect(
-            answers(true, {
-                bot: {
-                    name: 'Mo',
-                    face: 'plum',
-                    purpose: '',
-                    projects: [garden.id],
-                    level: 'alone',
-                },
-            })
-        ).rejects.toThrow()
+        const chosen = await answers(true, {
+            bot: {
+                name: 'Mo',
+                face: 'plum',
+                purpose: '',
+                projects: [garden.id],
+                level: 'alone',
+            },
+        })
+        expect(
+            (await world.server.life.permissions(world.ada.id, chosen.answer!))[0]?.choices.publish
+                ?.choice
+        ).toBe('alone')
+        world.mind = once('create_bot', () => ({ name: 'Pim', level: 'alone' }))
         await say('Make a bot that acts without asking me')
         expect((await cards()).at(-1)?.snapshot.bot).toMatchObject({ level: 'alone' })
         world.mind = () => 'Hello.'

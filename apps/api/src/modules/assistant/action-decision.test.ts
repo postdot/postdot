@@ -365,6 +365,7 @@ test('a bot told to act alone goes on after reading, except for what is lost, sp
         ]).toEqual([tool, false])
 })
 
+/* cspell:disable */
 test('a yes to its question is an answer: no card asks again', async () => {
     const yes = { level: null, said: 'Yes, perfect', agreed: 'Shall I publish it?' }
     expect(await alone(yes)).toBe(true)
@@ -374,6 +375,19 @@ test('a yes to its question is an answer: no card asks again', async () => {
         false
     )
     expect(await alone({ ...yes, everReadOutside: true })).toBe(false)
+    for (const agreed of [
+        'Je le publie ?',
+        'Tu veux que je le publie maintenant ?',
+        'Want me to publish it now?',
+        '¿Lo publico y lo envía hoy?',
+    ])
+        expect([agreed, await alone({ ...yes, agreed, snapshot: atOnce })]).toEqual([agreed, true])
+    // Known or not, the words offer to plan it; what leaves at once must have been said.
+    for (const agreed of ['Je le planifie pour demain à 9 h ?', 'Samedi matin, ça te va ?']) {
+        expect([agreed, await alone({ ...yes, agreed })]).toEqual([agreed, true])
+        expect([agreed, await alone({ ...yes, agreed, snapshot: atOnce })]).toEqual([agreed, false])
+    }
+    expect(await alone({ ...yes, agreed: 'La photo te plaît ?', tool: 'delete_draft' })).toBe(false)
     expect(await alone({ ...yes, agreed: null })).toBe(false)
     expect(await alone({ ...yes, choices: { write: 'ask' } })).toBe(false)
     expect(await alone({ ...yes, choices: { write: 'ask', plan: 'alone' } })).toBe(false)
@@ -382,6 +396,7 @@ test('a yes to its question is an answer: no card asks again', async () => {
     expect(await alone({ ...yes, readOutside: true })).toBe(false)
     expect(await alone({ ...yes, readOutside: true, made: '- pub1' })).toBe(true)
 })
+/* cspell:enable */
 
 test('in the panel, its level holds until the person chooses for the project', async () => {
     // Asked in words the server does not know: the panel shows a card, as it always did.
@@ -574,7 +589,7 @@ test('Class A settings: card on own initiative unless explicitly alone, and neve
             })
         ).kind
     ).toBe('ask')
-    // Even an address they wrote waits when outside content is in view.
+    // Feed URL not written by the person always asks; feed URL written by them runs at once.
     expect(
         (
             await decideAction({
@@ -616,5 +631,5 @@ test('Class A settings: card on own initiative unless explicitly alone, and neve
                 now: () => now,
             })
         ).kind
-    ).toBe('ask')
+    ).toBe('run')
 })

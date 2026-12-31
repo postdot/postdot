@@ -95,7 +95,7 @@ import {
 import { projectSourcesContextSection } from '../sources/source-tools'
 import type { ProjectVoice, VoiceService } from '../voice/voice'
 import { versionsText, voiceLines, withdrawnLine } from '../voice/voice-lines'
-import { asksForFreedom, acceptedBot, createBotTool, proposeBot, type BotAuthor } from './bots'
+import { acceptedBot, createBotTool, proposeBot, type BotAuthor } from './bots'
 import { asksAgain, asksForReminder, claimsDone, speaksOfInitiative } from './claims'
 import { seenMark, shortEntryId } from './context'
 import { asksForDashes, usesDashes, withoutDashes } from './dashes'
@@ -2840,12 +2840,6 @@ export function createDotLife(options: DotLifeOptions) {
         }
         const first = ids[0]
         if (!first || to === 'each') return { cardId: null }
-        if (
-            spoken &&
-            ((await outsideInView(dot)).length > 0 ||
-                (to === 'alone' && !asksForFreedom(await saidIn(dot, spoken.turn))))
-        )
-            throw new AssistantToolError('Ask them to choose the level in their bot settings.')
         await withdrawPermissions(dotId, ids)
         const snapshot: AssistantApprovalSnapshot = {
             project: { id: first, name: open.get(first)!, timeZone: await zoneOf(dot) },

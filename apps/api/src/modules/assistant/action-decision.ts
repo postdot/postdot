@@ -12,7 +12,7 @@ import {
 import type { PageAutonomy } from '@postdot/core/page-actions'
 
 import type { OutsideReads } from '../sources/source-reads'
-import { personRequests, personWords, type PersonRequest } from './person-request'
+import { offeredActions, personRequests, personWords, type PersonRequest } from './person-request'
 import { contextPrefix } from './view'
 
 /**
@@ -144,16 +144,16 @@ function personAsked(action: PersonAction): boolean {
     const reach = spends.has(tool) ? 'change' : reaches[tool]
     if (reach === undefined) return false
     const { asks, later } = personRequests(said)
-    const proposal = action.agreed
-        ? personRequests(action.agreed.replace(/^(?:shall|should|can|may) I /iu, ''))
-        : null
+    const proposal = action.agreed ? offeredActions(action.agreed) : null
+    // A question in words the server does not know counts too, except for what cannot be taken back.
     const agreed =
         proposal !== null &&
-        (proposal.asks.has(reach) ||
-            (reach === 'publish' && proposal.asks.has('plan')) ||
+        (proposal.offers.has(reach) ||
+            (reach === 'publish' && proposal.offers.has('plan')) ||
+            (['publish', 'change'].includes(reach) && proposal.offers.size === 0) ||
             (reach === 'change' &&
                 !isDated(snapshot) &&
-                (proposal.asks.has('publish') || proposal.asks.has('plan'))))
+                (proposal.offers.has('publish') || proposal.offers.has('plan'))))
     const sends = asks.has('publish') || asks.has('plan')
     if (reach === 'publish') {
         if (!sends && !agreed) return false
@@ -163,7 +163,7 @@ function personAsked(action: PersonAction): boolean {
         if (
             atOnce &&
             (agreed
-                ? !proposal.asks.has('publish') || proposal.later
+                ? !proposal.offers.has('publish') || proposal.later
                 : !asks.has('publish') || later)
         )
             return false
@@ -347,9 +347,6 @@ export async function decideAction(facts: ActionFacts): Promise<ActionDecision> 
     const outside = work.everReadOutside || readSomething(action)
     // On a bot's own initiative, Class A settings changes show a card unless the person
     // explicitly gave it leave to act alone, and never run when outside content is in view.
-    if (!inPanel && outside && (settingsWriteTools.has(tool) || sourceManageWriteTools.has(tool))) {
-        return { kind: 'ask', snapshot, cautious: true }
-    }
     if (facts.initiative === true && settingsWriteTools.has(tool)) {
         if (choice === 'alone' && !outside) return { kind: 'run', snapshot, permission: family }
         return {
@@ -364,7 +361,7 @@ export async function decideAction(facts: ActionFacts): Promise<ActionDecision> 
     }
     if (choice !== 'ask' && levelNow !== null && levelAllows(levelNow, action))
         return { kind: 'run', snapshot }
-    // With no outside reading, an address they wrote themselves is kept at once.
+    // An address they wrote themselves is kept at once, whatever was read before: it can be undone.
     if (
         ((tool === 'add_source' && snapshot.sourceProposal?.address) ||
             (settingsUrlTools.has(tool) && snapshot.url !== undefined)) &&
@@ -403,7 +400,7 @@ export async function decideAction(facts: ActionFacts): Promise<ActionDecision> 
     if ((choice ?? (inPanel ? 'ask' : defaultPermissions[family])) === 'alone') {
         // What was read from outside may ask for things too: without a lasting leave, the words of
         // the person decide.
-        if (settingsWriteTools.has(tool) && outside)
+        if ((settingsWriteTools.has(tool) || sourceManageWriteTools.has(tool)) && outside)
             return { kind: 'ask', snapshot, cautious: true }
         const leave =
             facts.standing === true &&
