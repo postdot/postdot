@@ -6921,6 +6921,8 @@
         }
     ],
     "assistant_action_list_sources_label": "Kaynakları listele",
+    "assistant_action_create_project_label": "Proje oluştur",
+    "dot_card_project_access_message": "{name} orada da çalışacak.",
     "assistant_action_add_source_label": "Kaynak ekle",
     "assistant_action_rename_source_label": "Kaynağı yeniden adlandır",
     "assistant_action_refresh_source_label": "Kaynağı yeniden oku",

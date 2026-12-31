@@ -132,9 +132,15 @@ export function unsupportedSocialSource(hostOrUrl: string): string | null {
 }
 
 const addressTokenPattern =
-    /(?:https?:\/\/[^\s<>()[\]"'«»“”]+|(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}(?:\/[^\s<>()[\]"'«»“”]*)?)/giu
+    /(?:https?:\/\/[^\s<>[\]"'«»“”]+|(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}(?:\/[^\s<>()[\]"'«»“”]*)?)/giu
 
-const trailingPunctuation = /[.,;:!?)]+$/u
+/** An address as it was meant: without the end of the sentence, with the brackets it opened. */
+function meant(token: string): string {
+    let text = token.replace(/[.,;:!?]+$/u, '')
+    while (text.endsWith(')') && text.split(')').length > text.split('(').length)
+        text = text.slice(0, -1).replace(/[.,;:!?]+$/u, '')
+    return text
+}
 
 /** What they typed, without quoted blocks, code and references. */
 const ownTyped = (said: string) =>
@@ -155,7 +161,7 @@ function pageKey(address: string): string | null {
 /** Whether what they typed holds a web address. */
 export const holdsAddress = (said: string): boolean =>
     [...ownTyped(said).matchAll(addressTokenPattern)].some(
-        match => readSourceAddress(match[0].replace(trailingPunctuation, '')) !== null
+        match => readSourceAddress(meant(match[0])) !== null
     )
 
 /** Whether the person wrote the address of exactly this page. */
@@ -164,7 +170,7 @@ export function personGavePage(said: string, url: string): boolean {
     return (
         wanted !== null &&
         [...ownTyped(said).matchAll(addressTokenPattern)].some(
-            match => pageKey(match[0].replace(trailingPunctuation, '')) === wanted
+            match => pageKey(meant(match[0])) === wanted
         )
     )
 }
@@ -178,7 +184,7 @@ export function personGaveSourceAddress(said: string, targetAddress: string): bo
     if (target === null) return false
     const own = ownTyped(said)
     for (const match of own.matchAll(addressTokenPattern)) {
-        const candidate = readSourceAddress(match[0].replace(trailingPunctuation, ''))
+        const candidate = readSourceAddress(meant(match[0]))
         if (candidate === null) continue
         if (target.kind === 'repository') {
             if (

@@ -6921,6 +6921,8 @@
         }
     ],
     "assistant_action_list_sources_label": "ذرائع کی فہرست دکھائیں",
+    "assistant_action_create_project_label": "منصوبہ بنائیں",
+    "dot_card_project_access_message": "{name} وہاں بھی کام کرے گا۔",
     "assistant_action_add_source_label": "ذریعہ شامل کریں",
     "assistant_action_rename_source_label": "ذریعے کا نام بدلیں",
     "assistant_action_refresh_source_label": "ذریعہ دوبارہ پڑھیں",

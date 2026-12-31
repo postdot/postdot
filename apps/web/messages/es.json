@@ -7024,6 +7024,8 @@
         }
     ],
     "assistant_action_list_sources_label": "Listar fuentes",
+    "assistant_action_create_project_label": "Crear un proyecto",
+    "dot_card_project_access_message": "{name} también trabajará allí.",
     "assistant_action_add_source_label": "Añadir una fuente",
     "assistant_action_rename_source_label": "Renombrar una fuente",
     "assistant_action_refresh_source_label": "Volver a leer una fuente",

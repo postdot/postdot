@@ -199,4 +199,6 @@ test('a page counts as given only when the person wrote its own address', () => 
     expect(personGavePage(said, 'https://docs.example/private')).toBe(false)
     expect(personGavePage(said, 'https://quoted.example/')).toBe(false)
     expect(personGavePage(said, 'not an address')).toBe(false)
+    const wiki = 'https://en.wiki.example/wiki/Rack_(tool)'
+    expect(personGavePage(`Keep ${wiki}, please (or ${wiki}).`, wiki)).toBe(true)
 })

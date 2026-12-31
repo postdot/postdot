@@ -6915,6 +6915,8 @@
         }
     ],
     "assistant_action_list_sources_label": "소스 목록 보기",
+    "assistant_action_create_project_label": "프로젝트 만들기",
+    "dot_card_project_access_message": "{name}도 그곳에서 일합니다.",
     "assistant_action_add_source_label": "소스 추가",
     "assistant_action_rename_source_label": "소스 이름 변경",
     "assistant_action_refresh_source_label": "소스 다시 읽기",

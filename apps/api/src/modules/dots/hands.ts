@@ -22,6 +22,7 @@ import { resolveAssistantToolProject } from '../assistant/assistant-tools'
 import type { Companion, CompanionDecision } from '../assistant/companion'
 import { readsOutside } from '../assistant/lent-tab-tools'
 import { isRecord, type AssistantApi } from '../assistant/tool-support'
+import { createProjectToolName } from '../projects/project-tool'
 import { addReads, readParts, type OutsideReads } from '../sources/source-reads'
 import { readSourceToolName, searchSourcesToolName } from '../sources/source-tools'
 import { usesDashes } from './dashes'
@@ -89,10 +90,18 @@ export function withinProjects(
         status: 404,
         body: { error: { code: 'not_found', message: 'This is not one of your projects.' } },
     }
+    // A project it has just opened, on a card they accepted, while its action runs.
+    const opened = new Set<string>()
     return {
         now: api.now,
         async call(method, path, body, acknowledgement) {
             const url = new URL(path, 'http://postdot')
+            if (url.pathname === '/api/projects' && method === 'POST') {
+                const response = await api.call(method, path, body, acknowledgement)
+                const made = isRecord(response.body) ? response.body.project : undefined
+                if (response.status === 201 && isRecord(made)) opened.add(String(made.id))
+                return response
+            }
             const projects = await open()
             if (url.pathname === '/api/projects' && method === 'GET') {
                 const response = await api.call(method, path)
@@ -121,7 +130,8 @@ export function withinProjects(
                 }
             }
             const id = /^\/api\/projects\/([^/]+)(?:\/|$)/.exec(url.pathname)?.[1]
-            return id !== undefined && projects.has(decodeURIComponent(id))
+            return id !== undefined &&
+                (projects.has(decodeURIComponent(id)) || opened.has(decodeURIComponent(id)))
                 ? api.call(method, path, body, acknowledgement)
                 : outside
         },
@@ -251,17 +261,21 @@ export function createDotHands(options: {
             // One bot at a time, and one page: what it shows now is what the newest card is about.
             snapshot.bot !== undefined
                 ? card.tool === call.name
-                : snapshot.browserSubmit !== undefined
-                  ? card.projectId === snapshot.project.id && card.tool.startsWith('browser_')
-                  : call.name === 'add_source' && snapshot.url !== undefined
-                    ? card.projectId === snapshot.project.id &&
-                      card.tool === call.name &&
-                      (card.snapshot as unknown as AssistantApprovalSnapshot).url === snapshot.url
-                    : target !== undefined &&
-                      target !== 'new' &&
-                      card.tool === call.name &&
-                      (card.snapshot as unknown as AssistantApprovalSnapshot).targets[0]?.id ===
-                          target
+                : call.name === createProjectToolName
+                  ? card.tool === call.name &&
+                    (card.snapshot as unknown as AssistantApprovalSnapshot).targets[0]?.title ===
+                        snapshot.targets[0]?.title
+                  : snapshot.browserSubmit !== undefined
+                    ? card.projectId === snapshot.project.id && card.tool.startsWith('browser_')
+                    : call.name === 'add_source' && snapshot.url !== undefined
+                      ? card.projectId === snapshot.project.id &&
+                        card.tool === call.name &&
+                        (card.snapshot as unknown as AssistantApprovalSnapshot).url === snapshot.url
+                      : target !== undefined &&
+                        target !== 'new' &&
+                        card.tool === call.name &&
+                        (card.snapshot as unknown as AssistantApprovalSnapshot).targets[0]?.id ===
+                            target
         )
         const alone = turn.kind === 'wake' || turn.kind === 'event'
         if (alone && waiting.length - same.length >= waitingCardsMax)

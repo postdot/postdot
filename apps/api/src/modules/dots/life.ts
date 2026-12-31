@@ -2098,9 +2098,21 @@ export function createDotLife(options: DotLifeOptions) {
             )
             const createdSourceId =
                 card.tool === addSourceToolName ? (result.source?.id ?? null) : null
+            // The bot that proposed a project works there too: the card said so.
+            if (result.createdProjectId !== undefined) {
+                const mine = await memory.requireDot(dotId)
+                if (!mine.allProjects)
+                    await memory.update(userId, dotId, {
+                        projects: [...mine.projectIds, result.createdProjectId],
+                    })
+            }
             await life.settleCard(cardId, 'done', createdSourceId ?? result.text.slice(0, 1_000))
             await memory.record(dotId, { ...recorded, type: 'card_accepted' })
-            if (snapshot.generation !== undefined || snapshot.browserSubmit !== undefined)
+            if (
+                snapshot.generation !== undefined ||
+                snapshot.browserSubmit !== undefined ||
+                result.createdProjectId !== undefined
+            )
                 await cardMade(dot, card, result.text, result.block)
             if (answer.remember === true && card.remember !== null)
                 await setPermissions(userId, dotId, card.projectId, { [card.remember]: 'alone' })

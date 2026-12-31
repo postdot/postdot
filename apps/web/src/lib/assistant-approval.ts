@@ -158,6 +158,10 @@ export function loadApprovalDetails(approval: ApprovalRequest): ApprovalDetails 
             canApprove = targets.length > 0
             path = 'media'
             break
+        case 'create_project':
+            canApprove = targets.length > 0
+            path = 'overview'
+            break
         case 'create_client':
         case 'rename_client':
         case 'delete_client':

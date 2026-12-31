@@ -6915,6 +6915,8 @@
         }
     ],
     "assistant_action_list_sources_label": "แสดงรายการแหล่งข้อมูล",
+    "assistant_action_create_project_label": "สร้างโปรเจกต์",
+    "dot_card_project_access_message": "{name} จะทำงานในโปรเจกต์นี้ด้วย",
     "assistant_action_add_source_label": "เพิ่มแหล่งข้อมูล",
     "assistant_action_rename_source_label": "เปลี่ยนชื่อแหล่งข้อมูล",
     "assistant_action_refresh_source_label": "อ่านแหล่งข้อมูลอีกครั้ง",

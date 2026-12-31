@@ -6915,6 +6915,8 @@
         }
     ],
     "assistant_action_list_sources_label": "列出资料来源",
+    "assistant_action_create_project_label": "创建项目",
+    "dot_card_project_access_message": "{name} 也会在那里工作。",
     "assistant_action_add_source_label": "添加资料来源",
     "assistant_action_rename_source_label": "重命名资料来源",
     "assistant_action_refresh_source_label": "重新读取资料来源",

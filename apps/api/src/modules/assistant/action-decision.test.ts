@@ -116,6 +116,7 @@ const decisions: readonly (readonly [string, string, ...boolean[]])[] = [
         'restore_source',
     ].map(tool => ['Edit it', tool, run, run, run, ask] as const),
     ...[
+        'create_project',
         'create_client',
         'rename_client',
         'delete_client',

@@ -61,6 +61,7 @@ import type {
 
 import { createBotTool, createBotToolName, readBotChoice } from '../dots/bots'
 import { GuidelineError, type ProjectGuidelineService } from '../projects/guidelines'
+import { isCreatedProject } from '../projects/project-tool'
 import {
     structureAcknowledgementHeader,
     structuredTextHeader,
@@ -5084,6 +5085,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                           ? result.text
                           : '',
                 ...(isSourceToolResult(result) ? { source: result.source } : {}),
+                ...(isCreatedProject(result) ? { createdProjectId: result.createdProjectId } : {}),
             }
         },
 
