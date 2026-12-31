@@ -6923,5 +6923,109 @@
     "assistant_action_refresh_source_label": "Baca ulang sumber",
     "assistant_action_remove_source_label": "Hapus sumber",
     "assistant_action_restore_source_label": "Pulihkan sumber",
-    "assistant_action_set_source_ours_label": "Tandai sumber milik tim"
+    "assistant_action_set_source_ours_label": "Tandai sumber milik tim",
+    "versions_take_button": "Pilih",
+    "versions_take_this_button": "Pilih yang ini",
+    "versions_take_instead_button": "Ganti dengan ini",
+    "versions_taken_label": "Dipilih",
+    "versions_list_label": "Versi: {subject}",
+    "versions_changed_message": "Seseorang sudah memilih. Ini pilihan saat ini.",
+    "versions_missing_message": "Versi ini sudah tidak ada.",
+    "versions_tone_button": "Nadanya",
+    "versions_content_button": "Isinya",
+    "versions_length_button": "Panjangnya",
+    "versions_more_button": "Lihat cara lain",
+    "versions_more_message": "Tunjukkan cara lain menyampaikan postingan ini.",
+    "voice_keep_title": "Simpan untuk {project}?",
+    "voice_keep_button": "Simpan",
+    "voice_correct_button": "Perbaiki",
+    "voice_refuse_button": "Tidak",
+    "voice_scope_note": "Berlaku untuk Asisten dan semua bot.",
+    "voice_kept_message": "Ditambahkan ke panduan {project}",
+    "voice_refused_message": "Tidak disimpan.",
+    "voice_ask_editor_message": "Editor proyek dapat menyimpannya.",
+    "voice_language_message": "Diingat: {statement}",
+    "voice_language_once_button": "Hanya postingan ini",
+    "voice_language_once_message": "Hanya untuk postingan ini.",
+    "guideline_words_label": "Dari “{basis}”, {date}",
+    "dot_card_read_title": "{name} bertanya karena yang dibacanya",
+    "dot_card_comment_label": "Komentar dari {author}",
+    "dot_card_under_label": "di bawah “{post}”",
+    "dot_card_read_note": "Ini ditulis orang lain. Sebuah teks bisa mencoba membuat hal lain diterbitkan.",
+    "source_ours_title": "Apakah {source} milik kalian?",
+    "source_add_refuse_button": "Tidak, terima kasih",
+    "versions_count_label": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} versi",
+                "countPlural=other": "{c} versi"
+            }
+        }
+    ],
+    "versions_none_label": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} versi, tidak ada yang dipilih",
+                "countPlural=other": "{c} versi, tidak ada yang dipilih"
+            }
+        }
+    ],
+    "versions_others_label": [
+        {
+            "declarations": [
+                "input count",
+                "input name",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{name}, dan {c} versi lain",
+                "countPlural=other": "{name}, dan {c} versi lain"
+            }
+        }
+    ],
+    "voice_posts_label": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Dari {c} postingan",
+                "countPlural=other": "Dari {c} postingan"
+            }
+        }
+    ],
+    "guideline_posts_label": [
+        {
+            "declarations": [
+                "input count",
+                "input date",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Dari {c} postingan pilihan, {date}",
+                "countPlural=other": "Dari {c} postingan pilihan, {date}"
+            }
+        }
+    ],
+    "guideline_menu_label": "Opsi untuk “{guideline}”",
+    "dot_card_quote_label": "“{text}”"
 }

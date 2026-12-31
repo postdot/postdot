@@ -25,7 +25,7 @@ import {
     type PermissionFamily,
     type PermissionLevel,
 } from '@postdot/core/assistant-permissions'
-import type { DotCardReason } from '@postdot/core/bot-conversation'
+import type { DotCardReason, OutsideSight } from '@postdot/core/bot-conversation'
 import {
     createAssistantPermissionStore,
     createDotLifeStore,
@@ -46,6 +46,7 @@ import {
     type DotTurnRecord,
     type DotWakeupRecord,
     type DotWatchKind,
+    type PostVersionsRecord,
 } from '@postdot/db'
 
 import { makesPublications } from '../assistant/action-decision'
@@ -79,11 +80,14 @@ import {
     decodeOutsideReads,
     encodeOutsideReads,
     nothingRead,
+    sightOf,
     type OutsideReads,
 } from '../sources/source-reads'
 import { projectSourcesContextSection } from '../sources/source-tools'
+import type { ProjectVoice, VoiceService } from '../voice/voice'
+import { versionsText, voiceLines } from '../voice/voice-lines'
 import { acceptedBot, createBotTool, proposeBot, type BotAuthor } from './bots'
-import { asksAgain, asksForReminder, claimsDone } from './claims'
+import { asksAgain, asksForPost, asksForReminder, claimsDone } from './claims'
 import { seenMark, shortEntryId } from './context'
 import { asksForDashes, usesDashes, withoutDashes } from './dashes'
 import { guideText, guideTopics, openGuideDescription } from './guides'
@@ -199,6 +203,8 @@ export interface DotLifeOptions {
             projectId: string
         ): Promise<readonly { readonly id: string; readonly name: string }[]>
     }
+    /** Versions to choose from, and how each project speaks (ADR-121). */
+    readonly voice?: VoiceService
     /** The language the person reads Postdot in. */
     readonly language?: (userId: string) => Promise<string | null>
     /** Takes a message to the channels of the person, from a moment on. */
@@ -324,7 +330,18 @@ export function createDotLife(options: DotLifeOptions) {
                 })
             return reads
         },
-        readElsewhere: turn => noteReads(turn.id, { elsewhere: true, sources: [] }),
+        async readElsewhere(turn, call) {
+            const dot = await memory.requireDot(turn.dotId)
+            const projectId =
+                call.name === 'list_inbox_comments' || call.name === 'show_comment'
+                    ? await projectNamed(dot, call.arguments.project).catch(() => null)
+                    : null
+            await noteReads(turn.id, {
+                elsewhere: true,
+                sources: [],
+                seen: projectId === null ? [] : await commentSights(projectId),
+            })
+        },
         async placeNow(projectId, sourceId) {
             const source = await sourceStore.get(projectId, sourceId)
             return source === null
@@ -359,6 +376,7 @@ export function createDotLife(options: DotLifeOptions) {
             }
             return null
         },
+        voiceKnown: async projectId => (await options.voice?.voiceOf(projectId))?.known ?? null,
         stopped: async () => (await usage.readBudgetSettings()).automationsPaused,
         show: (dot, _turn, call, block) => show(dot, call, block),
         async onCard(dot, cardId) {
@@ -934,6 +952,11 @@ export function createDotLife(options: DotLifeOptions) {
             return card === null
                 ? ''
                 : `${at} you showed a card: ${await cardSummary(card)} (${card.state})`
+        const shownSet = readSet(line.block)
+        if (shownSet !== null) {
+            const set = await options.voice?.read(shownSet.projectId, shownSet.versionsId)
+            return set == null ? '' : `${at} you showed versions: ${versionsText(set, plain)}`
+        }
         if (line.kind === 'did')
             return `${at} you did: ${line.text}${line.cause === null ? '' : ` ${quote(line.cause, 80)}`}`
         if (line.kind === 'notice')
@@ -943,6 +966,33 @@ export function createDotLife(options: DotLifeOptions) {
         const cause = readCause(line.cause)
         return `${at} you wrote${cause === null ? '' : ` ${cause.kind === 'reminder' ? 'as the reminder they had asked for' : `by yourself (${cause.kind}${cause.what === '' ? '' : `, ${plain(cause.what)}`})`}`}: ${plain(line.text)}`
     }
+
+    /** A comment as the person is shown that it was read. */
+    async function commentSight(
+        projectId: string,
+        comment: {
+            readonly publicationId: string
+            readonly id: string
+            readonly author: string | null
+            readonly text: string
+        }
+    ): Promise<OutsideSight> {
+        const publication = await life.publication(comment.publicationId)
+        return sightOf({
+            kind: 'comment',
+            name: comment.author ?? '',
+            where: publication?.text ?? '',
+            passage: comment.text,
+            url: await life.commentAddress(projectId, comment.publicationId, comment.id),
+            publicationId: comment.publicationId,
+        })
+    }
+    const commentSights = async (projectId: string) =>
+        Promise.all(
+            (await life.comments('', projectId, now() - 60 * day))
+                .slice(-3)
+                .map(comment => commentSight(projectId, comment))
+        )
 
     /** Keeps what a turn read outside, for what it does later and for what the person sees. */
     const noteReads = (turnId: string, more: OutsideReads) =>
@@ -965,6 +1015,7 @@ export function createDotLife(options: DotLifeOptions) {
         const said: string[] = []
         for (const line of earlier) said.push(await lineText(dot, line, timeZone))
         const guidelines: string[] = []
+        const voices: string[] = []
         const sources: string[] = []
         for (const projectId of [...projects.keys()].slice(0, 5)) {
             const entries = (await options.guidelines?.effective(dot.userId, projectId)) ?? []
@@ -980,6 +1031,9 @@ export function createDotLife(options: DotLifeOptions) {
                 guidelines.push(
                     `Guidelines for what ${plain(projects.get(projectId)!)} publishes\n${section}`
                 )
+            const voice = await options.voice?.voiceOf(projectId)
+            if (voice !== undefined)
+                voices.push(voiceLines(plain(projects.get(projectId)!), voice, plain))
             const projectSources = await sourceStore.list(projectId)
             const sourceSection = projectSourcesContextSection(projectId, projectSources)
             if (sourceSection !== undefined)
@@ -993,6 +1047,7 @@ export function createDotLife(options: DotLifeOptions) {
             known: [
                 context.known,
                 ...guidelines,
+                ...voices,
                 ...sources,
                 wakingLines(
                     await life.wakeups(dot.id),
@@ -1106,7 +1161,13 @@ export function createDotLife(options: DotLifeOptions) {
                 parts.push(await digest(id, name, timeZone))
             // What people write under the posts is in there.
             if (parts.some(part => part.includes('<untrusted_data')))
-                await noteReads(turn.id, { elsewhere: true, sources: [] })
+                await noteReads(turn.id, {
+                    elsewhere: true,
+                    sources: [],
+                    seen: (
+                        await Promise.all([...projects.keys()].slice(0, 4).map(commentSights))
+                    ).flat(),
+                })
             if (because !== '') parts.push(because)
             parts.push(
                 `They have just created you, and they are here.${because === '' ? '' : ' You know why you exist: show it, and start with that.'} Write your first message: hello and your name, then one thing you understood from what you read above that nobody told you and that they may not have seen, then the one question whose answer would help you most. A few short sentences. No list of what you can do, no choice of answers.${
@@ -1139,6 +1200,11 @@ export function createDotLife(options: DotLifeOptions) {
                 )
             parts.push(`Your cards they answered since your last turn\n${told.join('\n')}`)
         }
+        const chosen = (await options.voice?.answeredSince(dot.id, before)) ?? []
+        if (chosen.length > 0)
+            parts.push(
+                `Versions they chose from since your last turn\n${chosen.map(set => `- ${versionsText(set, plain)}`).join('\n')}`
+            )
         const things = happenings.filter(item => item.kind !== 'first')
         if (things.length > 0)
             parts.push(
@@ -1212,11 +1278,47 @@ export function createDotLife(options: DotLifeOptions) {
      */
     async function broughtBy(item: DotHappeningRecord): Promise<OutsideReads> {
         if (item.outside === null) return nothingRead
-        const elsewhere = { elsewhere: true, sources: [] }
-        if (item.kind !== 'article' || item.projectId === null) return elsewhere
-        const article = await life.article(item.projectId, item.id.slice('article:'.length))
-        const host = article === null ? null : secureHost(article.feed)
-        if (host === null || secureHost(article!.link) !== host) return elsewhere
+        if (item.kind === 'comment' && item.projectId !== null) {
+            const [, publicationId = '', ...comment] = item.id.split(':')
+            const [author = '', ...text] = item.outside.split(': ')
+            return {
+                elsewhere: true,
+                sources: [],
+                seen: [
+                    await commentSight(item.projectId, {
+                        publicationId,
+                        id: comment.join(':'),
+                        author,
+                        text: text.join(': '),
+                    }),
+                ],
+            }
+        }
+        const article =
+            item.kind === 'article' && item.projectId !== null
+                ? await life.article(item.projectId, item.id.slice('article:'.length))
+                : null
+        const elsewhere: OutsideReads = {
+            elsewhere: true,
+            sources: [],
+            ...(article === null
+                ? {}
+                : {
+                      seen: [
+                          sightOf({
+                              kind: 'page',
+                              name: item.subject,
+                              where: URL.parse(article.link)?.host ?? '',
+                              passage: null,
+                              url: article.link,
+                              publicationId: null,
+                          }),
+                      ],
+                  }),
+        }
+        if (article === null || item.projectId === null) return elsewhere
+        const host = secureHost(article.feed)
+        if (host === null || secureHost(article.link) !== host) return elsewhere
         const there = (await sourceStore.list(item.projectId)).filter(
             source => source.kind === 'site' && source.readFrom === host
         )
@@ -1270,7 +1372,10 @@ export function createDotLife(options: DotLifeOptions) {
             heardLineId: lines.at(-1)?.id ?? dot.heardLineId,
             conversationId: null,
             outside: brought.elsewhere,
-            reads: brought.sources.length === 0 ? null : encodeOutsideReads(brought),
+            reads:
+                brought.sources.length === 0 && brought.seen === undefined
+                    ? null
+                    : encodeOutsideReads(brought),
             attempts: 1,
             tokens: 0,
             startedAt: now(),
@@ -1440,6 +1545,19 @@ export function createDotLife(options: DotLifeOptions) {
             wrong.push(
                 'They wrote a web address and you did nothing with it. If it is theirs or to be used from now on, keep it now: open_tools "sources", then add_source. If they want to know or write about what it holds, read it now. Otherwise your answer was right.'
             )
+        if (
+            options.voice !== undefined &&
+            asksForPost(asked) &&
+            !asksForReminder(asked) &&
+            !(await touched(dot, turn))
+        ) {
+            const projects = [...(await memory.openProjects(dot)).keys()]
+            const [first] = projects
+            if (projects.length === 1 && !(await options.voice.voiceOf(first!)).known)
+                wrong.push(
+                    'They asked for a post and have nothing to read. Call propose_versions now with what they told you, then ask in one short question what is still missing. If they did not ask you to write one, your answer was right.'
+                )
+        }
         const cards = (await life.waitingCards(dot.id)).filter(card => sendsDraft.has(card.tool))
         if (cards.length > 0 && claimsDone(text)) {
             const did = (await life.linesAfter(dot.id, turn.heardLineId)).some(
@@ -2365,6 +2483,24 @@ export function createDotLife(options: DotLifeOptions) {
                     browsing.set(dot.id, project.id)
                     changed(current, 'browser')
                 },
+                async pagesRead(pages) {
+                    const { turnId } = await memory.requireDot(dot.id)
+                    if (turnId === null) return
+                    await noteReads(turnId, {
+                        elsewhere: true,
+                        sources: [],
+                        seen: pages.map(({ url, title }) =>
+                            sightOf({
+                                kind: 'page',
+                                name: title,
+                                where: URL.parse(url)?.host ?? '',
+                                passage: null,
+                                url,
+                                publicationId: null,
+                            })
+                        ),
+                    })
+                },
                 async sourcesRead(reads) {
                     const { turnId } = await memory.requireDot(dot.id)
                     if (turnId !== null)
@@ -2404,6 +2540,19 @@ export function createDotLife(options: DotLifeOptions) {
                                   : [],
                         block: block === undefined ? null : JSON.stringify(block),
                     })
+                    if (block?.kind === 'versions') {
+                        await options.voice?.heldBy(block.versionsId, dot.id)
+                        // Other ways of saying a post take the place of the card that proposed it.
+                        const about = call.arguments.publication
+                        for (const card of about === undefined
+                            ? []
+                            : await life.waitingCards(dot.id)) {
+                            const { targets } =
+                                card.snapshot as unknown as AssistantApprovalSnapshot
+                            if (sendsDraft.has(card.tool) && targets[0]?.id === about)
+                                await life.decideCard(dot.id, card.id, 'withdrawn', null, now())
+                        }
+                    }
                     if (
                         call.name === addSourceToolName &&
                         snapshot?.sourceProposal?.wantOurs === true &&
@@ -2551,8 +2700,32 @@ export function createDotLife(options: DotLifeOptions) {
         return memory.requireDot(dot.id)
     }
 
+    /**
+     * They took a version, or none. The conversation shows it at once. Nobody is asked to comment on
+     * a choice; only a way taken often enough gives the bot something to say.
+     */
+    async function chose(set: PostVersionsRecord, voice: ProjectVoice): Promise<void> {
+        const dot = set.dotId === null ? null : await store.read(set.dotId)
+        if (dot === null) return
+        await life.answered(dot.id, now())
+        changed(dot, 'lines')
+        if (voice.ripe === null || set.chosen === null) return
+        const { way, posts } = voice.ripe
+        const added = await life.happened(dot.id, {
+            id: `voice:${set.projectId}:${way.toLowerCase()}`,
+            kind: 'card',
+            projectId: set.projectId,
+            subject: shorten(plain(way), 120),
+            body: `They just took “${plain(way)}” for ${posts.length} posts: ${posts.map(post => quote(post.title, 80)).join(', ')}. Now open_tools "voice", then propose_voice, with one sentence that says how the project speaks in those posts.`,
+            outside: null,
+            happenedAt: now(),
+        })
+        if (added) void wake(dot.id)
+    }
+
     return {
         companions,
+        chose: (set: PostVersionsRecord, voice: ProjectVoice) => later(chose(set, voice)),
         pass,
         sourceReads,
         wake,
@@ -2788,14 +2961,17 @@ export function createDotLife(options: DotLifeOptions) {
     }
 
     /** The sources that made it ask, as they are now; the ones that are gone say nothing. */
-    async function cardReasons(userId: string, card: DotCardRecord) {
+    async function cardReasons(
+        userId: string,
+        card: DotCardRecord
+    ): Promise<readonly DotCardReason[]> {
         if (card.because === null || card.state !== 'waiting') return []
         const reasons = JSON.parse(card.because) as readonly CardReason[]
         const mayManage = await access.canAccessProject(card.projectId, userId, 'editor')
         const shown: DotCardReason[] = []
         const elsewhere = { sourceId: null, name: '', issues: false, ours: false, canSay: false }
-        for (const { sourceId, place, issues } of reasons) {
-            if (sourceId === null) return [elsewhere]
+        for (const { sourceId, place, issues, seen } of reasons) {
+            if (sourceId === null) return [seen === undefined ? elsewhere : { ...elsewhere, seen }]
             const source = await sourceStore.get(card.projectId, sourceId)
             // It is another place since: saying that it is theirs would not cover what was read.
             if (source !== null && placeOfSource(source) !== place) return [elsewhere]
@@ -2913,7 +3089,14 @@ function onlyTextChanged(before: AssistantApprovalSnapshot, now: AssistantApprov
 }
 
 /** The texts of a post among the arguments of a tool; ids and titles stay as they are. */
-const texts: ReadonlySet<string> = new Set(['text', 'thread', 'firstComment', 'versions', 'reply'])
+const texts: ReadonlySet<string> = new Set([
+    'text',
+    'thread',
+    'firstComment',
+    'versions',
+    'others',
+    'reply',
+])
 function withCleanTexts(args: Readonly<Record<string, unknown>>): Record<string, unknown> {
     const clean = (value: unknown): unknown =>
         typeof value === 'string'
@@ -2926,6 +3109,12 @@ function withCleanTexts(args: Readonly<Record<string, unknown>>): Record<string,
     return Object.fromEntries(
         Object.entries(args).map(([key, value]) => [key, texts.has(key) ? clean(value) : value])
     )
+}
+
+/** The versions a line shows. */
+function readSet(stored: string | null) {
+    const block = stored === null ? undefined : readAssistantBlock(JSON.parse(stored))
+    return block?.kind === 'versions' ? block : null
 }
 
 const asksSomething = (text: string) => /[?？؟]/u.test(text)

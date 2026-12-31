@@ -17,7 +17,7 @@ export const guidelineProposalRules = [
     'At most one proposal per answer across memory and guidelines. Do not repeat a declined proposal. If the person cannot manage the project, suggest asking a project owner and offer personal project memory if available.',
 ].join(' ')
 
-function escaped(text: string) {
+export function escaped(text: string) {
     return normalizeAssistantMemoryText(text).replace(/</g, '&lt;').replace(/>/g, '&gt;')
 }
 

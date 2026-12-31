@@ -969,6 +969,7 @@ export {
 } from './resumable-upload-checkpoints'
 export { jsonExtractTextSql } from './sql/dialect'
 export * from './project-archive-store'
+export * from './post-versions-store'
 export * from './project-guideline-store'
 export * from './project-channel-set-store'
 export * from './image-design-store'

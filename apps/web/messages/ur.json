@@ -6929,5 +6929,109 @@
     "assistant_action_refresh_source_label": "ذریعہ دوبارہ پڑھیں",
     "assistant_action_remove_source_label": "ذریعہ ہٹائیں",
     "assistant_action_restore_source_label": "ذریعہ بحال کریں",
-    "assistant_action_set_source_ours_label": "ذریعے کو اپنا نشان زد کریں"
+    "assistant_action_set_source_ours_label": "ذریعے کو اپنا نشان زد کریں",
+    "versions_take_button": "چنیں",
+    "versions_take_this_button": "یہ چنیں",
+    "versions_take_instead_button": "اس کی جگہ چنیں",
+    "versions_taken_label": "منتخب",
+    "versions_list_label": "ورژنز: {subject}",
+    "versions_changed_message": "اس دوران کسی نے انتخاب کر لیا۔ موجودہ انتخاب یہ ہے۔",
+    "versions_missing_message": "یہ ورژنز اب یہاں نہیں ہیں۔",
+    "versions_tone_button": "لہجہ",
+    "versions_content_button": "جو بتایا گیا",
+    "versions_length_button": "لمبائی",
+    "versions_more_button": "دوسرے انداز دیکھیں",
+    "versions_more_message": "مجھے یہ پوسٹ کہنے کے دوسرے انداز دکھاؤ۔",
+    "voice_keep_title": "{project} کے لیے رکھیں؟",
+    "voice_keep_button": "رکھیں",
+    "voice_correct_button": "درست کریں",
+    "voice_refuse_button": "نہیں",
+    "voice_scope_note": "اسسٹنٹ اور تمام بوٹس پر لاگو ہوگا۔",
+    "voice_kept_message": "{project} کی رہنما ہدایات میں شامل",
+    "voice_refused_message": "نہیں رکھا گیا۔",
+    "voice_ask_editor_message": "پروجیکٹ کا ایڈیٹر اسے رکھ سکتا ہے۔",
+    "voice_language_message": "یاد رکھا: {statement}",
+    "voice_language_once_button": "صرف یہ پوسٹ",
+    "voice_language_once_message": "صرف اس پوسٹ کے لیے۔",
+    "guideline_words_label": "“{basis}” سے، {date}",
+    "dot_card_read_title": "{name} پڑھی ہوئی بات کی وجہ سے پوچھ رہا ہے",
+    "dot_card_comment_label": "{author} کا تبصرہ",
+    "dot_card_under_label": "“{post}” کے نیچے",
+    "dot_card_read_note": "یہ دوسروں نے لکھا ہے۔ کوئی متن کچھ اور شائع کروانے کی کوشش کر سکتا ہے۔",
+    "source_ours_title": "کیا {source} آپ کا ہے؟",
+    "source_add_refuse_button": "نہیں، شکریہ",
+    "versions_count_label": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} ورژن",
+                "countPlural=other": "{c} ورژنز"
+            }
+        }
+    ],
+    "versions_none_label": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} ورژن، منتخب نہیں",
+                "countPlural=other": "{c} ورژنز، کوئی منتخب نہیں"
+            }
+        }
+    ],
+    "versions_others_label": [
+        {
+            "declarations": [
+                "input count",
+                "input name",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{name}، اور {c} اور ورژن",
+                "countPlural=other": "{name}، اور {c} اور ورژنز"
+            }
+        }
+    ],
+    "voice_posts_label": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} پوسٹ سے",
+                "countPlural=other": "{c} پوسٹس سے"
+            }
+        }
+    ],
+    "guideline_posts_label": [
+        {
+            "declarations": [
+                "input count",
+                "input date",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "منتخب {c} پوسٹ سے، {date}",
+                "countPlural=other": "منتخب {c} پوسٹس سے، {date}"
+            }
+        }
+    ],
+    "guideline_menu_label": "“{guideline}” کے اختیارات",
+    "dot_card_quote_label": "“{text}”"
 }

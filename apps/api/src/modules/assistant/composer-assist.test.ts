@@ -74,6 +74,7 @@ function guidelineFixture(overrides: Partial<ProjectGuideline> = {}): ProjectGui
         sourceConversationId: null,
         basisMessageId: null,
         basis: null,
+        origins: [],
         createdBy: 'ada',
         createdByName: 'Ada',
         updatedBy: 'ada',

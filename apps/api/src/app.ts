@@ -301,6 +301,7 @@ import type { OidcSettingsService } from './modules/sign-in/oidc-settings'
 import { sourceShellCommand } from './modules/sources/source-shell'
 import { createUpdateStatusReader, type UpdateStatusReader } from './modules/updates/release-check'
 import type { UsagePulseService } from './modules/usage-telemetry/pulse'
+import { createVoiceService, type VoiceService } from './modules/voice/voice'
 import type { WebhookEventSender } from './modules/webhooks/runtime'
 import { createAuthRoutes } from './plugins/auth'
 import { createClientIpPolicy } from './plugins/client-ip'
@@ -599,6 +600,41 @@ function resolveOAuthSecurity(
     }
 }
 
+/** Counts and refuses a text the way each network does. */
+function createProfileCompiler() {
+    return new ChannelProfileCompiler({
+        validationAdapters: [
+            blueskyChannelProfileValidationAdapter,
+            dailydevChannelProfileValidationAdapter,
+            devtoChannelProfileValidationAdapter,
+            ghostChannelProfileValidationAdapter,
+            hashnodeChannelProfileValidationAdapter,
+            wordpressChannelProfileValidationAdapter,
+            misskeyChannelProfileValidationAdapter,
+            pixelfedChannelProfileValidationAdapter,
+            redditChannelProfileValidationAdapter,
+            mediumChannelProfileValidationAdapter,
+            slackChannelProfileValidationAdapter,
+            matrixChannelProfileValidationAdapter,
+            discourseChannelProfileValidationAdapter,
+            lemmyChannelProfileValidationAdapter,
+            nostrChannelProfileValidationAdapter,
+            threadsChannelProfileValidationAdapter,
+            pinterestChannelProfileValidationAdapter,
+
+            micropubChannelProfileValidationAdapter,
+            xChannelProfileValidationAdapter,
+            telegramChannelProfileValidationAdapter,
+            facebookChannelProfileValidationAdapter,
+            instagramChannelProfileValidationAdapter,
+            youtubeChannelProfileValidationAdapter,
+            tiktokChannelProfileValidationAdapter,
+            mastodonChannelProfileValidationAdapter,
+            linkedinChannelProfileValidationAdapter,
+        ],
+    })
+}
+
 function createDomainApp({
     onAnalyticsCollection,
     onConnectionHealth,
@@ -736,6 +772,8 @@ function createDomainApp({
     dotMemory,
     assistantSearch,
     guidelines,
+    voice,
+    dispatch,
     channelSets,
     imageDesigns,
     linksPage,
@@ -751,6 +789,8 @@ function createDomainApp({
     assistantRelay?: AssistantRelay
     guidelines: ProjectGuidelineService
     channelSets: ProjectChannelSetService
+    voice: VoiceService
+    dispatch: (request: Request) => Promise<Response>
     imageDesigns: ImageDesignService
     linksPage: LinksPageService
     pastPosts: PastPostsService
@@ -865,39 +905,7 @@ function createDomainApp({
     const manualStore = createManualStore(database, {
         validateThreadReceipt,
         ...manualStoreOptions,
-        profileCompiler:
-            manualStoreOptions?.profileCompiler ??
-            new ChannelProfileCompiler({
-                validationAdapters: [
-                    blueskyChannelProfileValidationAdapter,
-                    dailydevChannelProfileValidationAdapter,
-                    devtoChannelProfileValidationAdapter,
-                    ghostChannelProfileValidationAdapter,
-                    hashnodeChannelProfileValidationAdapter,
-                    wordpressChannelProfileValidationAdapter,
-                    misskeyChannelProfileValidationAdapter,
-                    pixelfedChannelProfileValidationAdapter,
-                    redditChannelProfileValidationAdapter,
-                    mediumChannelProfileValidationAdapter,
-                    slackChannelProfileValidationAdapter,
-                    matrixChannelProfileValidationAdapter,
-                    discourseChannelProfileValidationAdapter,
-                    lemmyChannelProfileValidationAdapter,
-                    nostrChannelProfileValidationAdapter,
-                    threadsChannelProfileValidationAdapter,
-                    pinterestChannelProfileValidationAdapter,
-
-                    micropubChannelProfileValidationAdapter,
-                    xChannelProfileValidationAdapter,
-                    telegramChannelProfileValidationAdapter,
-                    facebookChannelProfileValidationAdapter,
-                    instagramChannelProfileValidationAdapter,
-                    youtubeChannelProfileValidationAdapter,
-                    tiktokChannelProfileValidationAdapter,
-                    mastodonChannelProfileValidationAdapter,
-                    linkedinChannelProfileValidationAdapter,
-                ],
-            }),
+        profileCompiler: manualStoreOptions?.profileCompiler ?? createProfileCompiler(),
         media,
         publicMediaUrlAvailable:
             media !== undefined &&
@@ -1174,6 +1182,8 @@ function createDomainApp({
                 oauthClientMetadata,
                 resourceLifecycle: createResourceLifecycleStore(database),
                 guidelines,
+                voice,
+                dispatch,
                 channelSets,
                 imageDesigns,
                 linksPage,
@@ -1598,6 +1608,15 @@ export function createApp({
         active: async projectId => (await lifecycle.projectState(projectId)) === 'active',
         onChange: event => console.info(`[postdot-project-guidelines] ${JSON.stringify(event)}`),
     })
+    const voice = createVoiceService({
+        database,
+        manual: createManualStore(database, manualStoreOptions),
+        compiler: manualStoreOptions?.profileCompiler ?? createProfileCompiler(),
+        guidelines,
+        access: assistantAccess,
+        ...(assistant?.dots?.now === undefined ? {} : { now: assistant.dots.now }),
+        onAnswer: (set, how) => dots?.life.chose(set, how),
+    })
     const channelSets = createProjectChannelSetService({
         store: createProjectChannelSetStore(database),
         access: assistantAccess,
@@ -1737,6 +1756,7 @@ export function createApp({
             browserReadiness,
             lentTabs,
             guidelines,
+            voice,
             sources: {
                 store: createProjectSourceStore(database),
                 canAccessProject: (userId, projectId) =>
@@ -1838,6 +1858,7 @@ export function createApp({
             settings: host.settings,
             runtime: () => leadership?.current() ?? localAssistant,
             guidelines,
+            voice,
             ...(now === undefined ? {} : { now }),
             ...(language === undefined ? {} : { language }),
             ...(reach === undefined ? {} : { reach }),
@@ -2014,6 +2035,8 @@ export function createApp({
         dotMemory,
         ...(assistant === undefined ? {} : { assistantSearch }),
         guidelines,
+        voice,
+        dispatch: (request): Promise<Response> => app.handle(request),
         channelSets,
         imageDesigns,
         linksPage,

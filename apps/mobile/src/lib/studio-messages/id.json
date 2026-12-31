@@ -1134,6 +1134,7 @@
     "common_setup_guide": "Panduan penyiapan",
     "common_undo": "Urungkan",
     "common_unsaved_changes": "Ada perubahan yang belum disimpan",
+    "common_view": "Lihat",
     "common_view_all": "Lihat semua",
     "composer_assist_accept": "Terima",
     "composer_assist_accept_all": "Terima semua",
@@ -1333,6 +1334,7 @@
     "dot_browsing_label": "{name} sedang memakai perambannya",
     "dot_card_back_button": "Ambil kembali draf",
     "dot_card_changed_message": "Tidak berhasil. {name} sedang mencari tahu sebabnya.",
+    "dot_card_comment_label": "Komentar dari {author}",
     "dot_card_draft_gone_message": "Draf sudah dihapus: tidak ada lagi yang perlu diputuskan.",
     "dot_card_gone_note": "Drafnya ikut disingkirkan.",
     "dot_card_jump_button": "Lihat kartu yang menunggu",
@@ -1344,11 +1346,15 @@
     "dot_card_past_message": "Waktu yang direncanakan sudah lewat.",
     "dot_card_project_access_message": "{name} juga akan bekerja di sana.",
     "dot_card_publish_button": "Terbitkan",
+    "dot_card_quote_label": "“{text}”",
+    "dot_card_read_note": "Ini ditulis orang lain. Sebuah teks bisa mencoba membuat hal lain diterbitkan.",
+    "dot_card_read_title": "{name} bertanya karena yang dibacanya",
     "dot_card_reason_label": "Mengapa? Opsional",
     "dot_card_refused_label": "Ditolak",
     "dot_card_reply_button": "Balas",
     "dot_card_running_label": "Sedang berjalan",
     "dot_card_schedule_button": "Jadwalkan",
+    "dot_card_under_label": "di bawah “{post}”",
     "dot_card_undone_label": "Belum dilakukan",
     "dot_card_unplanned_label": "Belum dijadwalkan",
     "dot_card_withdrawn_message": "Usulan ini tidak berlaku lagi.",
@@ -1586,6 +1592,7 @@
     "gif_settings_title": "Pemilih GIF",
     "guideline_action": "Usulkan panduan",
     "guideline_add": "Tambah panduan",
+    "guideline_added": "Ditambahkan oleh {author} pada {date}",
     "guideline_all_channels": "Semua kanal",
     "guideline_cap_read": "Baca panduan proyek",
     "guideline_cap_write": "Edit panduan proyek",
@@ -1596,6 +1603,13 @@
     "guideline_empty": "Belum ada panduan.",
     "guideline_example": "Pakai nada hangat dan langsung.",
     "guideline_full": "Panduan proyek sudah penuh. Persingkat atau hapus satu panduan untuk memberi ruang.",
+    "guideline_posts_label": {
+        "by": "count",
+        "forms": {
+            "one": "Dari {count} postingan pilihan, {date}",
+            "other": "Dari {count} postingan pilihan, {date}"
+        }
+    },
     "guideline_save_error": "Perubahan tidak dapat disimpan.",
     "guideline_selected_channels": "Kanal terpilih ({count})",
     "guideline_settings_characters": "Karakter per proyek",
@@ -1609,6 +1623,7 @@
     "guideline_unavailable_channel": "Kanal tidak tersedia",
     "guideline_undo_failed": "Perubahan panduan tidak dapat diurungkan.",
     "guideline_undone": "Perubahan panduan diurungkan",
+    "guideline_words_label": "Dari “{basis}”, {date}",
     "hashnode_field_original_url_label": "URL artikel asli",
     "hashnode_field_subtitle_label": "Subjudul",
     "help_docs": "Dokumentasi",
@@ -3370,6 +3385,7 @@
     "smtp_title": "Pengiriman email",
     "smtp_username": "Nama pengguna (opsional)",
     "sort_label": "Urutkan menurut",
+    "source_add_refuse_button": "Tidak, terima kasih",
     "source_address_label": "Alamat situs atau repositori",
     "source_bot_empty_message": "Belum ada untuk {project}. Tambahkan situs web atau repositorinya.",
     "source_bot_title": "Yang dibacanya",
@@ -3424,6 +3440,7 @@
     "source_ours_label": "Ini milik kami",
     "source_ours_off_hint": "Nonaktif: setelah membacanya, {bot} bertanya sebelum menerbitkan.",
     "source_ours_repository_description": "Anda menulis semua isinya, kecuali isu. {bot} dengan setelan “{level}” dapat membacanya, lalu menerbitkan tanpa bertanya.",
+    "source_ours_title": "Apakah {source} milik kalian?",
     "source_page_count": {
         "by": "count",
         "forms": {
@@ -3574,6 +3591,56 @@
     "usage_telemetry_state_off": "mati",
     "usage_telemetry_state_on": "aktif",
     "usage_telemetry_title": "Telemetri",
+    "versions_changed_message": "Seseorang sudah memilih. Ini pilihan saat ini.",
+    "versions_content_button": "Isinya",
+    "versions_count_label": {
+        "by": "count",
+        "forms": {
+            "one": "{count} versi",
+            "other": "{count} versi"
+        }
+    },
+    "versions_length_button": "Panjangnya",
+    "versions_missing_message": "Versi ini sudah tidak ada.",
+    "versions_more_button": "Lihat cara lain",
+    "versions_more_message": "Tunjukkan cara lain menyampaikan postingan ini.",
+    "versions_none_label": {
+        "by": "count",
+        "forms": {
+            "one": "{count} versi, tidak ada yang dipilih",
+            "other": "{count} versi, tidak ada yang dipilih"
+        }
+    },
+    "versions_others_label": {
+        "by": "count",
+        "forms": {
+            "one": "{name}, dan {count} versi lain",
+            "other": "{name}, dan {count} versi lain"
+        }
+    },
+    "versions_take_button": "Pilih",
+    "versions_take_instead_button": "Ganti dengan ini",
+    "versions_take_this_button": "Pilih yang ini",
+    "versions_taken_label": "Dipilih",
+    "versions_tone_button": "Nadanya",
+    "voice_ask_editor_message": "Editor proyek dapat menyimpannya.",
+    "voice_correct_button": "Perbaiki",
+    "voice_keep_button": "Simpan",
+    "voice_keep_title": "Simpan untuk {project}?",
+    "voice_kept_message": "Ditambahkan ke panduan {project}",
+    "voice_language_message": "Diingat: {statement}",
+    "voice_language_once_button": "Hanya postingan ini",
+    "voice_language_once_message": "Hanya untuk postingan ini.",
+    "voice_posts_label": {
+        "by": "count",
+        "forms": {
+            "one": "Dari {count} postingan",
+            "other": "Dari {count} postingan"
+        }
+    },
+    "voice_refuse_button": "Tidak",
+    "voice_refused_message": "Tidak disimpan.",
+    "voice_scope_note": "Berlaku untuk Asisten dan semua bot.",
     "web_search_settings_api_key_hint": "Dari akun TinyFish Anda. TinyFish memberi kuota harian gratis dan menagih pencarian setelahnya.",
     "web_search_settings_description": "Izinkan asisten mencari fakta terkini dan membaca halaman publik saat membantu postingan.",
     "web_search_settings_error_api_key": "Masukkan kunci API TinyFish.",

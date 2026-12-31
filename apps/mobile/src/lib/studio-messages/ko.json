@@ -1134,6 +1134,7 @@
     "common_setup_guide": "설정 가이드",
     "common_undo": "실행 취소",
     "common_unsaved_changes": "저장하지 않은 변경 사항이 있습니다",
+    "common_view": "보기",
     "common_view_all": "모두 보기",
     "composer_assist_accept": "수락",
     "composer_assist_accept_all": "모두 수락",
@@ -1333,6 +1334,7 @@
     "dot_browsing_label": "{name}이(가) 브라우저를 사용 중입니다",
     "dot_card_back_button": "초안 되찾기",
     "dot_card_changed_message": "하지 못했습니다. {name}이(가) 이유를 알아보는 중입니다.",
+    "dot_card_comment_label": "{author}의 댓글",
     "dot_card_draft_gone_message": "초안이 삭제되어 더 이상 결정할 것이 없습니다.",
     "dot_card_gone_note": "초안도 함께 치웠습니다.",
     "dot_card_jump_button": "기다리는 카드 보기",
@@ -1344,11 +1346,15 @@
     "dot_card_past_message": "예정된 시간이 지났습니다.",
     "dot_card_project_access_message": "{name}도 그곳에서 일합니다.",
     "dot_card_publish_button": "게시",
+    "dot_card_quote_label": "“{text}”",
+    "dot_card_read_note": "다른 사람이 쓴 글입니다. 다른 내용을 게시하게 하려는 글일 수 있습니다.",
+    "dot_card_read_title": "{name}이(가) 읽은 내용 때문에 묻습니다",
     "dot_card_reason_label": "이유 (선택)",
     "dot_card_refused_label": "거절함",
     "dot_card_reply_button": "답글 달기",
     "dot_card_running_label": "진행 중",
     "dot_card_schedule_button": "예약",
+    "dot_card_under_label": "“{post}”에 달린 댓글",
     "dot_card_undone_label": "아직 실행되지 않음",
     "dot_card_unplanned_label": "아직 예약되지 않음",
     "dot_card_withdrawn_message": "이 제안은 더 이상 유효하지 않습니다.",
@@ -1586,6 +1592,7 @@
     "gif_settings_title": "GIF 선택기",
     "guideline_action": "가이드라인 제안",
     "guideline_add": "가이드라인 추가",
+    "guideline_added": "{author}님이 {date}에 추가",
     "guideline_all_channels": "모든 채널",
     "guideline_cap_read": "프로젝트 가이드라인 읽기",
     "guideline_cap_write": "프로젝트 가이드라인 편집",
@@ -1596,6 +1603,13 @@
     "guideline_empty": "가이드라인이 아직 없습니다.",
     "guideline_example": "따뜻하고 솔직한 어조를 사용하세요.",
     "guideline_full": "프로젝트 가이드라인이 가득 찼습니다. 가이드라인을 줄이거나 삭제해 공간을 확보하세요.",
+    "guideline_posts_label": {
+        "by": "count",
+        "forms": {
+            "one": "선택한 게시물 {count}개에서, {date}",
+            "other": "선택한 게시물 {count}개에서, {date}"
+        }
+    },
     "guideline_save_error": "변경 사항을 저장하지 못했습니다.",
     "guideline_selected_channels": "선택한 채널 ({count})",
     "guideline_settings_characters": "프로젝트당 글자 수",
@@ -1609,6 +1623,7 @@
     "guideline_unavailable_channel": "사용할 수 없는 채널",
     "guideline_undo_failed": "가이드라인 변경을 되돌리지 못했습니다.",
     "guideline_undone": "가이드라인 변경을 되돌렸습니다",
+    "guideline_words_label": "“{basis}”에서, {date}",
     "hashnode_field_original_url_label": "원문 URL",
     "hashnode_field_subtitle_label": "부제",
     "help_docs": "문서",
@@ -3370,6 +3385,7 @@
     "smtp_title": "메일 발송",
     "smtp_username": "사용자 이름(선택)",
     "sort_label": "정렬 기준",
+    "source_add_refuse_button": "괜찮아요",
     "source_address_label": "사이트 또는 저장소 주소",
     "source_bot_empty_message": "{project}에는 아직 없습니다. 웹사이트나 저장소를 추가하세요.",
     "source_bot_title": "읽는 것",
@@ -3424,6 +3440,7 @@
     "source_ours_label": "우리 것입니다",
     "source_ours_off_hint": "꺼짐: 읽은 뒤에는 {bot}이 게시하기 전에 묻습니다.",
     "source_ours_repository_description": "이슈를 제외한 모든 내용을 직접 작성합니다. ‘{level}’로 설정된 {bot}은 읽은 뒤 묻지 않고 게시할 수 있습니다.",
+    "source_ours_title": "{source}은(는) 여러분의 것인가요?",
     "source_page_count": {
         "by": "count",
         "forms": {
@@ -3574,6 +3591,56 @@
     "usage_telemetry_state_off": "꺼짐",
     "usage_telemetry_state_on": "켜짐",
     "usage_telemetry_title": "텔레메트리",
+    "versions_changed_message": "그사이 다른 사람이 선택했습니다. 현재 선택입니다.",
+    "versions_content_button": "담긴 내용",
+    "versions_count_label": {
+        "by": "count",
+        "forms": {
+            "one": "버전 {count}개",
+            "other": "버전 {count}개"
+        }
+    },
+    "versions_length_button": "길이",
+    "versions_missing_message": "이 버전들은 더 이상 없습니다.",
+    "versions_more_button": "다른 표현 보기",
+    "versions_more_message": "이 게시물을 다르게 표현한 버전을 보여줘.",
+    "versions_none_label": {
+        "by": "count",
+        "forms": {
+            "one": "버전 {count}개, 선택 안 함",
+            "other": "버전 {count}개, 선택 안 함"
+        }
+    },
+    "versions_others_label": {
+        "by": "count",
+        "forms": {
+            "one": "{name} 외 버전 {count}개",
+            "other": "{name} 외 버전 {count}개"
+        }
+    },
+    "versions_take_button": "선택",
+    "versions_take_instead_button": "이걸로 바꾸기",
+    "versions_take_this_button": "이걸로 선택",
+    "versions_taken_label": "선택됨",
+    "versions_tone_button": "어조",
+    "voice_ask_editor_message": "프로젝트 편집자가 남길 수 있습니다.",
+    "voice_correct_button": "고치기",
+    "voice_keep_button": "남기기",
+    "voice_keep_title": "{project}에 남겨둘까요?",
+    "voice_kept_message": "{project} 가이드라인에 추가됨",
+    "voice_language_message": "기억함: {statement}",
+    "voice_language_once_button": "이 게시물만",
+    "voice_language_once_message": "이 게시물에만 적용됩니다.",
+    "voice_posts_label": {
+        "by": "count",
+        "forms": {
+            "one": "게시물 {count}개에서",
+            "other": "게시물 {count}개에서"
+        }
+    },
+    "voice_refuse_button": "아니요",
+    "voice_refused_message": "남기지 않았습니다.",
+    "voice_scope_note": "어시스턴트와 모든 봇에 적용됩니다.",
     "web_search_settings_api_key_hint": "TinyFish 계정에서 발급합니다. TinyFish는 매일 무료 할당량을 제공하며 초과분은 과금합니다.",
     "web_search_settings_description": "어시스턴트가 게시물 작성을 도우면서 최신 정보를 찾고 공개 페이지를 읽을 수 있습니다.",
     "web_search_settings_error_api_key": "TinyFish API 키를 입력하세요.",

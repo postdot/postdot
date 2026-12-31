@@ -5,14 +5,16 @@ import {
     type DotCardAnswer,
     type DotCardReason,
     type DotCardTarget,
+    type OutsideSight,
 } from '@postdot/core/bot-conversation'
 import { useState } from 'react'
-import { Pressable, Text, View } from 'react-native'
+import { Linking, Pressable, Text, View } from 'react-native'
 
 import { channelImageSource, isAuthenticationError, MobileApiError } from '../../lib/api'
 import { askName } from '../../lib/ask'
 import { actionName } from '../../lib/assistant-actions'
 import { permissionScope } from '../../lib/assistant-permissions'
+import { botWords } from '../../lib/bot-words'
 import { botLimitMessage, cardButtons, cardTitle } from '../../lib/bots'
 import { formatScheduledDateTime } from '../../lib/dates'
 import { formatList } from '../../lib/list-format'
@@ -111,6 +113,7 @@ export function ActionCard({
     onTakeBack,
     onOurs,
     onSeePage,
+    onMore,
 }: {
     readonly card: DotCard
     readonly bot: Dot
@@ -123,6 +126,8 @@ export function ActionCard({
     readonly onOurs: (sourceId: string) => Promise<void>
     /** Shows the page a card is about, in the browser of the bot. */
     readonly onSeePage: (() => void) | undefined
+    /** Asks for other ways of saying the post; undefined while the bot is busy. */
+    readonly onMore: (() => void) | undefined
 }) {
     const { say, t, theme, locale, openPublication, expireSession } = useApp()
     const most = useBots().data?.most
@@ -202,10 +207,31 @@ export function ActionCard({
         return at === null ? null : formatScheduledDateTime(locale, at, timeZone)
     }
     const heading = [
-        cardTitle(card, locale, say, tool => actionName(tool, say)),
+        // The question on the card says it.
+        snapshot.sourceOurs?.ours === true
+            ? null
+            : cardTitle(card, locale, say, tool => actionName(tool, say)),
         projectName,
     ].filter(part => part !== null)
-    const accept = cardButtons[card.tool]?.(say) ?? say('assistant_approve')
+    const ours = snapshot.sourceOurs?.ours === true ? snapshot.sourceOurs : undefined
+    const adds = card.tool === 'add_source'
+    /** What saying that a source is theirs would allow. */
+    const given = { bot: botWords(say).bot, level: say('permission_level_alone_label') }
+    const accept =
+        cardButtons[card.tool]?.(say) ??
+        (ours !== undefined
+            ? say('source_ours_label')
+            : adds
+              ? say('common_add')
+              : say('assistant_approve'))
+    const refuse =
+        ours !== undefined
+            ? say('voice_refuse_button')
+            : adds
+              ? say('source_add_refuse_button')
+              : say('assistant_decline')
+    // What it read helps to decide: with its passage, it comes before the buttons.
+    const seen = (card.because ?? []).flatMap(reason => reason.seen ?? [])
     const always =
         card.remember === null || past
             ? null
@@ -252,6 +278,16 @@ export function ActionCard({
                 <View style={box}>
                     {other.title === null || other.title === '' ? null : words(other.title, 500)}
                     {other.lines.map(line => words(line))}
+                    {ours === undefined ? null : (
+                        <View style={{ gap: 2, marginHorizontal: -4 }}>
+                            <Quiet>{say('source_ours_title', { source: ours.name })}</Quiet>
+                            <Quiet>
+                                {ours.kind === 'repository'
+                                    ? say('source_ours_repository_description', given)
+                                    : say('source_ours_description', given)}
+                            </Quiet>
+                        </View>
+                    )}
                     {card.tool === 'create_project'
                         ? words(say('dot_card_project_access_message', { name: bot.name }))
                         : null}
@@ -313,6 +349,7 @@ export function ActionCard({
                     />
                 </>
             ) : null}
+            {waits && seen.length > 0 ? <ReadElsewhere seen={seen} name={bot.name} /> : null}
             {waits ? (
                 <View style={actionRow}>
                     <ActionButton
@@ -348,10 +385,12 @@ export function ActionCard({
                     )}
                     <ActionButton
                         variant="secondary"
-                        label={say('assistant_decline')}
+                        label={refuse}
                         disabled={pending}
                         style={actionKey}
-                        onPress={() =>
+                        onPress={() => {
+                            // A no to a source needs no reason.
+                            if (ours !== undefined || adds) return answer({ allow: false })
                             askName(
                                 {
                                     title: say('dot_card_reason_label'),
@@ -364,7 +403,7 @@ export function ActionCard({
                                 reason =>
                                     answer({ allow: false, ...(reason === '' ? {} : { reason }) })
                             )
-                        }
+                        }}
                     />
                     {always === null ? null : (
                         <Menu
@@ -398,7 +437,16 @@ export function ActionCard({
                 </View>
             ) : null}
             {failure}
-            {waits
+            {waits && card.tool === 'schedule_publications' && versions.length > 0 ? (
+                <ActionButton
+                    variant="secondary"
+                    style={{ alignSelf: 'flex-start' }}
+                    label={say('versions_more_button')}
+                    disabled={pending || onMore === undefined}
+                    onPress={() => onMore?.()}
+                />
+            ) : null}
+            {waits && seen.length === 0
                 ? (card.because ?? []).map(reason => (
                       <Reason
                           key={`${reason.sourceId}:${reason.issues}`}
@@ -409,6 +457,85 @@ export function ActionCard({
                       />
                   ))
                 : null}
+        </View>
+    )
+}
+
+/** The comments and pages that made it ask, each with who wrote it, where and a passage. */
+function ReadElsewhere({
+    seen,
+    name,
+}: {
+    readonly seen: readonly OutsideSight[]
+    readonly name: string
+}) {
+    const { say, theme, locale } = useApp()
+    const words = (text: string, color: string, weight: 400 | 500 = 400, lines?: number) => (
+        <Text
+            {...(lines === undefined ? {} : { numberOfLines: lines })}
+            style={{
+                color,
+                fontFamily: fontFor(weight, locale),
+                fontSize: 14,
+                lineHeight: 20,
+                ...contentTextStyle(text),
+            }}>
+            {text}
+        </Text>
+    )
+    return (
+        <View
+            style={{
+                gap: 12,
+                padding: 14,
+                borderRadius: RADIUS,
+                borderCurve: 'continuous',
+                backgroundColor: theme.recessed,
+            }}>
+            {words(say('dot_card_read_title', { name }), theme.ink, 500)}
+            {seen.map((sight, index) => {
+                const { url } = sight
+                const comment = sight.kind === 'comment'
+                const title = comment
+                    ? say('dot_card_comment_label', { author: sight.name || '?' })
+                    : sight.name || sight.where
+                return (
+                    <Pressable
+                        key={index}
+                        accessibilityRole={url === null ? 'text' : 'link'}
+                        disabled={url === null}
+                        onPress={() => url !== null && void Linking.openURL(url)}
+                        style={{ flexDirection: 'row', gap: 10 }}>
+                        <View style={{ height: 20, justifyContent: 'center' }}>
+                            <SolarIcon
+                                name={comment ? 'chatRound' : 'globe'}
+                                color={theme.ink}
+                                size={17}
+                            />
+                        </View>
+                        <View style={{ flex: 1, gap: 2 }}>
+                            {words(title, theme.ink, 500)}
+                            {sight.where === ''
+                                ? null
+                                : words(
+                                      comment
+                                          ? say('dot_card_under_label', { post: sight.where })
+                                          : sight.where,
+                                      theme.muted,
+                                      400,
+                                      1
+                                  )}
+                            {sight.passage === null
+                                ? null
+                                : words(
+                                      say('dot_card_quote_label', { text: sight.passage }),
+                                      theme.ink
+                                  )}
+                        </View>
+                    </Pressable>
+                )
+            })}
+            {words(say('dot_card_read_note'), theme.muted)}
         </View>
     )
 }

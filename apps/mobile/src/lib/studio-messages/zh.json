@@ -1134,6 +1134,7 @@
     "common_setup_guide": "设置指南",
     "common_undo": "撤销",
     "common_unsaved_changes": "你有未保存的更改",
+    "common_view": "查看",
     "common_view_all": "查看全部",
     "composer_assist_accept": "接受",
     "composer_assist_accept_all": "全部接受",
@@ -1333,6 +1334,7 @@
     "dot_browsing_label": "{name}正在使用自己的浏览器",
     "dot_card_back_button": "取回草稿",
     "dot_card_changed_message": "未能完成。{name}正在查找原因。",
+    "dot_card_comment_label": "{author} 的评论",
     "dot_card_draft_gone_message": "草稿已删除，没有需要决定的内容了。",
     "dot_card_gone_note": "草稿也一并移除了。",
     "dot_card_jump_button": "查看等待的卡片",
@@ -1344,11 +1346,15 @@
     "dot_card_past_message": "计划时间已过。",
     "dot_card_project_access_message": "{name} 也会在那里工作。",
     "dot_card_publish_button": "发布",
+    "dot_card_quote_label": "“{text}”",
+    "dot_card_read_note": "这是他人写的。文字可能试图让别的内容被发布。",
+    "dot_card_read_title": "{name} 因读到的内容而询问",
     "dot_card_reason_label": "原因（可选）",
     "dot_card_refused_label": "已拒绝",
     "dot_card_reply_button": "回复",
     "dot_card_running_label": "进行中",
     "dot_card_schedule_button": "安排发布",
+    "dot_card_under_label": "在“{post}”下",
     "dot_card_undone_label": "尚未执行",
     "dot_card_unplanned_label": "尚未排定",
     "dot_card_withdrawn_message": "此提议已失效。",
@@ -1586,6 +1592,7 @@
     "gif_settings_title": "GIF 选择器",
     "guideline_action": "提议准则",
     "guideline_add": "添加准则",
+    "guideline_added": "由 {author} 于 {date} 添加",
     "guideline_all_channels": "全部渠道",
     "guideline_cap_read": "读取项目准则",
     "guideline_cap_write": "编辑项目准则",
@@ -1596,6 +1603,13 @@
     "guideline_empty": "还没有准则。",
     "guideline_example": "使用温和、直接的语气。",
     "guideline_full": "项目准则已满。请缩短或删除一条准则以腾出空间。",
+    "guideline_posts_label": {
+        "by": "count",
+        "forms": {
+            "one": "来自 {count} 条选用的帖子，{date}",
+            "other": "来自 {count} 条选用的帖子，{date}"
+        }
+    },
     "guideline_save_error": "无法保存更改。",
     "guideline_selected_channels": "已选渠道（{count}）",
     "guideline_settings_characters": "每个项目的字符数",
@@ -1609,6 +1623,7 @@
     "guideline_unavailable_channel": "不可用渠道",
     "guideline_undo_failed": "无法撤销准则更改。",
     "guideline_undone": "准则更改已撤销",
+    "guideline_words_label": "来自“{basis}”，{date}",
     "hashnode_field_original_url_label": "原文 URL",
     "hashnode_field_subtitle_label": "副标题",
     "help_docs": "文档",
@@ -3370,6 +3385,7 @@
     "smtp_title": "邮件发送",
     "smtp_username": "用户名（可选）",
     "sort_label": "排序方式",
+    "source_add_refuse_button": "不用了",
     "source_address_label": "网站或代码仓库的地址",
     "source_bot_empty_message": "{project}暂无可读内容。请添加其网站或仓库。",
     "source_bot_title": "它阅读的内容",
@@ -3424,6 +3440,7 @@
     "source_ours_label": "这是我们的",
     "source_ours_off_hint": "关闭时：{bot}阅读后，发布前会询问你。",
     "source_ours_repository_description": "除议题外，内容都由你们撰写。设为“{level}”的{bot}阅读后可以直接发布，不再询问你。",
+    "source_ours_title": "{source} 是你们的吗？",
     "source_page_count": {
         "by": "count",
         "forms": {
@@ -3574,6 +3591,56 @@
     "usage_telemetry_state_off": "关闭",
     "usage_telemetry_state_on": "开启",
     "usage_telemetry_title": "遥测",
+    "versions_changed_message": "期间有人做了选择，这是当前的选择。",
+    "versions_content_button": "讲的内容",
+    "versions_count_label": {
+        "by": "count",
+        "forms": {
+            "one": "{count} 个版本",
+            "other": "{count} 个版本"
+        }
+    },
+    "versions_length_button": "长度",
+    "versions_missing_message": "这些版本已不在此处。",
+    "versions_more_button": "看看其他写法",
+    "versions_more_message": "给我看看这条帖子的其他写法。",
+    "versions_none_label": {
+        "by": "count",
+        "forms": {
+            "one": "{count} 个版本，均未选用",
+            "other": "{count} 个版本，均未选用"
+        }
+    },
+    "versions_others_label": {
+        "by": "count",
+        "forms": {
+            "one": "{name}，另有 {count} 个版本",
+            "other": "{name}，另有 {count} 个版本"
+        }
+    },
+    "versions_take_button": "选用",
+    "versions_take_instead_button": "改用这一版",
+    "versions_take_this_button": "选用这一版",
+    "versions_taken_label": "已选用",
+    "versions_tone_button": "语气",
+    "voice_ask_editor_message": "项目编辑者可以保留它。",
+    "voice_correct_button": "修改",
+    "voice_keep_button": "保留",
+    "voice_keep_title": "为 {project} 保留吗？",
+    "voice_kept_message": "已加入 {project} 的准则",
+    "voice_language_message": "已记住：{statement}",
+    "voice_language_once_button": "仅此帖子",
+    "voice_language_once_message": "仅用于此帖子。",
+    "voice_posts_label": {
+        "by": "count",
+        "forms": {
+            "one": "来自 {count} 条帖子",
+            "other": "来自 {count} 条帖子"
+        }
+    },
+    "voice_refuse_button": "不用",
+    "voice_refused_message": "未保留。",
+    "voice_scope_note": "对助手和所有机器人都有效。",
     "web_search_settings_api_key_hint": "来自你的 TinyFish 账户。TinyFish 每天包含免费额度，超出后按搜索计费。",
     "web_search_settings_description": "让助手在协助写帖子时查询最新事实并阅读公开网页。",
     "web_search_settings_error_api_key": "请输入 TinyFish API 密钥。",

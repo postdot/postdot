@@ -338,6 +338,9 @@ export const queryKeys = {
     /** Everything read about one bot. */
     bot: (botId: string) => `user:bot:${botId}:`,
     botLines: (botId: string) => `${queryKeys.bot(botId)}lines`,
+    postVersions: (projectId: string, id: string) =>
+        `${queryKeys.project(projectId)}post-versions:${id}`,
+    voiceNote: (projectId: string, id: string) => `${queryKeys.project(projectId)}voice:${id}`,
     botMemory: (botId: string) => `${queryKeys.bot(botId)}memory`,
     botWaking: (botId: string) => `${queryKeys.bot(botId)}waking`,
     botPermissions: (botId: string) => `${queryKeys.bot(botId)}permissions`,

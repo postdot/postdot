@@ -2,11 +2,15 @@ import { defaultProjectGuidelineLimits, type ProjectGuideline } from '@postdot/c
 
 import type { DatabaseHandle } from './client'
 
-type GuidelineRow = Omit<ProjectGuideline, 'channelIds'> & { channelIds: string | null }
+type GuidelineRow = Omit<ProjectGuideline, 'channelIds' | 'origins'> & {
+    channelIds: string | null
+    origins: string | null
+}
 type GuidelineWrite = Omit<
     ProjectGuideline,
-    'createdByName' | 'updatedByName' | 'sourceConversationId'
+    'createdByName' | 'updatedByName' | 'sourceConversationId' | 'origins'
 > & {
+    readonly origins?: ProjectGuideline['origins']
     readonly sourceConversationId?: string | null
 }
 type Limits = typeof defaultProjectGuidelineLimits
@@ -16,7 +20,7 @@ export function createProjectGuidelineStore({ sql }: DatabaseHandle) {
         `select g.id, g.project_id as "projectId", g.topic, g.statement, g.channel_ids as "channelIds",
             g.source, g.source_ref as "sourceRef",
             g.source_conversation_id as "sourceConversationId",
-            g.basis_message_id as "basisMessageId", g.basis,
+            g.basis_message_id as "basisMessageId", g.basis, g.origins,
             g.created_by as "createdBy", g.updated_by as "updatedBy",
             c.name as "createdByName", u.name as "updatedByName",
             g.revision, g.created_at as "createdAt", g.updated_at as "updatedAt"
@@ -42,16 +46,18 @@ export function createProjectGuidelineStore({ sql }: DatabaseHandle) {
             number,
             number,
             number,
+            string | null,
         ]
     >(
         `insert into project_guidelines (id, project_id, topic, statement, channel_ids, source,
             source_ref, source_conversation_id, basis_message_id, basis, created_by, updated_by,
-            revision, created_at, updated_at)
-         values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)
+            revision, created_at, updated_at, origins)
+         values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)
          on conflict (id) do update set topic = excluded.topic, statement = excluded.statement,
              channel_ids = excluded.channel_ids, source = excluded.source, source_ref = excluded.source_ref,
              source_conversation_id = excluded.source_conversation_id,
              basis_message_id = excluded.basis_message_id, basis = excluded.basis,
+             origins = excluded.origins,
              updated_by = excluded.updated_by, revision = excluded.revision, updated_at = excluded.updated_at
          where project_guidelines.project_id = excluded.project_id`
     )
@@ -78,6 +84,10 @@ export function createProjectGuidelineStore({ sql }: DatabaseHandle) {
                 ...row,
                 channelIds:
                     row.channelIds === null ? null : (JSON.parse(row.channelIds) as string[]),
+                origins:
+                    row.origins === null
+                        ? []
+                        : (JSON.parse(row.origins) as ProjectGuideline['origins']),
                 revision: Number(row.revision),
                 updatedAt: Number(row.updatedAt),
                 createdAt: Number(row.createdAt),
@@ -99,7 +109,8 @@ export function createProjectGuidelineStore({ sql }: DatabaseHandle) {
                 entry.updatedBy,
                 entry.revision,
                 entry.createdAt,
-                entry.updatedAt
+                entry.updatedAt,
+                entry.origins?.length ? JSON.stringify(entry.origins) : null
             )
         },
         async remove(projectId: string, id: string): Promise<void> {

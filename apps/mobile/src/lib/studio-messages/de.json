@@ -1134,6 +1134,7 @@
     "common_setup_guide": "Einrichtungsanleitung",
     "common_undo": "Rückgängig",
     "common_unsaved_changes": "Sie haben ungespeicherte Änderungen",
+    "common_view": "Ansehen",
     "common_view_all": "Alle anzeigen",
     "composer_assist_accept": "Übernehmen",
     "composer_assist_accept_all": "Alle übernehmen",
@@ -1333,6 +1334,7 @@
     "dot_browsing_label": "{name} nutzt den eigenen Browser",
     "dot_card_back_button": "Entwurf zurückholen",
     "dot_card_changed_message": "Das ging nicht. {name} sieht nach, warum.",
+    "dot_card_comment_label": "Ein Kommentar von {author}",
     "dot_card_draft_gone_message": "Der Entwurf wurde gelöscht: Es gibt nichts mehr zu entscheiden.",
     "dot_card_gone_note": "Der Entwurf wurde mit entfernt.",
     "dot_card_jump_button": "Wartende Karte anzeigen",
@@ -1344,11 +1346,15 @@
     "dot_card_past_message": "Der geplante Zeitpunkt ist vorbei.",
     "dot_card_project_access_message": "{name} arbeitet dort ebenfalls.",
     "dot_card_publish_button": "Veröffentlichen",
+    "dot_card_quote_label": "„{text}“",
+    "dot_card_read_note": "Andere haben das geschrieben. Ein Text kann versuchen, etwas anderes veröffentlichen zu lassen.",
+    "dot_card_read_title": "{name} fragt wegen des Gelesenen",
     "dot_card_reason_label": "Warum? Freiwillig",
     "dot_card_refused_label": "Abgelehnt",
     "dot_card_reply_button": "Antworten",
     "dot_card_running_label": "Läuft",
     "dot_card_schedule_button": "Planen",
+    "dot_card_under_label": "unter „{post}“",
     "dot_card_undone_label": "Noch nicht ausgeführt",
     "dot_card_unplanned_label": "Noch nicht geplant",
     "dot_card_withdrawn_message": "Dieser Vorschlag gilt nicht mehr.",
@@ -1586,6 +1592,7 @@
     "gif_settings_title": "GIF-Auswahl",
     "guideline_action": "Eine Richtlinie vorschlagen",
     "guideline_add": "Richtlinie hinzufügen",
+    "guideline_added": "Hinzugefügt von {author} am {date}",
     "guideline_all_channels": "Alle Kanäle",
     "guideline_cap_read": "Projektrichtlinien lesen",
     "guideline_cap_write": "Projektrichtlinien bearbeiten",
@@ -1596,6 +1603,13 @@
     "guideline_empty": "Noch keine Richtlinien.",
     "guideline_example": "Schreiben Sie herzlich und direkt.",
     "guideline_full": "Die Richtlinien dieses Projekts haben das Limit erreicht. Kürzen oder entfernen Sie eine Richtlinie, um Platz zu schaffen.",
+    "guideline_posts_label": {
+        "by": "count",
+        "forms": {
+            "one": "Aus {count} gewählten Post, {date}",
+            "other": "Aus {count} gewählten Posts, {date}"
+        }
+    },
     "guideline_save_error": "Die Änderung konnte nicht gespeichert werden.",
     "guideline_selected_channels": "Ausgewählte Kanäle ({count})",
     "guideline_settings_characters": "Zeichen pro Projekt",
@@ -1609,6 +1623,7 @@
     "guideline_unavailable_channel": "Nicht verfügbarer Kanal",
     "guideline_undo_failed": "Die Änderung der Richtlinie konnte nicht rückgängig gemacht werden.",
     "guideline_undone": "Änderung der Richtlinie rückgängig gemacht",
+    "guideline_words_label": "Aus „{basis}“, {date}",
     "hashnode_field_original_url_label": "URL des Originalartikels",
     "hashnode_field_subtitle_label": "Untertitel",
     "help_docs": "Dokumentation",
@@ -3370,6 +3385,7 @@
     "smtp_title": "E-Mail-Versand",
     "smtp_username": "Benutzername (optional)",
     "sort_label": "Sortieren nach",
+    "source_add_refuse_button": "Nein danke",
     "source_address_label": "Adresse einer Website oder eines Repositorys",
     "source_bot_empty_message": "Noch nichts für {project}. Fügen Sie die Website oder das Repository hinzu.",
     "source_bot_title": "Was er liest",
@@ -3424,6 +3440,7 @@
     "source_ours_label": "Das ist von uns",
     "source_ours_off_hint": "Aus: Nach dem Lesen fragt der {bot} Sie, bevor er veröffentlicht.",
     "source_ours_repository_description": "Sie schreiben alles darin, außer den Issues. Ein {bot} auf „{level}“ kann es lesen und dann veröffentlichen, ohne Sie zu fragen.",
+    "source_ours_title": "Gehört {source} zum Projekt?",
     "source_page_count": {
         "by": "count",
         "forms": {
@@ -3574,6 +3591,56 @@
     "usage_telemetry_state_off": "aus",
     "usage_telemetry_state_on": "an",
     "usage_telemetry_title": "Telemetrie",
+    "versions_changed_message": "Inzwischen hat jemand gewählt. Das ist die aktuelle Wahl.",
+    "versions_content_button": "Der Inhalt",
+    "versions_count_label": {
+        "by": "count",
+        "forms": {
+            "one": "{count} Version",
+            "other": "{count} Versionen"
+        }
+    },
+    "versions_length_button": "Die Länge",
+    "versions_missing_message": "Diese Versionen sind nicht mehr da.",
+    "versions_more_button": "Andere Fassungen sehen",
+    "versions_more_message": "Zeig mir andere Fassungen dieses Posts.",
+    "versions_none_label": {
+        "by": "count",
+        "forms": {
+            "one": "{count} Version, nicht gewählt",
+            "other": "{count} Versionen, keine gewählt"
+        }
+    },
+    "versions_others_label": {
+        "by": "count",
+        "forms": {
+            "one": "{name} und {count} weitere Version",
+            "other": "{name} und {count} weitere Versionen"
+        }
+    },
+    "versions_take_button": "Nehmen",
+    "versions_take_instead_button": "Stattdessen nehmen",
+    "versions_take_this_button": "Diese nehmen",
+    "versions_taken_label": "Gewählt",
+    "versions_tone_button": "Der Ton",
+    "voice_ask_editor_message": "Projektbearbeiter können ihn behalten.",
+    "voice_correct_button": "Korrigieren",
+    "voice_keep_button": "Behalten",
+    "voice_keep_title": "Für {project} behalten?",
+    "voice_kept_message": "Zu den Richtlinien von {project} hinzugefügt",
+    "voice_language_message": "Gemerkt: {statement}",
+    "voice_language_once_button": "Nur dieser Post",
+    "voice_language_once_message": "Nur für diesen Post.",
+    "voice_posts_label": {
+        "by": "count",
+        "forms": {
+            "one": "Aus {count} Post",
+            "other": "Aus {count} Posts"
+        }
+    },
+    "voice_refuse_button": "Nein",
+    "voice_refused_message": "Nicht behalten.",
+    "voice_scope_note": "Gilt für den Assistenten und alle Bots.",
     "web_search_settings_api_key_hint": "Aus Ihrem TinyFish-Konto. TinyFish enthält ein kostenloses Tageskontingent und berechnet Suchen danach.",
     "web_search_settings_description": "Lassen Sie den Assistenten aktuelle Fakten nachschlagen und öffentliche Seiten lesen, während er bei Beiträgen hilft.",
     "web_search_settings_error_api_key": "Geben Sie den TinyFish-API-Schlüssel ein.",

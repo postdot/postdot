@@ -6923,5 +6923,109 @@
     "assistant_action_refresh_source_label": "소스 다시 읽기",
     "assistant_action_remove_source_label": "소스 제거",
     "assistant_action_restore_source_label": "소스 복원",
-    "assistant_action_set_source_ours_label": "소스를 팀 소유로 표시"
+    "assistant_action_set_source_ours_label": "소스를 팀 소유로 표시",
+    "versions_take_button": "선택",
+    "versions_take_this_button": "이걸로 선택",
+    "versions_take_instead_button": "이걸로 바꾸기",
+    "versions_taken_label": "선택됨",
+    "versions_list_label": "버전: {subject}",
+    "versions_changed_message": "그사이 다른 사람이 선택했습니다. 현재 선택입니다.",
+    "versions_missing_message": "이 버전들은 더 이상 없습니다.",
+    "versions_tone_button": "어조",
+    "versions_content_button": "담긴 내용",
+    "versions_length_button": "길이",
+    "versions_more_button": "다른 표현 보기",
+    "versions_more_message": "이 게시물을 다르게 표현한 버전을 보여줘.",
+    "voice_keep_title": "{project}에 남겨둘까요?",
+    "voice_keep_button": "남기기",
+    "voice_correct_button": "고치기",
+    "voice_refuse_button": "아니요",
+    "voice_scope_note": "어시스턴트와 모든 봇에 적용됩니다.",
+    "voice_kept_message": "{project} 가이드라인에 추가됨",
+    "voice_refused_message": "남기지 않았습니다.",
+    "voice_ask_editor_message": "프로젝트 편집자가 남길 수 있습니다.",
+    "voice_language_message": "기억함: {statement}",
+    "voice_language_once_button": "이 게시물만",
+    "voice_language_once_message": "이 게시물에만 적용됩니다.",
+    "guideline_words_label": "“{basis}”에서, {date}",
+    "dot_card_read_title": "{name}이(가) 읽은 내용 때문에 묻습니다",
+    "dot_card_comment_label": "{author}의 댓글",
+    "dot_card_under_label": "“{post}”에 달린 댓글",
+    "dot_card_read_note": "다른 사람이 쓴 글입니다. 다른 내용을 게시하게 하려는 글일 수 있습니다.",
+    "source_ours_title": "{source}은(는) 여러분의 것인가요?",
+    "source_add_refuse_button": "괜찮아요",
+    "versions_count_label": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "버전 {c}개",
+                "countPlural=other": "버전 {c}개"
+            }
+        }
+    ],
+    "versions_none_label": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "버전 {c}개, 선택 안 함",
+                "countPlural=other": "버전 {c}개, 선택 안 함"
+            }
+        }
+    ],
+    "versions_others_label": [
+        {
+            "declarations": [
+                "input count",
+                "input name",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{name} 외 버전 {c}개",
+                "countPlural=other": "{name} 외 버전 {c}개"
+            }
+        }
+    ],
+    "voice_posts_label": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "게시물 {c}개에서",
+                "countPlural=other": "게시물 {c}개에서"
+            }
+        }
+    ],
+    "guideline_posts_label": [
+        {
+            "declarations": [
+                "input count",
+                "input date",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "선택한 게시물 {c}개에서, {date}",
+                "countPlural=other": "선택한 게시물 {c}개에서, {date}"
+            }
+        }
+    ],
+    "guideline_menu_label": "“{guideline}” 옵션",
+    "dot_card_quote_label": "“{text}”"
 }

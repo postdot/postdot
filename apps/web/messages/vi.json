@@ -6929,5 +6929,109 @@
     "assistant_action_refresh_source_label": "Đọc lại nguồn",
     "assistant_action_remove_source_label": "Gỡ nguồn",
     "assistant_action_restore_source_label": "Khôi phục nguồn",
-    "assistant_action_set_source_ours_label": "Đánh dấu nguồn của bạn"
+    "assistant_action_set_source_ours_label": "Đánh dấu nguồn của bạn",
+    "versions_take_button": "Chọn",
+    "versions_take_this_button": "Chọn bản này",
+    "versions_take_instead_button": "Chọn bản này thay thế",
+    "versions_taken_label": "Đã chọn",
+    "versions_list_label": "Các bản: {subject}",
+    "versions_changed_message": "Có người vừa chọn. Đây là lựa chọn hiện tại.",
+    "versions_missing_message": "Các bản này không còn ở đây.",
+    "versions_tone_button": "Giọng điệu",
+    "versions_content_button": "Nội dung kể",
+    "versions_length_button": "Độ dài",
+    "versions_more_button": "Xem cách nói khác",
+    "versions_more_message": "Cho tôi xem cách nói khác của bài này.",
+    "voice_keep_title": "Giữ cho {project}?",
+    "voice_keep_button": "Giữ",
+    "voice_correct_button": "Sửa",
+    "voice_refuse_button": "Không",
+    "voice_scope_note": "Áp dụng cho Trợ lý và mọi bot.",
+    "voice_kept_message": "Đã thêm vào hướng dẫn của {project}",
+    "voice_refused_message": "Không giữ.",
+    "voice_ask_editor_message": "Biên tập viên dự án có thể giữ.",
+    "voice_language_message": "Đã ghi nhớ: {statement}",
+    "voice_language_once_button": "Chỉ bài này",
+    "voice_language_once_message": "Chỉ cho bài này.",
+    "guideline_words_label": "Từ “{basis}”, {date}",
+    "dot_card_read_title": "{name} hỏi vì những gì đã đọc",
+    "dot_card_comment_label": "Bình luận của {author}",
+    "dot_card_under_label": "dưới “{post}”",
+    "dot_card_read_note": "Người khác đã viết. Một văn bản có thể tìm cách khiến nội dung khác được đăng.",
+    "source_ours_title": "{source} là của bạn?",
+    "source_add_refuse_button": "Không, cảm ơn",
+    "versions_count_label": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} bản",
+                "countPlural=other": "{c} bản"
+            }
+        }
+    ],
+    "versions_none_label": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} bản, chưa chọn bản nào",
+                "countPlural=other": "{c} bản, chưa chọn bản nào"
+            }
+        }
+    ],
+    "versions_others_label": [
+        {
+            "declarations": [
+                "input count",
+                "input name",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{name}, và {c} bản khác",
+                "countPlural=other": "{name}, và {c} bản khác"
+            }
+        }
+    ],
+    "voice_posts_label": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Từ {c} bài",
+                "countPlural=other": "Từ {c} bài"
+            }
+        }
+    ],
+    "guideline_posts_label": [
+        {
+            "declarations": [
+                "input count",
+                "input date",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Từ {c} bài đã chọn, {date}",
+                "countPlural=other": "Từ {c} bài đã chọn, {date}"
+            }
+        }
+    ],
+    "guideline_menu_label": "Tùy chọn cho “{guideline}”",
+    "dot_card_quote_label": "“{text}”"
 }

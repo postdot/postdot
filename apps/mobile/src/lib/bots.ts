@@ -1,4 +1,4 @@
-import type { AssistantApprovalSnapshot } from '@postdot/core'
+import { placesOf, type AssistantApprovalSnapshot, type BlockPlace } from '@postdot/core'
 import type { PermissionLevel } from '@postdot/core/assistant-permissions'
 import {
     linesPerPage,
@@ -285,6 +285,12 @@ export function causeText(
     }
 }
 /** A line as the page shows it, with what stands above and under it. */
+/** What a line shows, and whether the person wrote it. */
+export const blockOfLine = (line: DotLine) => ({
+    block: line.block ?? null,
+    theirs: line.author === 'person' && line.kind === 'said',
+})
+
 export interface BotRow {
     readonly key: string
     readonly line: DotLine
@@ -297,6 +303,8 @@ export interface BotRow {
     /** Named when the bot takes care of several projects. */
     readonly projectName: string | null
     readonly card: DotCard | null
+    /** Where what it shows stands in the conversation. */
+    readonly place: BlockPlace
 }
 
 export function botRows(
@@ -307,6 +315,7 @@ export function botRows(
 ): readonly BotRow[] {
     const shown = shownLines(lines)
     const names = new Map(projects.map(({ id, name }) => [id, name]))
+    const places = placesOf(shown, blockOfLine, lines)
     return shown.map((line, index) => {
         const before = shown[index - 1]
         const first = before === undefined || dayOf(before.saidAt) !== dayOf(line.saidAt)
@@ -324,6 +333,7 @@ export function botRows(
             projectName:
                 projects.length > 1 && project !== null ? (names.get(project) ?? null) : null,
             card: line.cardId === null ? null : (cards.get(line.cardId) ?? null),
+            place: places.of(index),
         }
     })
 }

@@ -608,6 +608,16 @@ export const cliExcludedOperationIds: Readonly<Record<string, string>> = {
     listFacebookPublisherPages: 'studio-only: choosing the Page to publish to is a Studio picker.',
     listOAuthGrants:
         'session-only: third-party app grants belong to the signed-in person’s account page.',
+    proposePostVersions:
+        'conversation: an agent shows versions side by side and a person takes one there. In a terminal, posts create writes the post.',
+    getPostVersions: 'conversation: read by the screen that shows the versions.',
+    takePostVersion: 'conversation: the choice is made where the versions are shown.',
+    leavePostVersions: 'conversation: the choice is made where the versions are shown.',
+    planPostVersion: 'conversation: publications schedule plans the same draft.',
+    keepProjectLanguage: 'conversation: guidelines add keeps the same rule.',
+    proposeProjectVoice: 'conversation: guidelines add keeps the same rule.',
+    getProjectVoiceNote: 'conversation: read by the screen that shows the sentence.',
+    answerProjectVoiceNote: 'conversation: answered where the sentence is shown.',
     postApiAccountAvatar: 'studio-only: the account avatar is chosen and served in Studio.',
     registerPushDevice: 'mobile app: only the phone can register a device token.',
     revokeOAuthGrant:

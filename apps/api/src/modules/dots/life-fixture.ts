@@ -400,12 +400,17 @@ export async function openDotWorld(
                     headers: {
                         cookie,
                         origin: baseURL,
+                        // As every browser asks.
+                        'accept-encoding': 'gzip, br',
                         ...(body === undefined ? {} : { 'content-type': 'application/json' }),
                     },
                     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
                 })
             )
-            const text = await response.text()
+            const bytes = new Uint8Array(await response.arrayBuffer())
+            const text = new TextDecoder().decode(
+                response.headers.get('content-encoding') === 'gzip' ? Bun.gunzipSync(bytes) : bytes
+            )
             return { status: response.status, body: text === '' ? null : JSON.parse(text) }
         }
         return { app, request, runtime: () => runtime, ...parts! }
@@ -436,7 +441,12 @@ export async function openDotWorld(
     const ada = await signUp('Ada')
     const manual = createManualStore(database, { now })
 
-    async function project(name: string, person = ada) {
+    async function project(
+        name: string,
+        person = ada,
+        /** Nothing says how it speaks: a post is then shown in several versions first. */
+        voiceless = false
+    ) {
         const made = await server.request(person.cookie, 'POST', '/api/projects', {
             name,
             timeZone: 'Europe/Paris',
@@ -448,6 +458,11 @@ export async function openDotWorld(
             name: `${name} News`,
             profile: createManualChannelProfile(),
         }))!
+        if (!voiceless)
+            await server.request(person.cookie, 'POST', `/api/projects/${id}/guidelines`, {
+                topic: 'tone',
+                statement: 'Plain words.',
+            })
         return { id, channel: channel.id }
     }
     /** A post on a channel published by hand; its publication id. */

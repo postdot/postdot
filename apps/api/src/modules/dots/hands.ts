@@ -7,6 +7,7 @@ import {
     type SourceRead,
 } from '@postdot/core'
 import { defaultPermissions, type PermissionFamily } from '@postdot/core/assistant-permissions'
+import type { OutsideSight } from '@postdot/core/bot-conversation'
 import {
     createAssistantPermissionStore,
     dotPermissionHolder,
@@ -25,6 +26,7 @@ import { isRecord, type AssistantApi } from '../assistant/tool-support'
 import { createProjectToolName } from '../projects/project-tool'
 import { addReads, readParts, type OutsideReads } from '../sources/source-reads'
 import { readSourceToolName, searchSourcesToolName } from '../sources/source-tools'
+import { voiceToolNames } from '../voice/voice-tools'
 import { usesDashes } from './dashes'
 import type { DotMemory } from './memory'
 import { commentBlock, inboxComment } from './shows'
@@ -69,6 +71,8 @@ export interface CardReason {
     /** Where the source was when it was read. */
     readonly place?: string
     readonly issues: boolean
+    /** What it read elsewhere, as far as it is known. */
+    readonly seen?: readonly OutsideSight[]
 }
 
 /** Cards that may wait at once after turns the person did not start. */
@@ -204,7 +208,10 @@ export function createDotHands(options: {
     /** What came from outside in the turns that the model still reads. */
     readonly outsideInView: (dot: DotRecord) => Promise<OutsideReads>
     /** Notes that a turn read something else than a source of its projects. */
-    readonly readElsewhere: (turn: DotTurnRecord) => Promise<void>
+    readonly readElsewhere: (
+        turn: DotTurnRecord,
+        call: Parameters<Companion['before']>[0]
+    ) => Promise<void>
     /**
      * Which place a source is now, and whether the people of the project say that everything there is
      * theirs. It counts for what the dot does in that project, and nowhere else.
@@ -234,10 +241,14 @@ export function createDotHands(options: {
         dot: DotRecord,
         snapshot: AssistantApprovalSnapshot
     ) => Promise<string | null>
+    /** Whether something says how a project speaks (ADR-121); null when nobody can tell. */
+    readonly voiceKnown: (projectId: string) => Promise<boolean | null>
     /** The switch that stops everything nobody started (ADR-105). */
     readonly stopped: () => Promise<boolean>
 }) {
     const { life, memory, now } = options
+    /** The turns that were told to show versions. */
+    const suggested = new Set<string>()
 
     /** The first private word an action would let out. */
     async function leak(dotId: string, text: string): Promise<string | null> {
@@ -340,8 +351,14 @@ export function createDotHands(options: {
                     why: 'Not done: they are not here to see it. Only tell reaches them.',
                 }
             // A search, an address or a page carries words out as surely as a post.
+            if (alone && voiceToolNames.has(call.name))
+                return {
+                    kind: 'refuse',
+                    why: 'Not done: they are not here to choose. Write one post, and propose it.',
+                }
             if (
                 tool.write ||
+                voiceToolNames.has(call.name) ||
                 call.name.startsWith('web_') ||
                 (call.name.startsWith('browser_') && !looks.has(call.name))
             ) {
@@ -354,7 +371,17 @@ export function createDotHands(options: {
                 call.name !== searchSourcesToolName &&
                 call.name !== readSourceToolName
             )
-                await options.readElsewhere(turn)
+                await options.readElsewhere(turn, call)
+            if (voiceToolNames.has(call.name)) {
+                const { id } = await resolveAssistantToolProject(api, call.arguments.project)
+                return {
+                    kind: 'run',
+                    projectId: id,
+                    arguments: usesDashes(await options.said(dot, turn))
+                        ? call.arguments
+                        : await options.inItsWords(dot, id, call.arguments),
+                }
+            }
             if (!tool.write) return { kind: 'run' }
             const project = await resolveAssistantToolProject(api, call.arguments.project)
             const said = alone ? '' : await options.said(dot, turn)
@@ -383,6 +410,22 @@ export function createDotHands(options: {
                         kind: 'answer',
                         text: 'Postdot cannot post a reply on this channel. They now see the comment with your text, a button to copy it and the way to the comment: posting it is one gesture for them. Say so in a few words, without repeating the text.',
                     }
+                }
+            }
+            // One draft is a guess while nothing says how the project speaks. Said once: they may want
+            // this very text.
+            if (
+                call.name === 'create_draft' &&
+                !alone &&
+                !suggested.has(turn.id) &&
+                (await options.voiceKnown(project.id)) === false
+            ) {
+                // A turn is short: what is old here is over.
+                if (suggested.size > 200) suggested.clear()
+                suggested.add(turn.id)
+                return {
+                    kind: 'refuse',
+                    why: 'Not done: nothing says yet how this project speaks. Show versions with propose_versions, and they take one. Only if they gave you the exact text, or asked for a single post, call create_draft again.',
                 }
             }
             if (call.name === 'create_draft') {
@@ -434,7 +477,13 @@ export function createDotHands(options: {
                     const issues = wary.filter(part => part.issues)
                     reasons =
                         elsewhere || away
-                            ? [{ sourceId: null, issues: false }]
+                            ? [
+                                  {
+                                      sourceId: null,
+                                      issues: false,
+                                      ...(reads.seen === undefined ? {} : { seen: reads.seen }),
+                                  },
+                              ]
                             : (issues.length > 0 ? issues : wary).map(part => ({
                                   sourceId: part.sourceId,
                                   place: part.place!,

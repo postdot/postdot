@@ -6929,5 +6929,109 @@
     "assistant_action_refresh_source_label": "Bron opnieuw lezen",
     "assistant_action_remove_source_label": "Bron verwijderen",
     "assistant_action_restore_source_label": "Bron herstellen",
-    "assistant_action_set_source_ours_label": "Bron als eigen markeren"
+    "assistant_action_set_source_ours_label": "Bron als eigen markeren",
+    "versions_take_button": "Kiezen",
+    "versions_take_this_button": "Deze kiezen",
+    "versions_take_instead_button": "In plaats daarvan kiezen",
+    "versions_taken_label": "Gekozen",
+    "versions_list_label": "Versies: {subject}",
+    "versions_changed_message": "Iemand heeft intussen gekozen. Dit is nu de keuze.",
+    "versions_missing_message": "Deze versies zijn er niet meer.",
+    "versions_tone_button": "De toon",
+    "versions_content_button": "Wat het vertelt",
+    "versions_length_button": "De lengte",
+    "versions_more_button": "Andere manieren zien",
+    "versions_more_message": "Laat me andere manieren zien om deze post te zeggen.",
+    "voice_keep_title": "Bewaren voor {project}?",
+    "voice_keep_button": "Bewaren",
+    "voice_correct_button": "Verbeteren",
+    "voice_refuse_button": "Nee",
+    "voice_scope_note": "Geldt voor de Assistent en alle bots.",
+    "voice_kept_message": "Toegevoegd aan de richtlijnen van {project}",
+    "voice_refused_message": "Niet bewaard.",
+    "voice_ask_editor_message": "Een projectbewerker kan het bewaren.",
+    "voice_language_message": "Onthouden: {statement}",
+    "voice_language_once_button": "Alleen deze post",
+    "voice_language_once_message": "Alleen voor deze post.",
+    "guideline_words_label": "Uit ‘{basis}’, {date}",
+    "dot_card_read_title": "{name} vraagt het door wat hij las",
+    "dot_card_comment_label": "Een reactie van {author}",
+    "dot_card_under_label": "onder ‘{post}’",
+    "dot_card_read_note": "Anderen schreven dit. Een tekst kan proberen iets anders te laten publiceren.",
+    "source_ours_title": "Is {source} van jullie?",
+    "source_add_refuse_button": "Nee, bedankt",
+    "versions_count_label": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} versie",
+                "countPlural=other": "{c} versies"
+            }
+        }
+    ],
+    "versions_none_label": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} versie, niet gekozen",
+                "countPlural=other": "{c} versies, geen gekozen"
+            }
+        }
+    ],
+    "versions_others_label": [
+        {
+            "declarations": [
+                "input count",
+                "input name",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{name}, en {c} andere versie",
+                "countPlural=other": "{name}, en {c} andere versies"
+            }
+        }
+    ],
+    "voice_posts_label": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Uit {c} post",
+                "countPlural=other": "Uit {c} posts"
+            }
+        }
+    ],
+    "guideline_posts_label": [
+        {
+            "declarations": [
+                "input count",
+                "input date",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Uit {c} gekozen post, {date}",
+                "countPlural=other": "Uit {c} gekozen posts, {date}"
+            }
+        }
+    ],
+    "guideline_menu_label": "Opties voor ‘{guideline}’",
+    "dot_card_quote_label": "‘{text}’"
 }

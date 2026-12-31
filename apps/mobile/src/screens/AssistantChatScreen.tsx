@@ -1,4 +1,4 @@
-import { displayAssistantReferences, type AssistantMemoryDecision } from '@postdot/core'
+import { displayAssistantReferences, placesOf, type AssistantMemoryDecision } from '@postdot/core'
 import {
     applyStreamFrame,
     assistantFailureKind,
@@ -32,6 +32,7 @@ import { AnswerStep, LiveStep, ReasoningStep, ToolStep } from '../components/ass
 import { UsageKey } from '../components/assistant/Usage'
 import { useMessageDraft } from '../components/assistant/use-message-draft'
 import { BotProposal } from '../components/bots/BotProposal'
+import { VersionsLeftAnswers } from '../components/bots/PostVersionsBlock'
 import { PostdotLogo } from '../components/brand/PostdotLogo'
 import { SolarIcon, type IconName } from '../components/Icon'
 import { ActionButton } from '../components/primitives/ActionButton'
@@ -254,6 +255,11 @@ export function AssistantChatScreen({
     const title = conversation?.title || t('assistant_title')
 
     // The question shows at once, and leaves when the server shows it too.
+    const places = placesOf(
+        state.entries,
+        entry => ({ block: entry.block ?? null, theirs: entry.role === 'user' }),
+        `${state.entries.length} ${state.running}`
+    )
     const lastQuestion = [...state.entries].reverse().find(({ role }) => role === 'user')?.text
     const waiting = asked !== null && lastQuestion !== asked.text
     const working = isAssistantWorking(state, waiting)
@@ -709,6 +715,7 @@ export function AssistantChatScreen({
                                         {entry.block ? (
                                             <AssistantBlocks
                                                 blocks={[entry.block]}
+                                                place={places.of(state.entries.indexOf(entry))}
                                                 {...(working || gone || openChoice !== entry.id
                                                     ? {}
                                                     : {
@@ -769,6 +776,15 @@ export function AssistantChatScreen({
                                             !stopped.current
                                         }
                                     />
+                                    {places.last === null || working || waiting ? null : (
+                                        <VersionsLeftAnswers
+                                            projectId={places.last.projectId}
+                                            versionsId={places.last.versionsId}
+                                            moved={state.entries.length}
+                                            disabled={working}
+                                            onAnswer={text => void send(text, 'retry')}
+                                        />
+                                    )}
                                     {/* Said before the message leaves: it would act in this project. */}
                                     {moves.next === undefined || working
                                         ? null

@@ -1,0 +1,173 @@
+import type { AssistantBlock } from './assistant-block'
+import type { ProjectGuideline, ProjectGuidelineOrigin } from './project-guidelines'
+
+/**
+ * Versions of one post to choose from, and what a project keeps of how it speaks (ADR-121). Studio,
+ * the phone, the bots and the Assistant read the same record.
+ */
+
+export const postVersionsMin = 2
+export const postVersionsMax = 4
+/** Choices of the same way, on different posts, before a sentence is proposed. */
+export const voiceChoicesNeeded = 3
+
+export type PostVersionsState =
+    /** Nothing was taken. */
+    | 'open'
+    /** They said that none suits, or refused the one they had taken. */
+    | 'left'
+    /** One is a draft of the project. */
+    | 'taken'
+    /** It has a date. The others may still take its place. */
+    | 'planned'
+    /** It went out, or is on its way: only reading is left. */
+    | 'published'
+
+export interface PostVersionChannel {
+    readonly id: string
+    readonly name: string
+    readonly profileId: string
+    readonly imageUrl: string | null
+    /** When it would go out. */
+    readonly scheduledAt: number
+    /** The publication, once a version was taken. */
+    readonly publicationId: string | null
+}
+
+export interface PostVersion {
+    readonly name: string
+    /** The text for each channel, by channel id. */
+    readonly texts: Record<string, string>
+}
+
+export interface PostVersions {
+    readonly id: string
+    readonly projectId: string
+    readonly projectName: string
+    readonly timeZone: string
+    /** What the post is about, in a few words. */
+    readonly subject: string
+    readonly channels: PostVersionChannel[]
+    readonly media: string[]
+    readonly versions: PostVersion[]
+    /** The position of the taken one, from 0. */
+    readonly chosen: number | null
+    readonly state: PostVersionsState
+    readonly postId: string | null
+    readonly revision: number
+    readonly createdAt: number
+}
+
+/** Something a project may keep of how it speaks. */
+export interface VoiceNote {
+    readonly id: string
+    readonly projectId: string
+    readonly projectName: string
+    readonly kind: 'way' | 'language'
+    readonly statement: string
+    readonly state: 'waiting' | 'kept' | 'refused'
+    readonly origins: ProjectGuidelineOrigin[]
+    readonly guidelineId: ProjectGuideline['id'] | null
+    /** Whether the person who reads may decide: the same people as on the page of the guidelines. */
+    readonly canDecide: boolean
+}
+
+const words = (text: string) =>
+    text
+        .normalize('NFKD')
+        .replace(/\p{M}/gu, '')
+        .toLowerCase()
+        .match(/[\p{L}\p{N}]+/gu) ?? []
+
+/** Pairs of neighbors: two texts share their facts, not the way they are put. */
+function pairs(text: string): ReadonlySet<string> {
+    const list = words(text)
+    // Languages written without spaces give few words: their letters are compared instead.
+    const units = list.join('').length / Math.max(1, list.length) > 12 ? [...list.join('')] : list
+    return new Set(units.slice(1).map((word, index) => `${units[index]} ${word}`))
+}
+
+/** How much two texts are the same one, from 0 to 1: their facts alone never reach a half. */
+export function postTextLikeness(left: string, right: string): number {
+    const [a, b] = [pairs(left), pairs(right)]
+    if (a.size === 0 || b.size === 0)
+        return words(left).join(' ') === words(right).join(' ') ? 1 : 0
+    let shared = 0
+    for (const pair of a) if (b.has(pair)) shared += 1
+    // The same text with one sentence more is the same text; a short one shares its facts.
+    return shared >= 0.9 * Math.min(a.size, b.size) ? 1 : shared / Math.max(a.size, b.size)
+}
+
+const opening = (text: string) => {
+    const first = words(text).slice(0, 5)
+    return first.length < 5 ? null : first.join(' ')
+}
+
+/** Whether a reader would say that these are the same post. */
+export const samePostText = (left: string, right: string): boolean =>
+    postTextLikeness(left, right) >= 0.5 ||
+    (opening(left) !== null && opening(left) === opening(right))
+
+/** The positions of those that repeat an earlier one. */
+export function repeatedVersions(texts: readonly string[]): readonly number[] {
+    const distinct: number[] = []
+    return texts.flatMap((text, index) => {
+        if (distinct.some(other => samePostText(texts[other]!, text))) return [index]
+        distinct.push(index)
+        return []
+    })
+}
+
+/** The name of a way, as it is compared: "Dead-pan" and "dead pan" are one. */
+export const voiceWayKey = (name: string) => words(name).join(' ').slice(0, 80)
+
+/** Whether somebody wrote these words, whatever the accents, case and punctuation. */
+export function wroteWords(said: string, quoted: unknown): boolean {
+    const wanted = typeof quoted === 'string' ? words(quoted).join(' ') : ''
+    return wanted !== '' && ` ${words(said).join(' ')} `.includes(` ${wanted} `)
+}
+
+/** Where a block stands in its conversation. */
+export interface BlockPlace {
+    /** Changes when something was said or done: what is shown live is read again. */
+    readonly moved: unknown
+    /** They wrote after it. */
+    readonly followed: boolean
+    /** The same thing is shown again further down: here, it only stays reachable. */
+    readonly again: boolean
+}
+export const nowhere: BlockPlace = { moved: null, followed: false, again: false }
+
+/** Where each block stands, from what comes after it in the conversation. */
+export function placesOf<Item>(
+    items: readonly Item[],
+    read: (item: Item) => { readonly block?: AssistantBlock | null; readonly theirs: boolean },
+    moved: unknown
+): {
+    readonly of: (index: number) => BlockPlace
+    /** The versions nobody wrote after. */
+    readonly last: Extract<AssistantBlock, { kind: 'versions' }> | null
+} {
+    const list = items.map(read)
+    const idOf = (block: AssistantBlock | null | undefined) =>
+        block?.kind === 'versions'
+            ? block.versionsId
+            : block?.kind === 'voice-note'
+              ? block.noteId
+              : null
+    const spoke = list.map(item => item.theirs).lastIndexOf(true)
+    const last = list
+        .slice(spoke + 1)
+        .filter(item => item.block?.kind === 'versions')
+        .at(-1)
+    return {
+        of: index => ({
+            moved,
+            followed: index < spoke,
+            again: list.some(
+                (item, other) => other > index && idOf(item.block) === idOf(list[index]!.block)
+            ),
+        }),
+        last: last?.block?.kind === 'versions' ? last.block : null,
+    }
+}

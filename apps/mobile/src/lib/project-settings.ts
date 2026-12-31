@@ -25,6 +25,11 @@ export interface Guideline {
     readonly statement: string
     readonly channelIds: readonly string[] | null
     readonly revision: number
+    readonly basis: string | null
+    /** The posts it comes from; absent on older servers. */
+    readonly origins?: readonly { readonly title: string; readonly at: number }[]
+    readonly createdByName: string | null
+    readonly updatedAt: number
 }
 
 export interface GuidelineInput {

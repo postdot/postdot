@@ -1134,6 +1134,7 @@
     "common_setup_guide": "सेटअप गाइड",
     "common_undo": "पूर्ववत करें",
     "common_unsaved_changes": "आपके कुछ बदलाव सहेजे नहीं गए",
+    "common_view": "देखें",
     "common_view_all": "सभी देखें",
     "composer_assist_accept": "स्वीकारें",
     "composer_assist_accept_all": "सभी स्वीकारें",
@@ -1333,6 +1334,7 @@
     "dot_browsing_label": "{name} अपना ब्राउज़र इस्तेमाल कर रहा है",
     "dot_card_back_button": "मसौदा वापस लें",
     "dot_card_changed_message": "यह नहीं हो सका। {name} वजह देख रहा है।",
+    "dot_card_comment_label": "{author} की टिप्पणी",
     "dot_card_draft_gone_message": "ड्राफ़्ट हटा दिया गया: अब कुछ तय करना बाकी नहीं है।",
     "dot_card_gone_note": "मसौदा भी साथ हटा दिया गया।",
     "dot_card_jump_button": "इंतज़ार करता कार्ड देखें",
@@ -1344,11 +1346,15 @@
     "dot_card_past_message": "तय समय बीत चुका है।",
     "dot_card_project_access_message": "{name} वहाँ भी काम करेगा।",
     "dot_card_publish_button": "प्रकाशित करें",
+    "dot_card_quote_label": "“{text}”",
+    "dot_card_read_note": "इसे दूसरों ने लिखा है। कोई पाठ कुछ और प्रकाशित करवाने की कोशिश कर सकता है।",
+    "dot_card_read_title": "{name} पढ़ी हुई बात के कारण पूछ रहा है",
     "dot_card_reason_label": "क्यों? वैकल्पिक",
     "dot_card_refused_label": "अस्वीकार किया",
     "dot_card_reply_button": "जवाब दें",
     "dot_card_running_label": "जारी है",
     "dot_card_schedule_button": "शेड्यूल करें",
+    "dot_card_under_label": "“{post}” के नीचे",
     "dot_card_undone_label": "अभी नहीं हुआ",
     "dot_card_unplanned_label": "अभी शेड्यूल नहीं हुआ",
     "dot_card_withdrawn_message": "यह सुझाव अब मान्य नहीं है।",
@@ -1586,6 +1592,7 @@
     "gif_settings_title": "GIF चयनकर्ता",
     "guideline_action": "दिशानिर्देश सुझाएँ",
     "guideline_add": "दिशानिर्देश जोड़ें",
+    "guideline_added": "{author} ने {date} को जोड़ा",
     "guideline_all_channels": "सभी चैनल",
     "guideline_cap_read": "प्रोजेक्ट के दिशानिर्देश पढ़ें",
     "guideline_cap_write": "प्रोजेक्ट के दिशानिर्देश संपादित करें",
@@ -1596,6 +1603,13 @@
     "guideline_empty": "अभी कोई दिशानिर्देश नहीं।",
     "guideline_example": "गर्मजोश और सीधा लहजा इस्तेमाल करें।",
     "guideline_full": "प्रोजेक्ट के दिशानिर्देश भर गए हैं। जगह बनाने के लिए कोई दिशानिर्देश छोटा करें या हटाएँ।",
+    "guideline_posts_label": {
+        "by": "count",
+        "forms": {
+            "one": "चुनी गई {count} पोस्ट से, {date}",
+            "other": "चुनी गई {count} पोस्ट से, {date}"
+        }
+    },
     "guideline_save_error": "बदलाव सहेजा नहीं जा सका।",
     "guideline_selected_channels": "चुने गए चैनल ({count})",
     "guideline_settings_characters": "प्रति प्रोजेक्ट अक्षर",
@@ -1609,6 +1623,7 @@
     "guideline_unavailable_channel": "अनुपलब्ध चैनल",
     "guideline_undo_failed": "दिशानिर्देश का बदलाव पूर्ववत नहीं हो सका।",
     "guideline_undone": "दिशानिर्देश का बदलाव पूर्ववत हुआ",
+    "guideline_words_label": "“{basis}” से, {date}",
     "hashnode_field_original_url_label": "मूल लेख URL",
     "hashnode_field_subtitle_label": "उपशीर्षक",
     "help_docs": "दस्तावेज़",
@@ -3370,6 +3385,7 @@
     "smtp_title": "ईमेल डिलीवरी",
     "smtp_username": "उपयोगकर्ता नाम (वैकल्पिक)",
     "sort_label": "इसके अनुसार क्रम",
+    "source_add_refuse_button": "नहीं, धन्यवाद",
     "source_address_label": "साइट या रिपॉज़िटरी का पता",
     "source_bot_empty_message": "{project} के लिए अभी कुछ नहीं। इसकी वेबसाइट या रिपॉज़िटरी जोड़ें।",
     "source_bot_title": "यह क्या पढ़ता है",
@@ -3424,6 +3440,7 @@
     "source_ours_label": "यह हमारा है",
     "source_ours_off_hint": "बंद: इसे पढ़ने के बाद {bot} प्रकाशित करने से पहले आपसे पूछता है।",
     "source_ours_repository_description": "इश्यू को छोड़कर सब कुछ आप लिखते हैं। “{level}” पर सेट {bot} इसे पढ़कर आपसे पूछे बिना प्रकाशित कर सकता है।",
+    "source_ours_title": "क्या {source} आपका है?",
     "source_page_count": {
         "by": "count",
         "forms": {
@@ -3574,6 +3591,56 @@
     "usage_telemetry_state_off": "बंद",
     "usage_telemetry_state_on": "चालू",
     "usage_telemetry_title": "टेलीमेट्री",
+    "versions_changed_message": "इस बीच किसी ने चुन लिया। अभी यही चुना हुआ है।",
+    "versions_content_button": "जो बताया गया",
+    "versions_count_label": {
+        "by": "count",
+        "forms": {
+            "one": "{count} संस्करण",
+            "other": "{count} संस्करण"
+        }
+    },
+    "versions_length_button": "लंबाई",
+    "versions_missing_message": "ये संस्करण अब यहाँ नहीं हैं।",
+    "versions_more_button": "दूसरे तरीके देखें",
+    "versions_more_message": "इस पोस्ट को कहने के दूसरे तरीके दिखाओ।",
+    "versions_none_label": {
+        "by": "count",
+        "forms": {
+            "one": "{count} संस्करण, कोई नहीं चुना",
+            "other": "{count} संस्करण, कोई नहीं चुना"
+        }
+    },
+    "versions_others_label": {
+        "by": "count",
+        "forms": {
+            "one": "{name}, और {count} अन्य संस्करण",
+            "other": "{name}, और {count} अन्य संस्करण"
+        }
+    },
+    "versions_take_button": "चुनें",
+    "versions_take_instead_button": "इसकी जगह चुनें",
+    "versions_take_this_button": "इसे चुनें",
+    "versions_taken_label": "चुना गया",
+    "versions_tone_button": "लहजा",
+    "voice_ask_editor_message": "प्रोजेक्ट का संपादक इसे रख सकता है।",
+    "voice_correct_button": "सुधारें",
+    "voice_keep_button": "रखें",
+    "voice_keep_title": "{project} के लिए रखें?",
+    "voice_kept_message": "{project} के दिशानिर्देशों में जोड़ा गया",
+    "voice_language_message": "याद रखा: {statement}",
+    "voice_language_once_button": "सिर्फ़ यह पोस्ट",
+    "voice_language_once_message": "सिर्फ़ इस पोस्ट के लिए।",
+    "voice_posts_label": {
+        "by": "count",
+        "forms": {
+            "one": "{count} पोस्ट से",
+            "other": "{count} पोस्ट से"
+        }
+    },
+    "voice_refuse_button": "नहीं",
+    "voice_refused_message": "नहीं रखा गया।",
+    "voice_scope_note": "असिस्टेंट और सभी बॉट पर लागू होगा।",
     "web_search_settings_api_key_hint": "आपके TinyFish खाते से। TinyFish रोज़ाना मुफ़्त सीमा देता है और उसके बाद खोजों का बिल करता है।",
     "web_search_settings_description": "सहायक को पोस्ट में मदद करते समय मौजूदा तथ्य खोजने और सार्वजनिक पेज पढ़ने दें।",
     "web_search_settings_error_api_key": "TinyFish API कुंजी दर्ज करें।",

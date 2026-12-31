@@ -38,6 +38,7 @@ type Changes = {
     sourceConversationId?: string | null
     basisMessageId?: string
     basis?: string
+    origins?: ProjectGuideline['origins']
 }
 type Revision = Pick<ProjectGuideline, 'id' | 'revision'>
 
@@ -117,6 +118,8 @@ export function createProjectGuidelineService({
         canManage,
         canRead,
         channels: context.projectChannels,
+        /** What the project keeps, for the server itself: whoever reads it was checked before. */
+        stored: store.list,
         limits: store.limits,
         setLimits: store.setLimits,
         async list(
@@ -204,6 +207,7 @@ export function createProjectGuidelineService({
                         input.sourceConversationId ?? current?.sourceConversationId ?? null,
                     basisMessageId: input.basisMessageId ?? current?.basisMessageId ?? null,
                     basis: input.basis ?? current?.basis ?? null,
+                    origins: input.origins ?? current?.origins ?? [],
                     createdBy: current?.createdBy ?? (current ? null : userId),
                     updatedBy: userId,
                     revision: (current?.revision ?? 0) + 1,

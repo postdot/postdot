@@ -36,6 +36,7 @@ import {
     sourceManageToolNames,
     sourceManageTools,
 } from '../sources/source-manage-tools'
+import { voiceTools } from '../voice/voice-tools'
 import { commentTools, findInboxComment } from './comment-tools'
 import { designApprovalSnapshot, designTools } from './design-tools'
 import { untrustedData } from './prompt'
@@ -98,7 +99,7 @@ const timeParameter = {
  * For writes that resend text already saved, such as media or thread messages added to a post
  * kept as one: a warning about that text is not new, so the write acknowledges it.
  */
-async function okKeepingSavedText(
+export async function okKeepingSavedText(
     api: AssistantApi,
     method: 'PATCH' | 'PUT',
     path: string,
@@ -255,7 +256,7 @@ interface EditableVersion {
 }
 
 /** What an edit of one channel version starts from, read from its editor. */
-function editableVersion(editor: Json, channelName: string): EditableVersion {
+export function editableVersion(editor: Json, channelName: string): EditableVersion {
     const draft = isRecord(editor.draft) ? editor.draft : null
     const profile = isRecord(editor.profile) ? editor.profile.profile : null
     if (draft === null || typeof draft.revision !== 'number' || !isRecord(profile))
@@ -414,7 +415,7 @@ function pastTimeMessage(time: number, project: Project, now: number): string {
 const minuteMs = 60_000
 
 /** The time of a schedule call. "now" is one to two minutes away, so that somebody can approve it. */
-function scheduleTime(value: unknown, project: Project, now: number): number {
+export function scheduleTime(value: unknown, project: Project, now: number): number {
     if (isNow(value)) return Math.ceil(now / minuteMs) * minuteMs + minuteMs
     return requireTime(value, project, now)
 }
@@ -538,7 +539,7 @@ interface MediaItem {
 }
 
 /** Media of one project by reference token or id, checked through the person's access. */
-async function resolveMedia(
+export async function resolveMedia(
     api: AssistantApi,
     project: Project,
     values: unknown
@@ -585,7 +586,7 @@ async function resolveMedia(
 }
 
 /** The media of a draft, each with what it shows: said for this post, or known by the library. */
-function mediaSelections(items: readonly MediaItem[], descriptions: unknown) {
+export function mediaSelections(items: readonly MediaItem[], descriptions: unknown) {
     const said = Array.isArray(descriptions) ? descriptions : []
     return items.map((item, index) => {
         const words = typeof said[index] === 'string' ? said[index].trim() : ''
@@ -603,7 +604,7 @@ function mediaLine(project: Project, item: MediaItem) {
 
 const APPROVAL_PUBLICATION_MAX_PAGES = 5
 
-async function readPublicationEditor(
+export async function readPublicationEditor(
     api: AssistantApi,
     project: Project,
     id: string
@@ -627,7 +628,7 @@ function excerptOf(source: unknown): { excerpt?: string } {
     return { excerpt: words.length > 160 ? `${words.slice(0, 159).trimEnd()}…` : words }
 }
 
-function approvalTargetFromEditor(editor: Json, id: string): AssistantApprovalTarget {
+export function approvalTargetFromEditor(editor: Json, id: string): AssistantApprovalTarget {
     const publication = isRecord(editor.publication) ? editor.publication : {}
     const post = isRecord(editor.post) ? editor.post : {}
     const channel = isRecord(editor.channel) ? editor.channel : {}
@@ -4710,6 +4711,7 @@ export const assistantKeyCapabilities = [
     'notifications:write',
     'memory:read',
     'memory:write',
+    'guidelines:write',
 ] as const
 
 function recordId(value: unknown, kind: 'publication' | 'post' | 'media'): string {
@@ -5166,6 +5168,7 @@ export const assistantAllTools: readonly AssistantToolSpec<unknown>[] = [
     ...commentTools,
     ...sourceManageTools,
     createProjectTool,
+    ...voiceTools,
 ]
 
 export const assistantApprovalToolNames: ReadonlySet<string> = new Set(

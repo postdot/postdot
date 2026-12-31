@@ -6929,5 +6929,109 @@
     "assistant_action_refresh_source_label": "स्रोत फिर पढ़ें",
     "assistant_action_remove_source_label": "स्रोत हटाएँ",
     "assistant_action_restore_source_label": "स्रोत पुनर्स्थापित करें",
-    "assistant_action_set_source_ours_label": "स्रोत को अपना चिह्नित करें"
+    "assistant_action_set_source_ours_label": "स्रोत को अपना चिह्नित करें",
+    "versions_take_button": "चुनें",
+    "versions_take_this_button": "इसे चुनें",
+    "versions_take_instead_button": "इसकी जगह चुनें",
+    "versions_taken_label": "चुना गया",
+    "versions_list_label": "संस्करण: {subject}",
+    "versions_changed_message": "इस बीच किसी ने चुन लिया। अभी यही चुना हुआ है।",
+    "versions_missing_message": "ये संस्करण अब यहाँ नहीं हैं।",
+    "versions_tone_button": "लहजा",
+    "versions_content_button": "जो बताया गया",
+    "versions_length_button": "लंबाई",
+    "versions_more_button": "दूसरे तरीके देखें",
+    "versions_more_message": "इस पोस्ट को कहने के दूसरे तरीके दिखाओ।",
+    "voice_keep_title": "{project} के लिए रखें?",
+    "voice_keep_button": "रखें",
+    "voice_correct_button": "सुधारें",
+    "voice_refuse_button": "नहीं",
+    "voice_scope_note": "असिस्टेंट और सभी बॉट पर लागू होगा।",
+    "voice_kept_message": "{project} के दिशानिर्देशों में जोड़ा गया",
+    "voice_refused_message": "नहीं रखा गया।",
+    "voice_ask_editor_message": "प्रोजेक्ट का संपादक इसे रख सकता है।",
+    "voice_language_message": "याद रखा: {statement}",
+    "voice_language_once_button": "सिर्फ़ यह पोस्ट",
+    "voice_language_once_message": "सिर्फ़ इस पोस्ट के लिए।",
+    "guideline_words_label": "“{basis}” से, {date}",
+    "dot_card_read_title": "{name} पढ़ी हुई बात के कारण पूछ रहा है",
+    "dot_card_comment_label": "{author} की टिप्पणी",
+    "dot_card_under_label": "“{post}” के नीचे",
+    "dot_card_read_note": "इसे दूसरों ने लिखा है। कोई पाठ कुछ और प्रकाशित करवाने की कोशिश कर सकता है।",
+    "source_ours_title": "क्या {source} आपका है?",
+    "source_add_refuse_button": "नहीं, धन्यवाद",
+    "versions_count_label": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} संस्करण",
+                "countPlural=other": "{c} संस्करण"
+            }
+        }
+    ],
+    "versions_none_label": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} संस्करण, कोई नहीं चुना",
+                "countPlural=other": "{c} संस्करण, कोई नहीं चुना"
+            }
+        }
+    ],
+    "versions_others_label": [
+        {
+            "declarations": [
+                "input count",
+                "input name",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{name}, और {c} अन्य संस्करण",
+                "countPlural=other": "{name}, और {c} अन्य संस्करण"
+            }
+        }
+    ],
+    "voice_posts_label": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} पोस्ट से",
+                "countPlural=other": "{c} पोस्ट से"
+            }
+        }
+    ],
+    "guideline_posts_label": [
+        {
+            "declarations": [
+                "input count",
+                "input date",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "चुनी गई {c} पोस्ट से, {date}",
+                "countPlural=other": "चुनी गई {c} पोस्ट से, {date}"
+            }
+        }
+    ],
+    "guideline_menu_label": "“{guideline}” के विकल्प",
+    "dot_card_quote_label": "“{text}”"
 }

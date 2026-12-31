@@ -1158,6 +1158,7 @@
     "common_setup_guide": "دليل الإعداد",
     "common_undo": "تراجع",
     "common_unsaved_changes": "لديك تغييرات غير محفوظة",
+    "common_view": "عرض",
     "common_view_all": "عرض الكل",
     "composer_assist_accept": "قبول",
     "composer_assist_accept_all": "قبول الكل",
@@ -1377,6 +1378,7 @@
     "dot_browsing_label": "{name} يستخدم متصفحه",
     "dot_card_back_button": "استعادة المسودة",
     "dot_card_changed_message": "تعذّر ذلك. {name} يبحث عن السبب.",
+    "dot_card_comment_label": "تعليق من {author}",
     "dot_card_draft_gone_message": "حُذفت المسودة، ولم يبق ما يحتاج إلى قرار.",
     "dot_card_gone_note": "أُزيلت المسودة معها.",
     "dot_card_jump_button": "عرض البطاقة المنتظرة",
@@ -1388,11 +1390,15 @@
     "dot_card_past_message": "فات الموعد المحدد.",
     "dot_card_project_access_message": "سيعمل {name} فيه أيضًا.",
     "dot_card_publish_button": "نشر",
+    "dot_card_quote_label": "«{text}»",
+    "dot_card_read_note": "كتبه أشخاص آخرون. قد يحاول نص ما دفعه إلى نشر شيء آخر.",
+    "dot_card_read_title": "يسألك {name} بسبب ما قرأه",
     "dot_card_reason_label": "لماذا؟ اختياري",
     "dot_card_refused_label": "مرفوض",
     "dot_card_reply_button": "رد",
     "dot_card_running_label": "قيد التنفيذ",
     "dot_card_schedule_button": "جدولة",
+    "dot_card_under_label": "تحت «{post}»",
     "dot_card_undone_label": "لم يُنفّذ بعد",
     "dot_card_unplanned_label": "لم يُجدول بعد",
     "dot_card_withdrawn_message": "لم يعد هذا الاقتراح قائمًا.",
@@ -1638,6 +1644,7 @@
     "gif_settings_title": "منتقي GIF",
     "guideline_action": "اقتراح إرشاد",
     "guideline_add": "إضافة إرشاد",
+    "guideline_added": "أضافه {author} في {date}",
     "guideline_all_channels": "كل القنوات",
     "guideline_cap_read": "قراءة إرشادات المشروع",
     "guideline_cap_write": "تحرير إرشادات المشروع",
@@ -1648,6 +1655,17 @@
     "guideline_empty": "لا إرشادات بعد.",
     "guideline_example": "استخدم نبرة ودودة ومباشرة.",
     "guideline_full": "إرشادات المشروع ممتلئة. اختصر إرشادًا أو أزله لإفساح المجال.",
+    "guideline_posts_label": {
+        "by": "count",
+        "forms": {
+            "zero": "من {count} منشورات مختارة، {date}",
+            "one": "من منشور مختار واحد، {date}",
+            "two": "من منشورين مختارين، {date}",
+            "few": "من {count} منشورات مختارة، {date}",
+            "many": "من {count} منشوراً مختاراً، {date}",
+            "other": "من {count} منشور مختار، {date}"
+        }
+    },
     "guideline_save_error": "تعذّر حفظ التغيير.",
     "guideline_selected_channels": "القنوات المحددة ({count})",
     "guideline_settings_characters": "أحرف لكل مشروع",
@@ -1661,6 +1679,7 @@
     "guideline_unavailable_channel": "قناة غير متاحة",
     "guideline_undo_failed": "تعذّر التراجع عن تغيير الإرشاد.",
     "guideline_undone": "تم التراجع عن تغيير الإرشاد",
+    "guideline_words_label": "من «{basis}»، {date}",
     "hashnode_field_original_url_label": "رابط المقال الأصلي",
     "hashnode_field_subtitle_label": "العنوان الفرعي",
     "help_docs": "التوثيق",
@@ -3558,6 +3577,7 @@
     "smtp_title": "إرسال البريد",
     "smtp_username": "اسم المستخدم (اختياري)",
     "sort_label": "الترتيب حسب",
+    "source_add_refuse_button": "لا شكراً",
     "source_address_label": "عنوان موقع أو مستودع",
     "source_bot_empty_message": "لا شيء بعد من أجل {project}. أضف موقعه أو مستودعه.",
     "source_bot_title": "ما يقرأه",
@@ -3620,6 +3640,7 @@
     "source_ours_label": "هذا لنا",
     "source_ours_off_hint": "معطّل: بعد قراءته يسألك ال{bot} قبل أن ينشر.",
     "source_ours_repository_description": "أنتم تكتبون كل ما فيه ما عدا التذاكر. يمكن لـ{bot} مضبوط على «{level}» أن يقرأه ثم ينشر دون أن يسألك.",
+    "source_ours_title": "هل {source} لكم؟",
     "source_page_count": {
         "by": "count",
         "forms": {
@@ -3778,6 +3799,72 @@
     "usage_telemetry_state_off": "معطّل",
     "usage_telemetry_state_on": "مفعّل",
     "usage_telemetry_title": "القياس عن بُعد",
+    "versions_changed_message": "اختار شخص آخر في هذه الأثناء. هذا هو الاختيار الحالي.",
+    "versions_content_button": "ما يُروى",
+    "versions_count_label": {
+        "by": "count",
+        "forms": {
+            "zero": "{count} صيغ",
+            "one": "صيغة واحدة",
+            "two": "صيغتان",
+            "few": "{count} صيغ",
+            "many": "{count} صيغة",
+            "other": "{count} صيغة"
+        }
+    },
+    "versions_length_button": "الطول",
+    "versions_missing_message": "لم تعد هذه الصيغ هنا.",
+    "versions_more_button": "عرض صيغ أخرى",
+    "versions_more_message": "أرني صيغاً أخرى لهذا المنشور.",
+    "versions_none_label": {
+        "by": "count",
+        "forms": {
+            "zero": "{count} صيغ، لم تُختر أي منها",
+            "one": "صيغة واحدة، لم تُختر",
+            "two": "صيغتان، لم تُختر أي منهما",
+            "few": "{count} صيغ، لم تُختر أي منها",
+            "many": "{count} صيغة، لم تُختر أي منها",
+            "other": "{count} صيغة، لم تُختر أي منها"
+        }
+    },
+    "versions_others_label": {
+        "by": "count",
+        "forms": {
+            "zero": "{name}، و{count} صيغ أخرى",
+            "one": "{name}، وصيغة أخرى",
+            "two": "{name}، وصيغتان أخريان",
+            "few": "{name}، و{count} صيغ أخرى",
+            "many": "{name}، و{count} صيغة أخرى",
+            "other": "{name}، و{count} صيغة أخرى"
+        }
+    },
+    "versions_take_button": "اختيار",
+    "versions_take_instead_button": "اختيارها بدلاً منها",
+    "versions_take_this_button": "اختيار هذه",
+    "versions_taken_label": "المختارة",
+    "versions_tone_button": "الأسلوب",
+    "voice_ask_editor_message": "يمكن لمحرر في المشروع الاحتفاظ بها.",
+    "voice_correct_button": "تصحيح",
+    "voice_keep_button": "احتفاظ",
+    "voice_keep_title": "هل نحتفظ بها لمشروع {project}؟",
+    "voice_kept_message": "أُضيفت إلى إرشادات {project}",
+    "voice_language_message": "حُفظ: {statement}",
+    "voice_language_once_button": "هذا المنشور فقط",
+    "voice_language_once_message": "لهذا المنشور فقط.",
+    "voice_posts_label": {
+        "by": "count",
+        "forms": {
+            "zero": "من {count} منشورات",
+            "one": "من منشور واحد",
+            "two": "من منشورين",
+            "few": "من {count} منشورات",
+            "many": "من {count} منشوراً",
+            "other": "من {count} منشور"
+        }
+    },
+    "voice_refuse_button": "لا",
+    "voice_refused_message": "لم يُحتفظ بها.",
+    "voice_scope_note": "تسري على المساعد وكل الروبوتات.",
     "web_search_settings_api_key_hint": "من حسابك في TinyFish. يتضمن TinyFish حصة يومية مجانية ثم تُحتسب عمليات البحث.",
     "web_search_settings_description": "اسمح للمساعد بالبحث عن معلومات حالية وقراءة صفحات عامة أثناء مساعدته في المنشورات.",
     "web_search_settings_error_api_key": "أدخل مفتاح API لـ TinyFish.",

@@ -28,6 +28,14 @@ const asksReminder = [
     /리마인드|상기시켜|알림 (?:해|맞춰|설정)/u,
 ]
 
+/** The word for a post in each language: the bot is only asked to look at its answer again. */
+const namesPost = [
+    /\b(?:posts?|poste[sn]?|publicaci[oó]n|publica[çc][ãa]o|beitrag|bericht|wpis\w*|postingan|unggahan)\b/iu,
+    /(?:пост|gönderi|bài (?:viết|đăng)|โพสต์|पोस्ट|منشور|پست|پوسٹ|投稿|帖子|贴文|게시물|포스트)/iu,
+]
+/** Whether the person speaks of a post in what they ask. */
+export const asksForPost = (text: string): boolean => namesPost.some(pattern => pattern.test(text))
+
 /** Whether the person asks to be reminded of something. */
 export const asksForReminder = (text: string): boolean =>
     asksReminder.some(pattern => pattern.test(text))

@@ -32,6 +32,7 @@ test('persists shared project guidelines and cascades only with the project', as
             sourceConversationId: null,
             basisMessageId: null,
             basis: null,
+            origins: [],
             createdBy: 'person',
             updatedBy: 'person',
             revision: 1,

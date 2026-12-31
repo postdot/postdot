@@ -1,4 +1,4 @@
-import { displayAssistantReferences } from '@postdot/core'
+import { displayAssistantReferences, placesOf, type BlockPlace } from '@postdot/core'
 import { Button, buttonVariants } from '@postdot/ui/components/button'
 import {
     Dialog,
@@ -25,6 +25,7 @@ import { GlobalIcon } from '@solar-icons/react/linear/global'
 import { GraphUpIcon } from '@solar-icons/react/linear/graph-up'
 import { LetterIcon } from '@solar-icons/react/linear/letter'
 import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
+import { useMutation } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import {
     Fragment,
@@ -47,6 +48,7 @@ import { DotComposer } from '@/components/dots/dot-composer'
 import { RemoveDot } from '@/components/dots/dot-remove'
 import { useDotConversation, useOnline } from '@/components/dots/use-dot-conversation'
 import { EmptyState } from '@/components/empty-state'
+import { VersionsLeftAnswers } from '@/components/post-versions'
 import { SourcePagesLine } from '@/components/sources/source-pages'
 import { api } from '@/lib/api'
 import { assistantActionLabel } from '@/lib/assistant-action-labels'
@@ -219,7 +221,7 @@ interface Place {
     readonly fromEnd: number
 }
 /** Where the person reads in each conversation, while Studio stays open. */
-const places = new Map<string, Place>()
+const readingPlaces = new Map<string, Place>()
 
 function placeIn(element: HTMLElement, fromEnd: number): Place {
     const edge = element.getBoundingClientRect().top
@@ -254,9 +256,14 @@ function Conversation({
     const projects = useDotProjects(dot)
     const known = lines.data
     const shown = shownLines(known?.lines ?? [])
+    const places = placesOf(
+        shown,
+        line => ({ block: line.block, theirs: line.author === 'person' && line.kind === 'said' }),
+        lines.dataUpdatedAt
+    )
     const scroller = useRef<HTMLDivElement>(null)
     /** How far from the end the person reads; the end follows what arrives. */
-    const fromEnd = useRef(target === undefined ? (places.get(dot.id)?.fromEnd ?? 0) : 0)
+    const fromEnd = useRef(target === undefined ? (readingPlaces.get(dot.id)?.fromEnd ?? 0) : 0)
     const [away, setAway] = useState(false)
     const [erasing, setErasing] = useState<DotLine>()
     const [gone, setGone] = useState(false)
@@ -280,7 +287,7 @@ function Conversation({
     // the line the person was reading stays where it was.
     const width = useRef(0)
     function keepPlace(element: HTMLElement) {
-        const place = places.get(dot.id)
+        const place = readingPlaces.get(dot.id)
         const line =
             place && element.querySelector<HTMLElement>(`[data-line="${CSS.escape(place.line)}"]`)
         if (!place || !line || fromEnd.current === 0) return
@@ -369,6 +376,18 @@ function Conversation({
         reached.current = target
         onTarget(target)
     }, [target, loaded])
+
+    /** Says something for them, from a button that holds the whole answer. */
+    const writing = useMutation({
+        mutationFn: async (text: string) => {
+            await dotRequest(`${address}/messages`, {
+                method: 'POST',
+                body: { text, language: locale },
+            })
+            fromEnd.current = 0
+            await client.invalidateQueries({ queryKey: dotLinesKey(dot.id) })
+        },
+    })
 
     async function answer(cardId: string, value: DotCardAnswer): Promise<string | null> {
         try {
@@ -555,7 +574,7 @@ function Conversation({
                     }
                     fromEnd.current = distance < 24 ? 0 : distance
                     setAway(distance > 600)
-                    places.set(dot.id, placeIn(element, fromEnd.current))
+                    readingPlaces.set(dot.id, placeIn(element, fromEnd.current))
                 }}>
                 <div
                     ref={content}
@@ -618,6 +637,7 @@ function Conversation({
                                                     ? line.cause
                                                     : null
                                             }
+                                            place={places.of(index)}
                                             silent={!running && wentSilent(shown, index)}
                                             projectName={nameOf(
                                                 line.block && 'projectId' in line.block
@@ -634,6 +654,14 @@ function Conversation({
                                                     projectName={nameOf(line.projectId)}
                                                     onAnswer={value => answer(line.cardId!, value)}
                                                     onTakeBack={() => takeBack(line.cardId!)}
+                                                    onMore={
+                                                        running || writing.isPending
+                                                            ? undefined
+                                                            : () =>
+                                                                  writing.mutate(
+                                                                      m.versions_more_message()
+                                                                  )
+                                                    }
                                                     onOurs={sourceId =>
                                                         sayOurs(line.cardId!, sourceId)
                                                     }
@@ -673,6 +701,15 @@ function Conversation({
                             ) : null}
                         </p>
                     ) : null}
+                    {places.last === null || running ? null : (
+                        <VersionsLeftAnswers
+                            projectId={places.last.projectId}
+                            versionsId={places.last.versionsId}
+                            moved={lines.dataUpdatedAt}
+                            disabled={writing.isPending}
+                            onAnswer={text => writing.mutate(text)}
+                        />
+                    )}
                     {seen && !last.kept ? (
                         <p
                             className="mt-1.5 flex items-center gap-1.5 self-end text-xs text-muted-foreground"
@@ -846,10 +883,12 @@ function LineRow({
     cause,
     silent,
     projectName,
+    place: blockPlace,
     children,
     onErase,
 }: {
     readonly line: DotLine
+    readonly place: BlockPlace
     readonly dot: Dot
     readonly cause: DotLine['cause']
     /** A message of the person that got no word back. */
@@ -864,13 +903,24 @@ function LineRow({
     const time = formatViewerDateTime(line.saidAt, locale)
     if (line.block)
         return (
-            <li {...place} className="w-full max-w-[30rem] rounded-md outline-none">
+            <li
+                {...place}
+                className={
+                    'w-full rounded-md outline-none ' +
+                    // Versions stand side by side when there is room.
+                    (line.block.kind === 'versions' ? '' : 'max-w-[30rem]')
+                }>
                 {projectName === null || line.block.kind === 'bot' ? null : (
                     <p className="mb-1.5 truncate text-[13px] text-muted-foreground">
                         <bdi>{projectName}</bdi>
                     </p>
                 )}
-                <AssistantBlockView block={line.block} disabled onChoose={() => {}} />
+                <AssistantBlockView
+                    block={line.block}
+                    disabled
+                    onChoose={() => {}}
+                    place={blockPlace}
+                />
             </li>
         )
     if (line.kind === 'did')

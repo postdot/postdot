@@ -30,6 +30,8 @@ export interface AssistantToolSpec<TResult = string> {
     readonly write?: boolean
     /** Puts right what models often get wrong in the arguments, before they are checked. */
     prepare?(input: unknown): unknown
+    /** Words of the person this rests on: it does not run unless they wrote them. */
+    grounded?(input: Record<string, unknown>): unknown
     run(
         input: Record<string, unknown>,
         api: AssistantApi,

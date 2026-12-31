@@ -1,4 +1,10 @@
-import { displayAssistantReferences, type AssistantReference, type SourcePage } from '@postdot/core'
+import {
+    displayAssistantReferences,
+    placesOf,
+    type AssistantReference,
+    type BlockPlace,
+    type SourcePage,
+} from '@postdot/core'
 import {
     assistantDailyLimit,
     assistantFailureKind,
@@ -68,6 +74,7 @@ import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { ApplyToComposerButton } from '@/components/composer-assistant-actions'
 import { BotCard } from '@/components/dots/bot-card'
 import { MediaAttachmentPicker, type MediaSelection } from '@/components/media-attachment-picker'
+import { VersionsLeftAnswers } from '@/components/post-versions'
 import { SharedScopePill } from '@/components/shared-assistant-scope'
 import { SourcePagesLine } from '@/components/sources/source-pages'
 import { assistantActionLabel } from '@/lib/assistant-action-labels'
@@ -391,6 +398,11 @@ export function AssistantConversation({
             entry.choiceEntryId ? [[entry.choiceEntryId, entry.text] as const] : []
         )
     )
+    const places = placesOf(
+        state.entries,
+        entry => ({ block: entry.block, theirs: entry.role === 'user' }),
+        `${state.entries.length} ${state.running}`
+    )
     const showUsageWidget =
         state.usage !== undefined && (state.usage.total > 0 || state.usage.compactedAt !== null)
     // Separate docked Studio side panel from the Studio page by surface tone, never a structural border.
@@ -674,6 +686,7 @@ export function AssistantConversation({
                                                     entry={entry}
                                                     pages={row.pages}
                                                     projectId={projectId}
+                                                    place={places.of(state.entries.indexOf(entry))}
                                                     choice={
                                                         choices.get(entry.id) ??
                                                         (acceptedChoice &&
@@ -736,6 +749,19 @@ export function AssistantConversation({
                                             !stopped.current
                                         }
                                     />
+                                    {places.last === null || state.running ? null : (
+                                        <motion.li layout={false}>
+                                            <VersionsLeftAnswers
+                                                projectId={places.last.projectId}
+                                                versionsId={places.last.versionsId}
+                                                moved={state.entries.length}
+                                                disabled={sending || disabledModel || changingModel}
+                                                onAnswer={text =>
+                                                    void send(undefined, undefined, text)
+                                                }
+                                            />
+                                        </motion.li>
+                                    )}
                                     {/* Said before the message leaves: it would act in this project. */}
                                     {projectChanges.next === undefined || state.running ? null : (
                                         <AssistantProjectChange projectId={projectChanges.next} />
@@ -1028,6 +1054,7 @@ function EntryRow({
     entry,
     pages,
     projectId,
+    place,
     choice,
     choiceDisabled,
     onChoose,
@@ -1036,6 +1063,7 @@ function EntryRow({
     readonly entry: EntryView
     readonly pages: readonly SourcePage[] | undefined
     readonly projectId: string | null
+    readonly place: BlockPlace
     readonly choice?: string
     readonly choiceDisabled: boolean
     readonly onChoose: (option: string) => void
@@ -1070,6 +1098,7 @@ function EntryRow({
                     choice={choice}
                     disabled={choiceDisabled}
                     onChoose={onChoose}
+                    place={place}
                 />
             </motion.li>
         )

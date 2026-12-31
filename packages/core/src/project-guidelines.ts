@@ -24,6 +24,16 @@ export const projectGuidelineLimitRanges = {
     maxCharacters: { minimum: 400, maximum: 4000 },
 }
 
+/** A post a guideline comes from: the version they took says how the project speaks. */
+export interface ProjectGuidelineOrigin {
+    readonly postId: string | null
+    readonly publicationId: string | null
+    readonly title: string
+    /** How the version they took was called. */
+    readonly way: string
+    readonly at: number
+}
+
 export interface ProjectGuideline {
     readonly id: string
     readonly projectId: string
@@ -36,6 +46,8 @@ export interface ProjectGuideline {
     readonly sourceConversationId: string | null
     readonly basisMessageId: string | null
     readonly basis: string | null
+    /** The posts it comes from; empty when it comes from words. */
+    readonly origins: ProjectGuidelineOrigin[]
     readonly createdBy: string | null
     readonly createdByName: string | null
     readonly updatedBy: string | null

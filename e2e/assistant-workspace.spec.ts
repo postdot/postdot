@@ -3298,7 +3298,11 @@ test('shares an Assistant conversation with two Studio authors and withdraws acc
     ).toBeVisible({ timeout: 15_000 })
     await expect(guidelines.getByText(/Added by Riley Chen/)).toBeVisible({ timeout: 15_000 })
     // A manager rewrites the rule. The entry keeps who first stated it and records the editor.
-    await guidelines.getByRole('button', { name: en.common_edit, exact: true }).click()
+    const menu = guidelines
+        .getByRole('listitem')
+        .getByRole('button', { name: new RegExp(en.guideline_menu_label.split('{')[0]!) })
+    await menu.click()
+    await page.getByRole('menuitem', { name: en.voice_correct_button }).click()
     await guidelines
         .getByRole('textbox', { name: en.guideline_statement })
         .fill('Keep posts under 240 characters.')
@@ -3317,7 +3321,8 @@ test('shares an Assistant conversation with two Studio authors and withdraws acc
             }).split(' on ')[0]!
         )
     ).toBeVisible()
-    await guidelines.getByRole('button', { name: en.shared_guideline_source }).click()
+    await menu.click()
+    await page.getByRole('menuitem', { name: en.shared_guideline_source }).click()
     await expect(region(page).getByText(rule, { exact: true })).toBeInViewport()
 
     await send(page, 'Prepare the anniversary draft')

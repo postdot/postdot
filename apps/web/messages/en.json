@@ -6929,5 +6929,109 @@
     "assistant_action_refresh_source_label": "Read a source again",
     "assistant_action_remove_source_label": "Remove a source",
     "assistant_action_restore_source_label": "Restore a source",
-    "assistant_action_set_source_ours_label": "Mark a source as yours"
+    "assistant_action_set_source_ours_label": "Mark a source as yours",
+    "versions_take_button": "Take",
+    "versions_take_this_button": "Take this one",
+    "versions_take_instead_button": "Take it instead",
+    "versions_taken_label": "Taken",
+    "versions_list_label": "Versions: {subject}",
+    "versions_changed_message": "Somebody chose meanwhile. This is the choice now.",
+    "versions_missing_message": "These versions are no longer here.",
+    "versions_tone_button": "The tone",
+    "versions_content_button": "What it tells",
+    "versions_length_button": "The length",
+    "versions_more_button": "See other ways",
+    "versions_more_message": "Show me other ways to say this post.",
+    "voice_keep_title": "Keep for {project}?",
+    "voice_keep_button": "Keep",
+    "voice_correct_button": "Correct",
+    "voice_refuse_button": "No",
+    "voice_scope_note": "Will hold for the Assistant and every bot.",
+    "voice_kept_message": "Added to the guidelines of {project}",
+    "voice_refused_message": "Not kept.",
+    "voice_ask_editor_message": "A project editor can keep it.",
+    "voice_language_message": "Kept: {statement}",
+    "voice_language_once_button": "Only this post",
+    "voice_language_once_message": "For this post only.",
+    "guideline_words_label": "From “{basis}”, {date}",
+    "dot_card_read_title": "{name} asks because of what it read",
+    "dot_card_comment_label": "A comment from {author}",
+    "dot_card_under_label": "under “{post}”",
+    "dot_card_read_note": "Other people wrote this. A text can try to have something else published.",
+    "source_ours_title": "Is {source} yours?",
+    "source_add_refuse_button": "No thanks",
+    "versions_count_label": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} version",
+                "countPlural=other": "{c} versions"
+            }
+        }
+    ],
+    "versions_none_label": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} version, not taken",
+                "countPlural=other": "{c} versions, none taken"
+            }
+        }
+    ],
+    "versions_others_label": [
+        {
+            "declarations": [
+                "input count",
+                "input name",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{name}, and {c} other version",
+                "countPlural=other": "{name}, and {c} other versions"
+            }
+        }
+    ],
+    "voice_posts_label": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "From {c} post",
+                "countPlural=other": "From {c} posts"
+            }
+        }
+    ],
+    "guideline_posts_label": [
+        {
+            "declarations": [
+                "input count",
+                "input date",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "From {c} chosen post, {date}",
+                "countPlural=other": "From {c} chosen posts, {date}"
+            }
+        }
+    ],
+    "guideline_menu_label": "Options for “{guideline}”",
+    "dot_card_quote_label": "“{text}”"
 }

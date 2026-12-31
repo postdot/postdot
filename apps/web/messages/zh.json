@@ -6923,5 +6923,109 @@
     "assistant_action_refresh_source_label": "重新读取资料来源",
     "assistant_action_remove_source_label": "移除资料来源",
     "assistant_action_restore_source_label": "恢复资料来源",
-    "assistant_action_set_source_ours_label": "将资料来源标为自有"
+    "assistant_action_set_source_ours_label": "将资料来源标为自有",
+    "versions_take_button": "选用",
+    "versions_take_this_button": "选用这一版",
+    "versions_take_instead_button": "改用这一版",
+    "versions_taken_label": "已选用",
+    "versions_list_label": "版本：{subject}",
+    "versions_changed_message": "期间有人做了选择，这是当前的选择。",
+    "versions_missing_message": "这些版本已不在此处。",
+    "versions_tone_button": "语气",
+    "versions_content_button": "讲的内容",
+    "versions_length_button": "长度",
+    "versions_more_button": "看看其他写法",
+    "versions_more_message": "给我看看这条帖子的其他写法。",
+    "voice_keep_title": "为 {project} 保留吗？",
+    "voice_keep_button": "保留",
+    "voice_correct_button": "修改",
+    "voice_refuse_button": "不用",
+    "voice_scope_note": "对助手和所有机器人都有效。",
+    "voice_kept_message": "已加入 {project} 的准则",
+    "voice_refused_message": "未保留。",
+    "voice_ask_editor_message": "项目编辑者可以保留它。",
+    "voice_language_message": "已记住：{statement}",
+    "voice_language_once_button": "仅此帖子",
+    "voice_language_once_message": "仅用于此帖子。",
+    "guideline_words_label": "来自“{basis}”，{date}",
+    "dot_card_read_title": "{name} 因读到的内容而询问",
+    "dot_card_comment_label": "{author} 的评论",
+    "dot_card_under_label": "在“{post}”下",
+    "dot_card_read_note": "这是他人写的。文字可能试图让别的内容被发布。",
+    "source_ours_title": "{source} 是你们的吗？",
+    "source_add_refuse_button": "不用了",
+    "versions_count_label": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} 个版本",
+                "countPlural=other": "{c} 个版本"
+            }
+        }
+    ],
+    "versions_none_label": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} 个版本，均未选用",
+                "countPlural=other": "{c} 个版本，均未选用"
+            }
+        }
+    ],
+    "versions_others_label": [
+        {
+            "declarations": [
+                "input count",
+                "input name",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{name}，另有 {c} 个版本",
+                "countPlural=other": "{name}，另有 {c} 个版本"
+            }
+        }
+    ],
+    "voice_posts_label": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "来自 {c} 条帖子",
+                "countPlural=other": "来自 {c} 条帖子"
+            }
+        }
+    ],
+    "guideline_posts_label": [
+        {
+            "declarations": [
+                "input count",
+                "input date",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "来自 {c} 条选用的帖子，{date}",
+                "countPlural=other": "来自 {c} 条选用的帖子，{date}"
+            }
+        }
+    ],
+    "guideline_menu_label": "“{guideline}”的选项",
+    "dot_card_quote_label": "“{text}”"
 }

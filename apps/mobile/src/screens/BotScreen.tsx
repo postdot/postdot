@@ -1,5 +1,5 @@
 import { LegendList, type LegendListRef } from '@legendapp/list/react-native'
-import { displayAssistantReferences } from '@postdot/core'
+import { displayAssistantReferences, placesOf } from '@postdot/core'
 import type { Dot, DotCardAnswer, DotConversation } from '@postdot/core/bot-conversation'
 import { useRouter } from 'expo-router'
 import { useIsFocused } from 'expo-router/react-navigation'
@@ -16,6 +16,7 @@ import { BotFace } from '../components/bots/BotFace'
 import { BotGone } from '../components/bots/BotGone'
 import { Quiet } from '../components/bots/BotPickers'
 import { Aside, ConversationLine, HeldMessage, OwnWords } from '../components/bots/ConversationLine'
+import { VersionsLeftAnswers } from '../components/bots/PostVersionsBlock'
 import { askToRemove } from '../components/bots/remove-bot'
 import { useBotConversation } from '../components/bots/use-bot-conversation'
 import {
@@ -38,6 +39,7 @@ import { askBefore } from '../lib/ask'
 import { chatFailure, readChatStatus } from '../lib/assistant-chat'
 import {
     answerBotCard,
+    blockOfLine,
     botRows,
     changeBot,
     markBotRead,
@@ -174,6 +176,8 @@ function Conversation({
         // eslint-disable-next-line react-hooks/exhaustive-deps
         [known, projects.map(({ id }) => id).join(), locale, say]
     )
+    /** The versions nobody wrote after: once none suits, three answers wait at the end. */
+    const lastVersions = placesOf(known?.lines ?? [], blockOfLine, known?.lines).last
     const last = known?.lines.at(-1)
     const running = live.running || bot.working !== null
 
@@ -195,6 +199,9 @@ function Conversation({
     }, [reads, unread, newest, connection, bot.id])
 
     const list = useRef<LegendListRef>(null)
+    /** The newest line when they last touched the conversation: what grows since was opened by them. */
+    const [touchedAt, setTouchedAt] = useState<number | null>(null)
+    const touched = touchedAt !== null && touchedAt === (newest ?? 0)
     const [away, setAway] = useState(false)
     const [marked, setMarked] = useState<string | null>(null)
     const [gone, setGone] = useState(false)
@@ -289,6 +296,25 @@ function Conversation({
         asked !== null &&
         known !== undefined &&
         known.lines.some(({ id, author }) => id > asked.after && author === 'person')
+    /** Says something for them, from a button that holds the whole answer. */
+    async function answerWith(text: string) {
+        if (connection === null || sending) return
+        setProblem(null)
+        setSending(true)
+        setAsked({ text, after: last?.id ?? 0 })
+        void list.current?.scrollToEnd({ animated: true })
+        try {
+            await writeToBot(connection, bot.id, { text, language: locale })
+            await lines.refresh()
+        } catch (caught) {
+            setAsked(null)
+            if (isAuthenticationError(caught)) void expireSession()
+            else setProblem(say('assistant_send_failed'))
+        } finally {
+            setSending(false)
+        }
+    }
+
     async function send() {
         if (connection === null || sending || written === '') return
         const after = last?.id ?? 0
@@ -373,6 +399,11 @@ function Conversation({
                         if (card.tool === 'create_project')
                             await app.renewProjects().catch(() => undefined)
                     }}
+                    onMore={
+                        running || sending
+                            ? undefined
+                            : () => void answerWith(say('versions_more_message'))
+                    }
                     onTakeBack={async () => {
                         const draft = (await changeBot(
                             connection!,
@@ -432,6 +463,15 @@ function Conversation({
                 paddingTop: 7, // The way back to a card floats over the end: it covers no line.
                 paddingBottom: buried ? 68 : 20,
             }}>
+            {lastVersions === null || running || (asked !== null && !heard) ? null : (
+                <VersionsLeftAnswers
+                    projectId={lastVersions.projectId}
+                    versionsId={lastVersions.versionsId}
+                    moved={known?.lines}
+                    disabled={sending}
+                    onAnswer={text => void answerWith(text)}
+                />
+            )}
             {asked !== null && !heard ? (
                 <View style={{ alignSelf: 'flex-end', maxWidth: '86%' }}>
                     <OwnWords message={asked.text} />
@@ -624,7 +664,7 @@ function Conversation({
             </View>
 
             <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-                <View style={{ flex: 1 }}>
+                <View style={{ flex: 1 }} onTouchStart={() => setTouchedAt(newest ?? 0)}>
                     {loaded ? (
                         <LegendList
                             ref={list}
@@ -654,8 +694,17 @@ function Conversation({
                                   })}
                             recycleItems={false}
                             alignItemsAtEnd
-                            maintainScrollAtEnd={{ animated: false }}
-                            maintainVisibleContentPosition={{ data: true, size: true }}
+                            // What arrives is followed; what they open under their finger stays there.
+                            maintainScrollAtEnd={{
+                                animated: false,
+                                on: {
+                                    dataChange: true,
+                                    footerLayout: !touched,
+                                    itemLayout: !touched,
+                                    layout: true,
+                                },
+                            }}
+                            maintainVisibleContentPosition={{ data: true, size: !touched }}
                             onStartReached={() => void readOlder()}
                             onStartReachedThreshold={2}
                             scrollEventThrottle={48}

@@ -1,4 +1,4 @@
-import type { DotCardReason } from '@postdot/core/bot-conversation'
+import type { DotCardReason, OutsideSight } from '@postdot/core/bot-conversation'
 import { Button, buttonVariants } from '@postdot/ui/components/button'
 import {
     DropdownMenu,
@@ -8,14 +8,17 @@ import {
 } from '@postdot/ui/components/dropdown-menu'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { Input } from '@postdot/ui/components/input'
+import { ArrowRightUpIcon } from '@solar-icons/react/linear/arrow-right-up'
+import { ChatRoundIcon } from '@solar-icons/react/linear/chat-round'
+import { GlobalIcon } from '@solar-icons/react/linear/global'
 import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { BotCard, BotReady } from '@/components/dots/bot-card'
+import { PostPictures } from '@/components/dots/post-pictures'
 import { ChannelAvatar } from '@/components/identity-visuals'
-import { api } from '@/lib/api'
 import { assistantActionLabel } from '@/lib/assistant-action-labels'
 import { assistantProjectPath } from '@/lib/assistant-block-navigation'
 import { permissionScope } from '@/lib/assistant-permissions'
@@ -72,35 +75,6 @@ function titleOf(card: DotCard, locale: string): string | null {
           })
 }
 
-function Pictures({
-    projectId,
-    media,
-}: {
-    readonly projectId: string
-    readonly media: readonly string[]
-}) {
-    if (media.length === 0) return null
-    return (
-        <div
-            className={
-                media.length === 1 ? 'mt-2.5' : 'mt-2.5 grid grid-cols-2 gap-1.5 sm:grid-cols-3'
-            }>
-            {media.map(id => (
-                <img
-                    key={id}
-                    src={api.mediaContentUrl(projectId, id, 'preview')}
-                    alt={m.assistant_reference_media()}
-                    loading="lazy"
-                    className={
-                        'rounded-md bg-surface-inset object-cover ' +
-                        (media.length === 1 ? 'max-h-80 w-auto max-w-full' : 'aspect-square w-full')
-                    }
-                />
-            ))}
-        </div>
-    )
-}
-
 function ChannelLine({
     target,
     when,
@@ -134,8 +108,11 @@ function OtherDetails({ card, name }: { readonly card: DotCard; readonly name: s
     const title =
         snapshot.post?.title ??
         snapshot.draftTitle ??
-        snapshot.sourceOurs?.name ??
-        (firstTarget !== undefined && firstTarget.channelName === '' ? firstTarget.title : null)
+        (firstTarget !== undefined &&
+        firstTarget.channelName === '' &&
+        snapshot.sourceOurs?.ours !== true
+            ? firstTarget.title
+            : null)
     const lines = [
         snapshot.browserSubmit?.summary,
         snapshot.browserSubmit?.targetLabel,
@@ -165,8 +142,12 @@ function OtherDetails({ card, name }: { readonly card: DotCard; readonly name: s
                 </p>
             ) : null}
             {ours !== undefined && words !== null ? (
-                <div className="space-y-0.5 border-t border-border/60 pt-2">
-                    {ours.ours ? <p className="font-medium">{m.source_ours_label()}</p> : null}
+                <div className="space-y-0.5">
+                    {ours.ours ? (
+                        <p className="text-[13px] text-muted-foreground">
+                            {m.source_ours_title({ source: ours.name })}
+                        </p>
+                    ) : null}
                     <p className="text-[13px] text-muted-foreground">
                         {withFixedSpaces(
                             !ours.ours
@@ -220,6 +201,7 @@ export function DotCardView({
     onTakeBack,
     onOurs,
     onSeePage,
+    onMore,
 }: {
     readonly card: DotCard
     readonly dot: Dot
@@ -233,6 +215,8 @@ export function DotCardView({
     readonly onOurs: (sourceId: string) => Promise<boolean>
     /** Shows the page a card is about, in the browser of the dot. */
     readonly onSeePage: (() => void) | undefined
+    /** Asks for other ways of saying the post; undefined while the bot is busy. */
+    readonly onMore: (() => void) | undefined
 }) {
     const { locale } = useLanguage()
     const { enabled } = useAssistantWorkspace()
@@ -250,14 +234,29 @@ export function DotCardView({
     const planned = snapshot.scheduledAt ?? null
     const past = waits && planned !== null && planned < Date.now()
     const action = plainly[card.tool]
+    const ours = snapshot.sourceOurs?.ours === true ? snapshot.sourceOurs : undefined
+    const adds = card.tool === 'add_source'
+    const accept =
+        action?.() ??
+        (ours !== undefined ? m.source_ours_label() : adds ? m.common_add() : m.assistant_approve())
+    const refuse =
+        ours !== undefined
+            ? m.voice_refuse_button()
+            : adds
+              ? m.source_add_refuse_button()
+              : m.assistant_decline()
+    const plans = card.tool === 'schedule_publications' && versions.length > 0
     // A new project does not belong to the one the conversation was in.
     const place = card.tool === 'create_project' ? null : projectName
     const title = [titleOf(card, locale), place].filter(part => part !== null).join(', ')
-    const accept = action?.() ?? m.assistant_approve()
     const always =
         card.remember === null ? undefined : permissionScope(card.remember, snapshot.project.name)
     const [first] = snapshot.targets
     const editable = waits && versions.length > 0 && card.tool !== 'edit_draft' && first
+
+    // What it read helps to decide: with its passage, it comes before the buttons.
+    const shownReads = card.because?.some(reason => (reason.seen?.length ?? 0) > 0) === true
+    const reasons = <CardReasons reasons={card.because ?? []} name={dot.name} onOurs={onOurs} />
 
     async function answer(value: DotCardAnswer) {
         setPending(true)
@@ -327,7 +326,7 @@ export function DotCardView({
                                 </p>
                             ))}
                         </div>
-                        <Pictures projectId={card.projectId} media={shown.media} />
+                        <PostPictures projectId={card.projectId} media={shown.media} />
                         <div className="mt-2.5 flex flex-col gap-1">
                             {targets.map(target => (
                                 <ChannelLine
@@ -385,6 +384,7 @@ export function DotCardView({
                     </Button>
                 </div>
             ) : null}
+            {waits && shownReads ? reasons : null}
             {!waits ? null : refusing ? (
                 <form
                     className="flex flex-wrap gap-2"
@@ -473,8 +473,13 @@ export function DotCardView({
                         variant="secondary"
                         className="flex-auto"
                         disabled={pending}
-                        onClick={() => setRefusing(true)}>
-                        {m.assistant_decline()}
+                        onClick={() =>
+                            // A no to a source needs no reason.
+                            ours !== undefined || adds
+                                ? void answer({ allow: false })
+                                : setRefusing(true)
+                        }>
+                        {refuse}
                     </Button>
                     {always === undefined || past ? null : (
                         <DropdownMenu>
@@ -508,10 +513,77 @@ export function DotCardView({
                 </div>
             )}
             {failure}
-            {waits && !refusing ? (
-                <CardReasons reasons={card.because ?? []} name={dot.name} onOurs={onOurs} />
+            {waits && !refusing && !shownReads ? reasons : null}
+            {plans && waits && !refusing ? (
+                <Button
+                    size="lg"
+                    variant="secondary"
+                    className="self-start"
+                    disabled={pending || onMore === undefined}
+                    onClick={onMore}>
+                    {m.versions_more_button()}
+                </Button>
             ) : null}
         </section>
+    )
+}
+
+/** The comments and pages that made it ask, each with who wrote it, where and a passage. */
+function ReadElsewhere({
+    seen,
+    name,
+}: {
+    readonly seen: readonly OutsideSight[]
+    readonly name: string
+}) {
+    return (
+        <div
+            role="note"
+            className="flex flex-col gap-2.5 rounded-md bg-surface-inset p-3.5 text-[13px]">
+            <p className="font-medium">{m.dot_card_read_title({ name })}</p>
+            <ul className="flex flex-col gap-3">
+                {seen.map((sight, index) => {
+                    const Icon = sight.kind === 'comment' ? ChatRoundIcon : GlobalIcon
+                    const title =
+                        sight.kind === 'comment'
+                            ? m.dot_card_comment_label({ author: sight.name || '?' })
+                            : sight.name || sight.where
+                    return (
+                        <li key={index} className="flex gap-2.5">
+                            <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                            <div className="min-w-0 flex-1">
+                                <bdi className="block break-words font-medium">{title}</bdi>
+                                {sight.where === '' ? null : (
+                                    <bdi className="line-clamp-1 text-muted-foreground">
+                                        {sight.kind === 'comment'
+                                            ? m.dot_card_under_label({ post: sight.where })
+                                            : sight.where}
+                                    </bdi>
+                                )}
+                                {sight.passage === null ? null : (
+                                    <p dir="auto" className="mt-0.5 break-words text-sm">
+                                        {withFixedSpaces(
+                                            m.dot_card_quote_label({ text: sight.passage })
+                                        )}
+                                    </p>
+                                )}
+                            </div>
+                            {sight.url === null ? null : (
+                                <a
+                                    href={sight.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer nofollow"
+                                    aria-label={`${m.common_view()}: ${title}`}
+                                    className="-m-2 self-start rounded-sm p-2 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+                                    <ArrowRightUpIcon aria-hidden="true" className="size-4" />
+                                </a>
+                            )}
+                        </li>
+                    )
+                })}
+            </ul>
+            <p className="text-muted-foreground">{withFixedSpaces(m.dot_card_read_note())}</p>
+        </div>
     )
 }
 
@@ -528,6 +600,8 @@ function CardReasons({
     const [pending, setPending] = useState(false)
     const [failed, setFailed] = useState(false)
     if (reasons.length === 0) return null
+    const seen = reasons.flatMap(reason => reason.seen ?? [])
+    if (seen.length > 0) return <ReadElsewhere seen={seen} name={name} />
     return (
         <div className="space-y-1 text-[13px] text-muted-foreground">
             {reasons.map(reason => (

@@ -737,6 +737,24 @@ export function requiredApiKeyCapability(
         return null
     }
 
+    if (resource === 'post-versions') {
+        if (detail.length === 1 && normalizedMethod === 'GET') return 'project:read'
+        if (detail.length === 0 && normalizedMethod === 'POST') return 'publication:draft'
+        if (detail.length !== 2 || normalizedMethod !== 'POST') return null
+        // Making the draft, changing what has a date and planning ask for their own rights too.
+        if (detail[1] === 'take') return 'publication:draft'
+        if (detail[1] === 'leave') return 'publication:delete'
+        return detail[1] === 'plan' ? 'publication:dispatch' : null
+    }
+
+    if (resource === 'voice') {
+        if (detail.length === 1 && normalizedMethod === 'GET') return 'guidelines:read'
+        if (normalizedMethod !== 'POST') return null
+        if (detail.length === 0 || (detail.length === 1 && detail[0] === 'language'))
+            return 'guidelines:write'
+        return detail.length === 2 && detail[1] === 'answer' ? 'guidelines:write' : null
+    }
+
     if (resource === 'automations') {
         if (detail.length === 0 && normalizedMethod === 'GET') return 'automation:read'
         if (detail.length === 0 && normalizedMethod === 'POST') return 'automation:write'
