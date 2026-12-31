@@ -24,6 +24,7 @@ export const cliCoveredOperationIds: readonly string[] = [
     'correctBotMemory',
     'eraseBotMemory',
     'getBotPermissions',
+    'requestBotPermissions',
     'createBackup',
     'deleteBackup',
     'listBackupHistory',

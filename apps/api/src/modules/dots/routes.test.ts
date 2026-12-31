@@ -321,6 +321,12 @@ test('MCP discovers bot tools and delivers a message through the scoped API', as
     expect((await tool('find_tools', { query: 'send bot message' })).tools).toContainEqual(
         expect.objectContaining({ name: 'send_bot_message' })
     )
+    const pending = await tool('run_tool', {
+        name: 'request_bot_permissions',
+        arguments: { id, project: garden.id, to: 'alone' },
+    })
+    expect(pending.cardId).toBeString()
+    expect((await call('GET', `/${id}/permissions`)).body.projects[0].level).toBe('essential')
     world.mind = () => 'On Tuesday.'
     const sent = await tool('run_tool', {
         name: 'send_bot_message',
@@ -365,4 +371,30 @@ test('a key can refuse a proposed bot but cannot accept its proposed permissions
     expect((await key('POST', path, { allow: false })).status).toBe(200)
     expect(await waiting()).toEqual([])
     expect(await world.server.memory.list(world.ada.id)).toHaveLength(1)
+})
+
+test('a key can request wider permissions but only the owner can approve them', async () => {
+    const key = await withKey(directs, [garden.id])
+    const path = '/' + id + '/permissions'
+    const request = async (to: string) => {
+        const response = await key('POST', path, { project: 'all', to })
+        expect(response.status).toBe(200)
+        return ((await response.json()) as { cardId: string | null }).cardId
+    }
+    const level = async () => (await call('GET', path)).body.projects[0].level
+    expect(await level()).toBe('essential')
+    const card = await request('alone')
+    expect(card).toBeString()
+    expect(await level()).toBe('essential')
+    const answer = '/' + id + '/cards/' + card
+    expect((await key('POST', answer, { allow: true })).status).toBe(409)
+    expect(await level()).toBe('essential')
+    expect((await call('POST', answer, { allow: true })).status).toBe(200)
+    expect(await level()).toBe('alone')
+    expect(await request('each')).toBeNull()
+    expect(await level()).toBe('each')
+    const stale = await request('essential')
+    await request('each')
+    expect((await call('POST', '/' + id + '/cards/' + stale, { allow: true })).status).toBe(409)
+    expect(await level()).toBe('each')
 })

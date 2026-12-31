@@ -1,6 +1,7 @@
 import { setTimeout as delay } from 'node:timers/promises'
 
 import { botFaces, botInitiatives, type BotInitiative } from '@postdot/core'
+import { permissionLevels, type PermissionLevel } from '@postdot/core/assistant-permissions'
 import { InvalidArgumentError, Option, type Command } from 'commander'
 
 import { CliError, connection, output, positiveInteger, result, type Options } from './context'
@@ -118,6 +119,20 @@ export function registerBotCommands(program: Command) {
             face: options.face ?? 'moss',
         })
     )
+    runOperation<Bot & { project: string; to: PermissionLevel }>(
+        one('request-permissions', 'Apply tighter limits or request approval for more freedom.')
+            .requiredOption('--project <id>', 'Project id or all current projects (all)')
+            .addOption(
+                new Option('--to <level>', 'When the bot should ask')
+                    .choices(permissionLevels)
+                    .makeOptionMandatory()
+            ),
+        'instance',
+        ({ client, options }) =>
+            client.api.assistant
+                .dots({ id: options.id })
+                .permissions.post({ project: options.project, to: options.to })
+    )
     const edit = settings(one('edit', 'Change a bot.')).option('--name <name>', 'New name')
     runOperation<Bot & Settings>(edit, 'instance', ({ client, options }) =>
         client.api.assistant.dots({ id: options.id }).patch(changes(options))
@@ -129,7 +144,7 @@ export function registerBotCommands(program: Command) {
         ['remove', 'Remove a bot.'],
         ['cards', 'List cards waiting for an answer.'],
         ['memory', 'Read what a bot remembers.'],
-        ['permissions', 'Read what a bot may do alone. Change this in Studio or on your phone.'],
+        ['permissions', 'Read what a bot may do alone. Use request-permissions to change it.'],
         ['wakeups', 'List wake-ups and watches.'],
     ] as const) {
         const command = one(name, description)

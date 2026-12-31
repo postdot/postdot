@@ -324,7 +324,8 @@ export function requiredApiKeyCapability(
             if (
                 normalizedMethod === 'POST' &&
                 (depth === 0 ||
-                    (depth === 2 && ['pause', 'resume', 'messages'].includes(resource ?? '')) ||
+                    (depth === 2 &&
+                        ['pause', 'resume', 'messages', 'permissions'].includes(resource ?? '')) ||
                     (depth === 3 && resource === 'cards'))
             )
                 return 'bot:write'
