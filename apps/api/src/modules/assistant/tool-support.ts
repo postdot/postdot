@@ -10,6 +10,7 @@ import {
 /** What every tool of the assistant is made of: the API as the person, projects and records. */
 
 export interface AssistantApi {
+    readonly removedSourceName?: (projectId: string, id: string) => Promise<string | null>
     readonly readingLanguage?: () => Promise<string | null>
     /** Calls the API as the person; resolves with the status and the parsed JSON body. */
     call(

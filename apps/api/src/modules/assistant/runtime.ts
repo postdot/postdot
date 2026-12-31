@@ -13,6 +13,7 @@ import type {
     ToolExecutionResult,
     ToolHookCall,
 } from '@earendil-works/pi-durable'
+import { sourceRemovalGraceMs } from '@postdot/core'
 import {
     extractTargetMediaReferences,
     extractUrlHostname,
@@ -794,6 +795,9 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         if (token === null) return null
         let revoked = false
         const api: AssistantApi = {
+            removedSourceName: async (projectId, id) =>
+                options.sources?.store.removedName(projectId, id, now() - sourceRemovalGraceMs) ??
+                null,
             now,
             ...(options.alertChannels === undefined
                 ? {}
