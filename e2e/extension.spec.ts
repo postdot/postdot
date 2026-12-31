@@ -564,6 +564,7 @@ test('does what it was asked to the end, and never what a page asks', async ({
         'Plan a post about it': [read, draft, results => plan(published(results), inTwoDays)],
         'Move that post': [() => plan(planned, inThreeDays)],
         'Plan the other one': [() => plan(waiting, inTwoDays)],
+        'What about the other one': [() => plan(waiting, inTwoDays)],
         'Write slowly': [read, type('Note', 'One')],
         'Post on X': [read, type('Note', 'Bread')],
         'Look around': [read],
@@ -774,11 +775,11 @@ test('does what it was asked to the end, and never what a page asks', async ({
         await expect(finished).toHaveCount(8, { timeout: 20_000 })
         expect(await stateOf(waiting)).toBe('draft ')
 
-        // Outside the panel, nothing changes: the same request waits for a card.
+        // Outside the panel, what nobody asked for waits for a card too.
         const elsewhere = await studio.request.post('/api/assistant/conversations', { data: {} })
         const { id: outside } = (await elsewhere.json()) as { id: string }
         await studio.request.post(`/api/assistant/messages?conversationId=${outside}`, {
-            data: { text: 'Plan the other one for the day after tomorrow', projectId },
+            data: { text: 'What about the other one', projectId },
         })
         await expect(async () => {
             const list = await studio.request.get('/api/assistant/conversations')

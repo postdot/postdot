@@ -2295,7 +2295,7 @@ test('reviews server-pinned approvals and refuses writes that changed after appr
     })
     expect(otherChannel.status()).toBe(201)
     const model = await fakeChatModel({
-        ATTACH: {
+        VENUE: {
             name: 'attach_media',
             args: {
                 project: projectId,
@@ -2303,7 +2303,7 @@ test('reviews server-pinned approvals and refuses writes that changed after appr
                 media: [`@[venue-doors.jpg](media:${projectId}:${assetId})`],
             },
         },
-        MARK: {
+        NEWSLETTER: {
             name: 'mark_published',
             args: {
                 project: projectId,
@@ -2342,7 +2342,7 @@ test('reviews server-pinned approvals and refuses writes that changed after appr
     }
 
     // attach_media: the card shows the pinned post, media and destinations; a later edit wins.
-    await ask('ATTACH the venue photo')
+    await ask('VENUE photo')
     await expect(approval).toContainText('Field Notes Editorial')
     await expect(approval).toContainText('December field notes and community events')
     await expect(approval).toContainText('venue-doors.jpg')
@@ -2368,7 +2368,7 @@ test('reviews server-pinned approvals and refuses writes that changed after appr
     expect(after.post.sourceContent.media).toEqual([])
 
     // mark_published: the card shows the canonical URL; declining records nothing.
-    await ask('MARK the newsletter as published')
+    await ask('NEWSLETTER state')
     await expect(approval).toContainText('https://news.example.test/issue/1')
     await expect(approve).toBeEnabled()
     await capture(page, 'approval-mark-published', approval)
@@ -2410,11 +2410,11 @@ test('reviews and approves post-level delete and restore cards through the fake 
     expect(published.ok()).toBe(true)
 
     const model = await fakeChatModel({
-        DELETE_POST: {
+        OLD_ONE: {
             name: 'delete_post',
             args: { project: projectId, post: postId },
         },
-        RESTORE_POST: {
+        THAT_ONE: {
             name: 'restore_post',
             args: { project: projectId, post: postId },
         },
@@ -2446,7 +2446,7 @@ test('reviews and approves post-level delete and restore cards through the fake 
     }
 
     // delete_post: shows the published copy, platform link and stays-on-platform notice.
-    await ask('DELETE_POST this post')
+    await ask('OLD_ONE of the list')
     await expect(approval).toContainText(en.assistant_action_delete_post)
     await expect(approval).toContainText('December field notes and community events')
     await expect(approval).toContainText('Community newsletter')
@@ -2465,7 +2465,7 @@ test('reviews and approves post-level delete and restore cards through the fake 
         .toBe(true)
 
     // restore_post: shows the trashed post and restores it on approval.
-    await ask('RESTORE_POST this post')
+    await ask('THAT_ONE of the list')
     await expect(approval).toContainText(en.assistant_action_restore_post)
     await expect(approval).toContainText('December field notes and community events')
     await expect(approve).toBeEnabled()
