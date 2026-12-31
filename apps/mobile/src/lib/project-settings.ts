@@ -123,20 +123,20 @@ export interface ProjectSettings {
     readonly removal: { readonly allowed: boolean; readonly canChange: boolean }
     /** Minutes, or null to always publish; undefined on servers before 0.14. */
     readonly lateLimit: number | null | undefined
-    readonly guidelines: readonly Guideline[]
-    readonly canGuide: boolean
     /** Null for whoever may not share the project. */
     readonly links: readonly ShareLink[] | null
 }
+
+export const readGuidelines = (client: PostdotClient, projectId: string) =>
+    project(client, projectId).guidelines.get().then(read)
 
 export async function readProjectSettings(
     client: PostdotClient,
     projectId: string
 ): Promise<ProjectSettings> {
     const routes = project(client, projectId)
-    const [policy, guidelines, links] = await Promise.all([
+    const [policy, links] = await Promise.all([
         routes.policy.get().then(read),
-        routes.guidelines.get().then(read),
         routes['share-links']
             .get()
             .then(answer => read(answer).links)
@@ -151,8 +151,6 @@ export async function readProjectSettings(
             allowed: policy.policy.editorsCanRemovePublishedPosts,
             canChange: policy.permissions.canChangePolicy,
         },
-        guidelines: guidelines.guidelines,
-        canGuide: guidelines.canManage,
         links,
     }
 }

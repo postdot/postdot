@@ -138,6 +138,7 @@ export function readsOutside(name: string): boolean {
         name.startsWith('web_') ||
         [
             'read_feed_items',
+            'read_accounts',
             'read_reference',
             'list_post_comments',
             'list_inbox_comments',

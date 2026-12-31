@@ -70,6 +70,8 @@ import {
 import type { AssistantActiveConfig } from '../assistant/settings'
 import { AssistantToolError, isRecord, organizerTarget } from '../assistant/tool-support'
 import { AssistantBudgetError, checkAssistantBudget } from '../assistant/usage'
+import { methodLines, methodSummary } from '../methods/method-lines'
+import type { MethodService } from '../methods/methods'
 import { createProjectToolName } from '../projects/project-tool'
 import {
     addSourceToolName,
@@ -89,7 +91,7 @@ import { projectSourcesContextSection } from '../sources/source-tools'
 import type { ProjectVoice, VoiceService } from '../voice/voice'
 import { versionsText, voiceLines } from '../voice/voice-lines'
 import { acceptedBot, createBotTool, proposeBot, type BotAuthor } from './bots'
-import { asksAgain, asksForPost, asksForReminder, claimsDone, speaksOfInitiative } from './claims'
+import { asksAgain, asksForReminder, claimsDone, speaksOfInitiative } from './claims'
 import { seenMark, shortEntryId } from './context'
 import { asksForDashes, usesDashes, withoutDashes } from './dashes'
 import { guideText, guideTopics, openGuideDescription } from './guides'
@@ -101,17 +103,9 @@ import {
     textsOf,
     withinProjects,
 } from './hands'
-import { stepFrom, tiresThem, waitingCardsMax, warningInstructions } from './initiative'
+import { stepFrom, tiresThem, waitingCardsMax } from './initiative'
 import { DotError, type DotMemory } from './memory'
-import {
-    addedInstructions,
-    askedInstructions,
-    doubtInstructions,
-    isQuiet,
-    lookAgain,
-    readAdded,
-    readVerdict,
-} from './second-look'
+import { doubtInstructions, isQuiet, lookAgain, readVerdict } from './second-look'
 import { createShows } from './shows'
 import { spokenTimes } from './spoken'
 import { likeness, namesSomebody, onlyAcknowledges, plain, shorten, takesNote } from './text'
@@ -213,6 +207,8 @@ export interface DotLifeOptions {
     }
     /** Versions to choose from, and how each project speaks (ADR-121). */
     readonly voice?: VoiceService
+    /** Ways of going about posts (ADR-122). */
+    readonly methods?: MethodService
     /** The language the person reads Postdot in. */
     readonly language?: (userId: string) => Promise<string | null>
     /** Takes a message to the channels of the person, from a moment on. */
@@ -384,23 +380,6 @@ export function createDotLife(options: DotLifeOptions) {
             }
             return null
         },
-        async notTheirs(dot, turn, project, posts) {
-            // What it read may hold what they did not say.
-            if (posts.length === 0 || (await life.turn(turn.id))?.reads != null || turn.outside)
-                return []
-            const said = (await life.linesAfter(dot.id, dot.conversationFrom - linesKept))
-                .filter(line => line.author === 'person')
-                .map(line => writtenWords(line.text))
-            const known = (await memory.live(dot.id))
-                .filter(entry => !entry.private)
-                .map(entry => entry.statement)
-            const answer = await ask(dot, addedInstructions, {
-                project: project.name,
-                said: [...known, ...said],
-                posts,
-            })
-            return readAdded(answer, posts)
-        },
         voiceKnown: async projectId => (await options.voice?.voiceOf(projectId))?.known ?? null,
         stopped: async () => (await usage.readBudgetSettings()).automationsPaused,
         show: (dot, _turn, call, block) => show(dot, call, block),
@@ -479,11 +458,7 @@ export function createDotLife(options: DotLifeOptions) {
                       item => shortEntryId(item.id) === args.asked && item.source !== 'event'
                   )
                 : undefined
-        const asked =
-            wanted !== undefined &&
-            ((await judge(dot, askedInstructions, { message: text, said: wanted.statement }))
-                ?.send ??
-                true)
+        const asked = wanted !== undefined
         const at = now()
         const verdict = lookAgain({
             text,
@@ -501,23 +476,6 @@ export function createDotLife(options: DotLifeOptions) {
             away: awayNow(entries),
         })
         if (verdict.send === false) throw new AssistantToolError(verdict.why)
-        if (
-            dot.initiative === 'little' &&
-            !asked &&
-            !about.some(item => item.kind === 'failed') &&
-            (
-                await judge(dot, warningInstructions, {
-                    message: text,
-                    because: (await life.turnHappenings(dotId, turn.id)).map(item => item.body),
-                    promises: entries
-                        .filter(item => item.kind === 'promise')
-                        .map(item => item.statement),
-                })
-            )?.send === false
-        )
-            throw new AssistantToolError(
-                'They want few messages: only a warning, or something you promised. Keep this for when they write.'
-            )
         if (verdict.send === 'doubt') {
             const second = await judge(dot, doubtInstructions, {
                 message: text,
@@ -1095,6 +1053,16 @@ export function createDotLife(options: DotLifeOptions) {
             const set = await options.voice?.read(shownSet.projectId, shownSet.versionsId)
             return set == null ? '' : `${at} you showed versions: ${versionsText(set, plain)}`
         }
+        const shownMethod = readBlock(line.block)
+        if (shownMethod?.kind === 'method') {
+            const method = await options.methods?.record(
+                shownMethod.projectId,
+                shownMethod.methodId
+            )
+            return method == null
+                ? ''
+                : `${at} you showed ${methodSummary({ ...method, name: method.name || method.key || '' }, plain)}`
+        }
         if (line.kind === 'did')
             return `${at} you did: ${line.text}${line.cause === null ? '' : ` ${quote(line.cause, 80)}`}`
         if (line.kind === 'notice')
@@ -1172,6 +1140,14 @@ export function createDotLife(options: DotLifeOptions) {
             const voice = await options.voice?.voiceOf(projectId)
             if (voice !== undefined)
                 voices.push(voiceLines(plain(projects.get(projectId)!), voice, plain))
+            if (options.methods !== undefined)
+                voices.push(
+                    methodLines(
+                        plain(projects.get(projectId)!),
+                        await options.methods.contextOf(projectId, await languageOf(dot)),
+                        plain
+                    )
+                )
             const projectSources = await sourceStore.list(projectId)
             const sourceSection = projectSourcesContextSection(projectId, projectSources)
             if (sourceSection !== undefined)
@@ -1694,27 +1670,10 @@ export function createDotLife(options: DotLifeOptions) {
             wrong.push(
                 `They seem to ${wish === 'less' ? 'say that you propose too much' : 'want more ideas from you'}, and nothing was written. If so, call set_initiative with ${wish}, copy their words, and say in one short sentence that you propose ${wish} from now on and that a word changes it; keep the rest of your answer. If they spoke of something else, your answer was right.`
             )
-        if (current.initiative === 'little' && /[?？؟]\s*$/u.test(text))
-            wrong.push(
-                'They want few proposals, and your message ends on a question. Leave it out, unless you cannot do what they asked without the answer.'
-            )
         if (holdsAddress(asked) && !(await touched(dot, turn)))
             wrong.push(
                 'They wrote a web address and you did nothing with it. If it is theirs or to be used from now on, keep it now: open_tools "sources", then add_source. If they want to know or write about what it holds, read it now. Otherwise your answer was right.'
             )
-        if (
-            options.voice !== undefined &&
-            asksForPost(asked) &&
-            !asksForReminder(asked) &&
-            !(await touched(dot, turn))
-        ) {
-            const projects = [...(await memory.openProjects(dot)).keys()]
-            const [first] = projects
-            if (projects.length === 1 && !(await options.voice.voiceOf(first!)).known)
-                wrong.push(
-                    'They asked for a post and have nothing to read. Call propose_versions now with what they told you, then ask in one short question what is still missing. If they did not ask you to write one, your answer was right.'
-                )
-        }
         const cards = (await life.waitingCards(dot.id)).filter(card => sendsDraft.has(card.tool))
         if (cards.length > 0 && claimsDone(text)) {
             const did = (await life.linesAfter(dot.id, turn.heardLineId)).some(
@@ -2733,6 +2692,8 @@ export function createDotLife(options: DotLifeOptions) {
                                   : [],
                         block: block === undefined ? null : JSON.stringify(block),
                     })
+                    if (block?.kind === 'method')
+                        await options.methods?.heldBy(block.projectId, block.methodId, dot.id)
                     if (block?.kind === 'versions') {
                         await options.voice?.heldBy(block.versionsId, dot.id)
                         // Other ways of saying a post take the place of the card that proposed it.
@@ -2916,9 +2877,18 @@ export function createDotLife(options: DotLifeOptions) {
         if (added) void wake(dot.id)
     }
 
+    /** They kept a method, refused it or removed it: the conversation shows it at once. */
+    async function methodAnswered(dotId: string | null): Promise<void> {
+        const dot = dotId === null ? null : await store.read(dotId)
+        if (dot === null) return
+        await life.answered(dot.id, now())
+        changed(dot, 'lines')
+    }
+
     return {
         companions,
         chose: (set: PostVersionsRecord, voice: ProjectVoice) => later(chose(set, voice)),
+        methodAnswered: (dotId: string | null) => later(methodAnswered(dotId)),
         pass,
         sourceReads,
         wake,
@@ -3307,8 +3277,11 @@ function withCleanTexts(args: Readonly<Record<string, unknown>>): Record<string,
 }
 
 /** The versions a line shows. */
+const readBlock = (stored: string | null) =>
+    stored === null ? undefined : readAssistantBlock(JSON.parse(stored))
+
 function readSet(stored: string | null) {
-    const block = stored === null ? undefined : readAssistantBlock(JSON.parse(stored))
+    const block = readBlock(stored)
     return block?.kind === 'versions' ? block : null
 }
 

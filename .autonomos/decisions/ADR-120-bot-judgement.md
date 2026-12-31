@@ -33,11 +33,10 @@ is what the bot does about it without being asked.
 
    | | Little | Some | A lot |
    | --- | --- | --- | --- |
-   | A message nobody asked for | only a warning or a promise, checked before it leaves | as in ADR-118 | the same |
+   | A message nobody asked for | only a warning or a promise, as its instructions say ([ADR-122](ADR-122-methods.md) §5) | as in ADR-118 | the same |
    | A card in a turn nobody started | only from a moment set with the person, or a post that failed; one may wait | three may wait | five may wait |
    | New looks planned while they are away | none | free | free, and one look for an occasion after a quiet day, at most every other day, never in the quiet hours |
    | News of a followed site | does not wake it | wakes it | wakes it |
-   | A question at the end of an answer | looked at again once | free | free |
 
    It moves one step at a time. With their words: "less" or "more", quoted from the message being
    answered. By itself, down only: the last three things it proposed by itself were refused without a

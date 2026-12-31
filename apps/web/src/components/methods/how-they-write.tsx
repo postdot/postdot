@@ -2,8 +2,9 @@ import {
     projectGuidelineMaxLength,
     projectGuidelineTopics,
     type ProjectGuidelineTopic,
+    type ProjectMethod,
 } from '@postdot/core'
-import { Button } from '@postdot/ui/components/button'
+import { Button, buttonVariants } from '@postdot/ui/components/button'
 import { Checkbox } from '@postdot/ui/components/checkbox'
 import { Disclosure } from '@postdot/ui/components/disclosure'
 import {
@@ -22,8 +23,9 @@ import {
 } from '@postdot/ui/components/select'
 import { Textarea } from '@postdot/ui/components/textarea'
 import { ArrowRightUpIcon } from '@solar-icons/react/linear/arrow-right-up'
+import { Book2Icon } from '@solar-icons/react/linear/book-2'
+import { ChatLineIcon } from '@solar-icons/react/linear/chat-line'
 import { ChatRoundIcon } from '@solar-icons/react/linear/chat-round'
-import { DocumentTextIcon } from '@solar-icons/react/linear/document-text'
 import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
 import { PenIcon } from '@solar-icons/react/linear/pen'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
@@ -32,13 +34,11 @@ import { Link } from '@tanstack/react-router'
 import { useId, useState } from 'react'
 
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
-import { EmptyState } from '@/components/empty-state'
 import { ChannelAvatar } from '@/components/identity-visuals'
 import {
     SettingsCard,
     SettingsErrorState,
     SettingsLoadingState,
-    SettingsSection,
 } from '@/components/settings-layout'
 import type { Channel } from '@/lib/api'
 import { ApiError, client, unwrap } from '@/lib/api-transport'
@@ -48,8 +48,12 @@ import { useProjectDashboard } from '@/lib/dashboard-context'
 import { formatDate } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { formatMessageNumber } from '@/lib/message-number'
+import { methodChanges, methodOrigin, methodsQuery } from '@/lib/methods'
+import { projectQueryKeys } from '@/lib/project-query-keys'
 import { withFixedSpaces } from '@/lib/typography'
 import * as m from '@/paraglide/messages.js'
+
+const quiet = 'px-2 font-normal text-muted-foreground'
 
 export const projectGuidelinesKey = (projectId: string) =>
     ['project-guidelines', projectId] as const
@@ -58,7 +62,7 @@ function guidelineRoute(projectId: string) {
     return client.api.projects({ projectId }).guidelines
 }
 
-async function listGuidelines(projectId: string) {
+export async function listGuidelines(projectId: string) {
     return unwrap(await guidelineRoute(projectId).get())
 }
 
@@ -257,9 +261,13 @@ function GuidelineRow({
 }) {
     const { locale } = useLanguage()
     return (
-        <div className="flex items-start gap-2 px-4 py-3">
-            <div className="min-w-0 flex-1 space-y-1">
-                <p className="text-sm break-words">
+        <div className="flex items-start gap-3 px-4 py-3">
+            <ChatLineIcon
+                aria-hidden="true"
+                className="mt-0.5 size-[18px] shrink-0 text-muted-foreground"
+            />
+            <div className="min-w-0 flex-1 space-y-0.5">
+                <p className="text-sm font-medium break-words">
                     <bdi>{withFixedSpaces(entry.statement)}</bdi>
                 </p>
                 <p dir="auto" className="text-[13px] wrap-anywhere text-muted-foreground">
@@ -363,7 +371,80 @@ function GuidelineRow({
     )
 }
 
-export function ProjectGuidelinesSection() {
+/** One method in use: its name opens it. */
+function MethodRow({
+    method,
+    canManage,
+    pending,
+    onRemove,
+}: {
+    readonly method: ProjectMethod
+    readonly canManage: boolean
+    readonly pending: boolean
+    readonly onRemove: () => void
+}) {
+    const { locale } = useLanguage()
+    return (
+        <li
+            data-method={method.id}
+            className="relative flex items-start gap-3 px-4 py-3 hover:bg-surface-hover">
+            <Book2Icon
+                aria-hidden="true"
+                className="mt-0.5 size-[18px] shrink-0 text-muted-foreground"
+            />
+            <div className="min-w-0 flex-1 space-y-0.5">
+                <Link
+                    to="/dashboard/projects/$projectId/methods"
+                    params={{ projectId: method.projectId }}
+                    search={{ method: method.id }}
+                    className="rounded-sm text-sm font-medium break-words outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset">
+                    <bdi>{method.name}</bdi>
+                </Link>
+                <p className="text-[13px] break-words text-muted-foreground">
+                    {methodOrigin(method, locale)}
+                </p>
+            </div>
+            {canManage ? (
+                <DropdownMenu>
+                    <DropdownMenuTrigger
+                        render={
+                            <IconButton
+                                label={`${m.performance_more_actions()}, ${method.name}`}
+                                variant="ghost"
+                                size="icon-sm"
+                                className="relative z-10 -me-1.5 shrink-0">
+                                <MenuDotsIcon aria-hidden="true" />
+                            </IconButton>
+                        }
+                    />
+                    <DropdownMenuContent align="end">
+                        <DropdownMenuItem
+                            render={
+                                <Link
+                                    to="/dashboard/projects/$projectId/methods"
+                                    params={{ projectId: method.projectId }}
+                                    search={{ method: method.id, correct: true }}
+                                />
+                            }>
+                            <PenIcon aria-hidden="true" />
+                            {m.voice_correct_button()}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                            variant="destructive"
+                            disabled={pending}
+                            onClick={onRemove}>
+                            <TrashBinMinimalisticIcon aria-hidden="true" />
+                            {m.common_remove()}
+                        </DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            ) : null}
+        </li>
+    )
+}
+
+/** How the Assistant and the bots write for a project: its methods, then its guidelines. */
+export function HowTheyWrite() {
     const workspace = useAssistantWorkspace()
     const { project, activeChannels, access } = useProjectDashboard()
     const { locale } = useLanguage()
@@ -373,6 +454,13 @@ export function ProjectGuidelinesSection() {
         queryKey,
         queryFn: () => listGuidelines(project.id),
         refetchOnMount: 'always',
+    })
+    const methods = useQuery({ ...methodsQuery(project.id, locale), refetchOnMount: 'always' })
+    const removal = useMutation({
+        mutationFn: (id: string) => methodChanges(project.id, locale).remove(id),
+        onError: access.reportRefusal,
+        onSettled: () =>
+            queryClient.invalidateQueries({ queryKey: projectQueryKeys.methods(project.id) }),
     })
     const [editing, setEditing] = useState<Entry | 'new' | null>(null)
     const [deleting, setDeleting] = useState<Entry | null>(null)
@@ -417,39 +505,110 @@ export function ProjectGuidelinesSection() {
         mutation.reset()
     }
     const error = mutation.error instanceof ApiError ? mutation.error : null
+    const used = methods.data?.methods ?? []
+    const idle = editing === null && deleting === null && !mutation.isPending
+    const failed = query.isError || methods.isError
+    // Those about the same thing stay together.
+    const ordered = projectGuidelineTopics.flatMap(topic =>
+        entries.filter(entry => entry.topic === topic)
+    )
     return (
-        <SettingsSection
-            id="project-guidelines"
-            title={m.guideline_title()}
-            info={m.guideline_description()}
-            action={
-                canManage ? (
-                    <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={editing !== null || deleting !== null || mutation.isPending}
-                        onClick={() => {
-                            mutation.reset()
-                            setEditing('new')
-                        }}>
-                        {m.guideline_add()}
-                    </Button>
-                ) : undefined
-            }>
-            {query.isPending ? <SettingsLoadingState label={m.common_loading()} /> : null}
-            {query.isError ? (
+        <section aria-labelledby="project-guidelines" className="space-y-3">
+            <div className="space-y-1">
+                <h2 id="project-guidelines" className="text-base font-semibold">
+                    {m.project_bots_write_title()}
+                </h2>
+                <p className="text-sm text-muted-foreground">{m.project_bots_write_note()}</p>
+            </div>
+            {query.isPending || methods.isPending ? (
+                <SettingsLoadingState label={m.common_loading()} />
+            ) : null}
+            {failed ? (
                 <SettingsErrorState
                     message={m.guideline_load_error()}
-                    onRetry={() => void query.refetch()}
+                    onRetry={() => {
+                        void query.refetch()
+                        void methods.refetch()
+                    }}
                     retryLabel={m.common_retry()}
                 />
             ) : null}
-            {query.isSuccess && entries.length === 0 && editing !== 'new' ? (
-                <EmptyState
-                    icon={<DocumentTextIcon aria-hidden="true" />}
-                    layout="compact"
-                    title={m.guideline_empty()}
-                />
+            {used.length + ordered.length > 0 ? (
+                <SettingsCard>
+                    <ul>
+                        {used.map(method => (
+                            <MethodRow
+                                key={method.id}
+                                method={method}
+                                canManage={canManage}
+                                pending={removal.isPending}
+                                onRemove={() => removal.mutate(method.id)}
+                            />
+                        ))}
+                        {ordered.map(entry => (
+                            <li key={entry.id}>
+                                {typeof editing === 'object' &&
+                                editing?.id === entry.id &&
+                                canManage ? (
+                                    <GuidelineForm
+                                        entry={editing}
+                                        channels={activeChannels}
+                                        pending={mutation.isPending}
+                                        onSave={input => mutation.mutate({ input, entry: editing })}
+                                        onCancel={cancel}
+                                    />
+                                ) : (
+                                    <GuidelineRow
+                                        entry={entry}
+                                        channels={activeChannels
+                                            .filter(channel =>
+                                                entry.channelIds?.includes(channel.id)
+                                            )
+                                            .map(channel => channel.name)
+                                            .join(', ')}
+                                        from={withFixedSpaces(
+                                            origin(entry, project.timeZone, locale)
+                                        )}
+                                        people={
+                                            entry.conversationSource === undefined
+                                                ? null
+                                                : provenance(entry, project.timeZone, locale)
+                                        }
+                                        timeZone={project.timeZone}
+                                        menu={canManage && editing === null}
+                                        deleting={deleting?.id === entry.id}
+                                        pending={mutation.isPending}
+                                        onEdit={() => {
+                                            mutation.reset()
+                                            setDeleting(null)
+                                            setEditing(entry)
+                                        }}
+                                        onRemove={() => {
+                                            mutation.reset()
+                                            setDeleting(entry)
+                                        }}
+                                        onConfirm={() =>
+                                            mutation.mutate({ remove: deleting ?? entry })
+                                        }
+                                        onCancel={cancel}
+                                        onSource={
+                                            workspace.sharedEnabled && entry.conversationSource
+                                                ? () => {
+                                                      const source = entry.conversationSource!
+                                                      workspace.selectSharedConversation(
+                                                          source.conversationId,
+                                                          source.messageId
+                                                      )
+                                                      void workspace.showAssistant()
+                                                  }
+                                                : undefined
+                                        }
+                                    />
+                                )}
+                            </li>
+                        ))}
+                    </ul>
+                </SettingsCard>
             ) : null}
             {editing === 'new' && canManage ? (
                 <SettingsCard>
@@ -461,90 +620,7 @@ export function ProjectGuidelinesSection() {
                     />
                 </SettingsCard>
             ) : null}
-            {projectGuidelineTopics.map(topic => {
-                const group = entries.filter(entry => entry.topic === topic)
-                if (group.length === 0) return null
-                return (
-                    <div key={topic} className="space-y-2">
-                        <h3 className="text-sm font-medium">{guidelineTopicLabel(topic)}</h3>
-                        <SettingsCard>
-                            <ul>
-                                {group.map(entry => (
-                                    <li key={entry.id}>
-                                        {typeof editing === 'object' &&
-                                        editing?.id === entry.id &&
-                                        canManage ? (
-                                            <GuidelineForm
-                                                entry={editing}
-                                                channels={activeChannels}
-                                                pending={mutation.isPending}
-                                                onSave={input =>
-                                                    mutation.mutate({ input, entry: editing })
-                                                }
-                                                onCancel={cancel}
-                                            />
-                                        ) : (
-                                            <GuidelineRow
-                                                entry={entry}
-                                                channels={activeChannels
-                                                    .filter(channel =>
-                                                        entry.channelIds?.includes(channel.id)
-                                                    )
-                                                    .map(channel => channel.name)
-                                                    .join(', ')}
-                                                from={withFixedSpaces(
-                                                    origin(entry, project.timeZone, locale)
-                                                )}
-                                                people={
-                                                    entry.conversationSource === undefined
-                                                        ? null
-                                                        : provenance(
-                                                              entry,
-                                                              project.timeZone,
-                                                              locale
-                                                          )
-                                                }
-                                                timeZone={project.timeZone}
-                                                menu={canManage && editing === null}
-                                                deleting={deleting?.id === entry.id}
-                                                pending={mutation.isPending}
-                                                onEdit={() => {
-                                                    mutation.reset()
-                                                    setDeleting(null)
-                                                    setEditing(entry)
-                                                }}
-                                                onRemove={() => {
-                                                    mutation.reset()
-                                                    setDeleting(entry)
-                                                }}
-                                                onConfirm={() =>
-                                                    mutation.mutate({ remove: deleting ?? entry })
-                                                }
-                                                onCancel={cancel}
-                                                onSource={
-                                                    workspace.sharedEnabled &&
-                                                    entry.conversationSource
-                                                        ? () => {
-                                                              const source =
-                                                                  entry.conversationSource!
-                                                              workspace.selectSharedConversation(
-                                                                  source.conversationId,
-                                                                  source.messageId
-                                                              )
-                                                              void workspace.showAssistant()
-                                                          }
-                                                        : undefined
-                                                }
-                                            />
-                                        )}
-                                    </li>
-                                ))}
-                            </ul>
-                        </SettingsCard>
-                    </div>
-                )
-            })}
-            {mutation.isError ? (
+            {mutation.isError || removal.isError ? (
                 <SettingsErrorState
                     message={
                         error?.code === 'guidelines_full'
@@ -555,6 +631,30 @@ export function ProjectGuidelinesSection() {
                     }
                 />
             ) : null}
-        </SettingsSection>
+            {editing === 'new' ? null : (
+                <div className="-mx-2 flex flex-wrap gap-1">
+                    <Link
+                        to="/dashboard/projects/$projectId/methods"
+                        params={{ projectId: project.id }}
+                        className={buttonVariants({ variant: 'ghost', className: quiet })}>
+                        <Book2Icon aria-hidden="true" />
+                        {canManage ? m.method_label() : m.method_library_title()}
+                    </Link>
+                    {canManage ? (
+                        <Button
+                            variant="ghost"
+                            className={quiet}
+                            disabled={!idle}
+                            onClick={() => {
+                                mutation.reset()
+                                setEditing('new')
+                            }}>
+                            <ChatLineIcon aria-hidden="true" />
+                            {m.guideline_label()}
+                        </Button>
+                    ) : null}
+                </div>
+            )}
+        </section>
     )
 }

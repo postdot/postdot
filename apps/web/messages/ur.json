@@ -5036,7 +5036,6 @@
     "project_video_retention_load_failed": "ویڈیو کی مدت لوڈ نہیں ہو سکی۔",
     "media_capacity_exhausted": "تنصیب کا میڈیا اسٹوریج بھر گیا ہے۔ دوبارہ اپ لوڈ سے پہلے جگہ خالی کریں۔",
     "guideline_title": "رہنما ہدایات",
-    "guideline_description": "معاون کے مسودوں کے لیے آواز، زبان اور انداز۔",
     "guideline_empty": "ابھی کوئی رہنما ہدایت نہیں۔",
     "guideline_statement": "رہنما ہدایت",
     "guideline_example": "گرم اور سیدھا لہجہ استعمال کریں۔",
@@ -6801,7 +6800,6 @@
     "assistant_budgets_bots_label": "فی شخص {bots}",
     "assistant_budgets_bots_note": "فی شخص زیادہ سے زیادہ، 1 سے 50 تک۔ جو پہلے سے موجود ہیں وہ رہیں گے۔",
     "source_tab": "ذرائع",
-    "source_heading_title": "Postdot کیا پڑھ سکتا ہے",
     "source_description": "اسسٹنٹ اور {project} کے {bots} یہاں اپنے جواب تلاش کرتے ہیں۔",
     "source_daily_note": "ہر روز دوبارہ پڑھا جاتا ہے۔",
     "source_address_label": "سائٹ یا ریپوزٹری کا پتہ",
@@ -6854,7 +6852,6 @@
     "source_card_elsewhere_message": "{name} کہیں اور پڑھی باتوں کی وجہ سے پوچھ رہا ہے: کوئی صفحہ یا تبصرہ۔",
     "source_card_ours_message": "{source} آپ کا ہے: {name} اب اس وجہ سے نہیں پوچھتا۔",
     "source_searching_label": "{project} کے ذرائع میں تلاش جاری ہے",
-    "source_known_title": "Postdot {project} کے بارے میں کیا جانتا ہے",
     "chart_one_day_message": "سب ایک ہی دن: {day}۔",
     "chart_most_message": "سب سے زیادہ: {count}، {day}۔",
     "source_page_count": [
@@ -7040,5 +7037,95 @@
         }
     ],
     "guideline_menu_label": "“{guideline}” کے اختیارات",
-    "dot_card_quote_label": "“{text}”"
+    "dot_card_quote_label": "“{text}”",
+    "project_bots_tab": "اسسٹنٹ اور بوٹس",
+    "project_bots_read_title": "یہ کیا پڑھتے ہیں",
+    "project_bots_write_title": "یہ کیسے لکھتے ہیں",
+    "project_bots_write_note": "رہنما ہدایات ہمیشہ طریقوں سے پہلے آتی ہیں۔",
+    "dot_writes_title": "یہ کیسے لکھتا ہے",
+    "guideline_label": "ایک رہنما ہدایت",
+    "method_label": "ایک طریقہ",
+    "method_library_title": "طریقے",
+    "method_library_description": "کام کرنے کا ایک انداز، ایک پوسٹ سے دکھایا گیا۔ پڑھنے کے لیے کوئی ایک کھولیں۔",
+    "method_in_project_label": "{project} میں",
+    "method_add_to_button": "{project} میں شامل کریں",
+    "method_last_post_title": "آپ کی پچھلی پوسٹ پر",
+    "method_try_button": "اپنی پچھلی پوسٹ پر آزمائیں",
+    "method_trying_message": "دونوں پوسٹس لکھی جا رہی ہیں…",
+    "method_try_failed_message": "پوسٹس نہیں لکھی جا سکیں۔ تھوڑی دیر میں دوبارہ کوشش کریں۔",
+    "method_no_post_message": "اثر یہاں دیکھنے کے لیے پہلی پوسٹ شائع کریں۔",
+    "method_full_message": "یہ پروجیکٹ پہلے ہی چار طریقے استعمال کرتا ہے۔ پہلے ایک ہٹائیں۔",
+    "method_without_label": "اس کے بغیر",
+    "method_with_label": "اس کے ساتھ",
+    "method_with_name_label": "“{name}” کے ساتھ",
+    "method_lines_title": "یہ جو کچھ کہتا ہے",
+    "method_wins_note": "آپ کی رہنما ہدایات ہمیشہ پہلے آتی ہیں۔",
+    "method_origin_postdot_label": "Postdot کا لکھا ہوا",
+    "method_origin_accounts_label": "{accounts} سے",
+    "method_origin_project_label": "جو آپ کے ہاں چلا، اس سے",
+    "method_origin_person_label": "آپ کے لیے بنایا گیا",
+    "method_keep_button": "طریقہ رکھیں",
+    "method_read_button": "طریقہ پڑھیں",
+    "method_kept_message": "طریقہ رکھا گیا: {name}",
+    "method_refused_message": "طریقہ رد کیا گیا: {name}",
+    "method_removed_message": "طریقہ ہٹایا گیا: {name}",
+    "method_scope_note": "{project} کی ہر پوسٹ کے کام آئے گا۔",
+    "method_line_label": "سطر {number}",
+    "method_remove_line_button": "یہ سطر ہٹائیں",
+    "method_add_line_button": "سطر شامل کریں",
+    "method_period_label": "{from} سے {to}",
+    "method_rhythm_label": "ہفتے میں {number}",
+    "method_silent_message": "{date} سے {network} پر کچھ نہیں۔",
+    "method_measure_label": "پسند، ہر پوسٹ کی اوسط",
+    "method_few_message": "کیا چلتا ہے، اس کے موازنے کے لیے پوسٹس بہت کم ہیں۔",
+    "method_kind_video_label": "ایک ویڈیو",
+    "method_kind_image_label": "ایک تصویر",
+    "method_kind_link_label": "ایک لنک",
+    "method_kind_quote_label": "کسی اور کی پوسٹ",
+    "method_kind_text_label": "صرف متن",
+    "method_network_pasted_label": "آپ کی چسپاں کی ہوئی پوسٹس",
+    "method_network_project_label": "آپ کا چینل",
+    "method_reading_accounts_label": "اکاؤنٹس پڑھے جا رہے ہیں",
+    "method_posts_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} پوسٹ",
+                "countPlural=other": "{c} پوسٹس"
+            }
+        }
+    ],
+    "method_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} طریقہ",
+                "countPlural=other": "{c} طریقے"
+            }
+        }
+    ],
+    "guideline_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} رہنما ہدایت",
+                "countPlural=other": "{c} رہنما ہدایات"
+            }
+        }
+    ]
 }

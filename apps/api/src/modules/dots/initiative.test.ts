@@ -227,18 +227,24 @@ describe('said and not written', () => {
 })
 
 describe('what each level changes', () => {
-    test('little: a warning leaves, an idea does not', async () => {
+    test('little: what the bot writes is its own judgement, with no other call to check it', async () => {
         await choose('little')
-        world.small = async () => ({ text: '{"send":false,"why":"an idea"}' })
-        world.mind = tells('Shall we thank them in a post?')
-        await world.comment(garden, about, 'Lovely garden')
-        await world.later(hour)
-        expect(world.sent).toEqual([])
-        world.small = async () => ({ text: '{"send":true,"why":"a warning"}' })
+        let checks = 0
+        world.small = async () => {
+            checks += 1
+            return { text: '{"send":false,"why":"no"}' }
+        }
         world.mind = tells('Somebody says that the address in the post is wrong.')
         await world.comment(garden, about, 'This address is wrong')
         await world.later(hour)
         expect(await said()).toContain('Somebody says that the address in the post is wrong.')
+        expect(checks).toBe(0)
+
+        world.seen.length = 0
+        world.mind = () => 'At ten. Is it for Saturday?'
+        await say('When do we open?')
+        expect((await said()).at(-1)).toBe('At ten. Is it for Saturday?')
+        expect(world.seen).toHaveLength(1)
     })
 
     test('little: no card nobody asked for, and what it may do alone it still does', async () => {
@@ -258,16 +264,6 @@ describe('what each level changes', () => {
                 : 'Done.'
         await say('Write a draft about watering')
         expect((await conversation()).lines.some(line => line.text === 'create_draft')).toBe(true)
-    })
-
-    test('little: an answer that ends on a question is looked at again', async () => {
-        await choose('little')
-        world.mind = ({ turn }) =>
-            turn.includes('check by Postdot')
-                ? 'On Saturday at ten.'
-                : 'At ten. Shall I write a post?'
-        await say('When do we open?')
-        expect((await said()).at(-1)).toBe('On Saturday at ten.')
     })
 
     test('a lot: after a quiet day it looks for an occasion, once, and not at night', async () => {

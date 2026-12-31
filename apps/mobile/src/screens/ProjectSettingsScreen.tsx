@@ -1,12 +1,7 @@
-import {
-    projectGuidelineMaxLength,
-    projectGuidelineTopics,
-    type ProjectGuidelineTopic,
-} from '@postdot/core'
 import { latePostLimitOptions, latePostLimitText } from '@postdot/core/late-posts'
 import { useRouter } from 'expo-router'
 import { useMemo, useState } from 'react'
-import { Keyboard, Pressable, RefreshControl, Share, Text, View } from 'react-native'
+import { Pressable, RefreshControl, Share, Text, View } from 'react-native'
 
 import { ChoiceRow } from '../components/ChoiceRow'
 import { SolarIcon } from '../components/Icon'
@@ -22,57 +17,34 @@ import { TextField as LineField } from '../components/primitives/TextField'
 import { Toggle } from '../components/primitives/Toggle'
 import { ArchivesBlock } from '../components/project/ArchivesBlock'
 import { Block } from '../components/project/Block'
+import { BotsBlock } from '../components/project/BotsBlock'
 import { FeedsBlock } from '../components/project/FeedsBlock'
 import { IdentityBlock } from '../components/project/IdentityBlock'
 import { LifecycleBlock } from '../components/project/LifecycleBlock'
 import { RetentionBlock } from '../components/project/RetentionBlock'
-import { SourcesBlock } from '../components/project/SourcesBlock'
 import { WebhooksBlock } from '../components/project/WebhooksBlock'
 import { showToast } from '../components/Toast'
-import { ConfirmSubject, ErrorBanner, MutedText, PickerRow, TextField } from '../components/ui'
-import { isAuthenticationError, listChannels, MobileApiError } from '../lib/api'
-import { formatDate, formatDay, formatLocaleNumber, formatZoneTime } from '../lib/dates'
+import { ConfirmSubject, ErrorBanner, MutedText } from '../components/ui'
+import { isAuthenticationError } from '../lib/api'
+import { formatDay, formatZoneTime } from '../lib/dates'
 import type { MobileLocale } from '../lib/i18n'
-import { formatList } from '../lib/list-format'
 import {
     createShareLink,
-    deleteGuideline,
     readProjectSettings,
-    saveGuideline,
     setLateLimit,
     setRemovalAllowed,
     setTimeZone,
     turnOffShareLink,
-    type Guideline,
     type ShareLink,
     type ShareLinkDays,
 } from '../lib/project-settings'
 import { invalidateProjectQueries, queryCache, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
-import { studioKey, type Say, type StudioMessageKey } from '../lib/studio-messages'
+import { studioKey, type StudioMessageKey } from '../lib/studio-messages'
 import { contentTextStyle } from '../lib/text-direction'
 import { fontFor } from '../lib/theme'
 import { findTimeZones } from '../lib/time-zones'
 import { useCachedQuery } from '../lib/use-query'
-
-const topics: Readonly<Record<ProjectGuidelineTopic, StudioMessageKey>> = {
-    language: studioKey('memory_topic_language'),
-    tone: studioKey('memory_topic_tone'),
-    length: studioKey('memory_topic_length'),
-    format: studioKey('memory_topic_format'),
-    audience: studioKey('memory_topic_audience'),
-    channels: studioKey('memory_topic_channels'),
-    scheduling: studioKey('memory_topic_scheduling'),
-    workflow: studioKey('memory_topic_workflow'),
-    other: studioKey('memory_topic_other'),
-    emoji: studioKey('guideline_topic_emoji'),
-    vocabulary: studioKey('guideline_topic_vocabulary'),
-}
-
-const refusals: Readonly<Record<string, StudioMessageKey>> = {
-    guidelines_full: studioKey('guideline_full'),
-    guideline_changed: studioKey('guideline_changed'),
-}
 
 const validity: readonly (readonly [ShareLinkDays, StudioMessageKey])[] = [
     [7, studioKey('share_links_seven_days')],
@@ -81,27 +53,11 @@ const validity: readonly (readonly [ShareLinkDays, StudioMessageKey])[] = [
     [null, studioKey('share_links_no_expiration')],
 ]
 
-/** Where a rule comes from: the posts they chose, the words they said, or who wrote it. */
-function guidelineOrigin(guideline: Guideline, locale: MobileLocale, say: Say): string {
-    const date = formatDate(locale, guideline.updatedAt)
-    const posts = guideline.origins?.length ?? 0
-    if (posts > 0) return say('guideline_posts_label', { count: posts, date })
-    if (guideline.basis !== null)
-        return say('guideline_words_label', { basis: guideline.basis, date })
-    return guideline.createdByName === null
-        ? date
-        : say('guideline_added', { author: guideline.createdByName, date })
-}
-
-/** The server's own limit on the channels of one guideline. */
-const MAX_CHANNELS = 10
 /** More zones than a screen shows help nobody: typing narrows them. */
 const SHOWN_ZONES = 40
 
 type Opened =
     | { readonly kind: 'zone' }
-    | { readonly kind: 'guideline'; readonly guideline: Guideline | null }
-    | { readonly kind: 'delete'; readonly guideline: Guideline }
     | { readonly kind: 'link' }
     | { readonly kind: 'address'; readonly url: string }
     | { readonly kind: 'turn-off'; readonly link: ShareLink }
@@ -123,15 +79,6 @@ export function ProjectSettingsScreen({ onClose }: { readonly onClose: () => voi
         async () =>
             client === null || projectId === null ? null : readProjectSettings(client, projectId)
     )
-    const channels = useCachedQuery(
-        projectId === null ? null : queryKeys.channels(projectId),
-        async signal =>
-            client === null || projectId === null ? [] : listChannels(client, projectId, signal)
-    )
-    const channelName = (id: string) =>
-        channels.data?.find(channel => channel.id === id)?.name ??
-        say('guideline_unavailable_channel')
-
     async function change(work: () => Promise<Opened | null>) {
         if (projectId === null || busy) return
         setBusy(true)
@@ -140,8 +87,7 @@ export function ProjectSettingsScreen({ onClose }: { readonly onClose: () => voi
             setOpened(await work())
         } catch (caught) {
             if (isAuthenticationError(caught)) void expireSession()
-            const known = caught instanceof MobileApiError ? refusals[caught.code] : undefined
-            setError(known === undefined ? say('guideline_save_error') : say(known))
+            setError(say('guideline_save_error'))
         } finally {
             setBusy(false)
             queryCache.invalidate(queryKeys.projectSettings(projectId))
@@ -158,7 +104,7 @@ export function ProjectSettingsScreen({ onClose }: { readonly onClose: () => voi
     return (
         <>
             <Page title={say('nav_project_configuration')} onClose={onClose} query={query}>
-                {({ removal, lateLimit, guidelines, canGuide, links }) => (
+                {({ removal, lateLimit, links }) => (
                     <PageScroll
                         contentContainerStyle={{ padding: 12, paddingBottom: 48, gap: 24 }}
                         refreshControl={
@@ -263,43 +209,7 @@ export function ProjectSettingsScreen({ onClose }: { readonly onClose: () => voi
                                 />
                             </GroupedSection>
                         </Block>
-                        <SourcesBlock />
-                        <Block note={say('guideline_description')}>
-                            <GroupedSection title={say('guideline_title')}>
-                                {guidelines.map(guideline => (
-                                    <Entry
-                                        key={guideline.id}
-                                        text={guideline.statement}
-                                        note={[
-                                            formatList(locale, [
-                                                say(topics[guideline.topic]),
-                                                ...(guideline.channelIds ?? []).map(channelName),
-                                            ]),
-                                            guidelineOrigin(guideline, locale, say),
-                                            ...(guideline.origins ?? []).map(({ title }) => title),
-                                        ].join('\n')}
-                                        {...(canGuide
-                                            ? {
-                                                  onPress: () =>
-                                                      open({ kind: 'guideline', guideline }),
-                                              }
-                                            : {})}
-                                    />
-                                ))}
-                                {canGuide ? (
-                                    <SettingsRow
-                                        icon={
-                                            <SolarIcon name="plus" color={theme.muted} size={22} />
-                                        }
-                                        label={say('guideline_add')}
-                                        showChevron={false}
-                                        onPress={() => open({ kind: 'guideline', guideline: null })}
-                                    />
-                                ) : guidelines.length === 0 ? (
-                                    <SettingsRow label={say('guideline_empty')} />
-                                ) : null}
-                            </GroupedSection>
-                        </Block>
+                        <BotsBlock />
                         <MarketingBlock />
                         {links === null ? null : (
                             <Block note={say('share_links_description')}>
@@ -371,36 +281,6 @@ export function ProjectSettingsScreen({ onClose }: { readonly onClose: () => voi
                             })
                         }
                     />
-                ) : opened?.kind === 'guideline' ? (
-                    <GuidelinePanel
-                        key={opened.guideline?.id ?? 'new'}
-                        guideline={opened.guideline}
-                        channels={channels.data ?? []}
-                        channelName={channelName}
-                        busy={busy}
-                        onSave={input =>
-                            void change(async () => {
-                                await saveGuideline(client, projectId, input, opened.guideline)
-                                return null
-                            })
-                        }
-                        onDelete={guideline => open({ kind: 'delete', guideline })}
-                    />
-                ) : opened?.kind === 'delete' ? (
-                    <View style={{ gap: 12 }}>
-                        <ConfirmSubject title={opened.guideline.statement} />
-                        <ActionButton
-                            variant="destructive"
-                            label={say('guideline_confirm_delete')}
-                            loading={busy}
-                            onPress={() =>
-                                void change(async () => {
-                                    await deleteGuideline(client, projectId, opened.guideline)
-                                    return null
-                                })
-                            }
-                        />
-                    </View>
                 ) : opened?.kind === 'link' ? (
                     <LinkPanel
                         busy={busy}
@@ -457,10 +337,6 @@ function titleOf(opened: Opened, say: ReturnType<typeof useApp>['say']): string 
     switch (opened.kind) {
         case 'zone':
             return say('project_timezone_label')
-        case 'guideline':
-            return opened.guideline === null ? say('guideline_add') : say('guideline_statement')
-        case 'delete':
-            return say('guideline_confirm_delete')
         case 'link':
             return say('review_links_create')
         case 'address':
@@ -556,114 +432,6 @@ function clockIn(timeZone: string, locale: MobileLocale): string {
     } catch {
         return ''
     }
-}
-
-function GuidelinePanel({
-    guideline,
-    channels,
-    channelName,
-    busy,
-    onSave,
-    onDelete,
-}: {
-    readonly guideline: Guideline | null
-    readonly channels: readonly { readonly id: string }[]
-    readonly channelName: (id: string) => string
-    readonly busy: boolean
-    readonly onSave: (input: Pick<Guideline, 'topic' | 'statement' | 'channelIds'>) => void
-    readonly onDelete: (guideline: Guideline) => void
-}) {
-    const { say, locale } = useApp()
-    const [topic, setTopic] = useState<ProjectGuidelineTopic>(guideline?.topic ?? 'tone')
-    const [statement, setStatement] = useState(guideline?.statement ?? '')
-    const [chosen, setChosen] = useState<readonly string[]>(guideline?.channelIds ?? [])
-    const [choosing, setChoosing] = useState<'topic' | 'channels' | null>(null)
-    const choose = (list: 'topic' | 'channels') => {
-        Keyboard.dismiss()
-        setChoosing(choosing === list ? null : list)
-    }
-    // A channel the project no longer has stays listed, so that it can be taken off.
-    const options = [...new Set([...channels.map(({ id }) => id), ...chosen])]
-    return (
-        <View style={{ gap: 14 }}>
-            <TextField
-                multiline
-                label={say('guideline_statement')}
-                value={statement}
-                onChangeText={text => setStatement(text.slice(0, projectGuidelineMaxLength))}
-                placeholder={say('guideline_example')}
-                autoCapitalize="sentences"
-                editable={!busy}
-            />
-            <PickerRow
-                label={say('memory_topic_label')}
-                value={say(topics[topic])}
-                onPress={() => choose('topic')}
-            />
-            {choosing === 'topic'
-                ? projectGuidelineTopics.map(id => (
-                      <ChoiceRow
-                          key={id}
-                          only
-                          label={say(topics[id])}
-                          checked={id === topic}
-                          onPress={() => {
-                              setTopic(id)
-                              setChoosing(null)
-                          }}
-                      />
-                  ))
-                : null}
-            {options.length === 0 ? null : (
-                <PickerRow
-                    label={say('nav_channels')}
-                    value={
-                        chosen.length === 0
-                            ? say('guideline_all_channels')
-                            : say('guideline_selected_channels', {
-                                  count: formatLocaleNumber(locale, chosen.length),
-                              })
-                    }
-                    onPress={() => choose('channels')}
-                />
-            )}
-            {choosing === 'channels'
-                ? options.map(id => (
-                      <ChoiceRow
-                          key={id}
-                          label={channelName(id)}
-                          checked={chosen.includes(id)}
-                          disabled={chosen.length >= MAX_CHANNELS && !chosen.includes(id)}
-                          onPress={() =>
-                              setChosen(now =>
-                                  now.includes(id) ? now.filter(one => one !== id) : [...now, id]
-                              )
-                          }
-                      />
-                  ))
-                : null}
-            <ActionButton
-                label={say('common_save')}
-                loading={busy}
-                disabled={busy || statement.trim() === ''}
-                onPress={() =>
-                    onSave({
-                        topic,
-                        statement: statement.trim(),
-                        channelIds: chosen.length === 0 ? null : chosen,
-                    })
-                }
-            />
-            {guideline === null ? null : (
-                <ActionButton
-                    variant="ghost"
-                    label={say('common_delete')}
-                    disabled={busy}
-                    onPress={() => onDelete(guideline)}
-                />
-            )}
-        </View>
-    )
 }
 
 function LinkPanel({

@@ -369,6 +369,9 @@ export const queryKeys = {
     projectSources: (projectId: string) => `${queryKeys.project(projectId)}sources`,
     projectSource: (projectId: string, sourceId: string) =>
         `${queryKeys.projectSources(projectId)}/${sourceId}`,
+    projectMethods: (projectId: string) => `${queryKeys.project(projectId)}methods`,
+    projectMethod: (projectId: string, id: string, language: string) =>
+        `${queryKeys.projectMethods(projectId)}/${id}:${language}`,
     projectSettings: (projectId: string) => `${queryKeys.project(projectId)}settings`,
     projectFeeds: (projectId: string) => `${queryKeys.project(projectId)}feeds`,
     webhooks: (projectId: string) => `${queryKeys.project(projectId)}webhooks`,

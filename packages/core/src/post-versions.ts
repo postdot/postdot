@@ -54,9 +54,27 @@ export interface PostVersions {
     readonly chosen: number | null
     readonly state: PostVersionsState
     readonly postId: string | null
+    /** The method these show without and with (ADR-122); null for plain versions. */
+    readonly methodId?: string | null
     readonly revision: number
     readonly createdAt: number
 }
+
+/** The two texts of a method, named by what they are and not by whoever wrote them. */
+export const namedVersions = (
+    set: PostVersions,
+    names: { readonly without: string; readonly with: string }
+): PostVersions =>
+    set.methodId == null
+        ? set
+        : {
+              ...set,
+              versions: set.versions.map((version, index) =>
+                  index > 1
+                      ? version
+                      : { ...version, name: index === 0 ? names.without : names.with }
+              ),
+          }
 
 /** Something a project may keep of how it speaks. */
 export interface VoiceNote {
@@ -72,7 +90,8 @@ export interface VoiceNote {
     readonly canDecide: boolean
 }
 
-const words = (text: string) =>
+/** The words of a text, whatever the accents, case and punctuation. */
+export const postWords = (text: string) =>
     text
         .normalize('NFKD')
         .replace(/\p{M}/gu, '')
@@ -84,14 +103,14 @@ const unspaced = (list: readonly string[]) => list.join('').length / Math.max(1,
 
 /** Pairs of neighbors: two texts share their facts, not the way they are put. */
 function pairs(text: string): ReadonlySet<string> {
-    const list = words(text)
+    const list = postWords(text)
     const units = unspaced(list) ? [...list.join('')] : list
     return new Set(units.slice(1).map((word, index) => `${units[index]} ${word}`))
 }
 
 /** What a text tells, whatever the order: its longer words by their beginning, and its numbers. */
 function told(text: string): ReadonlySet<string> {
-    const list = words(text)
+    const list = postWords(text)
     return unspaced(list)
         ? pairs(text)
         : new Set(
@@ -112,7 +131,7 @@ function tellsTheSame(left: string, right: string): number | null {
 export function postTextLikeness(left: string, right: string): number {
     const [a, b] = [pairs(left), pairs(right)]
     if (a.size === 0 || b.size === 0)
-        return words(left).join(' ') === words(right).join(' ') ? 1 : 0
+        return postWords(left).join(' ') === postWords(right).join(' ') ? 1 : 0
     let shared = 0
     for (const pair of a) if (b.has(pair)) shared += 1
     // The same text with one sentence more is the same text; a short one shares its facts.
@@ -120,7 +139,7 @@ export function postTextLikeness(left: string, right: string): number {
 }
 
 const opening = (text: string) => {
-    const first = words(text).slice(0, 5)
+    const first = postWords(text).slice(0, 5)
     return first.length < 5 ? null : first.join(' ')
 }
 
@@ -147,12 +166,12 @@ export function repeatedVersions(texts: readonly string[], strictly = false): re
 }
 
 /** The name of a way, as it is compared: "Dead-pan" and "dead pan" are one. */
-export const voiceWayKey = (name: string) => words(name).join(' ').slice(0, 80)
+export const voiceWayKey = (name: string) => postWords(name).join(' ').slice(0, 80)
 
 /** Whether somebody wrote these words, whatever the accents, case and punctuation. */
 export function wroteWords(said: string, quoted: unknown): boolean {
-    const wanted = typeof quoted === 'string' ? words(quoted).join(' ') : ''
-    return wanted !== '' && ` ${words(said).join(' ')} `.includes(` ${wanted} `)
+    const wanted = typeof quoted === 'string' ? postWords(quoted).join(' ') : ''
+    return wanted !== '' && ` ${postWords(said).join(' ')} `.includes(` ${wanted} `)
 }
 
 /** Where a block stands in its conversation. */
@@ -182,7 +201,9 @@ export function placesOf<Item>(
             ? block.versionsId
             : block?.kind === 'voice-note'
               ? block.noteId
-              : null
+              : block?.kind === 'method'
+                ? block.methodId
+                : null
     const spoke = list.map(item => item.theirs).lastIndexOf(true)
     const last = list
         .slice(spoke + 1)

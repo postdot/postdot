@@ -250,16 +250,49 @@ export function createVoiceService(options: {
             chosen: taken ? record.chosen : null,
             state,
             postId: publications.size === 0 ? null : record.postId,
+            methodId: record.methodId,
             revision: record.revision,
             createdAt: record.createdAt,
         }
+    }
+
+    /** Leaves out the versions that tell what another one tells, or asks for them again. */
+    function distinct(key: string, all: readonly PostVersion[]): PostVersion[] {
+        // Said once; then what differs is shown, rather than asking a small model again and again.
+        const before = refusals.get(key)
+        const tries = before !== undefined && before.at > now() - retried ? before.tries : 0
+        const refuse = (message: string) => {
+            refusals.set(key, { at: now(), tries: tries + 1 })
+            return new VoiceError(422, 'versions_too_close', message)
+        }
+        const main = all.map(({ texts }) => Object.values(texts)[0]!)
+        let repeated = repeatedVersions(main, true)
+        if (tries === 0 && repeated.length > 0) {
+            const names = repeated.map(index => all[index]!.name).join(', ')
+            throw refuse(
+                `Too close: ${names} tells the same things as another version, and another order or other words change nothing. Send all of them again, with that one written anew: it keeps the news and what a reader needs to come or buy, leaves out what the others explain, and tells or jokes about something they do not.`
+            )
+        }
+        // A subject with few facts leaves no other way: each only has to add something then.
+        if (all.length - repeated.length < postVersionsMin) repeated = repeatedVersions(main)
+        const versions = all.filter((_, index) => !repeated.includes(index))
+        if (versions.length < postVersionsMin)
+            throw refuse(
+                tries < 2
+                    ? 'Still the same: both tell everything. One last time, send two. The first says the news in one plain sentence and leaves every other fact out. The second starts from one of those other facts, or laughs at the project.'
+                    : 'Still the same text. Do not try again: write one post.'
+            )
+        refusals.delete(key)
+        return versions
     }
 
     async function propose(
         userId: string,
         projectId: string,
         input: VersionsProposal,
-        api: AssistantApi
+        api: AssistantApi,
+        /** The method these two texts are without and with (ADR-122): neither is ever left out. */
+        methodId: string | null = null
     ): Promise<PostVersions> {
         const project = await writableBy(userId, projectId)
         const known = ((await manual.listChannels(projectId, userId)) ?? []).filter(
@@ -324,32 +357,7 @@ export function createVoiceService(options: {
                     throw invalid(`${name} does not fit ${channel.name}: ${wrong[0]!.message}`)
             }
         }
-        // Said once; then what differs is shown, rather than asking a small model again and again.
-        const key = `${userId} ${projectId}`
-        const before = refusals.get(key)
-        const tries = before !== undefined && before.at > now() - retried ? before.tries : 0
-        const refuse = (message: string) => {
-            refusals.set(key, { at: now(), tries: tries + 1 })
-            return new VoiceError(422, 'versions_too_close', message)
-        }
-        const main = versions.map(({ texts }) => Object.values(texts)[0]!)
-        let repeated = repeatedVersions(main, true)
-        if (tries === 0 && repeated.length > 0) {
-            const names = repeated.map(index => versions[index]!.name).join(', ')
-            throw refuse(
-                `Too close: ${names} tells the same things as another version, and another order or other words change nothing. Send all of them again, with that one written anew: it keeps the news and what a reader needs to come or buy, leaves out what the others explain, and tells or jokes about something they do not.`
-            )
-        }
-        // A subject with few facts leaves no other way: each only has to add something then.
-        if (versions.length - repeated.length < postVersionsMin) repeated = repeatedVersions(main)
-        versions = versions.filter((_, index) => !repeated.includes(index))
-        if (versions.length < postVersionsMin)
-            throw refuse(
-                tries < 2
-                    ? 'Still the same: both tell everything. One last time, send two. The first says the news in one plain sentence and leaves every other fact out. The second starts from one of those other facts, or laughs at the project.'
-                    : 'Still the same text. Do not try again: write one post.'
-            )
-        refusals.delete(key)
+        if (methodId === null) versions = distinct(`${userId} ${projectId}`, versions)
 
         let given: number | undefined
         const media = []
@@ -393,6 +401,7 @@ export function createVoiceService(options: {
             publications:
                 editor === null ? {} : { [editor.publication.channelId]: editor.publication.id },
             createdBy: userId,
+            methodId,
             createdAt: now(),
         })
         return view(userId, projectId, id)
@@ -494,8 +503,8 @@ export function createVoiceService(options: {
                 ? before.versions
                 : [...before.versions, { name, texts }].slice(-versionsKept)
         const chosen = text === '' ? input.chosen[0]! : versions.length - 1
-        // A mix says nothing about one way.
-        const way = picked.length > 1 ? null : voiceWayKey(first.name)
+        // A mix says nothing about one way, and a method is not a voice.
+        const way = picked.length > 1 || before.methodId != null ? null : voiceWayKey(first.name)
         const channels = ((await manual.listChannels(projectId, userId)) ?? []).filter(item =>
             names.some(({ id }) => id === item.id)
         )

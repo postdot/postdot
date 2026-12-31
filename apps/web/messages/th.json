@@ -5030,7 +5030,6 @@
     "project_video_retention_load_failed": "โหลดระยะเวลาเก็บวิดีโอไม่ได้",
     "media_capacity_exhausted": "พื้นที่เก็บสื่อของการติดตั้งเต็มแล้ว โปรดเพิ่มพื้นที่ว่างก่อนอัปโหลดอีกครั้ง",
     "guideline_title": "แนวทาง",
-    "guideline_description": "น้ำเสียง ภาษา และสไตล์สำหรับฉบับร่างของผู้ช่วย",
     "guideline_empty": "ยังไม่มีแนวทาง",
     "guideline_statement": "แนวทาง",
     "guideline_example": "ใช้น้ำเสียงอบอุ่นและตรงไปตรงมา",
@@ -6795,7 +6794,6 @@
     "assistant_budgets_bots_label": "จำนวน{bots}ต่อคน",
     "assistant_budgets_bots_note": "จำนวนสูงสุดต่อคน 1 ถึง 50 รายการที่มีอยู่แล้วจะยังคงอยู่",
     "source_tab": "แหล่งข้อมูล",
-    "source_heading_title": "สิ่งที่ Postdot อ่านได้",
     "source_description": "ผู้ช่วยและ{bots}ของ {project} ค้นหาคำตอบจากที่นี่",
     "source_daily_note": "อ่านซ้ำทุกวัน",
     "source_address_label": "ที่อยู่ของเว็บไซต์หรือที่เก็บโค้ด",
@@ -6848,7 +6846,6 @@
     "source_card_elsewhere_message": "{name} ถามเพราะสิ่งที่อ่านจากที่อื่น เช่น หน้าเว็บหรือความคิดเห็น",
     "source_card_ours_message": "{source} เป็นของคุณ: {name} จะไม่ถามด้วยเหตุนี้อีก",
     "source_searching_label": "กำลังค้นหาในแหล่งข้อมูลของ {project}",
-    "source_known_title": "สิ่งที่ Postdot รู้เกี่ยวกับ {project}",
     "chart_one_day_message": "ทั้งหมดในวันเดียว: {day}",
     "chart_most_message": "มากที่สุด: {count}, {day}",
     "source_page_count": [
@@ -7034,5 +7031,95 @@
         }
     ],
     "guideline_menu_label": "ตัวเลือกของ “{guideline}”",
-    "dot_card_quote_label": "“{text}”"
+    "dot_card_quote_label": "“{text}”",
+    "project_bots_tab": "ผู้ช่วยและบอต",
+    "project_bots_read_title": "สิ่งที่อ่าน",
+    "project_bots_write_title": "วิธีเขียน",
+    "project_bots_write_note": "แนวทางมาก่อนวิธีการเสมอ",
+    "dot_writes_title": "วิธีเขียน",
+    "guideline_label": "แนวทาง",
+    "method_label": "วิธีการ",
+    "method_library_title": "วิธีการ",
+    "method_library_description": "วิธีลงมือทำ แสดงให้เห็นด้วยโพสต์หนึ่งโพสต์ เปิดเพื่ออ่าน",
+    "method_in_project_label": "ใน {project}",
+    "method_add_to_button": "เพิ่มใน {project}",
+    "method_last_post_title": "กับโพสต์ล่าสุดของคุณ",
+    "method_try_button": "ลองกับโพสต์ล่าสุดของคุณ",
+    "method_trying_message": "กำลังเขียนทั้งสองโพสต์…",
+    "method_try_failed_message": "เขียนโพสต์ไม่ได้ ลองอีกครั้งในอีกสักครู่",
+    "method_no_post_message": "เผยแพร่โพสต์แรกเพื่อดูผลที่นี่",
+    "method_full_message": "โปรเจกต์นี้ใช้วิธีการครบสี่อย่างแล้ว นำออกหนึ่งอย่างก่อน",
+    "method_without_label": "ไม่ใช้",
+    "method_with_label": "ใช้",
+    "method_with_name_label": "ใช้ “{name}”",
+    "method_lines_title": "เนื้อหาทั้งหมด",
+    "method_wins_note": "แนวทางของคุณมาก่อนเสมอ",
+    "method_origin_postdot_label": "เขียนโดย Postdot",
+    "method_origin_accounts_label": "จาก {accounts}",
+    "method_origin_project_label": "จากสิ่งที่ได้ผลกับคุณ",
+    "method_origin_person_label": "ทำขึ้นเพื่อคุณ",
+    "method_keep_button": "เก็บวิธีการนี้",
+    "method_read_button": "อ่านวิธีการ",
+    "method_kept_message": "เก็บวิธีการแล้ว: {name}",
+    "method_refused_message": "ปฏิเสธวิธีการแล้ว: {name}",
+    "method_removed_message": "นำวิธีการออกแล้ว: {name}",
+    "method_scope_note": "จะใช้กับทุกโพสต์ของ {project}",
+    "method_line_label": "บรรทัด {number}",
+    "method_remove_line_button": "ลบบรรทัดนี้",
+    "method_add_line_button": "เพิ่มบรรทัด",
+    "method_period_label": "{from} ถึง {to}",
+    "method_rhythm_label": "{number} ต่อสัปดาห์",
+    "method_silent_message": "ไม่มีอะไรใน {network} ตั้งแต่ {date}",
+    "method_measure_label": "จำนวนถูกใจ เฉลี่ยต่อโพสต์",
+    "method_few_message": "โพสต์น้อยเกินไปที่จะเทียบว่าอะไรได้ผล",
+    "method_kind_video_label": "วิดีโอ",
+    "method_kind_image_label": "รูปภาพ",
+    "method_kind_link_label": "ลิงก์",
+    "method_kind_quote_label": "โพสต์ของคนอื่น",
+    "method_kind_text_label": "ข้อความอย่างเดียว",
+    "method_network_pasted_label": "โพสต์ที่คุณวาง",
+    "method_network_project_label": "ช่องของคุณ",
+    "method_reading_accounts_label": "กำลังอ่านบัญชี",
+    "method_posts_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} โพสต์",
+                "countPlural=other": "{c} โพสต์"
+            }
+        }
+    ],
+    "method_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} วิธีการ",
+                "countPlural=other": "{c} วิธีการ"
+            }
+        }
+    ],
+    "guideline_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} แนวทาง",
+                "countPlural=other": "{c} แนวทาง"
+            }
+        }
+    ]
 }

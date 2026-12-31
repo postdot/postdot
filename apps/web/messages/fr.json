@@ -5126,7 +5126,6 @@
     "project_video_retention_load_failed": "La conservation des vidéos n’a pas pu être chargée.",
     "media_capacity_exhausted": "Le stockage de médias est plein. Libérez de l’espace avant de réessayer.",
     "guideline_title": "Consignes",
-    "guideline_description": "Voix, langue et style des brouillons de l’Assistant.",
     "guideline_empty": "Aucune consigne pour le moment.",
     "guideline_statement": "Consigne",
     "guideline_example": "Adopter un ton chaleureux et direct.",
@@ -6899,7 +6898,6 @@
     "assistant_budgets_bots_label": "{bots} par personne",
     "assistant_budgets_bots_note": "Le maximum par personne, de 1 à 50. Ceux qui existent déjà restent.",
     "source_tab": "Sources",
-    "source_heading_title": "Ce que Postdot peut lire",
     "source_description": "L’Assistant et les {bots} de {project} y cherchent leurs réponses.",
     "source_daily_note": "Relu chaque jour.",
     "source_address_label": "Adresse du site ou du dépôt",
@@ -6952,7 +6950,6 @@
     "source_card_elsewhere_message": "{name} demande à cause de ce qu’il a lu ailleurs : une page, un commentaire.",
     "source_card_ours_message": "{source} est à vous : {name} ne demande plus pour cette raison.",
     "source_searching_label": "Cherche dans les sources de {project}",
-    "source_known_title": "Ce que Postdot sait de {project}",
     "chart_one_day_message": "Toutes le même jour : {day}.",
     "chart_most_message": "Le plus : {count}, {day}.",
     "source_page_count": [
@@ -7148,5 +7145,98 @@
         }
     ],
     "guideline_menu_label": "Options de « {guideline} »",
-    "dot_card_quote_label": "« {text} »"
+    "dot_card_quote_label": "« {text} »",
+    "project_bots_tab": "Assistant et bots",
+    "project_bots_read_title": "Ce qu’ils lisent",
+    "project_bots_write_title": "Comment ils écrivent",
+    "project_bots_write_note": "Les consignes passent toujours avant les méthodes.",
+    "dot_writes_title": "Comment il écrit",
+    "guideline_label": "Une consigne",
+    "method_label": "Une méthode",
+    "method_library_title": "Méthodes",
+    "method_library_description": "Une façon de s’y prendre, montrée par un post. Ouvrez-en une pour la lire.",
+    "method_in_project_label": "Dans {project}",
+    "method_add_to_button": "Ajouter à {project}",
+    "method_last_post_title": "Sur votre dernier post",
+    "method_try_button": "Essayer sur votre dernier post",
+    "method_trying_message": "Écriture des deux posts…",
+    "method_try_failed_message": "Les posts n’ont pas pu être écrits. Réessayez dans un instant.",
+    "method_no_post_message": "Publiez un premier post pour voir l’effet ici.",
+    "method_full_message": "Ce projet utilise déjà quatre méthodes. Retirez-en une d’abord.",
+    "method_without_label": "Sans",
+    "method_with_label": "Avec",
+    "method_with_name_label": "Avec « {name} »",
+    "method_lines_title": "Tout ce qu’elle dit",
+    "method_wins_note": "Vos consignes passent toujours avant.",
+    "method_origin_postdot_label": "Écrite par Postdot",
+    "method_origin_accounts_label": "D’après {accounts}",
+    "method_origin_project_label": "D’après ce qui a marché chez vous",
+    "method_origin_person_label": "Faite pour vous",
+    "method_keep_button": "Garder la méthode",
+    "method_read_button": "Lire la méthode",
+    "method_kept_message": "Méthode gardée : {name}",
+    "method_refused_message": "Méthode refusée : {name}",
+    "method_removed_message": "Méthode retirée : {name}",
+    "method_scope_note": "Servira pour tous les posts de {project}.",
+    "method_line_label": "Ligne {number}",
+    "method_remove_line_button": "Enlever cette ligne",
+    "method_add_line_button": "Ajouter une ligne",
+    "method_period_label": "{from} à {to}",
+    "method_rhythm_label": "{number} par semaine",
+    "method_silent_message": "Plus rien sur {network} depuis le {date}.",
+    "method_measure_label": "J’aime, en moyenne par post",
+    "method_few_message": "Trop peu de posts pour comparer ce qui prend.",
+    "method_kind_video_label": "Une vidéo",
+    "method_kind_image_label": "Une image",
+    "method_kind_link_label": "Un lien",
+    "method_kind_quote_label": "Le post d’un autre",
+    "method_kind_text_label": "Du texte seul",
+    "method_network_pasted_label": "Posts que vous avez collés",
+    "method_network_project_label": "Votre canal",
+    "method_reading_accounts_label": "Lecture de comptes",
+    "method_posts_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} post",
+                "countPlural=many": "{c} posts",
+                "countPlural=other": "{c} posts"
+            }
+        }
+    ],
+    "method_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} méthode",
+                "countPlural=many": "{c} méthodes",
+                "countPlural=other": "{c} méthodes"
+            }
+        }
+    ],
+    "guideline_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} consigne",
+                "countPlural=many": "{c} consignes",
+                "countPlural=other": "{c} consignes"
+            }
+        }
+    ]
 }

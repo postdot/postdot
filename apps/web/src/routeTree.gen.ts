@@ -54,6 +54,7 @@ import { Route as DashboardBotsDotIdAboutRouteImport } from './routes/dashboard/
 import { Route as DashboardProjectsProjectIdAccessRouteImport } from './routes/dashboard/projects/$projectId/access'
 import { Route as DashboardProjectsProjectIdActivityRouteImport } from './routes/dashboard/projects/$projectId/activity'
 import { Route as DashboardProjectsProjectIdAutomationsRouteImport } from './routes/dashboard/projects/$projectId/automations'
+import { Route as DashboardProjectsProjectIdBotsRouteImport } from './routes/dashboard/projects/$projectId/bots'
 import { Route as DashboardProjectsProjectIdBrowserRouteImport } from './routes/dashboard/projects/$projectId/browser'
 import { Route as DashboardProjectsProjectIdCalendarRouteImport } from './routes/dashboard/projects/$projectId/calendar'
 import { Route as DashboardProjectsProjectIdChannelsRouteImport } from './routes/dashboard/projects/$projectId/channels'
@@ -62,6 +63,7 @@ import { Route as DashboardProjectsProjectIdInboxRouteImport } from './routes/da
 import { Route as DashboardProjectsProjectIdInvitationsRouteImport } from './routes/dashboard/projects/$projectId/invitations'
 import { Route as DashboardProjectsProjectIdLinksPageRouteImport } from './routes/dashboard/projects/$projectId/links-page'
 import { Route as DashboardProjectsProjectIdMediaRouteImport } from './routes/dashboard/projects/$projectId/media'
+import { Route as DashboardProjectsProjectIdMethodsRouteImport } from './routes/dashboard/projects/$projectId/methods'
 import { Route as DashboardProjectsProjectIdOverviewRouteImport } from './routes/dashboard/projects/$projectId/overview'
 import { Route as DashboardProjectsProjectIdPerformanceRouteImport } from './routes/dashboard/projects/$projectId/performance'
 import { Route as DashboardProjectsProjectIdQueueRouteImport } from './routes/dashboard/projects/$projectId/queue'
@@ -321,6 +323,12 @@ const DashboardProjectsProjectIdAutomationsRoute =
     path: '/automations',
     getParentRoute: () => DashboardProjectsProjectIdRoute,
   } as any)
+const DashboardProjectsProjectIdBotsRoute =
+  DashboardProjectsProjectIdBotsRouteImport.update({
+    id: '/bots',
+    path: '/bots',
+    getParentRoute: () => DashboardProjectsProjectIdRoute,
+  } as any)
 const DashboardProjectsProjectIdBrowserRoute =
   DashboardProjectsProjectIdBrowserRouteImport.update({
     id: '/browser',
@@ -367,6 +375,12 @@ const DashboardProjectsProjectIdMediaRoute =
   DashboardProjectsProjectIdMediaRouteImport.update({
     id: '/media',
     path: '/media',
+    getParentRoute: () => DashboardProjectsProjectIdRoute,
+  } as any)
+const DashboardProjectsProjectIdMethodsRoute =
+  DashboardProjectsProjectIdMethodsRouteImport.update({
+    id: '/methods',
+    path: '/methods',
     getParentRoute: () => DashboardProjectsProjectIdRoute,
   } as any)
 const DashboardProjectsProjectIdOverviewRoute =
@@ -493,6 +507,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/projects/$projectId/access': typeof DashboardProjectsProjectIdAccessRoute
   '/dashboard/projects/$projectId/activity': typeof DashboardProjectsProjectIdActivityRoute
   '/dashboard/projects/$projectId/automations': typeof DashboardProjectsProjectIdAutomationsRoute
+  '/dashboard/projects/$projectId/bots': typeof DashboardProjectsProjectIdBotsRoute
   '/dashboard/projects/$projectId/browser': typeof DashboardProjectsProjectIdBrowserRoute
   '/dashboard/projects/$projectId/calendar': typeof DashboardProjectsProjectIdCalendarRoute
   '/dashboard/projects/$projectId/channels': typeof DashboardProjectsProjectIdChannelsRoute
@@ -501,6 +516,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/projects/$projectId/invitations': typeof DashboardProjectsProjectIdInvitationsRoute
   '/dashboard/projects/$projectId/links-page': typeof DashboardProjectsProjectIdLinksPageRoute
   '/dashboard/projects/$projectId/media': typeof DashboardProjectsProjectIdMediaRoute
+  '/dashboard/projects/$projectId/methods': typeof DashboardProjectsProjectIdMethodsRoute
   '/dashboard/projects/$projectId/overview': typeof DashboardProjectsProjectIdOverviewRoute
   '/dashboard/projects/$projectId/performance': typeof DashboardProjectsProjectIdPerformanceRoute
   '/dashboard/projects/$projectId/queue': typeof DashboardProjectsProjectIdQueueRoute
@@ -559,6 +575,7 @@ export interface FileRoutesByTo {
   '/dashboard/projects/$projectId/access': typeof DashboardProjectsProjectIdAccessRoute
   '/dashboard/projects/$projectId/activity': typeof DashboardProjectsProjectIdActivityRoute
   '/dashboard/projects/$projectId/automations': typeof DashboardProjectsProjectIdAutomationsRoute
+  '/dashboard/projects/$projectId/bots': typeof DashboardProjectsProjectIdBotsRoute
   '/dashboard/projects/$projectId/browser': typeof DashboardProjectsProjectIdBrowserRoute
   '/dashboard/projects/$projectId/calendar': typeof DashboardProjectsProjectIdCalendarRoute
   '/dashboard/projects/$projectId/channels': typeof DashboardProjectsProjectIdChannelsRoute
@@ -567,6 +584,7 @@ export interface FileRoutesByTo {
   '/dashboard/projects/$projectId/invitations': typeof DashboardProjectsProjectIdInvitationsRoute
   '/dashboard/projects/$projectId/links-page': typeof DashboardProjectsProjectIdLinksPageRoute
   '/dashboard/projects/$projectId/media': typeof DashboardProjectsProjectIdMediaRoute
+  '/dashboard/projects/$projectId/methods': typeof DashboardProjectsProjectIdMethodsRoute
   '/dashboard/projects/$projectId/overview': typeof DashboardProjectsProjectIdOverviewRoute
   '/dashboard/projects/$projectId/performance': typeof DashboardProjectsProjectIdPerformanceRoute
   '/dashboard/projects/$projectId/queue': typeof DashboardProjectsProjectIdQueueRoute
@@ -628,6 +646,7 @@ export interface FileRoutesById {
   '/dashboard/projects/$projectId/access': typeof DashboardProjectsProjectIdAccessRoute
   '/dashboard/projects/$projectId/activity': typeof DashboardProjectsProjectIdActivityRoute
   '/dashboard/projects/$projectId/automations': typeof DashboardProjectsProjectIdAutomationsRoute
+  '/dashboard/projects/$projectId/bots': typeof DashboardProjectsProjectIdBotsRoute
   '/dashboard/projects/$projectId/browser': typeof DashboardProjectsProjectIdBrowserRoute
   '/dashboard/projects/$projectId/calendar': typeof DashboardProjectsProjectIdCalendarRoute
   '/dashboard/projects/$projectId/channels': typeof DashboardProjectsProjectIdChannelsRoute
@@ -636,6 +655,7 @@ export interface FileRoutesById {
   '/dashboard/projects/$projectId/invitations': typeof DashboardProjectsProjectIdInvitationsRoute
   '/dashboard/projects/$projectId/links-page': typeof DashboardProjectsProjectIdLinksPageRoute
   '/dashboard/projects/$projectId/media': typeof DashboardProjectsProjectIdMediaRoute
+  '/dashboard/projects/$projectId/methods': typeof DashboardProjectsProjectIdMethodsRoute
   '/dashboard/projects/$projectId/overview': typeof DashboardProjectsProjectIdOverviewRoute
   '/dashboard/projects/$projectId/performance': typeof DashboardProjectsProjectIdPerformanceRoute
   '/dashboard/projects/$projectId/queue': typeof DashboardProjectsProjectIdQueueRoute
@@ -698,6 +718,7 @@ export interface FileRouteTypes {
     | '/dashboard/projects/$projectId/access'
     | '/dashboard/projects/$projectId/activity'
     | '/dashboard/projects/$projectId/automations'
+    | '/dashboard/projects/$projectId/bots'
     | '/dashboard/projects/$projectId/browser'
     | '/dashboard/projects/$projectId/calendar'
     | '/dashboard/projects/$projectId/channels'
@@ -706,6 +727,7 @@ export interface FileRouteTypes {
     | '/dashboard/projects/$projectId/invitations'
     | '/dashboard/projects/$projectId/links-page'
     | '/dashboard/projects/$projectId/media'
+    | '/dashboard/projects/$projectId/methods'
     | '/dashboard/projects/$projectId/overview'
     | '/dashboard/projects/$projectId/performance'
     | '/dashboard/projects/$projectId/queue'
@@ -764,6 +786,7 @@ export interface FileRouteTypes {
     | '/dashboard/projects/$projectId/access'
     | '/dashboard/projects/$projectId/activity'
     | '/dashboard/projects/$projectId/automations'
+    | '/dashboard/projects/$projectId/bots'
     | '/dashboard/projects/$projectId/browser'
     | '/dashboard/projects/$projectId/calendar'
     | '/dashboard/projects/$projectId/channels'
@@ -772,6 +795,7 @@ export interface FileRouteTypes {
     | '/dashboard/projects/$projectId/invitations'
     | '/dashboard/projects/$projectId/links-page'
     | '/dashboard/projects/$projectId/media'
+    | '/dashboard/projects/$projectId/methods'
     | '/dashboard/projects/$projectId/overview'
     | '/dashboard/projects/$projectId/performance'
     | '/dashboard/projects/$projectId/queue'
@@ -832,6 +856,7 @@ export interface FileRouteTypes {
     | '/dashboard/projects/$projectId/access'
     | '/dashboard/projects/$projectId/activity'
     | '/dashboard/projects/$projectId/automations'
+    | '/dashboard/projects/$projectId/bots'
     | '/dashboard/projects/$projectId/browser'
     | '/dashboard/projects/$projectId/calendar'
     | '/dashboard/projects/$projectId/channels'
@@ -840,6 +865,7 @@ export interface FileRouteTypes {
     | '/dashboard/projects/$projectId/invitations'
     | '/dashboard/projects/$projectId/links-page'
     | '/dashboard/projects/$projectId/media'
+    | '/dashboard/projects/$projectId/methods'
     | '/dashboard/projects/$projectId/overview'
     | '/dashboard/projects/$projectId/performance'
     | '/dashboard/projects/$projectId/queue'
@@ -1191,6 +1217,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardProjectsProjectIdAutomationsRouteImport
       parentRoute: typeof DashboardProjectsProjectIdRoute
     }
+    '/dashboard/projects/$projectId/bots': {
+      id: '/dashboard/projects/$projectId/bots'
+      path: '/bots'
+      fullPath: '/dashboard/projects/$projectId/bots'
+      preLoaderRoute: typeof DashboardProjectsProjectIdBotsRouteImport
+      parentRoute: typeof DashboardProjectsProjectIdRoute
+    }
     '/dashboard/projects/$projectId/browser': {
       id: '/dashboard/projects/$projectId/browser'
       path: '/browser'
@@ -1245,6 +1278,13 @@ declare module '@tanstack/react-router' {
       path: '/media'
       fullPath: '/dashboard/projects/$projectId/media'
       preLoaderRoute: typeof DashboardProjectsProjectIdMediaRouteImport
+      parentRoute: typeof DashboardProjectsProjectIdRoute
+    }
+    '/dashboard/projects/$projectId/methods': {
+      id: '/dashboard/projects/$projectId/methods'
+      path: '/methods'
+      fullPath: '/dashboard/projects/$projectId/methods'
+      preLoaderRoute: typeof DashboardProjectsProjectIdMethodsRouteImport
       parentRoute: typeof DashboardProjectsProjectIdRoute
     }
     '/dashboard/projects/$projectId/overview': {
@@ -1369,6 +1409,7 @@ interface DashboardProjectsProjectIdRouteChildren {
   DashboardProjectsProjectIdAccessRoute: typeof DashboardProjectsProjectIdAccessRoute
   DashboardProjectsProjectIdActivityRoute: typeof DashboardProjectsProjectIdActivityRoute
   DashboardProjectsProjectIdAutomationsRoute: typeof DashboardProjectsProjectIdAutomationsRoute
+  DashboardProjectsProjectIdBotsRoute: typeof DashboardProjectsProjectIdBotsRoute
   DashboardProjectsProjectIdBrowserRoute: typeof DashboardProjectsProjectIdBrowserRoute
   DashboardProjectsProjectIdCalendarRoute: typeof DashboardProjectsProjectIdCalendarRoute
   DashboardProjectsProjectIdChannelsRoute: typeof DashboardProjectsProjectIdChannelsRoute
@@ -1377,6 +1418,7 @@ interface DashboardProjectsProjectIdRouteChildren {
   DashboardProjectsProjectIdInvitationsRoute: typeof DashboardProjectsProjectIdInvitationsRoute
   DashboardProjectsProjectIdLinksPageRoute: typeof DashboardProjectsProjectIdLinksPageRoute
   DashboardProjectsProjectIdMediaRoute: typeof DashboardProjectsProjectIdMediaRoute
+  DashboardProjectsProjectIdMethodsRoute: typeof DashboardProjectsProjectIdMethodsRoute
   DashboardProjectsProjectIdOverviewRoute: typeof DashboardProjectsProjectIdOverviewRoute
   DashboardProjectsProjectIdPerformanceRoute: typeof DashboardProjectsProjectIdPerformanceRoute
   DashboardProjectsProjectIdQueueRoute: typeof DashboardProjectsProjectIdQueueRoute
@@ -1397,6 +1439,7 @@ const DashboardProjectsProjectIdRouteChildren: DashboardProjectsProjectIdRouteCh
       DashboardProjectsProjectIdActivityRoute,
     DashboardProjectsProjectIdAutomationsRoute:
       DashboardProjectsProjectIdAutomationsRoute,
+    DashboardProjectsProjectIdBotsRoute: DashboardProjectsProjectIdBotsRoute,
     DashboardProjectsProjectIdBrowserRoute:
       DashboardProjectsProjectIdBrowserRoute,
     DashboardProjectsProjectIdCalendarRoute:
@@ -1410,6 +1453,8 @@ const DashboardProjectsProjectIdRouteChildren: DashboardProjectsProjectIdRouteCh
     DashboardProjectsProjectIdLinksPageRoute:
       DashboardProjectsProjectIdLinksPageRoute,
     DashboardProjectsProjectIdMediaRoute: DashboardProjectsProjectIdMediaRoute,
+    DashboardProjectsProjectIdMethodsRoute:
+      DashboardProjectsProjectIdMethodsRoute,
     DashboardProjectsProjectIdOverviewRoute:
       DashboardProjectsProjectIdOverviewRoute,
     DashboardProjectsProjectIdPerformanceRoute:

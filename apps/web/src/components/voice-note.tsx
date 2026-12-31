@@ -14,7 +14,7 @@ import { withFixedSpaces } from '@/lib/typography'
 import * as m from '@/paraglide/messages.js'
 
 const guidelinesPath = (projectId: string) =>
-    `${assistantProjectPath(projectId, 'settings')}#project-guidelines`
+    `${assistantProjectPath(projectId, 'bots')}#project-guidelines`
 
 /** One sentence about how a project speaks: kept, corrected or refused, with its posts. */
 export function VoiceNoteBlock({

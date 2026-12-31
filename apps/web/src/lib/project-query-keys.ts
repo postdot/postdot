@@ -23,6 +23,7 @@ export const projectQueryKeys = {
     campaigns: (projectId: string) => [...projectQueryKeys.data(projectId), 'campaigns'] as const,
     ideas: (projectId: string) => [...projectQueryKeys.data(projectId), 'ideas'] as const,
     sources: (projectId: string) => [...projectQueryKeys.data(projectId), 'sources'] as const,
+    methods: (projectId: string) => [...projectQueryKeys.data(projectId), 'methods'] as const,
     feeds: (projectId: string) => [...projectQueryKeys.data(projectId), 'feeds'] as const,
     postPendingQuotes: (projectId: string, postId: string) =>
         [...projectQueryKeys.data(projectId), 'post-pending-quotes', postId] as const,

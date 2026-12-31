@@ -10,6 +10,7 @@ import { SolarIcon, type IconName } from '../components/Icon'
 import { Page } from '../components/PageState'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { PageScroll } from '../components/primitives/PageScroll'
+import { HowTheyWrite } from '../components/project/HowTheyWrite'
 import { SourceMark } from '../components/project/SourceMark'
 import { SourceMenu, SourceStateLine } from '../components/project/SourceRow'
 import { botWords } from '../lib/bot-words'
@@ -30,10 +31,10 @@ import { useCachedQuery } from '../lib/use-query'
 import { useSourceActions } from '../lib/use-source-actions'
 
 /**
- * What the Assistant and the bots of the project may read. An address is added in the field that is
+ * What the Assistant and the bots of the project read, then how they write. An address is added in the field that is
  * always there; everything else is held to the line of a source.
  */
-export function ProjectSourcesScreen({
+export function ProjectBotsScreen({
     project,
     onClose,
 }: {
@@ -62,7 +63,7 @@ export function ProjectSourcesScreen({
     }, [reading, refresh])
 
     return (
-        <Page title={say('source_tab')} onClose={onClose} query={query}>
+        <Page title={say('project_bots_tab')} onClose={onClose} query={query}>
             {({ sources, canManage }) => {
                 const known = new Set(sources.map(({ id }) => id))
                 const rows = [
@@ -92,7 +93,7 @@ export function ProjectSourcesScreen({
                                         fontSize: 17,
                                         lineHeight: 24,
                                     }}>
-                                    {say('source_heading_title')}
+                                    {say('project_bots_read_title')}
                                 </Text>
                                 <Muted>
                                     {[
@@ -137,6 +138,7 @@ export function ProjectSourcesScreen({
                                 <Muted>{say('source_empty_message')}</Muted>
                             )}
                             {canManage ? <AddWords onAdd={actions.add} /> : null}
+                            <HowTheyWrite projectId={projectId} />
                         </PageScroll>
                     </KeyboardAvoidingView>
                 )

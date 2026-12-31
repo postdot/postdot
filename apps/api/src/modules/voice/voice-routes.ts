@@ -56,6 +56,7 @@ export const postVersionsSchema = Type.Object({
         Type.Literal('published'),
     ]),
     postId: nullable,
+    methodId: Type.Optional(nullable),
     revision: Type.Integer(),
     createdAt: Type.Integer(),
 })
@@ -88,7 +89,7 @@ const errors = {
 }
 
 /** The API as whoever sent this request: a choice makes, changes and plans posts with their rights. */
-function apiOf(
+export function apiOf(
     request: Request,
     dispatch: (request: Request) => Promise<Response>,
     now: () => number

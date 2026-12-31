@@ -24,12 +24,10 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
-import { ProjectSettingsTabs } from '@/components/project-settings-tabs'
 import {
     SettingsCard,
     SettingsErrorState,
     SettingsLoadingState,
-    SettingsPage,
 } from '@/components/settings-layout'
 import { SourceIcon } from '@/components/sources/source-icon'
 import { api, formatApiError } from '@/lib/api'
@@ -57,7 +55,7 @@ const undoMs = 12_000
  * notes. An address is added in the field that is always there; everything else happens on the line
  * of a source.
  */
-export function ProjectSourcesPage({ sourceId }: { readonly sourceId: string | undefined }) {
+export function ProjectSources({ sourceId }: { readonly sourceId: string | undefined }) {
     useLanguage()
     const { project, access } = useProjectDashboard()
     const client = useQueryClient()
@@ -104,7 +102,7 @@ export function ProjectSourcesPage({ sourceId }: { readonly sourceId: string | u
         timers.current.add(setTimeout(() => forget(source.id), undoMs))
         if (sourceId !== undefined)
             void navigate({
-                to: '/dashboard/projects/$projectId/sources',
+                to: '/dashboard/projects/$projectId/bots',
                 params: { projectId: project.id },
             })
     }
@@ -126,9 +124,7 @@ export function ProjectSourcesPage({ sourceId }: { readonly sourceId: string | u
     ].sort((a, b) => a.source.createdAt - b.source.createdAt)
 
     return (
-        <SettingsPage
-            tabs={<ProjectSettingsTabs active="sources" />}
-            title={m.nav_project_configuration()}>
+        <>
             {query.isPending ? (
                 <SettingsLoadingState label={m.common_loading()} />
             ) : query.isError ? (
@@ -155,7 +151,7 @@ export function ProjectSourcesPage({ sourceId }: { readonly sourceId: string | u
                 <section aria-labelledby="project-sources" className="space-y-3">
                     <div className="space-y-1">
                         <h2 id="project-sources" className="text-base font-semibold">
-                            {m.source_heading_title()}
+                            {m.project_bots_read_title()}
                         </h2>
                         <p className="text-sm text-muted-foreground">
                             {m.source_description({
@@ -213,7 +209,7 @@ export function ProjectSourcesPage({ sourceId }: { readonly sourceId: string | u
                     {canManage ? <AddWords onAdded={refresh} /> : null}
                 </section>
             )}
-        </SettingsPage>
+        </>
     )
 }
 
@@ -379,7 +375,7 @@ function SourceRow({
                 ) : (
                     <p className="flex flex-wrap items-baseline gap-x-2">
                         <Link
-                            to="/dashboard/projects/$projectId/sources"
+                            to="/dashboard/projects/$projectId/bots"
                             params={{ projectId: project.id }}
                             search={{ source: source.id }}
                             className="min-w-0 rounded-sm text-sm font-medium break-words outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset">
@@ -740,9 +736,9 @@ function SourceView({
         <div className="space-y-6">
             <header className="flex items-start gap-2">
                 <Link
-                    to="/dashboard/projects/$projectId/sources"
+                    to="/dashboard/projects/$projectId/bots"
                     params={{ projectId: project.id }}
-                    aria-label={m.source_tab()}
+                    aria-label={m.project_bots_tab()}
                     className="-ms-2 grid size-9 shrink-0 place-items-center rounded-md outline-none hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring">
                     <ArrowLeftIcon aria-hidden="true" className="size-5 rtl:-scale-x-100" />
                 </Link>

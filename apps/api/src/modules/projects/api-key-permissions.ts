@@ -747,6 +747,21 @@ export function requiredApiKeyCapability(
         return detail[1] === 'plan' ? 'publication:dispatch' : null
     }
 
+    if (resource === 'methods') {
+        if (normalizedMethod === 'GET') return 'guidelines:read'
+        // A trial makes two versions of a post, and asks for that right too.
+        if (normalizedMethod === 'POST')
+            return detail.length === 0 ||
+                (detail.length === 1 &&
+                    ['try', 'preview', 'readings', 'propose'].includes(detail[0]!)) ||
+                (detail.length === 2 && detail[1] === 'answer')
+                ? 'guidelines:write'
+                : null
+        return detail.length === 1 && ['PATCH', 'DELETE'].includes(normalizedMethod)
+            ? 'guidelines:write'
+            : null
+    }
+
     if (resource === 'voice') {
         if (detail.length === 1 && normalizedMethod === 'GET') return 'guidelines:read'
         if (normalizedMethod !== 'POST') return null

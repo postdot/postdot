@@ -105,9 +105,3 @@ export function tiresThem(
         known.slice(-rowOfRefusals).every(item => item === 'unwanted')
     )
 }
-
-export const warningInstructions = `A companion wants to send a message to a person who asked it to propose little. It may still write first to warn them or to keep a promise. You receive JSON: message; because, what woke it; promises, what it owes them.
-
-It leaves when the message says that something is false, broken, urgent, misplaced or would cost them something, when somebody waits for an answer only they can give, or when it keeps a promise. An idea, a suggestion, good news or a report nobody asked for does not leave.
-
-Answer with one JSON object only: {"send":true|false,"why":"a few words"}.`

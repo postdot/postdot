@@ -5396,7 +5396,6 @@
     "project_video_retention_load_failed": "تعذّر تحميل إعداد الاحتفاظ بالفيديوهات.",
     "media_capacity_exhausted": "تخزين الوسائط في التثبيت ممتلئ. أفرغ مساحة قبل الرفع مرة أخرى.",
     "guideline_title": "الإرشادات",
-    "guideline_description": "الصوت واللغة والأسلوب لمسودات المساعد.",
     "guideline_empty": "لا إرشادات بعد.",
     "guideline_statement": "الإرشاد",
     "guideline_example": "استخدم نبرة ودودة ومباشرة.",
@@ -7193,7 +7192,6 @@
     "assistant_budgets_bots_label": "{bots} لكل شخص",
     "assistant_budgets_bots_note": "الحد الأقصى لكل شخص، من 1 إلى 50. ما هو موجود يبقى.",
     "source_tab": "المصادر",
-    "source_heading_title": "ما يمكن أن يقرأه Postdot",
     "source_description": "يبحث المساعد و{bots} {project} عن إجاباتهم هنا.",
     "source_daily_note": "تُعاد القراءة كل يوم.",
     "source_address_label": "عنوان موقع أو مستودع",
@@ -7246,7 +7244,6 @@
     "source_card_elsewhere_message": "يسألك {name} بسبب ما قرأه في مكان آخر: صفحة أو تعليق.",
     "source_card_ours_message": "{source} لكم: لم يعد {name} يسأل لهذا السبب.",
     "source_searching_label": "يبحث في مصادر {project}",
-    "source_known_title": "ما يعرفه Postdot عن {project}",
     "chart_one_day_message": "كلها في يوم واحد: {day}.",
     "chart_most_message": "الأكثر: {count}، {day}.",
     "source_page_count": [
@@ -7472,5 +7469,107 @@
         }
     ],
     "guideline_menu_label": "خيارات «{guideline}»",
-    "dot_card_quote_label": "«{text}»"
+    "dot_card_quote_label": "«{text}»",
+    "project_bots_tab": "المساعد والروبوتات",
+    "project_bots_read_title": "ما تقرأه",
+    "project_bots_write_title": "كيف تكتب",
+    "project_bots_write_note": "الإرشادات تسبق الطرائق دائمًا.",
+    "dot_writes_title": "كيف يكتب",
+    "guideline_label": "إرشاد",
+    "method_label": "طريقة",
+    "method_library_title": "الطرائق",
+    "method_library_description": "أسلوب في العمل يوضحه منشور. افتح طريقة لقراءتها.",
+    "method_in_project_label": "في {project}",
+    "method_add_to_button": "إضافة إلى {project}",
+    "method_last_post_title": "على آخر منشور لك",
+    "method_try_button": "جرّبها على آخر منشور لك",
+    "method_trying_message": "تجري كتابة المنشورين…",
+    "method_try_failed_message": "تعذرت كتابة المنشورين. حاول مجددًا بعد قليل.",
+    "method_no_post_message": "انشر منشورًا أول لترى الأثر هنا.",
+    "method_full_message": "يستخدم هذا المشروع أربع طرائق بالفعل. أزل واحدة أولًا.",
+    "method_without_label": "بدونها",
+    "method_with_label": "معها",
+    "method_with_name_label": "مع «{name}»",
+    "method_lines_title": "كل ما تقوله",
+    "method_wins_note": "إرشاداتك تأتي أولًا دائمًا.",
+    "method_origin_postdot_label": "كتبها Postdot",
+    "method_origin_accounts_label": "استنادًا إلى {accounts}",
+    "method_origin_project_label": "مما نجح لديكم",
+    "method_origin_person_label": "أُعدّت لك",
+    "method_keep_button": "الاحتفاظ بالطريقة",
+    "method_read_button": "قراءة الطريقة",
+    "method_kept_message": "تم الاحتفاظ بالطريقة: {name}",
+    "method_refused_message": "رُفضت الطريقة: {name}",
+    "method_removed_message": "أُزيلت الطريقة: {name}",
+    "method_scope_note": "ستُستخدم في كل منشورات {project}.",
+    "method_line_label": "السطر {number}",
+    "method_remove_line_button": "إزالة هذا السطر",
+    "method_add_line_button": "إضافة سطر",
+    "method_period_label": "من {from} إلى {to}",
+    "method_rhythm_label": "{number} في الأسبوع",
+    "method_silent_message": "لا شيء على {network} منذ {date}.",
+    "method_measure_label": "الإعجابات، بالمتوسط لكل منشور",
+    "method_few_message": "المنشورات أقل من أن تسمح بمقارنة ما ينجح.",
+    "method_kind_video_label": "فيديو",
+    "method_kind_image_label": "صورة",
+    "method_kind_link_label": "رابط",
+    "method_kind_quote_label": "منشور لغيرهم",
+    "method_kind_text_label": "نص فقط",
+    "method_network_pasted_label": "منشورات ألصقتَها",
+    "method_network_project_label": "قناتك",
+    "method_reading_accounts_label": "قراءة الحسابات",
+    "method_posts_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cA = count: number numberingSystem=arab"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=zero": "{cA} منشورات",
+                "countPlural=one": "منشور واحد",
+                "countPlural=two": "منشوران",
+                "countPlural=few": "{cA} منشورات",
+                "countPlural=many": "{cA} منشورًا",
+                "countPlural=other": "{cA} منشور"
+            }
+        }
+    ],
+    "method_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cA = count: number numberingSystem=arab"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=zero": "{cA} طرائق",
+                "countPlural=one": "طريقة واحدة",
+                "countPlural=two": "طريقتان",
+                "countPlural=few": "{cA} طرائق",
+                "countPlural=many": "{cA} طريقة",
+                "countPlural=other": "{cA} طريقة"
+            }
+        }
+    ],
+    "guideline_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cA = count: number numberingSystem=arab"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=zero": "{cA} إرشادات",
+                "countPlural=one": "إرشاد واحد",
+                "countPlural=two": "إرشادان",
+                "countPlural=few": "{cA} إرشادات",
+                "countPlural=many": "{cA} إرشادًا",
+                "countPlural=other": "{cA} إرشاد"
+            }
+        }
+    ]
 }

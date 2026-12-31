@@ -5030,7 +5030,6 @@
     "project_video_retention_load_failed": "Masa simpan video tidak dapat dimuat.",
     "media_capacity_exhausted": "Penyimpanan media instalasi penuh. Kosongkan ruang sebelum mengunggah lagi.",
     "guideline_title": "Panduan",
-    "guideline_description": "Nada, bahasa, dan gaya untuk draf Asisten.",
     "guideline_empty": "Belum ada panduan.",
     "guideline_statement": "Panduan",
     "guideline_example": "Pakai nada hangat dan langsung.",
@@ -6795,7 +6794,6 @@
     "assistant_budgets_bots_label": "{bots} per orang",
     "assistant_budgets_bots_note": "Jumlah maksimum per orang, dari 1 sampai 50. Yang sudah ada tetap ada.",
     "source_tab": "Sumber",
-    "source_heading_title": "Yang bisa dibaca Postdot",
     "source_description": "Asisten dan {bots} {project} mencari jawaban di sini.",
     "source_daily_note": "Dibaca ulang setiap hari.",
     "source_address_label": "Alamat situs atau repositori",
@@ -6848,7 +6846,6 @@
     "source_card_elsewhere_message": "{name} bertanya karena yang dibacanya di tempat lain: halaman atau komentar.",
     "source_card_ours_message": "{source} milik Anda: {name} tidak lagi bertanya karena itu.",
     "source_searching_label": "Mencari di sumber {project}",
-    "source_known_title": "Yang diketahui Postdot tentang {project}",
     "chart_one_day_message": "Semua pada hari yang sama: {day}.",
     "chart_most_message": "Terbanyak: {count}, {day}.",
     "source_page_count": [
@@ -7034,5 +7031,95 @@
         }
     ],
     "guideline_menu_label": "Opsi untuk “{guideline}”",
-    "dot_card_quote_label": "“{text}”"
+    "dot_card_quote_label": "“{text}”",
+    "project_bots_tab": "Asisten dan bot",
+    "project_bots_read_title": "Yang mereka baca",
+    "project_bots_write_title": "Cara mereka menulis",
+    "project_bots_write_note": "Panduan selalu didahulukan dari metode.",
+    "dot_writes_title": "Cara menulisnya",
+    "guideline_label": "Sebuah panduan",
+    "method_label": "Sebuah metode",
+    "method_library_title": "Metode",
+    "method_library_description": "Cara mengerjakannya, ditunjukkan lewat satu postingan. Buka salah satu untuk membacanya.",
+    "method_in_project_label": "Di {project}",
+    "method_add_to_button": "Tambahkan ke {project}",
+    "method_last_post_title": "Pada postingan terakhir Anda",
+    "method_try_button": "Coba pada postingan terakhir Anda",
+    "method_trying_message": "Menulis kedua postingan…",
+    "method_try_failed_message": "Postingan tidak dapat ditulis. Coba lagi sebentar lagi.",
+    "method_no_post_message": "Terbitkan postingan pertama untuk melihat hasilnya di sini.",
+    "method_full_message": "Proyek ini sudah memakai empat metode. Hapus satu dulu.",
+    "method_without_label": "Tanpa",
+    "method_with_label": "Dengan",
+    "method_with_name_label": "Dengan “{name}”",
+    "method_lines_title": "Semua isinya",
+    "method_wins_note": "Panduan Anda selalu didahulukan.",
+    "method_origin_postdot_label": "Ditulis oleh Postdot",
+    "method_origin_accounts_label": "Dari {accounts}",
+    "method_origin_project_label": "Dari yang berhasil bagi Anda",
+    "method_origin_person_label": "Dibuat untuk Anda",
+    "method_keep_button": "Simpan metode",
+    "method_read_button": "Baca metode",
+    "method_kept_message": "Metode disimpan: {name}",
+    "method_refused_message": "Metode ditolak: {name}",
+    "method_removed_message": "Metode dihapus: {name}",
+    "method_scope_note": "Akan dipakai untuk semua postingan {project}.",
+    "method_line_label": "Baris {number}",
+    "method_remove_line_button": "Hapus baris ini",
+    "method_add_line_button": "Tambah baris",
+    "method_period_label": "{from} sampai {to}",
+    "method_rhythm_label": "{number} per minggu",
+    "method_silent_message": "Tidak ada apa-apa di {network} sejak {date}.",
+    "method_measure_label": "Suka, rata-rata per postingan",
+    "method_few_message": "Terlalu sedikit postingan untuk membandingkan yang berhasil.",
+    "method_kind_video_label": "Sebuah video",
+    "method_kind_image_label": "Sebuah gambar",
+    "method_kind_link_label": "Sebuah tautan",
+    "method_kind_quote_label": "Postingan orang lain",
+    "method_kind_text_label": "Teks saja",
+    "method_network_pasted_label": "Postingan yang Anda tempel",
+    "method_network_project_label": "Kanal Anda",
+    "method_reading_accounts_label": "Membaca akun",
+    "method_posts_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} postingan",
+                "countPlural=other": "{c} postingan"
+            }
+        }
+    ],
+    "method_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} metode",
+                "countPlural=other": "{c} metode"
+            }
+        }
+    ],
+    "guideline_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} panduan",
+                "countPlural=other": "{c} panduan"
+            }
+        }
+    ]
 }

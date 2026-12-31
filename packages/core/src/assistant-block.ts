@@ -177,6 +177,8 @@ export const assistantBlockSchema = Type.Union([
     Type.Object({ kind: Type.Literal('versions'), projectId: id, versionsId: id }),
     // A sentence about how the project speaks, proposed or kept; the answer is read live.
     Type.Object({ kind: Type.Literal('voice-note'), projectId: id, noteId: id }),
+    // A way of going about posts (ADR-122): proposed, kept or refused, read live.
+    Type.Object({ kind: Type.Literal('method'), projectId: id, methodId: id }),
     // A bot that was just created: the line leads to it.
     Type.Object({
         kind: Type.Literal('bot'),

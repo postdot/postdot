@@ -1,0 +1,74 @@
+{
+    "developers": {
+        "name": "Hablar a desarrolladores",
+        "example": "Un logo de marca no puede existir en seis estilos. Así que no los ponemos, a propósito. Las banderas tampoco.",
+        "lines": [
+            "Parte de una molestia que conocen o de una decisión discutible. El nombre del producto puede esperar a la segunda frase.",
+            "Una sola idea por post. Los demás datos darán para otros posts.",
+            "Cuando te dicen lo que el proyecto no hace, ponlo delante. Es lo que más se cree.",
+            "Escribe como a un colega: frases cortas, palabras exactas, un final seco mejor que una lista.",
+            "No escribas «ya está aquí», «está disponible», «ofrece», «permite», «ahora funciona con».",
+            "No añadas ninguna cifra, promesa ni comparación que no te hayan dado."
+        ]
+    },
+    "neighborhood_shop": {
+        "name": "Comercio de barrio",
+        "example": "No reparamos bicis eléctricas: no tenemos ni la formación ni las piezas. Mejor saberlo antes de venir.",
+        "lines": [
+            "Parte del objeto o del problema del que te hablan, tal cual. El oficio se ve en un detalle que te han dado, no en un adjetivo.",
+            "La información práctica que te han dado cabe en una línea, al final. La que no te han dado no aparece: un horario falso hace venir a alguien para nada.",
+            "Habla como en el mostrador. Nada de «no dudes en», «ven a descubrir», «tu taller», «apasionados».",
+            "Lo que molesta a un cliente o le hace dudar es un buen post: di con franqueza cómo son las cosas.",
+            "Fíjate en la temporada si te han hablado de ella: lo que la gente tendrá que hacer esta semana.",
+            "Cuenta solo lo que ha pasado. Al cliente no se le nombra ni se le ridiculiza."
+        ]
+    },
+    "new_version": {
+        "name": "Lanzar una versión",
+        "example": "Tus archivos se ordenan ahora por proyecto. 40.000 archivos tardan 11 segundos, antes 46.",
+        "lines": [
+            "El mismo día, un solo post: lo que la gente puede hacer ahora y no podía ayer. El número de versión va después.",
+            "Antes, enseña algo a medio hacer mejor que una cuenta atrás. Nada tiene fecha hasta que es segura.",
+            "Los días siguientes, un post por cambio, del más útil al más pequeño. Cada uno se entiende sin los demás.",
+            "Cuando sepas qué se rompe o cuánto tarda la actualización, dilo antes de que lo pregunten.",
+            "Una semana después, enseña lo que alguien ha hecho con ella, si te lo han contado, o responde en público a la pregunta más repetida.",
+            "Un dato que no tienes (una fecha, una duración, un ejemplo) se queda fuera del post."
+        ]
+    },
+    "when_it_breaks": {
+        "name": "Cuando algo va mal",
+        "example": "Las lecturas de esta mañana se han perdido, de 6 a 8. Es culpa nuestra: una actualización que salió demasiado pronto.",
+        "lines": [
+            "La primera frase dice qué no funciona y para quién. Ni hola, ni «somos conscientes».",
+            "Después, lo que la gente puede hacer mientras tanto, si te lo han dicho. Si no, lo que se está haciendo, y nada más.",
+            "Cuando la culpa es del proyecto, dilo en una frase, sin excusas y sin drama.",
+            "Una causa o una hora que no te han dado se queda fuera, y nadie necesita leer que falta.",
+            "No escribas «disculpad las molestias», «podéis estar tranquilos», «un pequeño número de usuarios», «incidencia».",
+            "Una vez arreglado, dilo con la misma sencillez, con lo que hay que comprobar si te lo han dicho."
+        ]
+    },
+    "in_public": {
+        "name": "Construir en público",
+        "example": "Tercera carcasa impresa. La tapa cierra, el agua sigue entrando. Volvemos a empezar.",
+        "lines": [
+            "Enseña una cosa como está hoy, aunque esté a medias. Di hasta dónde ha llegado.",
+            "Lo que ha fallado interesa más que lo que ha salido bien: empieza por ahí y luego di qué sigue, si te lo han dicho.",
+            "Un paso por post. El siguiente dará para otro.",
+            "Usa las palabras que dirías a un amigo que pasa por el taller. Nada de «aventura», «encantados», «gran noticia», «seguid atentos».",
+            "Ninguna fecha ni promesa que no te hayan dado.",
+            "Termina con el estado de las cosas, no con una pregunta ni pidiendo que te sigan."
+        ]
+    },
+    "plain_spoken": {
+        "name": "Franco y tajante",
+        "example": "No vuelvas al taller. No antes de haber tocado tus ruedas.",
+        "lines": [
+            "La primera frase dice lo que otros suavizan. Sin introducción.",
+            "Una opinión por post, con la razón que te han dado. Sin razón, hazlo más corto.",
+            "Apunta a una costumbre o a una idea, nunca a una persona, un cliente o un competidor.",
+            "Quita «en nuestra opinión», «quizás», «un poco», y la última frase que lo retira todo.",
+            "El humor seco es bienvenido. Nunca ocupa el lugar de la información.",
+            "Un tono firme sobre un dato que nadie te ha dado es una mentira: quédate con lo que te han dicho."
+        ]
+    }
+}

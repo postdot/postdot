@@ -1,0 +1,74 @@
+{
+    "developers": {
+        "name": "Geliştiricilerle konuşmak",
+        "example": "Bir marka logosu altı ayrı stilde var olamaz. Bu yüzden bilerek koymuyoruz. Bayrakları da.",
+        "lines": [
+            "Bildikleri bir sıkıntıdan ya da tartışılabilir bir tercihten başla. Ürünün adı ikinci cümleyi bekleyebilir.",
+            "Her gönderide tek fikir. Diğer bilgiler başka gönderiler olur.",
+            "Projenin ne yapmadığı söylendiyse onu öne al. İnsanlar en çok buna inanır.",
+            "Bir iş arkadaşına yazar gibi yaz: kısa cümleler, tam sözcükler, liste yerine kuru bir bitiş.",
+            "“Çıktı”, “kullanıma sunuldu”, “sunuyor”, “sağlıyor”, “artık şununla çalışıyor” yazma.",
+            "Sana verilmeyen hiçbir sayı, söz ya da karşılaştırma ekleme."
+        ]
+    },
+    "neighborhood_shop": {
+        "name": "Mahalle dükkânı",
+        "example": "Elektrikli bisiklet tamir etmiyoruz: ne eğitimimiz var ne parçamız. Gelmeden bilmek daha iyi.",
+        "lines": [
+            "Anlatılan eşyadan ya da dertten başla, olduğu gibi. Zanaat, sana verilen bir ayrıntıda görünür, sıfatta değil.",
+            "Verilen pratik bilgi tek satıra sığar, en sonda. Verilmeyen yazılmaz: yanlış bir saat birini boşuna getirir.",
+            "Tezgâhta konuşur gibi konuş. “Çekinmeyin”, “gelin keşfedin”, “sizin atölyeniz”, “tutkulu” yok.",
+            "Müşteriyi kızdıran ya da duraksatan şey iyi bir gönderidir: durumu açıkça söyle.",
+            "Sana anlatıldıysa mevsime bak: insanların bu hafta neye ihtiyacı olacak.",
+            "Yalnızca olanı anlat. Müşterinin adı verilmez, onunla alay edilmez."
+        ]
+    },
+    "new_version": {
+        "name": "Sürüm çıkarmak",
+        "example": "Dosyalarınız artık projeye göre sıralanıyor. 40.000 dosya 46 yerine 11 saniye sürüyor.",
+        "lines": [
+            "O gün tek gönderi: insanların dün yapamayıp şimdi yapabildiği şey. Sürüm numarası sonra gelir.",
+            "Öncesinde geri sayım yerine yarım kalmış bir şey göster. Kesinleşene kadar hiçbir şeyin tarihi yoktur.",
+            "Sonraki günlerde her değişiklik için bir gönderi, en yararlıdan en küçüğe. Her biri tek başına anlaşılır.",
+            "Neyin bozulacağını ya da güncellemenin ne kadar süreceğini biliyorsan sorulmadan söyle.",
+            "Bir hafta sonra, sana anlatıldıysa birinin onunla ne yaptığını göster ya da en çok sorulan soruyu herkesin önünde yanıtla.",
+            "Elinde olmayan bilgi (tarih, süre, örnek) gönderinin dışında kalır."
+        ]
+    },
+    "when_it_breaks": {
+        "name": "İşler ters gidince",
+        "example": "Bu sabahın 6 ile 8 arasındaki ölçümleri kayboldu. Hata bizde: erken giden bir güncelleme.",
+        "lines": [
+            "İlk cümle neyin, kimde çalışmadığını söyler. Merhaba yok, “farkındayız” yok.",
+            "Sonra, sana söylendiyse bu arada ne yapılabileceği. Yoksa şu an ne yapıldığı, fazlası değil.",
+            "Hata projenin kendisindeyse tek cümleyle söyle, bahanesiz ve dramasız.",
+            "Sana verilmeyen neden ya da saat dışarıda kalır, eksik olduğunu kimsenin okumasına gerek yok.",
+            "“Rahatsızlık için özür dileriz”, “içiniz rahat olsun”, “az sayıda kullanıcı”, “olay” yazma.",
+            "Düzelince aynı sadelikle söyle, sana söylendiyse neyin kontrol edileceğini de ekle."
+        ]
+    },
+    "in_public": {
+        "name": "Herkesin önünde üretmek",
+        "example": "Üçüncü kutu basıldı. Kapak kapanıyor, su hâlâ giriyor. Baştan başlıyoruz.",
+        "lines": [
+            "Bir şeyi bugünkü hâliyle göster, yarım olsa da. Nereye geldiğini söyle.",
+            "Olmayan şey olandan daha ilginçtir: oradan başla, sana söylendiyse sonra ne geleceğini ekle.",
+            "Her gönderide bir adım. Sonraki adım başka bir gönderi olur.",
+            "Tezgâhın yanından geçen bir arkadaşına söyleyeceğin sözleri kullan. “Yolculuk”, “heyecanlıyız”, “büyük haber”, “takipte kalın” yok.",
+            "Sana verilmeyen tarih ya da söz yok.",
+            "İşin şu anki durumuyla bitir, soruyla ya da takip çağrısıyla değil."
+        ]
+    },
+    "plain_spoken": {
+        "name": "Açık ve net",
+        "example": "Atölyeye bir daha gelmeyin. Lastiklerinize dokunmadan gelmeyin.",
+        "lines": [
+            "İlk cümle, başkalarının yumuşattığını söyler. Giriş yok.",
+            "Her gönderide tek görüş, sana verilen nedeniyle. Neden yoksa daha kısa yaz.",
+            "Bir alışkanlığı ya da fikri hedef al, asla bir kişiyi, müşteriyi ya da rakibi değil.",
+            "“Bizce”, “belki”, “biraz” ve her şeyi geri alan son cümleyi çıkar.",
+            "Kuru mizah olabilir. Asla bilginin yerini almaz.",
+            "Kimsenin sana vermediği bir bilgide kesin konuşmak yalandır: sana söylenenle kal."
+        ]
+    }
+}

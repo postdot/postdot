@@ -11,8 +11,6 @@ import { studioKey, type StudioMessageKey } from './studio-messages'
 
 export interface PlaceViewer {
     readonly isAdministrator: boolean
-    /** The server keeps sources for the project in front. */
-    readonly hasSources: boolean
 }
 
 /** What can be changed in the results themselves. */
@@ -37,8 +35,6 @@ interface PlacePage {
     readonly title: StudioMessageKey
     readonly keywords?: readonly StudioMessageKey[]
     readonly sections?: readonly Section[]
-    /** Only where the server knows them. */
-    readonly sources?: true
 }
 
 export interface PlaceResult {
@@ -134,10 +130,19 @@ const pages: readonly PlacePage[] = [
     {
         icon: 'book',
         area: 'project',
-        path: '/project-sources',
-        title: studioKey('source_tab'),
-        keywords: [studioKey('source_repository_note')],
-        sources: true,
+        path: '/project-bots',
+        title: studioKey('project_bots_tab'),
+        keywords: [
+            studioKey('source_tab'),
+            studioKey('source_repository_note'),
+            studioKey('method_library_title'),
+        ],
+        sections: [
+            {
+                title: studioKey('guideline_title'),
+                keywords: studioKey('search_aliases_section_guidelines'),
+            },
+        ],
     },
     {
         icon: 'link',
@@ -183,10 +188,6 @@ const pages: readonly PlacePage[] = [
             {
                 title: studioKey('project_timezone_title'),
                 keywords: studioKey('search_aliases_section_time_zone'),
-            },
-            {
-                title: studioKey('guideline_title'),
-                keywords: studioKey('search_aliases_section_guidelines'),
             },
             {
                 title: studioKey('project_video_retention_title'),
@@ -467,7 +468,6 @@ export function findPlaces(
     }
     for (const page of pages) {
         if (page.area === 'installation' && !viewer.isAdministrator) continue
-        if (page.sources === true && !viewer.hasSources) continue
         const area = page.area === 'work' ? null : words(areas[page.area])
         const base = { icon: page.icon, setting: page.area !== 'work' }
         const score = all ? 0 : rank(page.title, page.keywords ?? [])

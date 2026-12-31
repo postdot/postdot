@@ -17,6 +17,7 @@ import {
     MediaAiGeneratedBadge,
 } from '@/components/media-ai-generated-badge'
 import { MediaPreview, readyRepresentation } from '@/components/media-asset-card'
+import { MethodBlock } from '@/components/methods/method-block'
 import { PostChannelPreview } from '@/components/post-composer/post-channel-preview'
 import { PostVersionsBlock } from '@/components/post-versions'
 import { PublicationCalendar } from '@/components/publication-calendar'
@@ -59,6 +60,7 @@ type DataBlock = Exclude<
             | 'bot'
             | 'versions'
             | 'voice-note'
+            | 'method'
     }
 >
 type WebSources = Extract<AssistantBlock, { kind: 'web-sources' }>
@@ -80,6 +82,12 @@ export function AssistantBlockView({
     /** Where it stands in the conversation. */
     readonly place?: BlockPlace
 }) {
+    if (block.kind === 'method')
+        return (
+            <div data-assistant-block={block.kind} className="min-w-0">
+                <MethodBlock projectId={block.projectId} methodId={block.methodId} place={place} />
+            </div>
+        )
     if (block.kind === 'versions')
         return (
             <div data-assistant-block={block.kind} className="min-w-0">

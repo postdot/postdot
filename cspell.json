@@ -17,6 +17,7 @@
         "apps/extension/messages/**",
         "apps/web/messages/**",
         "apps/api/src/modules/notifications/catalogs/**",
+        "apps/api/src/modules/methods/library/**",
         "apps/api/src/modules/review/copy.ts",
         "apps/api/src/modules/connect/copy.ts",
         "apps/api/src/modules/share/copy.ts",

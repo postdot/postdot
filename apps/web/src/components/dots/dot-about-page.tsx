@@ -50,6 +50,7 @@ import {
     DotSegments,
 } from '@/components/dots/dot-create-page'
 import { RemoveDot } from '@/components/dots/dot-remove'
+import { listGuidelines, projectGuidelinesKey } from '@/components/methods/how-they-write'
 import {
     SettingsCard,
     SettingsErrorState,
@@ -81,6 +82,7 @@ import {
 import { createDateTimeFormatter, formatList, formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { formatMessageNumber } from '@/lib/message-number'
+import { methodsQuery } from '@/lib/methods'
 import { projectQueryKeys } from '@/lib/project-query-keys'
 import * as m from '@/paraglide/messages.js'
 
@@ -228,6 +230,15 @@ function About({ dot }: { readonly dot: Dot }) {
                     </SettingsCard>
                 </Section>
             )}
+            {projects.length === 0 ? null : (
+                <Section title={m.dot_writes_title()}>
+                    <SettingsCard>
+                        {projects.map(project => (
+                            <WritingRow key={project.id} project={project} />
+                        ))}
+                    </SettingsCard>
+                </Section>
+            )}
             <Section title={m.dot_memory_title()} anchor="memory">
                 <Loaded query={memory}>
                     {data => (
@@ -290,7 +301,7 @@ function SourcesRow({
     const some = sources !== undefined && sources.length > 0
     return (
         <Link
-            to="/dashboard/projects/$projectId/sources"
+            to="/dashboard/projects/$projectId/bots"
             params={{ projectId: project.id }}
             className="flex items-center gap-3 px-4 py-3 outline-none hover:bg-surface-hover focus-visible:bg-surface-hover">
             <span className="min-w-0 flex-1">
@@ -306,6 +317,50 @@ function SourcesRow({
                                   locale
                               )
                             : m.source_bot_empty_message({ project: project.name })}
+                    </span>
+                )}
+            </span>
+            <AltArrowRightIcon
+                aria-hidden="true"
+                className="size-4 shrink-0 text-muted-foreground rtl:-scale-x-100"
+            />
+        </Link>
+    )
+}
+
+/** The methods and guidelines it writes with, which are the project's too. */
+function WritingRow({
+    project,
+}: {
+    readonly project: { readonly id: string; readonly name: string }
+}) {
+    const { locale } = useLanguage()
+    const methods = useQuery(methodsQuery(project.id, locale)).data?.methods
+    const rules = useQuery({
+        queryKey: projectGuidelinesKey(project.id),
+        queryFn: () => listGuidelines(project.id),
+    }).data?.guidelines
+    const counts = [
+        (methods?.length ?? 0) > 0 ? m.method_count({ count: methods!.length }) : null,
+        (rules?.length ?? 0) > 0 ? m.guideline_count({ count: rules!.length }) : null,
+    ].filter(count => count !== null)
+    return (
+        <Link
+            to="/dashboard/projects/$projectId/bots"
+            params={{ projectId: project.id }}
+            hash="project-guidelines"
+            className="flex items-center gap-3 px-4 py-3 outline-none hover:bg-surface-hover focus-visible:bg-surface-hover">
+            <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium break-words">
+                    <bdi>{project.name}</bdi>
+                    {counts.length === 0 ? null : `, ${formatList(counts, locale)}`}
+                </span>
+                {methods === undefined || methods.length === 0 ? null : (
+                    <span className="line-clamp-2 text-[13px] text-muted-foreground">
+                        {formatList(
+                            methods.map(method => method.name),
+                            locale
+                        )}
                     </span>
                 )}
             </span>

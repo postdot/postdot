@@ -125,6 +125,8 @@ export async function openDotWorld(
         small: (async () => ({ text: '' })) as DotComplete,
         seen: [] as Seen[],
         sent: [] as { line: number; at: number }[],
+        /** The public web that accounts are read from, by address: its type and its body. */
+        web: new Map<string, readonly [type: string, body: string]>(),
         errors: [] as unknown[],
         /** The pictures that were paid for. */
         pictures: [] as string[],
@@ -341,6 +343,18 @@ export async function openDotWorld(
             labsSettings,
             accountOrigins: [baseURL],
             sourceOwnOrigins: ['https://postdot.local'],
+            accountHttp: {
+                async request(address) {
+                    const page = world.web.get(address)
+                    return {
+                        status: page === undefined ? 404 : 200,
+                        url: address,
+                        headers: { 'content-type': page?.[0] ?? 'text/plain' },
+                        body: new TextEncoder().encode(page?.[1] ?? ''),
+                        bodyTruncated: false,
+                    }
+                },
+            },
             sourceResolveHostname: async hostname =>
                 hostname === 'internal.example'
                     ? [{ address: '10.0.0.8', family: 4 as const }]

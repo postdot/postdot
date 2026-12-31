@@ -265,34 +265,22 @@ describe('versions of one post', () => {
         ])
     })
 
-    test('what nobody told the bot is sent back once, and only what is really in a text', async () => {
-        const asked: string[] = []
-        world.small = async ({ system, user }) => {
-            if (!system.includes('compare posts')) return { text: '' }
-            asked.push(user)
-            return { text: '{"added":["never frowns","a word that is in none"]}' }
+    test('a set of versions costs no other call to check what the bot wrote', async () => {
+        let checks = 0
+        world.small = async () => {
+            checks += 1
+            return { text: '{"added":["never frowns"]}' }
         }
-        const results: string[] = []
-        world.mind = seen => {
-            results.splice(0, results.length, ...seen.results)
-            return seen.results.length < 2
-                ? {
-                      call: 'propose_versions',
-                      args: {
-                          project: 'Rainfall',
-                          subject: 'The pump',
-                          channels: ['Rainfall News'],
-                          news: 'A free pump',
-                          versions: pump.map(version => ({ tells: 'a fact', ...version })),
-                      },
-                  }
-                : 'Here.'
-        }
+        world.mind = once('propose_versions', () => ({
+            project: 'Rainfall',
+            subject: 'The pump',
+            channels: ['Rainfall News'],
+            news: 'A free pump',
+            versions: pump.map(version => ({ tells: 'a fact', ...version })),
+        }))
         await say('Give me several proposals about the pump that works nights')
-        expect(asked).toHaveLength(1)
-        expect(asked[0]).toContain('the pump that works nights')
-        expect(results[0]).toContain('never frowns')
-        expect(results[0]).not.toContain('a word that is in none')
+        expect(checks).toBe(0)
+        expect(world.seen).toHaveLength(2)
         expect(await blocks()).toMatchObject([{ kind: 'versions' }])
     })
 
@@ -350,24 +338,10 @@ describe('a post asked for while nothing says how the project speaks', () => {
         expect(await posts()).toHaveLength(1)
     })
 
-    test('a question instead of a post is looked at again', async () => {
-        world.mind = ({ turn, results }) =>
-            !turn.includes('a check by Postdot')
-                ? 'Who is it for?'
-                : results.length === 0
-                  ? {
-                        call: 'propose_versions',
-                        args: {
-                            project: 'Rainfall',
-                            subject: 'The pump',
-                            channels: ['Rainfall News'],
-                            news: 'A free pump',
-                            versions: pump.map(version => ({ tells: 'a fact', ...version })),
-                        },
-                    }
-                  : 'Take one, and tell me who it is for.'
+    test('a question before the post is the bot’s to ask', async () => {
+        world.mind = () => 'Who is it for?'
         await say('We have a pump now. A post?')
-        expect(await blocks()).toMatchObject([{ kind: 'versions' }])
+        expect(world.seen).toHaveLength(1)
     })
 })
 

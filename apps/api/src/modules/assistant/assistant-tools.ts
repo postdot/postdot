@@ -26,6 +26,7 @@ import {
     assistantAnalyticsMetricDescription,
     assistantAnalyticsUnavailable,
 } from '../../providers/operation-registry'
+import { methodTools } from '../methods/method-tools'
 import {
     captureProjectSnapshot,
     createProjectTool,
@@ -5169,6 +5170,7 @@ export const assistantAllTools: readonly AssistantToolSpec<unknown>[] = [
     ...sourceManageTools,
     createProjectTool,
     ...voiceTools,
+    ...methodTools,
 ]
 
 export const assistantApprovalToolNames: ReadonlySet<string> = new Set(

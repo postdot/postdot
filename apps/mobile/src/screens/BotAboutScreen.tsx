@@ -63,6 +63,8 @@ import {
     watchLabel,
 } from '../lib/bots'
 import { formatList } from '../lib/list-format'
+import { readMethods } from '../lib/methods'
+import { readGuidelines } from '../lib/project-settings'
 import { readSources } from '../lib/project-sources'
 import { queryKeys } from '../lib/query-cache'
 import { saveTextFile } from '../lib/share'
@@ -224,6 +226,7 @@ function About({ bot, onClose }: { readonly bot: Dot; readonly onClose: () => vo
                         )}
                     </Loaded>
                     <Sources projects={projects} />
+                    <Writing projects={projects} />
                     <Loaded query={memory} title={say('dot_memory_title')}>
                         {data => (
                             <Memory
@@ -291,6 +294,61 @@ function Sources({
     )
 }
 
+/** The methods and guidelines it writes with, which are the project's too. */
+function Writing({
+    projects,
+}: {
+    readonly projects: readonly { readonly id: string; readonly name: string }[]
+}) {
+    const { say } = useApp()
+    if (projects.length === 0) return null
+    return (
+        <GroupedSection title={say('dot_writes_title')}>
+            {projects.map(project => (
+                <WritingRow key={project.id} project={project} />
+            ))}
+        </GroupedSection>
+    )
+}
+
+function WritingRow({
+    project,
+}: {
+    readonly project: { readonly id: string; readonly name: string }
+}) {
+    const { say, theme, locale, connection, client } = useApp()
+    const router = useRouter()
+    const methods = useCachedQuery(
+        connection === null ? null : `${queryKeys.projectMethods(project.id)}:${locale}`,
+        signal => readMethods(connection!, project.id, locale, signal)
+    ).data?.methods
+    const rules = useCachedQuery(
+        client === null ? null : `${queryKeys.projectSettings(project.id)}:guidelines`,
+        () => readGuidelines(client!, project.id)
+    ).data?.guidelines
+    const counts = [
+        ...(methods === undefined || methods.length === 0
+            ? []
+            : [say('method_count', { count: methods.length })]),
+        ...(rules === undefined || rules.length === 0
+            ? []
+            : [say('guideline_count', { count: rules.length })]),
+    ]
+    return (
+        <SettingsRow
+            label={
+                counts.length === 0
+                    ? project.name
+                    : `${project.name}, ${formatList(locale, counts)}`
+            }
+            icon={<SolarIcon name="book" color={theme.muted} size={22} />}
+            onPress={() =>
+                router.push({ pathname: '/project-bots', params: { projectId: project.id } })
+            }
+        />
+    )
+}
+
 function SourcesRow({
     project,
     onNone,
@@ -326,7 +384,7 @@ function SourcesRow({
         <Pressable
             accessibilityRole="button"
             onPress={() =>
-                router.push({ pathname: '/project-sources', params: { projectId: project.id } })
+                router.push({ pathname: '/project-bots', params: { projectId: project.id } })
             }
             style={({ pressed }) => ({
                 flexDirection: 'row',

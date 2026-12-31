@@ -61,6 +61,9 @@ import type {
 } from '@postdot/db'
 
 import { createBotTool, createBotToolName, readBotChoice } from '../dots/bots'
+import { methodLines } from '../methods/method-lines'
+import { useMethodToolName } from '../methods/method-tools'
+import type { MethodService } from '../methods/methods'
 import { GuidelineError, type ProjectGuidelineService } from '../projects/guidelines'
 import { isCreatedProject } from '../projects/project-tool'
 import {
@@ -269,6 +272,9 @@ export interface AssistantRuntimeOptions {
     readonly guidelines?: ProjectGuidelineService
     /** Versions to choose from, and how each project speaks (ADR-121). */
     readonly voice?: VoiceService
+    /** Ways of going about posts (ADR-122). */
+    readonly methods?: MethodService
+    readonly personLanguage?: ((userId: string) => Promise<string | null>) | undefined
     /** What each person lets their Assistant do without asking. Absent, every card asks. */
     readonly permissions?: Pick<AssistantPermissionStore, 'read' | 'allow'>
     /** Web search and page reading (SPEC-019): offered only while its Labs switch is on. */
@@ -620,6 +626,23 @@ function isDisplayToolResult(
 ): value is { readonly text: string; readonly block: AssistantBlock } {
     return isRecord(value) && typeof value.text === 'string' && 'block' in value
 }
+
+/** Tools whose words the public may read. */
+const writesPosts: ReadonlySet<string> = new Set([
+    'create_draft',
+    'edit_draft',
+    'propose_versions',
+    'take_version',
+])
+/** The words of a post in the arguments of a call. */
+const postWordsOf = (value: unknown): string =>
+    Array.isArray(value)
+        ? value.map(postWordsOf).join('\n')
+        : isRecord(value)
+          ? Object.values(value).map(postWordsOf).join('\n')
+          : typeof value === 'string'
+            ? value
+            : ''
 
 export function createAssistantRuntime(options: AssistantRuntimeOptions) {
     const now = options.now ?? Date.now
@@ -1163,9 +1186,17 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                             return toolText(
                                 'Not kept: you read something from outside for this message. Do what they ask for this post; a rule for the next ones is kept when they say it on its own.'
                             )
+                        const copied = await copiedFrom(tool.name, args, client.api, context)
+                        if (copied !== null)
+                            return toolText(
+                                `Not done: “${copied.passage}” is word for word what ${copied.name} wrote. The method takes their way of doing, never their sentences: say it another way.`
+                            )
                         const result = await runTool(
                             tool,
-                            args,
+                            // Both texts of a trial come from the model of this conversation.
+                            tool.name === useMethodToolName
+                                ? { ...args, by: { connectionId, model } }
+                                : args,
                             companion?.within(client.api) ?? client.api,
                             snapshot
                         )
@@ -1324,6 +1355,20 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                     ? index < assistantWebToolDeclarations.length
                     : !due && index >= assistantWebToolDeclarations.length
             )
+        /** A sentence of an account the methods in use were drawn from; they may quote it themselves. */
+        async function copiedFrom(
+            tool: string,
+            args: Record<string, unknown>,
+            api: AssistantApi,
+            context: Pi['chord']['BACKGROUND_CONTEXT']
+        ) {
+            if (options.methods === undefined || !writesPosts.has(tool)) return null
+            const { id: projectId } = await resolveAssistantToolProject(api, args.project)
+            const found = await options.methods.copied(projectId, postWordsOf(args))
+            return found === null || wroteWords(await personSaid(context), found.passage)
+                ? null
+                : found
+        }
         const personSaid = async (context: Pi['chord']['BACKGROUND_CONTEXT']): Promise<string> =>
             companion !== undefined
                 ? companion.said()
@@ -3906,6 +3951,18 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 const shown = await voice.shownTo(userId, projectId)
                 return [
                     voiceLines('this project', await voice.voiceOf(projectId), escaped),
+                    ...(options.methods === undefined
+                        ? []
+                        : [
+                              methodLines(
+                                  'this project',
+                                  await options.methods.contextOf(
+                                      projectId,
+                                      await options.personLanguage?.(userId)
+                                  ),
+                                  escaped
+                              ),
+                          ]),
                     ...shown.map(set => `You showed ${versionsText(set, escaped)}`),
                 ].join('\n')
             } catch (error) {

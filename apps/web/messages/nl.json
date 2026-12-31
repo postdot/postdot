@@ -4801,7 +4801,6 @@
     "project_video_retention_load_failed": "Videobewaring kon niet worden geladen.",
     "media_capacity_exhausted": "De mediaopslag van de installatie is vol. Maak ruimte vrij voordat je opnieuw uploadt.",
     "guideline_title": "Richtlijnen",
-    "guideline_description": "Stem, taal en stijl voor Assistent-concepten.",
     "guideline_empty": "Nog geen richtlijnen.",
     "guideline_statement": "Richtlijn",
     "guideline_example": "Gebruik een warme, directe toon.",
@@ -6801,7 +6800,6 @@
     "assistant_budgets_bots_label": "{bots} per persoon",
     "assistant_budgets_bots_note": "Het maximum per persoon, van 1 tot 50. Wat al bestaat, blijft.",
     "source_tab": "Bronnen",
-    "source_heading_title": "Wat Postdot kan lezen",
     "source_description": "De Assistent en de {bots} van {project} zoeken hier hun antwoorden.",
     "source_daily_note": "Elke dag opnieuw gelezen.",
     "source_address_label": "Adres van een site of een repository",
@@ -6854,7 +6852,6 @@
     "source_card_elsewhere_message": "{name} vraagt het door iets dat elders te lezen was: een pagina, een reactie.",
     "source_card_ours_message": "{source} is van jullie: {name} vraagt het daarom niet meer.",
     "source_searching_label": "Zoekt in de bronnen van {project}",
-    "source_known_title": "Wat Postdot over {project} weet",
     "chart_one_day_message": "Allemaal op één dag: {day}.",
     "chart_most_message": "De meeste: {count}, {day}.",
     "source_page_count": [
@@ -7040,5 +7037,95 @@
         }
     ],
     "guideline_menu_label": "Opties voor ‘{guideline}’",
-    "dot_card_quote_label": "‘{text}’"
+    "dot_card_quote_label": "‘{text}’",
+    "project_bots_tab": "Assistent en bots",
+    "project_bots_read_title": "Wat ze lezen",
+    "project_bots_write_title": "Hoe ze schrijven",
+    "project_bots_write_note": "Richtlijnen gaan altijd voor methodes.",
+    "dot_writes_title": "Hoe hij schrijft",
+    "guideline_label": "Een richtlijn",
+    "method_label": "Een methode",
+    "method_library_title": "Methodes",
+    "method_library_description": "Een manier van aanpakken, getoond met een post. Open er een om hem te lezen.",
+    "method_in_project_label": "In {project}",
+    "method_add_to_button": "Toevoegen aan {project}",
+    "method_last_post_title": "Op je laatste post",
+    "method_try_button": "Proberen op je laatste post",
+    "method_trying_message": "Beide posts worden geschreven…",
+    "method_try_failed_message": "De posts konden niet worden geschreven. Probeer het zo opnieuw.",
+    "method_no_post_message": "Publiceer een eerste post om het effect hier te zien.",
+    "method_full_message": "Dit project gebruikt al vier methodes. Verwijder er eerst een.",
+    "method_without_label": "Zonder",
+    "method_with_label": "Met",
+    "method_with_name_label": "Met ‘{name}’",
+    "method_lines_title": "Alles wat erin staat",
+    "method_wins_note": "Je richtlijnen gaan altijd voor.",
+    "method_origin_postdot_label": "Geschreven door Postdot",
+    "method_origin_accounts_label": "Naar {accounts}",
+    "method_origin_project_label": "Naar wat bij jullie werkte",
+    "method_origin_person_label": "Voor jou gemaakt",
+    "method_keep_button": "Methode bewaren",
+    "method_read_button": "Methode lezen",
+    "method_kept_message": "Methode bewaard: {name}",
+    "method_refused_message": "Methode geweigerd: {name}",
+    "method_removed_message": "Methode verwijderd: {name}",
+    "method_scope_note": "Geldt voor alle posts van {project}.",
+    "method_line_label": "Regel {number}",
+    "method_remove_line_button": "Deze regel weghalen",
+    "method_add_line_button": "Regel toevoegen",
+    "method_period_label": "{from} tot {to}",
+    "method_rhythm_label": "{number} per week",
+    "method_silent_message": "Niets meer op {network} sinds {date}.",
+    "method_measure_label": "Likes, gemiddeld per post",
+    "method_few_message": "Te weinig posts om te vergelijken wat werkt.",
+    "method_kind_video_label": "Een video",
+    "method_kind_image_label": "Een afbeelding",
+    "method_kind_link_label": "Een link",
+    "method_kind_quote_label": "Andermans post",
+    "method_kind_text_label": "Alleen tekst",
+    "method_network_pasted_label": "Posts die je hebt geplakt",
+    "method_network_project_label": "Je kanaal",
+    "method_reading_accounts_label": "Accounts lezen",
+    "method_posts_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} post",
+                "countPlural=other": "{c} posts"
+            }
+        }
+    ],
+    "method_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} methode",
+                "countPlural=other": "{c} methodes"
+            }
+        }
+    ],
+    "guideline_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} richtlijn",
+                "countPlural=other": "{c} richtlijnen"
+            }
+        }
+    ]
 }

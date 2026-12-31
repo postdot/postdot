@@ -27,7 +27,7 @@ import { contentTextStyle } from '../lib/text-direction'
 import { fontFor, RADIUS } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 import { useSourceActions } from '../lib/use-source-actions'
-import { NoteField } from './ProjectSourcesScreen'
+import { NoteField } from './ProjectBotsScreen'
 
 /** One source: how it is, whether it is ours, and what was read of it. */
 export function ProjectSourceScreen({
