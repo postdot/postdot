@@ -7123,5 +7123,19 @@
                 "countPlural=other": "ガイドライン{c}件"
             }
         }
-    ]
+    ],
+    "versions_no_channel_label": "チャンネル未設定",
+    "assistant_action_create_channel_label": "チャンネルを作成",
+    "assistant_action_rename_channel_label": "チャンネル名を変更",
+    "assistant_action_archive_channel_label": "チャンネルをアーカイブ",
+    "assistant_action_restore_channel_label": "チャンネルを復元",
+    "assistant_action_get_channel_cadence_label": "投稿リズムと時間を確認",
+    "assistant_action_set_channel_cadence_label": "投稿リズムと時間を設定",
+    "assistant_action_connect_channel_label": "チャンネルを接続",
+    "assistant_action_check_channel_connection_label": "チャンネル接続を確認",
+    "assistant_action_get_project_settings_label": "プロジェクト設定を確認",
+    "assistant_action_update_project_settings_label": "プロジェクト設定を更新",
+    "assistant_action_list_feeds_label": "フォロー中のサイト一覧",
+    "assistant_action_add_feed_label": "サイトをフォロー",
+    "assistant_action_remove_feed_label": "サイトのフォローを解除"
 }

@@ -632,6 +632,8 @@ export const cliExcludedOperationIds: Readonly<Record<string, string>> = {
     proposePostVersions:
         'conversation: an agent shows versions side by side and a person takes one there. In a terminal, posts create writes the post.',
     getPostVersions: 'conversation: read by the screen that shows the versions.',
+    listWaitingPostVersions: 'conversation: read by the screen that shows the versions.',
+    placePostVersionsOnChannels: 'conversation: the choice is made where the versions are shown.',
     takePostVersion: 'conversation: the choice is made where the versions are shown.',
     leavePostVersions: 'conversation: the choice is made where the versions are shown.',
     planPostVersion: 'conversation: publications schedule plans the same draft.',

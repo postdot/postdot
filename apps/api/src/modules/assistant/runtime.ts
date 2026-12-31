@@ -200,7 +200,12 @@ import {
     type AssistantReasoningLevel,
 } from './settings'
 import { openToolsSpec, openToolsSpecFor, toolsOfSubject, waitingToolNames } from './tool-loading'
-import { isSourceToolResult, listProjects, withoutEmptyOptions } from './tool-support'
+import {
+    isConnectionLinkToolResult,
+    isSourceToolResult,
+    listProjects,
+    withoutEmptyOptions,
+} from './tool-support'
 import { checkAssistantBudget, recordAssistantTurnUsage, usageFromModelResponse } from './usage'
 import {
     assistantMessageMedia,
@@ -265,6 +270,8 @@ export interface AssistantRuntimeOptions {
     readonly idleCloseMs?: number
     /** How long an approval card waits before its question closes. Default: one day. */
     readonly approvalWaitMs?: number
+    /** Optional lookup of personal alert channels that can ring this person (e.g. `mobile`). */
+    readonly alertChannels?: (userId: string) => Promise<readonly string[]>
     readonly now?: () => number
     readonly onError?: (error: unknown) => void
     /** Assistant memory (ADR-106): injected into the prompt and written through cards. */
@@ -788,6 +795,9 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         let revoked = false
         const api: AssistantApi = {
             now,
+            ...(options.alertChannels === undefined
+                ? {}
+                : { alertChannels: () => options.alertChannels!(userId) }),
             async call(method, path, body, structureAcknowledgement) {
                 const request = new Request(`${options.origin}${path}`, {
                     method,
@@ -1202,6 +1212,9 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                         )
                         const shown = isDisplayToolResult(result) ? result.block : undefined
                         const sourceMeta = isSourceToolResult(result) ? result.source : undefined
+                        const linkMeta = isConnectionLinkToolResult(result)
+                            ? result.connectionLink
+                            : undefined
                         const baseText =
                             typeof result === 'string'
                                 ? result
@@ -1215,7 +1228,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                       snapshot,
                                       baseText,
                                       shown,
-                                      sourceMeta
+                                      sourceMeta,
+                                      linkMeta
                                   )
                                 : undefined
                         const text =
@@ -5185,6 +5199,9 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                           ? result.text
                           : '',
                 ...(isSourceToolResult(result) ? { source: result.source } : {}),
+                ...(isConnectionLinkToolResult(result)
+                    ? { connectionLink: result.connectionLink }
+                    : {}),
                 ...(isCreatedProject(result) ? { createdProjectId: result.createdProjectId } : {}),
             }
         },

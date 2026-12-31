@@ -25,6 +25,7 @@ import { createApp } from '../../app'
 import { createAssistantBrowser } from '../assistant/browser'
 import type { AssistantRuntime } from '../assistant/runtime'
 import { createAssistantSettingsService } from '../assistant/settings'
+import type { IdentityImageResolver } from '../identity-images/resolver'
 import { createProjectBrowserAccessGate } from '../projects/browser-access'
 import { createPublisherRuntime } from '../publishers/runtime'
 import type { DotLife } from './life'
@@ -107,6 +108,8 @@ export async function openDotWorld(
         readonly browser?: boolean
         /** Its connection makes pictures. */
         readonly pictures?: boolean
+        /** Optional stubbed resolver for website favicon fetching tests. */
+        readonly identityImageResolver?: IdentityImageResolver
     } = {}
 ) {
     const { database } = await openTestDatabase()
@@ -125,6 +128,8 @@ export async function openDotWorld(
         small: (async () => ({ text: '' })) as DotComplete,
         seen: [] as Seen[],
         sent: [] as { line: number; at: number }[],
+        /** Alert channels that can ring this person (e.g. `['mobile']`, `['email']`, or `[]`). */
+        rings: [] as string[],
         /** The public web that accounts are read from, by address: its type and its body. */
         web: new Map<string, readonly [type: string, body: string]>(),
         errors: [] as unknown[],
@@ -359,6 +364,13 @@ export async function openDotWorld(
                 hostname === 'internal.example'
                     ? [{ address: '10.0.0.8', family: 4 as const }]
                     : [{ address: '93.184.216.34', family: 4 as const }],
+            feedResolveHostname: async hostname =>
+                hostname === 'internal.example'
+                    ? [{ address: '10.0.0.8', family: 4 as const }]
+                    : [{ address: '93.184.216.34', family: 4 as const }],
+            ...(has.identityImageResolver === undefined
+                ? {}
+                : { identityImageResolver: has.identityImageResolver }),
             ...(has.browser ? { browserService: browser.config, browserSessions } : {}),
             media: createMediaAssetStore(
                 database,
@@ -398,6 +410,7 @@ export async function openDotWorld(
                 dots: {
                     now,
                     complete: call => world.small(call),
+                    rings: async () => [...world.rings],
                     reach: async (_dot, line, at) => {
                         world.sent.push({ line, at })
                     },

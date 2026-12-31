@@ -397,6 +397,59 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                  limit 50`,
                 since
             ),
+        /** Connection links issued by a bot that the person has now finished connecting. */
+        connectedLinksFinished: (since: number) =>
+            all<{
+                readonly dotId: string
+                readonly projectId: string
+                readonly linkId: string
+                readonly channelId: string
+                readonly channelName: string
+                readonly providerId: string
+                readonly projectName: string
+            }>(
+                `select distinct issued.dot_id as "dotId",
+                    links.project_id as "projectId",
+                    links.id as "linkId",
+                    links.channel_id as "channelId",
+                    channels.name as "channelName",
+                    links.provider_id as "providerId",
+                    projects.name as "projectName"
+                 from (
+                     select dot_id, project_id, made as link_id
+                     from dot_lines
+                     where kind = 'did' and body = 'connect_channel' and made is not null
+                        and project_id is not null and said_at >= ?1
+                     union all
+                     select dot_id, project_id, answer as link_id
+                     from dot_cards
+                     where tool = 'connect_channel' and state = 'done' and answer is not null
+                        and decided_at >= ?1
+                 ) issued
+                 join dots on dots.id = issued.dot_id
+                 join channel_connection_links links
+                     on links.id = issued.link_id
+                     and links.project_id = issued.project_id
+                     and links.connected_at is not null
+                 join projects on projects.id = links.project_id
+                 join project_channel_contexts channels
+                     on channels.project_id = links.project_id
+                     and channels.id = links.channel_id
+                 left join dot_happenings told
+                     on told.dot_id = issued.dot_id
+                     and told.id = 'channel-connected:' || links.id
+                 where told.id is null
+                 limit 50`,
+                since
+            ),
+        /** Whether this bot already created a manual channel (and explained it once). */
+        hasExplainedManual: async (dotId: string): Promise<boolean> =>
+            (await one(
+                `select 1 as found from dot_lines
+                 where dot_id = ?1 and kind = 'did' and body = 'create_channel' and made = 'manual'
+                 limit 1`,
+                dotId
+            )) !== null,
         /** Where a comment is read on its network, or the post it is under; null when unknown. */
         async commentAddress(
             projectId: string,

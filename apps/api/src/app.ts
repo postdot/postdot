@@ -533,6 +533,7 @@ export interface PostdotAppOptions {
     /** Reads the public accounts a method is drawn from. */
     readonly accountHttp?: Pick<SourceHttpClient, 'request'>
     readonly onSourceChanged?: () => void
+    readonly onConnectionLinkConnected?: () => void
     readonly webhookSender?: WebhookEventSender
     readonly webhookStudioOrigin?: string | null
     readonly publicationFirstComments?: PublicationFirstCommentService
@@ -721,6 +722,7 @@ function createDomainApp({
     sourceResolveHostname,
     sourceOwnOrigins,
     onSourceChanged,
+    onConnectionLinkConnected,
     webhookSender,
     webhookStudioOrigin,
     publicationReplies,
@@ -852,6 +854,9 @@ function createDomainApp({
         store: createChannelConnectionLinkStore(database, { now: manualStoreOptions?.now }),
         // Providers answer to the API's own address, so the page lives there too.
         publicOrigin: oauthSecurity.issuer ?? accountOrigins?.[0] ?? 'http://localhost:3000',
+        ...(onConnectionLinkConnected === undefined
+            ? {}
+            : { onConnected: onConnectionLinkConnected }),
     })
     const resolvedAgentOnboarding = agentOnboarding ?? createAgentOnboardingStore(database)
     const resolvedProjectOverviews = projectOverviews ?? createProjectOverviewStore(database)
@@ -1786,6 +1791,28 @@ export function createApp({
             ...(dots === undefined ? {} : { companions: dots.life.companions }),
             due: createAssistantDueStore(database, manualStoreOptions?.now),
             canPublishDue,
+            alertChannels: async userId => {
+                const store =
+                    personalNotifications?.store ??
+                    createPersonalNotificationStore(database, {
+                        channelIds: ['email', 'ntfy', 'telegram'],
+                        emailChannelId: 'email',
+                        ...(manualStoreOptions?.createId === undefined
+                            ? {}
+                            : { createId: manualStoreOptions.createId }),
+                    })
+                const personal = await store.getSettings(userId)
+                return personal.channels
+                    .filter(item => item.configured)
+                    .map(item => item.channel)
+                    .filter(
+                        channel =>
+                            channel === 'mobile' ||
+                            personal.preferences.some(
+                                pref => pref.channel === channel && pref.enabled
+                            )
+                    )
+            },
             ...(settings.instanceId === undefined ? {} : { instanceId: settings.instanceId }),
             directory: settings.directory,
             sharedDirectory: settings.cluster !== undefined,
@@ -2138,6 +2165,13 @@ export function createApp({
         sourceResolveHostname,
         sourceOwnOrigins,
         onSourceChanged,
+        ...(dots === undefined
+            ? {}
+            : {
+                  onConnectionLinkConnected: () => {
+                      void dots.life.connectedChannels().catch(error => assistant?.onError?.(error))
+                  },
+              }),
         webhookSender,
         webhookStudioOrigin,
         publicationReplies,

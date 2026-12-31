@@ -7351,5 +7351,19 @@
                 "countPlural=other": "{c} wytycznej"
             }
         }
-    ]
+    ],
+    "versions_no_channel_label": "Brak kanału",
+    "assistant_action_create_channel_label": "Utwórz kanał",
+    "assistant_action_rename_channel_label": "Zmień nazwę kanału",
+    "assistant_action_archive_channel_label": "Zarchiwizuj kanał",
+    "assistant_action_restore_channel_label": "Przywróć kanał",
+    "assistant_action_get_channel_cadence_label": "Sprawdź rytm i godziny",
+    "assistant_action_set_channel_cadence_label": "Ustaw rytm i godziny",
+    "assistant_action_connect_channel_label": "Połącz kanał",
+    "assistant_action_check_channel_connection_label": "Sprawdź połączenie kanału",
+    "assistant_action_get_project_settings_label": "Odczytaj ustawienia projektu",
+    "assistant_action_update_project_settings_label": "Zmień ustawienia projektu",
+    "assistant_action_list_feeds_label": "Pokaż obserwowane strony",
+    "assistant_action_add_feed_label": "Obserwuj stronę",
+    "assistant_action_remove_feed_label": "Przestań obserwować stronę"
 }

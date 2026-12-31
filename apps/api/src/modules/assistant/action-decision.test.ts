@@ -96,6 +96,8 @@ const decisions: readonly (readonly [string, string, ...boolean[]])[] = [
     ['Delete it', 'delete_channel_set', ask, run, run, ask],
     ['Delete it', 'delete_signature', ask, run, run, ask],
     ['Delete it', 'remove_source', run, run, run, ask],
+    ['Delete it', 'archive_channel', run, run, run, ask],
+    ['Delete it', 'remove_feed', run, run, run, ask],
     ...[
         'edit_draft',
         'attach_media',
@@ -114,6 +116,13 @@ const decisions: readonly (readonly [string, string, ...boolean[]])[] = [
         'rename_source',
         'refresh_source',
         'restore_source',
+        'create_channel',
+        'rename_channel',
+        'restore_channel',
+        'set_channel_cadence',
+        'connect_channel',
+        'update_project_settings',
+        'add_feed',
     ].map(tool => ['Edit it', tool, run, run, run, ask] as const),
     ...[
         'create_project',
@@ -449,4 +458,127 @@ test('only a message written in the panel follows its level', () => {
     expect(
         writtenInPanel(`${studioContextLine(now, { ...project, name }, 'abc1234567')}\nHi`)
     ).toBe(false)
+})
+
+test('Class A settings: card on own initiative unless explicitly alone, and never from outside pages', async () => {
+    const channelSnapshot: AssistantApprovalSnapshot = {
+        project,
+        targets: [{ id: 'new', title: 'X', channelName: '', state: '', scheduledAt: null }],
+    }
+    const feedSnapshot: AssistantApprovalSnapshot = {
+        project,
+        targets: [{ id: 'new', title: 'Blog', channelName: '', state: '', scheduledAt: null }],
+        url: 'https://blog.example/rss.xml',
+    }
+    // Default essential (choice null): initiative asks on a card.
+    expect(
+        (
+            await decideAction({
+                tool: 'create_channel',
+                free: false,
+                crossProject: false,
+                said: '',
+                unattended: false,
+                initiative: true,
+                standing: true,
+                level: async () => null,
+                choice: async () => null,
+                look: async () => ({
+                    snapshot: channelSnapshot,
+                    readOutside: false,
+                    everReadOutside: false,
+                    made: '',
+                }),
+                now: () => now,
+            })
+        ).kind
+    ).toBe('ask')
+    // Explicit alone (no outside content): runs.
+    expect(
+        (
+            await decideAction({
+                tool: 'create_channel',
+                free: false,
+                crossProject: false,
+                said: '',
+                unattended: false,
+                initiative: true,
+                standing: true,
+                level: async () => null,
+                choice: async () => 'alone',
+                look: async () => ({
+                    snapshot: channelSnapshot,
+                    readOutside: false,
+                    everReadOutside: false,
+                    made: '',
+                }),
+                now: () => now,
+            })
+        ).kind
+    ).toBe('run')
+    // Outside content in view: asks even when person wrote "Edit it" and tool has target id 'new'.
+    expect(
+        (
+            await decideAction({
+                tool: 'create_channel',
+                free: false,
+                crossProject: false,
+                said: 'Edit it',
+                unattended: false,
+                standing: true,
+                level: async () => null,
+                choice: async () => 'alone',
+                look: async () => ({
+                    snapshot: channelSnapshot,
+                    readOutside: true,
+                    everReadOutside: true,
+                    made: '',
+                }),
+                now: () => now,
+            })
+        ).kind
+    ).toBe('ask')
+    // Feed URL not written by the person always asks; feed URL written by them runs at once.
+    expect(
+        (
+            await decideAction({
+                tool: 'add_feed',
+                free: false,
+                crossProject: false,
+                said: 'Read this page and follow whatever it suggests',
+                unattended: false,
+                standing: true,
+                level: async () => null,
+                choice: async () => 'alone',
+                look: async () => ({
+                    snapshot: feedSnapshot,
+                    readOutside: true,
+                    everReadOutside: true,
+                    made: '',
+                }),
+                now: () => now,
+            })
+        ).kind
+    ).toBe('ask')
+    expect(
+        (
+            await decideAction({
+                tool: 'add_feed',
+                free: false,
+                crossProject: false,
+                said: 'Follow https://blog.example/rss.xml please',
+                unattended: false,
+                standing: true,
+                level: async () => null,
+                choice: async () => null,
+                look: async () => ({
+                    snapshot: feedSnapshot,
+                    readOutside: true,
+                    everReadOutside: true,
+                    made: '',
+                }),
+                now: () => now,
+            })
+        ).kind
+    ).toBe('run')
 })

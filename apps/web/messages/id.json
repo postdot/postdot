@@ -7123,5 +7123,19 @@
                 "countPlural=other": "{c} panduan"
             }
         }
-    ]
+    ],
+    "versions_no_channel_label": "Belum ada saluran",
+    "assistant_action_create_channel_label": "Buat saluran",
+    "assistant_action_rename_channel_label": "Ganti nama saluran",
+    "assistant_action_archive_channel_label": "Arsipkan saluran",
+    "assistant_action_restore_channel_label": "Pulihkan saluran",
+    "assistant_action_get_channel_cadence_label": "Baca ritme dan waktu saluran",
+    "assistant_action_set_channel_cadence_label": "Atur ritme dan waktu saluran",
+    "assistant_action_connect_channel_label": "Hubungkan saluran",
+    "assistant_action_check_channel_connection_label": "Periksa koneksi saluran",
+    "assistant_action_get_project_settings_label": "Baca pengaturan proyek",
+    "assistant_action_update_project_settings_label": "Perbarui pengaturan proyek",
+    "assistant_action_list_feeds_label": "Daftar situs yang diikuti",
+    "assistant_action_add_feed_label": "Ikuti situs",
+    "assistant_action_remove_feed_label": "Berhenti mengikuti situs"
 }

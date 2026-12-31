@@ -7573,5 +7573,19 @@
                 "countPlural=other": "{cA} إرشاد"
             }
         }
-    ]
+    ],
+    "versions_no_channel_label": "لا توجد قناة بعد",
+    "assistant_action_create_channel_label": "إنشاء قناة",
+    "assistant_action_rename_channel_label": "إعادة تسمية قناة",
+    "assistant_action_archive_channel_label": "أرشفة قناة",
+    "assistant_action_restore_channel_label": "استعادة قناة",
+    "assistant_action_get_channel_cadence_label": "قراءة وتيرة وأوقات النشر",
+    "assistant_action_set_channel_cadence_label": "ضبط وتيرة وأوقات النشر",
+    "assistant_action_connect_channel_label": "ربط قناة",
+    "assistant_action_check_channel_connection_label": "التحقق من ربط القناة",
+    "assistant_action_get_project_settings_label": "قراءة إعدادات المشروع",
+    "assistant_action_update_project_settings_label": "تحديث إعدادات المشروع",
+    "assistant_action_list_feeds_label": "عرض المواقع المتابعة",
+    "assistant_action_add_feed_label": "متابعة موقع",
+    "assistant_action_remove_feed_label": "إلغاء متابعة موقع"
 }

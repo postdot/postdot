@@ -7129,5 +7129,19 @@
                 "countPlural=other": "{c} hướng dẫn"
             }
         }
-    ]
+    ],
+    "versions_no_channel_label": "Chưa có kênh",
+    "assistant_action_create_channel_label": "Tạo kênh",
+    "assistant_action_rename_channel_label": "Đổi tên kênh",
+    "assistant_action_archive_channel_label": "Lưu trữ kênh",
+    "assistant_action_restore_channel_label": "Khôi phục kênh",
+    "assistant_action_get_channel_cadence_label": "Xem nhịp và giờ đăng",
+    "assistant_action_set_channel_cadence_label": "Đặt nhịp và giờ đăng",
+    "assistant_action_connect_channel_label": "Kết nối kênh",
+    "assistant_action_check_channel_connection_label": "Kiểm tra kết nối kênh",
+    "assistant_action_get_project_settings_label": "Xem cài đặt dự án",
+    "assistant_action_update_project_settings_label": "Cập nhật cài đặt dự án",
+    "assistant_action_list_feeds_label": "Danh sách trang đang theo dõi",
+    "assistant_action_add_feed_label": "Theo dõi trang web",
+    "assistant_action_remove_feed_label": "Bỏ theo dõi trang web"
 }

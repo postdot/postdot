@@ -33,6 +33,11 @@ import {
     createProjectToolName,
 } from '../projects/project-tool'
 import {
+    captureSettingsApprovalSnapshot,
+    settingsManageToolNames,
+    settingsManageTools,
+} from '../projects/settings-tools'
+import {
     captureSourceApprovalSnapshot,
     sourceManageToolNames,
     sourceManageTools,
@@ -1356,9 +1361,18 @@ export async function captureApprovalSnapshot(
     switch (name) {
         case 'create_draft': {
             const channels = await listChannels(api, project)
-            const chosen = stringList(input.channels, 'channels').map(wanted =>
-                findChannel(channels, wanted)
-            )
+            const activeChannels = channels.filter(channel => channel.active)
+            const requestedChannels =
+                input.channels === undefined ||
+                (Array.isArray(input.channels) && input.channels.length === 0)
+                    ? []
+                    : stringList(input.channels, 'channels')
+            const chosen =
+                requestedChannels.length === 0 && activeChannels.length === 0
+                    ? []
+                    : stringList(input.channels, 'channels').map(wanted =>
+                          findChannel(channels, wanted)
+                      )
             const versions = channelVersions(input.versions, chosen)
             const media: AssistantApprovalMedia[] =
                 input.media === undefined
@@ -1848,6 +1862,8 @@ export async function captureApprovalSnapshot(
             if (name === createProjectToolName) return captureProjectSnapshot(input, api, project)
             if (sourceManageToolNames.has(name))
                 return captureSourceApprovalSnapshot(name, input, api, project, cross)
+            if (settingsManageToolNames.has(name))
+                return captureSettingsApprovalSnapshot(name, input, api, project, cross)
             const design = await designApprovalSnapshot(name, input, api, project)
             if (design !== null) return { project, ...cross, ...design }
             throw new AssistantToolError(`Action ${name} cannot be snapshotted for approval.`)
@@ -2260,7 +2276,8 @@ export const assistantTools: readonly AssistantToolSpec[] = [
         async run(input, api) {
             const project = await resolveProject(api, input.project)
             const channels = (await listChannels(api, project)).filter(channel => channel.active)
-            if (channels.length === 0) return `${project.name} has no channels yet.`
+            if (channels.length === 0)
+                return `${project.name} has no channels yet. You can still write now with propose_versions (leave channels out) or create_draft (leave channels out), then ask which network it is for. To create a manual channel or get a link to connect an account, open_tools "channels".`
             return channels
                 .map(
                     channel =>
@@ -3382,9 +3399,8 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                 channels: {
                     type: 'array',
                     items: { type: 'string' },
-                    minItems: 1,
                     description:
-                        'Channel names or ids. When the person names the channels, use those names without calling list_channels first: a wrong name answers with the list.',
+                        'Channel names or ids. When the person names the channels, use those names without calling list_channels first: a wrong name answers with the list. Leave out when the project has no channels yet: the post is shown and kept ready until a channel is added.',
                 },
                 versions: {
                     type: 'array',
@@ -3414,7 +3430,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                         'Addresses from web_search or web_fetch results this draft relies on. Studio shows them next to the draft with their retrieval date; they are never added to the post.',
                 },
             },
-            required: ['project', 'text', 'channels'],
+            required: ['project', 'text'],
             additionalProperties: false,
         },
         approval: false,
@@ -3424,6 +3440,44 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                 ? await resolveProject(api, snapshot.project.id, true)
                 : await resolveProject(api, input.project)
             const channels = await listChannels(api, project)
+            const activeChannels = channels.filter(channel => channel.active)
+            const requestedChannels =
+                input.channels === undefined ||
+                (Array.isArray(input.channels) && input.channels.length === 0)
+                    ? []
+                    : stringList(input.channels, 'channels')
+            const withoutChannel =
+                activeChannels.length === 0 &&
+                (snapshot ? (snapshot.channels ?? []).length === 0 : requestedChannels.length === 0)
+            if (withoutChannel) {
+                const text = requiredText(input.text, 'draft text')
+                const title =
+                    typeof input.title === 'string' && input.title.trim() !== ''
+                        ? input.title.trim().slice(0, 120)
+                        : text.split('\n')[0]!.trim().slice(0, 120) || 'Post'
+                const mediaIds = snapshot ? snapshot.media?.map(item => item.id) : input.media
+                const mediaList = Array.isArray(mediaIds)
+                    ? mediaIds.filter((item): item is string => typeof item === 'string')
+                    : []
+                const made = await ok(
+                    api,
+                    'POST',
+                    `/api/projects/${encode(project.id)}/post-versions`,
+                    {
+                        subject: title,
+                        channels: [],
+                        versions: [{ name: title.slice(0, 40) || 'Post', text }],
+                        ...(mediaList.length > 0 ? { media: mediaList } : {}),
+                        ...(Array.isArray(input.mediaDescriptions)
+                            ? { mediaDescriptions: input.mediaDescriptions }
+                            : {}),
+                    }
+                )
+                return display(
+                    `They see the post (versions id ${String(made.id)}). ${project.name} has no channel yet, so nothing is planned and the text is kept ready. Ask which network it is for (and whether they publish by hand or want to connect an account) so you can set up a channel and put this text there without rewriting it. Never repeat the text.`,
+                    { kind: 'versions', projectId: project.id, versionsId: String(made.id) }
+                ) as unknown as string
+            }
             const chosen = snapshot
                 ? (snapshot.channels ?? []).map(pinned => {
                       const match = channels.find(channel => channel.id === pinned.id)
@@ -5168,6 +5222,7 @@ export const assistantAllTools: readonly AssistantToolSpec<unknown>[] = [
     ...designTools,
     ...commentTools,
     ...sourceManageTools,
+    ...settingsManageTools,
     createProjectTool,
     ...voiceTools,
     ...methodTools,

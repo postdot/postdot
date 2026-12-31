@@ -7123,5 +7123,19 @@
                 "countPlural=other": "가이드라인 {c}개"
             }
         }
-    ]
+    ],
+    "versions_no_channel_label": "아직 채널 없음",
+    "assistant_action_create_channel_label": "채널 만들기",
+    "assistant_action_rename_channel_label": "채널 이름 변경",
+    "assistant_action_archive_channel_label": "채널 보관",
+    "assistant_action_restore_channel_label": "채널 복원",
+    "assistant_action_get_channel_cadence_label": "게시 리듬과 시간 보기",
+    "assistant_action_set_channel_cadence_label": "게시 리듬과 시간 설정",
+    "assistant_action_connect_channel_label": "채널 연결",
+    "assistant_action_check_channel_connection_label": "채널 연결 확인",
+    "assistant_action_get_project_settings_label": "프로젝트 설정 보기",
+    "assistant_action_update_project_settings_label": "프로젝트 설정 변경",
+    "assistant_action_list_feeds_label": "팔로우한 사이트 목록",
+    "assistant_action_add_feed_label": "사이트 팔로우",
+    "assistant_action_remove_feed_label": "사이트 팔로우 해제"
 }

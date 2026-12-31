@@ -25,7 +25,18 @@ const toolSubjects = {
     ],
     repeat: ['set_publication_recurrence'],
     notifications: ['list_notifications', 'mark_notifications_read', 'show_notifications'],
-    feeds: ['read_feed_items'],
+    feeds: ['list_feeds', 'add_feed', 'remove_feed', 'read_feed_items'],
+    channels: [
+        'create_channel',
+        'rename_channel',
+        'archive_channel',
+        'restore_channel',
+        'get_channel_cadence',
+        'set_channel_cadence',
+        'connect_channel',
+        'check_channel_connection',
+    ],
+    project_settings: ['get_project_settings', 'update_project_settings'],
     sources: [
         'list_sources',
         'add_source',
@@ -54,7 +65,11 @@ const subjectNotes: Partial<Record<ToolSubject, string>> = {
     client_review: '(links for people outside)',
     team_approval: '(send for approval, approve, reject, assign a post to a member)',
     repeat: '(publish again on a rhythm)',
-    feeds: '(articles from followed sites)',
+    feeds: '(followed sites / RSS and Atom feeds: list, add, remove, and read their articles)',
+    channels:
+        '(create a manual or automatic channel, rename, archive/restore, posting rhythm and usual times, or get a link to connect an account; never passwords or keys)',
+    project_settings:
+        '(read or change a project’s name, time zone, website, and icon taken from its website)',
     sources:
         '(project websites, pages, public GitHub/GitLab repositories, library files and notes: list, add, rename, read again, remove, mark as ours; not social profiles)',
     inbox: '(public comments under published posts, and replies)',
