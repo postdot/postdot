@@ -515,8 +515,9 @@ export function createMethodService(options: {
         const { brief, channels } = await briefOf(userId, project, facts, input.channel)
         if (channels.length === 0) throw invalid('This project has no channel to write for yet.')
         const texts = await write(userId, brief, librarySheet(key), input.by)
-        // Shown side by side, the same text twice would be a choice about nothing.
-        if (postTextLikeness(texts.without, texts.with) >= 0.9)
+        // Shown side by side, the same text twice would be a choice about nothing. In the trials, two
+        // that a reader tells apart stay under 0.6.
+        if (postTextLikeness(texts.without, texts.with) >= 0.7)
             throw new MethodError(
                 409,
                 'method_no_effect',

@@ -3291,8 +3291,8 @@ test('shares an Assistant conversation with two Studio authors and withdraws acc
     await region(participant).getByText(en.shared_participants, { exact: true }).press('Enter')
     await expect(region(participant).getByText('Riley Chen', { exact: true }).last()).toBeVisible()
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-    await page.goto(base + '/settings')
-    const guidelines = page.getByRole('region', { name: en.guideline_title })
+    await page.goto(base + '/bots')
+    const guidelines = page.getByRole('region', { name: en.project_bots_write_title })
     await expect(
         guidelines.getByText('Always keep posts under 200 characters.', { exact: true })
     ).toBeVisible({ timeout: 15_000 })
