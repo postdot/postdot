@@ -2105,6 +2105,7 @@ export function createDotLife(options: DotLifeOptions) {
                     await memory.update(userId, dotId, {
                         projects: [...mine.projectIds, result.createdProjectId],
                     })
+                changed(mine, 'dot')
             }
             await life.settleCard(cardId, 'done', createdSourceId ?? result.text.slice(0, 1_000))
             await memory.record(dotId, { ...recorded, type: 'card_accepted' })
