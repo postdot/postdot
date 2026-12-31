@@ -335,7 +335,12 @@ export function createDotLife(options: DotLifeOptions) {
             .map(line => line.text)
             .reverse()
             .join('\n')
-    /** Whether they only said yes to the question just before. */
+    async function agreedQuestion(dotId: string, line: DotLineRecord) {
+        if (!saysYes(line.text)) return null
+        const [before] = await life.linesBefore(dotId, line.id, 1)
+        return before?.author === 'dot' && before.kind === 'said' ? onlyQuestion(before.text) : null
+    }
+    /** The question they agreed to, or the request resumed by a successful card. */
     const agreedIn = async (
         dot: DotRecord,
         turn: DotTurnRecord,
@@ -364,11 +369,11 @@ export function createDotLife(options: DotLifeOptions) {
                     return null
             }
             const request = await life.line(dot.id, turn.heardLineId)
-            return request?.author === 'person' ? request.text : null
+            return request?.author === 'person'
+                ? ((await agreedQuestion(dot.id, request)) ?? request.text)
+                : null
         }
-        if (first === undefined || more.length > 0 || !saysYes(first.text)) return null
-        const [before] = await life.linesBefore(dot.id, first.id, 1)
-        return before?.author === 'dot' && before.kind === 'said' ? onlyQuestion(before.text) : null
+        return first && more.length === 0 ? agreedQuestion(dot.id, first) : null
     }
 
     const hands = createDotHands({

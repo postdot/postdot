@@ -341,6 +341,9 @@ export async function decideAction(facts: ActionFacts): Promise<ActionDecision> 
     if (levelNow === 'each') return { kind: 'ask', snapshot }
     if (family === null || unattended) return { kind: 'ask', snapshot }
     const choice = await facts.choice(family)
+    // A previous grant must not override a later request to review every action.
+    if (!inPanel && family !== 'write' && (await facts.choice('write')) === 'ask')
+        return { kind: 'ask', snapshot }
     const outside = work.everReadOutside || readSomething(action)
     // On a bot's own initiative, Class A settings changes show a card unless the person
     // explicitly gave it leave to act alone, and never run when outside content is in view.
@@ -361,7 +364,7 @@ export async function decideAction(facts: ActionFacts): Promise<ActionDecision> 
     }
     if (choice !== 'ask' && levelNow !== null && levelAllows(levelNow, action))
         return { kind: 'run', snapshot }
-    // An address they wrote themselves is kept at once, whatever was read before: it can be undone.
+    // With no outside reading, an address they wrote themselves is kept at once.
     if (
         ((tool === 'add_source' && snapshot.sourceProposal?.address) ||
             (settingsUrlTools.has(tool) && snapshot.url !== undefined)) &&

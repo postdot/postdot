@@ -376,6 +376,7 @@ test('a yes to its question is an answer: no card asks again', async () => {
     expect(await alone({ ...yes, everReadOutside: true })).toBe(false)
     expect(await alone({ ...yes, agreed: null })).toBe(false)
     expect(await alone({ ...yes, choices: { write: 'ask' } })).toBe(false)
+    expect(await alone({ ...yes, choices: { write: 'ask', plan: 'alone' } })).toBe(false)
     expect(await alone({ ...yes, tool: 'create_review_link' })).toBe(false)
     // What a page suggested, unless it is about a draft made here.
     expect(await alone({ ...yes, readOutside: true })).toBe(false)

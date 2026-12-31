@@ -532,20 +532,32 @@ describe('what its projects say about themselves', () => {
     })
 })
 
-test('accepting a picture resumes the requested plan without a second card', async () => {
-    await open({ pictures: true })
-    const post = await world.post(garden, 'Frost tonight')
-    world.mind = once('generate_image', () => ({ project: 'Rainfall', prompt: 'A frozen leaf' }))
-    await say('Make a picture and plan the frost post for tomorrow')
-    world.mind = once('schedule_publications', () => ({
-        project: 'Rainfall',
-        publications: [post],
-        time: '2027-01-06 09:30',
-    }))
-    await answers(true)
-    expect((await world.rows.publication(post))!.state).toBe('scheduled')
-    expect(await world.rows.waitingCards(dotId)).toHaveLength(0)
-})
+test.each(['request', 'agreement'])(
+    'accepting a picture resumes the plan after explicit %s without a second card',
+    async source => {
+        await open({ pictures: true })
+        const post = await world.post(garden, 'Frost tonight')
+        if (source === 'agreement') {
+            world.mind = () => 'Shall I make a picture and plan the frost post for tomorrow?'
+            await say('Any thoughts?')
+        }
+        world.mind = once('generate_image', () => ({
+            project: 'Rainfall',
+            prompt: 'A frozen leaf',
+        }))
+        await say(
+            source === 'agreement' ? 'Yes' : 'Make a picture and plan the frost post for tomorrow'
+        )
+        world.mind = once('schedule_publications', () => ({
+            project: 'Rainfall',
+            publications: [post],
+            time: '2027-01-06 09:30',
+        }))
+        await answers(true)
+        expect((await world.rows.publication(post))!.state).toBe('scheduled')
+        expect(await world.rows.waitingCards(dotId)).toHaveLength(0)
+    }
+)
 
 describe('changing how often a bot asks', () => {
     beforeEach(() => open())
