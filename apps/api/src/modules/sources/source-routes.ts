@@ -3,6 +3,7 @@ import {
     readSourceAddress,
     sourceRemovalGraceMs,
     studioAssistantKeyName,
+    unsupportedSocialSource,
     type ProjectSource,
     type ProjectSourceLimits,
 } from '@postdot/core'
@@ -225,6 +226,15 @@ export function registerSourceRoutes<const Routes extends Record<string, unknown
                         'Sources cannot point at this Postdot installation'
                     ),
                 }
+            const social = unsupportedSocialSource(parsed.hostname)
+            if (social !== null)
+                return {
+                    status: 400,
+                    body: refuse(
+                        'unsupported_source',
+                        `Postdot sources cannot read social profiles yet (${social}). Only public websites, pages, public GitHub or GitLab repositories, library files and notes can be added.`
+                    ),
+                }
             // Without a kind, the address says what it is: a repository, a whole site or one page.
             const wanted =
                 kind ??
@@ -411,21 +421,34 @@ export function registerSourceRoutes<const Routes extends Record<string, unknown
                                 message: 'A file is required for a file source',
                             },
                         })
-                    } else if (options.mediaAssets !== undefined) {
-                        const ref = await options.mediaAssets.getAsset(
-                            params.projectId,
-                            body.mediaAssetId,
-                            user.id
+                    } else {
+                        if (
+                            (await options.store.list(params.projectId)).some(
+                                source =>
+                                    source.kind === 'file' &&
+                                    source.mediaAssetId === body.mediaAssetId
+                            )
                         )
-                        if (ref === null || ref.asset.deletedAt !== null) {
-                            return status(404, {
-                                error: {
-                                    code: 'not_found',
-                                    message: 'Media library file not found in this project',
-                                },
-                            })
+                            return status(
+                                409,
+                                refuse('source_exists', 'This file is already a source here')
+                            )
+                        if (options.mediaAssets !== undefined) {
+                            const ref = await options.mediaAssets.getAsset(
+                                params.projectId,
+                                body.mediaAssetId,
+                                user.id
+                            )
+                            if (ref === null || ref.asset.deletedAt !== null) {
+                                return status(404, {
+                                    error: {
+                                        code: 'not_found',
+                                        message: 'Media library file not found in this project',
+                                    },
+                                })
+                            }
+                            fallbackName = ref.asset.originalFilename || 'File'
                         }
-                        fallbackName = ref.asset.originalFilename || 'File'
                     }
                     mediaAssetId = body.file === undefined ? (body.mediaAssetId ?? null) : null
                 } else {

@@ -93,3 +93,85 @@ export function readSourceAddress(typed: string): SourceAddress | null {
         page: url.pathname === '/' && url.search === '' ? null : url.href,
     }
 }
+
+/** Social networks whose profiles sources cannot read yet. */
+const socialSourceDomains: readonly (readonly [string, string])[] = [
+    ['instagram.com', 'Instagram'],
+    ['x.com', 'X'],
+    ['twitter.com', 'X'],
+    ['facebook.com', 'Facebook'],
+    ['fb.com', 'Facebook'],
+    ['linkedin.com', 'LinkedIn'],
+    ['tiktok.com', 'TikTok'],
+    ['threads.net', 'Threads'],
+    ['threads.com', 'Threads'],
+    ['bsky.app', 'Bluesky'],
+    ['youtube.com', 'YouTube'],
+    // cspell:ignore youtu
+    ['youtu.be', 'YouTube'],
+    ['pinterest.com', 'Pinterest'],
+    ['pin.it', 'Pinterest'],
+    ['snapchat.com', 'Snapchat'],
+    ['twitch.tv', 'Twitch'],
+]
+
+/** Name of the social network when an address points to a profile sources cannot read yet. */
+export function unsupportedSocialSource(hostOrUrl: string): string | null {
+    const trimmed = hostOrUrl.trim().toLowerCase()
+    if (trimmed === '') return null
+    let host = trimmed
+    if (trimmed.includes('://') || trimmed.includes('/')) {
+        const parsed = readSourceAddress(trimmed)
+        if (parsed === null || parsed.kind !== 'web') return null
+        host = parsed.host
+    }
+    host = host.replace(/\.+$/u, '')
+    for (const [domain, label] of socialSourceDomains)
+        if (host === domain || host.endsWith(`.${domain}`)) return label
+    return null
+}
+
+const addressTokenPattern =
+    /(?:https?:\/\/[^\s<>()[\]"'«»“”]+|(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}(?:\/[^\s<>()[\]"'«»“”]*)?)/giu
+
+const trailingPunctuation = /[.,;:!?)]+$/u
+
+/**
+ * Whether the person themselves wrote this source address in their own message (outside quoted
+ * blocks and code). An address that only appeared in a page, comment or issue never passes.
+ */
+export function personGaveSourceAddress(said: string, targetAddress: string): boolean {
+    const target = readSourceAddress(targetAddress)
+    if (target === null) return false
+    const own = said
+        .replace(/^[ \t]*>.*$/gmu, ' ')
+        .replace(/```[\s\S]*?(?:```|$)|`[^`\n]*`/gu, ' ')
+        .replace(/@\[[^\]\n]*\]\([^)\n]*\)/gu, ' ')
+    for (const match of own.matchAll(addressTokenPattern)) {
+        const candidate = readSourceAddress(match[0].replace(trailingPunctuation, ''))
+        if (candidate === null) continue
+        if (target.kind === 'repository') {
+            if (
+                candidate.kind === 'repository' &&
+                candidate.address.toLowerCase() === target.address.toLowerCase()
+            )
+                return true
+            continue
+        }
+        if (candidate.kind !== 'web') continue
+        const targetUrl = target.page ?? target.site
+        const candidateUrl = candidate.page ?? candidate.site
+        if (
+            candidateUrl.toLowerCase() === targetUrl.toLowerCase() ||
+            candidate.site.toLowerCase() === targetUrl.toLowerCase() ||
+            (target.page === null && candidate.host === target.host)
+        )
+            return true
+    }
+    // Also recognise "owner/repo" when the person named a GitHub or GitLab repository in prose.
+    if (target.kind === 'repository') {
+        const lower = own.toLowerCase()
+        if (lower.includes(target.name.toLowerCase())) return true
+    }
+    return false
+}
