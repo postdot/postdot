@@ -9,9 +9,9 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { BotPicture, DrawnFace } from '../components/bots/BotFace'
 import {
     FacePicker,
+    FreedomQuestion,
     Heading,
     IdentityFields,
-    LevelPicker,
     ProjectPicker,
 } from '../components/bots/BotPickers'
 import { useBots } from '../components/bots/use-bots'
@@ -38,7 +38,8 @@ export function BotNewScreen({ onClose }: { readonly onClose: () => void }) {
     const [chosenName, setName] = useState<string>()
     const [chosenProjects, setProjects] = useState<'all' | readonly string[]>()
     const [purpose, setPurpose] = useState('')
-    const [level, setLevel] = useState<PermissionLevel>('essential')
+    const [level, setLevel] = useState<PermissionLevel | null>(null)
+    const [missing, setMissing] = useState(false)
     const [picture, setPicture] = useState<string | null>(null)
     const { busy, error, send } = useSending(caught =>
         caught instanceof MobileApiError && caught.code === 'dot_limit'
@@ -62,7 +63,8 @@ export function BotNewScreen({ onClose }: { readonly onClose: () => void }) {
     const own = picture === null ? null : { uri: `data:image/png;base64,${picture}` }
     const most = list.data?.most ?? botsPerPersonDefault
 
-    const create = () =>
+    const create = () => {
+        if (level === null) return setMissing(true)
         void send(async () => {
             const bot = await createBot(connection!, {
                 name: name.trim(),
@@ -84,6 +86,7 @@ export function BotNewScreen({ onClose }: { readonly onClose: () => void }) {
                 })
             router.replace({ pathname: '/bots/[botId]', params: { botId: bot.id } })
         })
+    }
 
     return (
         <SafeAreaView
@@ -94,7 +97,7 @@ export function BotNewScreen({ onClose }: { readonly onClose: () => void }) {
                 <EmptyState icon="chat" title={botLimitMessage(say, most)} />
             ) : (
                 <FormBody
-                    error={error}
+                    error={missing && level === null ? say('dot_freedom_missing_label') : error}
                     busy={busy}
                     label={say('dot_create_button', { name: name.trim() })}
                     canSave={name.trim() === '' ? undefined : true}
@@ -131,12 +134,8 @@ export function BotNewScreen({ onClose }: { readonly onClose: () => void }) {
                             />
                         </View>
                         <View style={{ gap: 8 }}>
-                            <Heading>{say('dot_alone_label')}</Heading>
-                            <LevelPicker
-                                label={say('dot_alone_label')}
-                                level={level}
-                                onChange={setLevel}
-                            />
+                            <Heading>{say('dot_freedom_label')}</Heading>
+                            <FreedomQuestion level={level} onChange={setLevel} />
                         </View>
                     </View>
                 </FormBody>

@@ -231,6 +231,58 @@ export function DotLevelPicker({
     )
 }
 
+const freedoms = [
+    ['alone', m.dot_freedom_alone_label, m.dot_freedom_alone_hint],
+    ['essential', m.dot_freedom_essential_label, m.dot_freedom_essential_hint],
+] as const
+
+/** Asked once, when a bot is created: nothing is chosen for the person. */
+function BotFreedomQuestion({
+    level,
+    missing,
+    labelledBy,
+    onChange,
+}: {
+    readonly level: PermissionLevel | null
+    readonly missing: boolean
+    readonly labelledBy: string
+    readonly onChange: (level: PermissionLevel) => void
+}) {
+    const id = useId()
+    return (
+        <>
+            <ToggleGroup
+                aria-labelledby={labelledBy}
+                aria-describedby={`${id}-note`}
+                className="w-full flex-col items-stretch gap-1.5"
+                value={level === null ? [] : [level]}
+                onValueChange={([next]) => next !== undefined && onChange(next as PermissionLevel)}>
+                {freedoms.map(([value, label, hint]) => (
+                    <ToggleGroupItem
+                        key={value}
+                        value={value}
+                        className="group/freedom h-auto flex-col items-start gap-0.5 rounded-md bg-surface-control px-3.5 py-3 text-start whitespace-normal text-foreground hover:bg-surface-control-hover data-pressed:bg-action data-pressed:text-action-foreground">
+                        <span className="text-[15px] font-medium">{label()}</span>
+                        <span className="text-[13px] font-normal text-muted-foreground group-data-pressed/freedom:text-action-foreground/80">
+                            {hint()}
+                        </span>
+                    </ToggleGroupItem>
+                ))}
+            </ToggleGroup>
+            <p
+                id={`${id}-note`}
+                role={missing ? 'alert' : undefined}
+                className={
+                    missing
+                        ? 'mt-2 text-[13px] text-destructive-foreground'
+                        : 'mt-2 text-[13px] text-muted-foreground'
+                }>
+                {missing ? m.dot_freedom_missing_label() : m.dot_freedom_later_hint()}
+            </p>
+        </>
+    )
+}
+
 export const headingClass = 'mt-6 mb-2 text-[13px] font-medium text-muted-foreground'
 
 /** Its name, and in one sentence what it takes care of. */
@@ -295,7 +347,8 @@ export function DotCreatePage() {
     const [chosenFace, setFace] = useState<string>()
     const [chosenName, setName] = useState<string>()
     const [chosenProjects, setProjects] = useState<'all' | readonly string[]>()
-    const [level, setLevel] = useState<PermissionLevel>('essential')
+    const [level, setLevel] = useState<PermissionLevel | null>(null)
+    const [missing, setMissing] = useState(false)
     const [file, setFile] = useState<File>()
     const [picture, setPicture] = useState<string | null>(null)
     const [pending, setPending] = useState(false)
@@ -335,6 +388,7 @@ export function DotCreatePage() {
 
     async function create() {
         if (pending || name.trim() === '') return
+        if (level === null) return setMissing(true)
         setPending(true)
         setFailed(false)
         try {
@@ -406,9 +460,14 @@ export function DotCreatePage() {
                     onChange={setProjects}
                 />
                 <h2 id={`${id}-level`} className={headingClass}>
-                    {m.dot_alone_label()}
+                    {m.dot_freedom_label()}
                 </h2>
-                <DotLevelPicker level={level} labelledBy={`${id}-level`} onChange={setLevel} />
+                <BotFreedomQuestion
+                    level={level}
+                    missing={missing && level === null}
+                    labelledBy={`${id}-level`}
+                    onChange={setLevel}
+                />
                 {failed ? (
                     <p role="alert" className="mt-4 text-sm text-destructive-foreground">
                         {m.dot_create_failed_label()}

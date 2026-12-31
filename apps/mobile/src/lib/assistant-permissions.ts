@@ -37,11 +37,11 @@ export const levelWords: Readonly<
     },
     essential: {
         label: studioKey('permission_level_essential_label'),
-        hint: studioKey('permission_level_essential_hint'),
+        hint: studioKey('dot_freedom_essential_hint'),
     },
     alone: {
         label: studioKey('permission_level_alone_label'),
-        hint: studioKey('permission_level_alone_hint'),
+        hint: studioKey('dot_freedom_alone_hint'),
     },
 }
 
