@@ -3754,6 +3754,11 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                     description:
                         'Only after the person agreed to go past a channel limit you reported.',
                 },
+                asked: {
+                    type: 'string',
+                    description:
+                        'Their exact words that ask to plan, move or publish this, copied from the message you answer. Leave out when it is your idea.',
+                },
             },
             required: ['project', 'publications', 'time'],
             additionalProperties: false,

@@ -1,6 +1,7 @@
 import {
     parseAssistantReferences,
     personGaveSourceAddress,
+    wroteWords,
     type AssistantApprovalSnapshot,
 } from '@postdot/core'
 import {
@@ -254,6 +255,8 @@ export interface ActionFacts {
     readonly said: string
     /** Their newest words only say yes, right after its one question. */
     agreed?(): Promise<string | null>
+    /** The words of theirs that the model gives as asking for this. They count only if they wrote them. */
+    readonly quoted?: unknown
     /** The level of the panel, when the person wrote there. Read again at the last moment. */
     level(): Promise<PageAutonomy | null>
     /** What the person chose for this line in this project; null when they chose nothing. */
@@ -333,7 +336,13 @@ export async function decideAction(facts: ActionFacts): Promise<ActionDecision> 
     // Past the limit of a channel is for the person to agree to.
     if (!mayStayQuiet || snapshot.exceedCadence === true) return { kind: 'ask', snapshot }
     const now = facts.now()
-    const agreed = inPanel ? null : ((await facts.agreed?.()) ?? null)
+    const quoted =
+        typeof facts.quoted === 'string' &&
+        wroteWords(personWords(said), facts.quoted) &&
+        !offeredActions(facts.quoted).forbids
+            ? facts.quoted
+            : null
+    const agreed = inPanel ? null : ((await facts.agreed?.()) ?? quoted)
     const action: PersonAction = { tool, said, snapshot, ...work, now, agreed }
     const family = free ? 'write' : familyOf(tool, snapshot, now)
     // Both are read at the last moment: the person may have changed them.

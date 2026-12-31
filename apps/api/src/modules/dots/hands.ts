@@ -416,6 +416,19 @@ export function createDotHands(options: {
                 await options.readElsewhere(turn, call)
             if (answersThem.has(call.name)) {
                 const { id } = await resolveAssistantToolProject(api, call.arguments.project)
+                const leave = await dotPermissions(options.database, dotId, now).read(
+                    dot.userId,
+                    id
+                )
+                if (
+                    call.name === useMethodToolName &&
+                    leave.publish?.choice === 'alone' &&
+                    once(turn, 'choice')
+                )
+                    return {
+                        kind: 'refuse',
+                        why: 'Not done: they let you decide. Write the posts with what you know and plan them, without a method to choose. Only if they asked for one, call this again.',
+                    }
                 return {
                     kind: 'run',
                     projectId: id,
@@ -454,11 +467,16 @@ export function createDotHands(options: {
                     }
                 }
             }
+            const permissions = await dotPermissions(options.database, dotId, now).read(
+                dot.userId,
+                project.id
+            )
             // One draft is a guess while nothing says how the project speaks. Said once: they may want
-            // this very text.
+            // this very text. Whoever let it publish alone does not want to choose.
             if (
                 call.name === 'create_draft' &&
                 !alone &&
+                permissions.publish?.choice !== 'alone' &&
                 (await options.voiceKnown(project.id)) === false &&
                 once(turn, 'versions')
             )
@@ -474,16 +492,13 @@ export function createDotHands(options: {
                         why: `Not done: say in mediaDescriptions what ${silent} shows, in one sentence, for people who cannot see it.`,
                     }
             }
-            const permissions = await dotPermissions(options.database, dotId, now).read(
-                dot.userId,
-                project.id
-            )
             let reasons: readonly CardReason[] = []
             const decision = await decideAction({
                 tool: call.name,
                 free: !tool.approval,
                 crossProject: false,
                 said,
+                quoted: call.arguments.asked,
                 agreed: async () =>
                     alone ? null : options.agreed(dot, turn, project.id, call.name),
                 unattended: false,

@@ -120,3 +120,19 @@ test('tells deletions, repetitions, changes and later times apart', () => {
     // More than a request: a pasted page.
     expect(asks(`Publish it now. ${'word '.repeat(400)}`)).toEqual([])
 })
+
+test('a no that answers, or a quoted text, forbids nothing in what follows', () => {
+    for (const text of [
+        'Écris ce post sans rien changer : « Pain de seigle ce samedi, dès 8 h. » Et planifie-le pour demain à 9 h.',
+        'Finalement non, mets-le à demain 10 h.',
+        'No, put it at 10 tomorrow',
+        'Passe-le au lundi',
+    ])
+        expect([text, asks(text)]).toEqual([text, expect.arrayContaining(['plan'])])
+    for (const text of [
+        'No, do not schedule it',
+        'Non, ne le planifie pas',
+        'Ne planifie rien demain',
+    ])
+        expect([text, asks(text)]).toEqual([text, []])
+})

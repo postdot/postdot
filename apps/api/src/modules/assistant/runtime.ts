@@ -3708,6 +3708,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                 free: !spec.approval,
                                 crossProject,
                                 said,
+                                quoted: call.arguments.asked,
                                 async agreed() {
                                     if (
                                         !saysYes(said) ||

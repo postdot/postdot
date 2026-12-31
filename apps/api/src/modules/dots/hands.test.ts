@@ -586,6 +586,22 @@ describe('changing how often a bot asks', () => {
         expect((await choices()).every(row => row.write?.choice === 'ask')).toBe(true)
         expect(await world.rows.waitingCards(dotId)).toHaveLength(0)
     })
+    test('what waited goes when they say not to ask any more', async () => {
+        const post = await world.post(garden, 'Frost tonight')
+        world.mind = once('schedule_publications', () => ({
+            project: 'Rainfall',
+            publications: [post],
+            time: '2027-01-06 09:30',
+        }))
+        await say('Any idea?')
+        expect(await world.rows.waitingCards(dotId)).toHaveLength(1)
+        await request('alone', 'Do it all without asking me')
+        const { cards: shown } = await world.server.life.lines(world.ada.id, dotId)
+        const leave = shown.findLast(({ tool }) => tool === 'set_permissions')!
+        await world.server.life.answerCard(world.ada.id, dotId, leave.id, { allow: true })
+        expect((await world.rows.publication(post))!.state).toBe('scheduled')
+        expect(await world.rows.waitingCards(dotId)).toHaveLength(0)
+    })
     test('a model cannot invent a permission, and a comment read meanwhile leaves the choice to their card', async () => {
         world.mind = once('set_permissions', () => ({
             to: 'alone',
