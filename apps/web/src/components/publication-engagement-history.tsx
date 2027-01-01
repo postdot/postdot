@@ -111,7 +111,7 @@ export function PublicationEngagementHistory({
                 </Select>
                 <Button
                     variant="ghost"
-                    size="sm"
+                    size="lg"
                     disabled={query.isFetching}
                     onClick={() => void query.refetch()}>
                     {query.isFetching && query.data ? m.realtime_refreshing() : m.delivery_reload()}
