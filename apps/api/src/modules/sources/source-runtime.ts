@@ -377,9 +377,19 @@ export function createSourceRuntime(options: SourceRuntimeOptions) {
 
     async function pollOnce(): Promise<SourceRefreshReport> {
         const at = now()
-        await options.github?.maintain()
-        await options.notion?.maintain()
-        await options.drive?.maintain()
+        // One service failing to maintain its connections must never stop the
+        // others, nor the claiming of sources below.
+        for (const maintain of [
+            options.github?.maintain,
+            options.notion?.maintain,
+            options.drive?.maintain,
+        ]) {
+            try {
+                await maintain?.()
+            } catch (error) {
+                options.onError?.(error, {})
+            }
+        }
         await options.store.eraseRemoved(at - sourceRemovalGraceMs)
         const claimed = await options.store.claimDue(at, batchSize, limits.readingLeaseMs)
         let updated = 0

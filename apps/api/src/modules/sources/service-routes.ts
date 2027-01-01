@@ -151,16 +151,25 @@ export function registerServiceRoutes<const Routes extends Record<string, unknow
             )
         )
             throw new ServiceError('source_exists')
-        const source = await options.sources.create({
-            projectId,
-            id: crypto.randomUUID(),
-            kind,
-            name,
-            address,
-            credentialId: connectionId,
-            createdByActorId: user,
-            now: options.now(),
-        })
+        const source = await options.sources
+            .create({
+                projectId,
+                id: crypto.randomUUID(),
+                kind,
+                name,
+                address,
+                credentialId: connectionId,
+                createdByActorId: user,
+                now: options.now(),
+            })
+            .catch((error: unknown) => {
+                // Rechecked inside the create transaction: a concurrent add won the race.
+                if (error instanceof Error && error.message === 'source_limit_reached')
+                    throw new ServiceError('source_limit_reached')
+                if (error instanceof Error && error.message === 'source_exists')
+                    throw new ServiceError('source_exists')
+                throw error
+            })
         options.changed?.()
         return { sourceId: source.id }
     }

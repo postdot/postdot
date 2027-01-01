@@ -189,6 +189,50 @@ describe('a site as it is read', () => {
               ? { status: 200, body: page('Rules', 'Bicycles are welcome.') }
               : { status: 404 }
 
+    test('a service whose maintenance throws cannot stop other sources from refreshing', async () => {
+        const opened = await openTestDatabase()
+        try {
+            const { project, actor } = await seedTestProject(opened.database, {
+                name: 'Park',
+                subjectId: 'u-maintain',
+                displayName: 'Alice',
+            })
+            const store = createProjectSourceStore(opened.database)
+            const http = fakeHttp(() => ({
+                status: 200,
+                headers: { 'content-type': 'text/html', etag: '"v1"' },
+                body: '<html><head><title>Rules</title></head><body><main><p>Child bicycles allowed.</p></main></body></html>',
+            }))
+            const failures: unknown[] = []
+            const runtime = createSourceRuntime({
+                store,
+                http,
+                github: {
+                    maintain: async () => {
+                        throw new Error('maintenance exploded')
+                    },
+                } as never,
+                now: () => 10_000,
+                onError: error => failures.push(error),
+            })
+            await store.create({
+                id: 'src-page',
+                projectId: project.id,
+                kind: 'page',
+                name: 'Rules',
+                address: 'https://park.example/rules',
+                createdByActorId: actor.id,
+                now: 10_000,
+            })
+            const report = await runtime.pollOnce()
+            expect(report.updated).toBe(1)
+            expect(await store.get(project.id, 'src-page')).toMatchObject({ state: 'ready' })
+            expect(failures).toHaveLength(1)
+        } finally {
+            await opened.close()
+        }
+    })
+
     test('takes its own name', async () => {
         const { first, close } = await read(small)
         expect(first).toMatchObject({ state: 'ready', name: 'City park', documentCount: 2 })
