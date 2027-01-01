@@ -68,6 +68,16 @@ export function usePostVersions(projectId: string, id: string, moved: unknown) {
     const { value, change } = live
     return {
         ...live,
+        /** Moves a channel-less set onto the given channels, as a press of the card asks. */
+        place: (channelIds: readonly string[]) =>
+            change(async () =>
+                unwrap(
+                    await route.channels.post({
+                        channels: [...channelIds],
+                        revision: value!.revision,
+                    })
+                )
+            ),
         take: (position: number) =>
             change(async () =>
                 unwrap(

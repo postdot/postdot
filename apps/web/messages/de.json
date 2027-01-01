@@ -7164,7 +7164,7 @@
             }
         }
     ],
-    "versions_no_channel_label": "Noch kein Kanal",
+    "versions_no_channel_label": "Hier gespeichert. Kanal hinzufügen, um zu planen.",
     "assistant_action_create_channel_label": "Kanal erstellen",
     "assistant_action_rename_channel_label": "Kanal umbenennen",
     "assistant_action_archive_channel_label": "Kanal archivieren",

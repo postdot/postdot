@@ -3911,7 +3911,7 @@
     "versions_missing_message": "Этих вариантов больше нет.",
     "versions_more_button": "Другие варианты",
     "versions_more_message": "Покажи другие варианты этого поста.",
-    "versions_no_channel_label": "Канала пока нет",
+    "versions_no_channel_label": "Сохранено здесь. Добавьте канал, чтобы запланировать публикацию.",
     "versions_none_label": {
         "by": "count",
         "forms": {

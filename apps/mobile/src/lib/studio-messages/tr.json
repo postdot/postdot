@@ -3799,7 +3799,7 @@
     "versions_missing_message": "Bu sürümler artık burada değil.",
     "versions_more_button": "Başka anlatımlar gör",
     "versions_more_message": "Bu gönderinin başka anlatımlarını göster.",
-    "versions_no_channel_label": "Henüz kanal yok",
+    "versions_no_channel_label": "Burada korundu. Planlamak için bir kanal ekleyin.",
     "versions_none_label": {
         "by": "count",
         "forms": {

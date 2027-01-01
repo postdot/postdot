@@ -3799,7 +3799,7 @@
     "versions_missing_message": "이 버전들은 더 이상 없습니다.",
     "versions_more_button": "다른 표현 보기",
     "versions_more_message": "이 게시물을 다르게 표현한 버전을 보여줘.",
-    "versions_no_channel_label": "아직 채널 없음",
+    "versions_no_channel_label": "여기에 보관됩니다. 채널을 추가해 게시를 예약하세요.",
     "versions_none_label": {
         "by": "count",
         "forms": {

@@ -7156,7 +7156,7 @@
             }
         }
     ],
-    "versions_no_channel_label": "Belum ada saluran",
+    "versions_no_channel_label": "Tersimpan di sini. Tambahkan kanal untuk menjadwalkannya.",
     "assistant_action_create_channel_label": "Buat saluran",
     "assistant_action_rename_channel_label": "Ganti nama saluran",
     "assistant_action_archive_channel_label": "Arsipkan saluran",

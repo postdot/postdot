@@ -7606,7 +7606,7 @@
             }
         }
     ],
-    "versions_no_channel_label": "لا توجد قناة بعد",
+    "versions_no_channel_label": "محفوظة هنا. أضف قناة لجدولة نشرها.",
     "assistant_action_create_channel_label": "إنشاء قناة",
     "assistant_action_rename_channel_label": "إعادة تسمية قناة",
     "assistant_action_archive_channel_label": "أرشفة قناة",

@@ -3799,7 +3799,7 @@
     "versions_missing_message": "ये संस्करण अब यहाँ नहीं हैं।",
     "versions_more_button": "दूसरे तरीके देखें",
     "versions_more_message": "इस पोस्ट को कहने के दूसरे तरीके दिखाओ।",
-    "versions_no_channel_label": "अभी कोई चैनल नहीं",
+    "versions_no_channel_label": "यह वर्ज़न यहाँ रखा गया है। इसे शेड्यूल करने के लिए चैनल जोड़ें।",
     "versions_none_label": {
         "by": "count",
         "forms": {

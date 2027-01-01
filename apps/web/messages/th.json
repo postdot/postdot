@@ -7156,7 +7156,7 @@
             }
         }
     ],
-    "versions_no_channel_label": "ยังไม่มีช่อง",
+    "versions_no_channel_label": "เก็บไว้ที่นี่ เพิ่มช่องทางเพื่อกำหนดเวลาเผยแพร่",
     "assistant_action_create_channel_label": "สร้างช่อง",
     "assistant_action_rename_channel_label": "เปลี่ยนชื่อช่อง",
     "assistant_action_archive_channel_label": "เก็บถาวรช่อง",

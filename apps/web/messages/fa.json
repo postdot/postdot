@@ -7162,7 +7162,7 @@
             }
         }
     ],
-    "versions_no_channel_label": "هنوز کانالی نیست",
+    "versions_no_channel_label": "اینجا نگه داشته می‌شود. برای زمان‌بندی انتشار آن کانالی اضافه کنید.",
     "assistant_action_create_channel_label": "ساخت کانال",
     "assistant_action_rename_channel_label": "تغییر نام کانال",
     "assistant_action_archive_channel_label": "بایگانی کانال",

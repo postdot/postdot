@@ -7162,7 +7162,7 @@
             }
         }
     ],
-    "versions_no_channel_label": "Nog geen kanaal",
+    "versions_no_channel_label": "Hier bewaard. Voeg een kanaal toe om het in te plannen.",
     "assistant_action_create_channel_label": "Kanaal aanmaken",
     "assistant_action_rename_channel_label": "Kanaal hernoemen",
     "assistant_action_archive_channel_label": "Kanaal archiveren",
