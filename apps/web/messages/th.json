@@ -2143,7 +2143,7 @@
     "access_project_effective_empty": "ไม่มีใครอื่นเข้าถึงโปรเจกต์นี้",
     "access_project_groups_title": "การเข้าถึงของกลุ่ม",
     "access_project_add_member": "เพิ่มสมาชิกเวิร์กสเปซ",
-    "access_project_scope_description": "สิทธิ์การเข้าถึงกำหนดแยกตามโปรเจกต์ บทบาทพื้นที่ทำงานและผู้ดูแลไม่ได้เปิดทุกโปรเจกต์",
+    "access_project_scope_description": "เจ้าของและผู้ดูแลเวิร์กสเปซเข้าถึงโปรเจกต์ทั้งหมดได้ เพิ่มคนอื่นที่นี่",
     "access_project_invite_existing_help": "อยู่ในพื้นที่ทำงานนี้แล้วใช่ไหม?",
     "access_project_add_group": "เพิ่มกลุ่มเวิร์กสเปซ",
     "access_project_member_placeholder": "เลือกสมาชิกเวิร์กสเปซ",

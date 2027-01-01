@@ -2144,7 +2144,7 @@
     "access_project_effective_empty": "اس منصوبے تک کسی اور کی رسائی نہیں",
     "access_project_groups_title": "گروہ کی رسائی",
     "access_project_add_member": "کام کی جگہ کا رکن شامل کریں",
-    "access_project_scope_description": "رسائی ہر منصوبے کے لیے الگ دی جاتی ہے۔ ورک اسپیس اور ایڈمن کردار ہر منصوبہ نہیں کھولتے۔",
+    "access_project_scope_description": "کام کی جگہ کے مالک اور منتظمین تمام پروجیکٹس تک رسائی رکھتے ہیں۔ دوسرے افراد یہاں شامل کریں۔",
     "access_project_invite_existing_help": "پہلے سے اس ورک اسپیس میں موجود ہیں؟",
     "access_project_add_group": "کام کی جگہ کا گروہ شامل کریں",
     "access_project_member_placeholder": "کام کی جگہ کا رکن منتخب کریں",

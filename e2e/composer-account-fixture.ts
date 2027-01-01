@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { expect, type Page } from '@playwright/test'
 
 import { fromStudio } from './support/origin'
+import { joinProject } from './support/session'
 
 export async function accounts(page: Page, editor: 'legacy' | 'default' = 'legacy') {
     const suffix = randomUUID()
@@ -25,7 +26,7 @@ export async function accounts(page: Page, editor: 'legacy' | 'default' = 'legac
     ])
     expect(made.status()).toBe(201)
     const { project } = await made.json()
-    const [channelResponse, adminSignIn, registered] = await Promise.all([
+    const [channelResponse, adminSignIn] = await Promise.all([
         page.request.post(`/api/projects/${project.id}/channels`, {
             data: { name: 'Manual destination' },
         }),
@@ -33,20 +34,17 @@ export async function accounts(page: Page, editor: 'legacy' | 'default' = 'legac
             headers: fromStudio,
             data: { email: ownerEmail, password },
         }),
-        member.request.post('/api/auth/sign-up/email', {
-            data: { name: 'Second author', email: memberEmail, password },
-        }),
     ])
     expect(channelResponse.status()).toBe(201)
     expect(adminSignIn.status()).toBe(200)
-    expect(registered.status()).toBe(200)
-    const second = (await registered.json()).user as { id: string }
-    // The E2E signup seam already joins the shared workspace. These scenarios
-    // need a second project author, independently of invitation/member limits.
-    const granted = await admin.request.post(`/api/projects/${project.id}/user-grants`, {
-        data: { userId: second.id, role: 'editor' },
+    const joining = await member.newPage()
+    const { userId } = await joinProject(joining, admin.request, project.id, {
+        name: 'Second author',
+        email: memberEmail,
+        password,
     })
-    expect(granted.status()).toBe(201)
+    await joining.close()
+    const second = { id: userId }
     return {
         owner,
         second,

@@ -16,7 +16,7 @@ for (const provider of ['bluesky', 'mastodon'] as const)
         const auth = createAuth(database, {
             baseURL,
             secret: 'comments-test-secret-which-is-long-enough',
-            allowAdditionalSignups: true,
+            allowAdditionalSignups: 'members',
         })
         const publisher = createPublisherRuntime(database, {
             apiOrigin: baseURL,
@@ -37,7 +37,7 @@ for (const provider of ['bluesky', 'mastodon'] as const)
             auth,
             database,
             publisher,
-            allowAdditionalSignups: true,
+            allowAdditionalSignups: 'members',
             manualStore: { now: () => ++clock },
             mastodonCommentsReader: createMastodonThreadReader({
                 fetcher: async input => {

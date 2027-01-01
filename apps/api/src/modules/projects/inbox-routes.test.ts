@@ -23,7 +23,7 @@ test('the project inbox reads every publication comment with filters and live ac
     const auth = createAuth(database, {
         baseURL,
         secret: 'inbox-fixture-secret-which-is-long-enough',
-        allowAdditionalSignups: true,
+        allowAdditionalSignups: 'members',
     })
     let clock = start
     const mastodonContext = () =>
@@ -57,7 +57,7 @@ test('the project inbox reads every publication comment with filters and live ac
         auth,
         database,
         publisher,
-        allowAdditionalSignups: true,
+        allowAdditionalSignups: 'members',
         manualStore: { now: () => ++clock },
         mastodonCommentsReader: createMastodonThreadReader({
             fetcher: async input =>

@@ -135,6 +135,7 @@ test('resolves only requested recipient contexts and gates retry by live state a
         await connection('reconnect_required')
         expect(await read()).toMatchObject({ canRetry: false })
         await connection('active')
+        await database.sql.statement(`update member set role = 'member'`).run()
         await database.sql
             .statement(`update project_user_grants set role = 'viewer' where project_id = ?1`)
             .run(project.id)

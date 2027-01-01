@@ -75,6 +75,11 @@ it('reads only previews the person can access through the real media route', asy
             body: JSON.stringify({ name: `${email} project` }),
         })
         expect(project.status).toBe(201)
+        await database.sql
+            .statement(
+                "update member set role = 'member' where user_id <> (select id from \"user\" where email = 'owner@postdot.local')"
+            )
+            .run()
         return {
             cookie,
             projectId: ((await project.json()) as { project: { id: string } }).project.id,

@@ -32,7 +32,7 @@ async function createAnalyticsFixture() {
     const auth = createAuth(database, {
         baseURL: origin,
         secret: 'wave1-analytics-secret-with-at-least-32-chars',
-        allowAdditionalSignups: true,
+        allowAdditionalSignups: 'members',
     })
     const publisher = createPublisherRuntime(database, {
         apiOrigin: origin,

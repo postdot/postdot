@@ -458,6 +458,9 @@ describe('assistant post action review fixes', () => {
         const editor = await signUp('Ben', 'ben@postdot.test')
 
         const project = await createProject(owner.cookie, 'Editorial')
+        await database.sql
+            .statement("update member set role = 'member' where user_id = ?1")
+            .run(editor.userId)
         const grantRes = await app.handle(
             new Request(`${baseURL}/api/projects/${project.id}/user-grants`, {
                 method: 'POST',

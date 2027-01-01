@@ -34,7 +34,7 @@ test('inbox assist triages and drafts without ever sending, behind editor access
     const auth = createAuth(database, {
         baseURL,
         secret: 'inbox-assist-fixture-secret-long-enough',
-        allowAdditionalSignups: true,
+        allowAdditionalSignups: 'members',
     })
     let clock = start
     const cipher = createSecretCipher({
@@ -66,7 +66,7 @@ test('inbox assist triages and drafts without ever sending, behind editor access
         auth,
         database,
         publisher,
-        allowAdditionalSignups: true,
+        allowAdditionalSignups: 'members',
         manualStore: { now: () => ++clock },
         assistant: {
             settings: assistantSettings,
@@ -318,7 +318,7 @@ test('inbox assist answers unavailable when no assistant is configured', async (
     const auth = createAuth(database, {
         baseURL,
         secret: 'inbox-assist-fixture-secret-long-enough',
-        allowAdditionalSignups: true,
+        allowAdditionalSignups: 'members',
     })
     const publisher = createPublisherRuntime(database, {
         apiOrigin: baseURL,
@@ -330,7 +330,7 @@ test('inbox assist answers unavailable when no assistant is configured', async (
         auth,
         database,
         publisher,
-        allowAdditionalSignups: true,
+        allowAdditionalSignups: 'members',
     })
     try {
         const signup = await app.handle(

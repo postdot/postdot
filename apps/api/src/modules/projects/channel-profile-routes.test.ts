@@ -59,7 +59,12 @@ async function createFixture() {
         publisherEncryptionKeyId: 'test-v1',
     })
     const access = createAccessStore(database, { now: () => now })
-    const auth = createAuth(database, { baseURL, secret, access, allowAdditionalSignups: true })
+    const auth = createAuth(database, {
+        baseURL,
+        secret,
+        access,
+        allowAdditionalSignups: 'members',
+    })
     const app = createApp({
         auth,
         access,
@@ -556,7 +561,8 @@ describe('channel profile preset catalog and upgrade routes', () => {
                 { cookie: viewerCookie },
                 { method: 'POST' }
             )
-            expect(viewerUpgrade.status).toBe(403)
+            // Who may not manage a channel is not told that it is there.
+            expect(viewerUpgrade.status).toBe(404)
 
             // An uncommitted profile draft blocks automatic preset upgrade.
             const draftRes = await fixture.request(

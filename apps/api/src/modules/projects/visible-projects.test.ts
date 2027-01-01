@@ -25,7 +25,7 @@ async function createFixture() {
         secret,
         access,
         isOpenSignupAllowed: () => true,
-        allowAdditionalSignups: true,
+        allowAdditionalSignups: 'members',
     })
     const publisher = createPublisherRuntime(handle, {
         apiOrigin: baseURL,
@@ -43,7 +43,7 @@ async function createFixture() {
         database: handle,
         publisher,
         manualStore: { now: () => now },
-        allowAdditionalSignups: true,
+        allowAdditionalSignups: 'members',
     })
     return { access, app, counter, lifecycle, manualStore, opened }
 }
@@ -307,7 +307,7 @@ describe('visible project list', () => {
         }
     })
 
-    it('shows a workspace administrator the whole workspace through one management check', async () => {
+    it('shows a workspace administrator the whole workspace, which they can open', async () => {
         const { access, app, lifecycle, manualStore, opened } = await createFixture()
         try {
             const owner = await signUp(app, access, 'visibility-manager-owner@postdot.local')
@@ -320,9 +320,11 @@ describe('visible project list', () => {
             expect(workspaceId).toBeTruthy()
             await setWorkspaceRole(opened.database, workspaceId!, manager.userId, 'admin')
 
-            // The administrator holds no project grant: visibility comes from the
-            // workspace, and it must be resolved once for the whole page.
-            expect(await access.getProjectMembership(projects[0]!, manager.userId)).toBeNull()
+            // The administrator holds no project grant: the workspace opens its projects, and
+            // what the list shows can be opened (#854).
+            expect(await access.getProjectMembership(projects[0]!, manager.userId)).toMatchObject({
+                role: 'owner',
+            })
             expect(await access.canManageWorkspace(workspaceId!, manager.userId)).toBe(true)
 
             const { calls, counted } = countManagementChecks(access)
@@ -338,15 +340,15 @@ describe('visible project list', () => {
             expect((await listFor()).map(project => project.id).sort()).toEqual(
                 [...projects].sort()
             )
-            expect(calls).toEqual([workspaceId!])
+            expect(calls).toEqual([])
 
-            // A fourth project in the same workspace still costs one management check.
+            // A fourth project in the same workspace asks nothing more.
             projects.push(await createProject(app, owner.cookie, 'Managed four'))
             calls.length = 0
             expect((await listFor()).map(project => project.id).sort()).toEqual(
                 [...projects].sort()
             )
-            expect(calls).toEqual([workspaceId!])
+            expect(calls).toEqual([])
 
             // A plain member of the same workspace sees none of them.
             await setWorkspaceRole(opened.database, workspaceId!, manager.userId, 'member')

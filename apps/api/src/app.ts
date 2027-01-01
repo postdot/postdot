@@ -406,7 +406,7 @@ export interface PostdotAppOptions {
     /** Bootstrap guard controlling open vs token-gated initial instance claim. */
     readonly bootstrap?: PostdotBootstrapController
     /** Test-only escape hatch for independent browser fixtures. */
-    readonly allowAdditionalSignups?: boolean
+    readonly allowAdditionalSignups?: boolean | 'members'
     readonly discordFetcher?: DiscordFetcher
     readonly telegramFetcher?: TelegramFetcher
     readonly dailydevFetcher?: DailydevFetcher

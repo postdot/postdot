@@ -145,17 +145,18 @@ describe('channel access policy batched decisions', () => {
         const f = await fixture()
         try {
             const ids = [f.granted, f.notGranted]
+            // They run the workspace: every project of it is theirs.
             const owner = policy(f, f.owner)
             expect(decisions(await owner.authorizeProjects(ids, 'read_channels'), ids)).toEqual([
                 true,
-                false,
+                true,
             ])
             expect(decisions(await owner.authorizeProjects(ids, 'create_channels'), ids)).toEqual([
                 true,
-                false,
+                true,
             ])
             expect(decisions(await owner.authorizeProjects(ids, 'withdraw_channels'), ids)).toEqual(
-                [true, false]
+                [true, true]
             )
 
             const editor = policy(f, f.editor)
@@ -181,7 +182,7 @@ describe('channel access policy batched decisions', () => {
                 false,
             ])
 
-            // A workspace member without a project grant is not a project member.
+            // A plain workspace member without a project grant is not a project member.
             const outsider = policy(f, f.outsider)
             expect(decisions(await outsider.authorizeProjects(ids, 'read_channels'), ids)).toEqual([
                 false,
@@ -279,7 +280,7 @@ describe('channel access policy batched decisions', () => {
             })
             expect(decisions(await readKey.authorizeProjects(ids, 'read_channels'), ids)).toEqual([
                 true,
-                false,
+                true,
             ])
             expect(decisions(await readKey.authorizeProjects(ids, 'create_channels'), ids)).toEqual(
                 [false, false]
@@ -293,13 +294,13 @@ describe('channel access policy batched decisions', () => {
                     }).authorizeProjects(ids, 'withdraw_channels'),
                     ids
                 )
-            ).toEqual([true, false])
+            ).toEqual([true, true])
         } finally {
             await closeTestDatabase(f.database)
         }
     })
 
-    it('reads a scoped page in one pair of statements per 500 projects', async () => {
+    it('reads a scoped page in three statements per 500 projects', async () => {
         const f = await fixture()
         try {
             const absent = Array.from({ length: 499 }, (_, index) => `absent-${index}`)
@@ -309,8 +310,8 @@ describe('channel access policy batched decisions', () => {
             expect(answered.size).toBe(500)
             expect(answered.get(f.granted)).toBe(true)
             expect(answered.get('absent-0')).toBe(false)
-            // One direct and one team read for a single 500-id chunk.
-            expect(f.counter.statements).toBe(2)
+            // One direct, one team and one workspace read for a single 500-id chunk.
+            expect(f.counter.statements).toBe(3)
 
             f.counter.statements = 0
             const chunked = await owner.authorizeProjects(
@@ -321,7 +322,7 @@ describe('channel access policy batched decisions', () => {
             expect(chunked.get('absent-499')).toBe(false)
             // Past the bind-parameter ceiling the read repeats per chunk; it
             // never reads the caller's memberships outside the requested ids.
-            expect(f.counter.statements).toBe(4)
+            expect(f.counter.statements).toBe(6)
         } finally {
             await closeTestDatabase(f.database)
         }
