@@ -5,7 +5,7 @@ import { expect, test, type Browser, type BrowserContext, type Page } from '@pla
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import { openLanguageMenu } from './locale'
 import AxeBuilder from './support/accessibility'
-import { createAuthenticatedProject, signUpAndAcceptInvitation } from './support/session'
+import { createAuthenticatedProject, joinProject } from './support/session'
 
 // One project-wide approval pool, and nobody decides their own request. The owner
 // says in People who may approve and whether a member's publications need
@@ -215,14 +215,10 @@ async function joinInNewContext(
     projectId: string,
     email: string
 ): Promise<{ context: BrowserContext; page: Page; userId: string; name: string; email: string }> {
-    const invited = await owner.request.post(`/api/projects/${projectId}/invitations`, {
-        data: { email, role: 'editor' },
-    })
-    const { invitation } = (await invited.json()) as { invitation: { id: string } }
     const context = await browser.newContext()
     const page = await context.newPage()
     const name = email.split('@', 1)[0]!
-    const { userId } = await signUpAndAcceptInvitation(page, invitation.id, {
+    const { userId } = await joinProject(page, owner.request, projectId, {
         email,
         name,
         password: 'approval-policy-browser-password',
