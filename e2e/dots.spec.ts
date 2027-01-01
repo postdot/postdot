@@ -124,6 +124,22 @@ async function companion() {
                               },
                           }
                         : 'You are a shop, so this one may suit you.'
+                if (turn.includes('Several ways, no channel'))
+                    return steps === 0
+                        ? {
+                              name: 'propose_versions',
+                              arguments: {
+                                  project,
+                                  subject: 'The first batch',
+                                  news: 'The first batch',
+                                  versions: ovenVersions.map(([name, words]) => ({
+                                      tells: name,
+                                      name,
+                                      text: words,
+                                  })),
+                              },
+                          }
+                        : 'Take one, or tell me what to change.'
                 if (turn.includes('Several ways'))
                     return steps === 0
                         ? {
@@ -215,20 +231,9 @@ async function audit(page: Page, part = 'body') {
     ).toEqual([])
 }
 
-/** A project with one channel, and the Assistant answering from the stand-in. */
-async function prepare(page: Page, modelUrl: string) {
-    const { projectId } = await createAuthenticatedProject(page)
+/** The Assistant answering from the stand-in, for whoever is signed in here. */
+async function prepareAssistant(page: Page, modelUrl: string) {
     const headers = { origin: process.env.POSTDOT_E2E_ORIGIN! }
-    const channel = await page.request.post(`/api/projects/${projectId}/channels`, {
-        data: { name: 'Bakery blog', profile: 'manual-message' },
-    })
-    expect(channel.status()).toBe(201)
-    // How it speaks is known: a post is one draft, and versions come when asked for.
-    const tone = await page.request.post(`/api/projects/${projectId}/guidelines`, {
-        headers: { origin: process.env.POSTDOT_E2E_ORIGIN! },
-        data: { topic: 'tone', statement: 'Plain words.' },
-    })
-    expect(tone.status()).toBe(201)
     const created = await page.request.post('/api/settings/assistant/connections', {
         headers,
         data: {
@@ -257,6 +262,23 @@ async function prepare(page: Page, modelUrl: string) {
         },
     })
     expect(saved.ok()).toBe(true)
+    return headers
+}
+
+/** A project with one channel, and the Assistant answering from the stand-in. */
+async function prepare(page: Page, modelUrl: string) {
+    const { projectId } = await createAuthenticatedProject(page)
+    const channel = await page.request.post(`/api/projects/${projectId}/channels`, {
+        data: { name: 'Bakery blog', profile: 'manual-message' },
+    })
+    expect(channel.status()).toBe(201)
+    // How it speaks is known: a post is one draft, and versions come when asked for.
+    const tone = await page.request.post(`/api/projects/${projectId}/guidelines`, {
+        headers: { origin: process.env.POSTDOT_E2E_ORIGIN! },
+        data: { topic: 'tone', statement: 'Plain words.' },
+    })
+    expect(tone.status()).toBe(201)
+    const headers = await prepareAssistant(page, modelUrl)
     return { projectId, headers, channelId: (await channel.json()).channel.id as string }
 }
 
@@ -503,6 +525,61 @@ test('one version is taken among several, replaced, planned, and still there aft
         await page.reload()
         await expect(versions).toContainText('The first batch is ready at seven')
         await expect(versions).toHaveAttribute('data-post-versions', 'planned')
+    } finally {
+        await removeBots(page, headers)
+        model.close()
+    }
+})
+
+test('a version taken without a channel is kept here, leads to the channels, then offers to plan', async ({
+    page,
+}) => {
+    test.setTimeout(90_000)
+    const model = await companion()
+    const { projectId } = await createAuthenticatedProject(page)
+    const headers = await prepareAssistant(page, model.url)
+    try {
+        const made = await page.request.post('/api/assistant/dots', {
+            headers,
+            data: { name: 'Mo', face: 'moss', projects: [projectId] },
+        })
+        const { id } = (await made.json()) as { id: string }
+        await page.goto(`/dashboard/bots/${id}`)
+        await expect(page.getByRole('log', { name: 'Mo' })).toContainText(
+            'Who is the bakery for?',
+            {
+                timeout: 30_000,
+            }
+        )
+        const composer = page.getByRole('textbox', { name: named(en.dot_write_label) })
+        await composer.fill('Several ways, no channel yet')
+        await composer.press('Enter')
+        const versions = page.getByRole('region', {
+            name: en.versions_list_label.replace('{subject}', 'The first batch'),
+        })
+        await expect(versions.getByRole('listitem')).toHaveCount(3)
+        await versions
+            .getByRole('listitem')
+            .filter({ hasText: 'We tried sleeping in' })
+            .getByRole('button', { name: en.versions_take_button })
+            .click()
+        await expect(versions).toHaveAttribute('data-post-versions', 'taken')
+        await expect(versions).toContainText(en.versions_no_channel_label)
+        const addChannel = versions.getByRole('link', { name: en.channel_add })
+        await expect(addChannel).toBeVisible()
+        await addChannel.click()
+        await expect(page).toHaveURL(new RegExp(`/dashboard/projects/${projectId}/channels`, 'u'))
+        await page.getByRole('button', { name: en.channel_add, exact: true }).click()
+        const dialog = page.getByRole('dialog')
+        await dialog.getByRole('radio', { name: en.channel_manual_profile, exact: true }).click()
+        await dialog.getByLabel(en.channel_name).fill('Bakery blog')
+        await dialog.getByRole('button', { name: en.channel_create_button, exact: true }).click()
+        await expect(dialog).toHaveCount(0)
+        await page.goBack()
+        await expect(
+            versions.getByRole('button', { name: en.dot_card_schedule_button })
+        ).toBeVisible()
+        await expect(versions.getByRole('link', { name: en.channel_add })).toHaveCount(0)
     } finally {
         await removeBots(page, headers)
         model.close()

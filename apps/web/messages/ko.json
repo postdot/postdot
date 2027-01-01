@@ -7152,7 +7152,7 @@
             }
         }
     ],
-    "versions_no_channel_label": "아직 채널 없음",
+    "versions_no_channel_label": "여기에 보관됩니다. 채널을 추가해 게시를 예약하세요.",
     "assistant_action_create_channel_label": "채널 만들기",
     "assistant_action_rename_channel_label": "채널 이름 변경",
     "assistant_action_archive_channel_label": "채널 보관",

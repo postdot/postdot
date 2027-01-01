@@ -7152,7 +7152,7 @@
             }
         }
     ],
-    "versions_no_channel_label": "チャンネル未設定",
+    "versions_no_channel_label": "ここに保存されます。公開を予約するにはチャンネルを追加してください。",
     "assistant_action_create_channel_label": "チャンネルを作成",
     "assistant_action_rename_channel_label": "チャンネル名を変更",
     "assistant_action_archive_channel_label": "チャンネルをアーカイブ",

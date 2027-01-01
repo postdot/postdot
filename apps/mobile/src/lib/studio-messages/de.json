@@ -3795,7 +3795,7 @@
     "versions_missing_message": "Diese Versionen sind nicht mehr da.",
     "versions_more_button": "Andere Fassungen sehen",
     "versions_more_message": "Zeig mir andere Fassungen dieses Posts.",
-    "versions_no_channel_label": "Noch kein Kanal",
+    "versions_no_channel_label": "Hier gespeichert. Kanal hinzufügen, um zu planen.",
     "versions_none_label": {
         "by": "count",
         "forms": {

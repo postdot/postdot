@@ -3907,7 +3907,7 @@
     "versions_missing_message": "Tych wersji już tu nie ma.",
     "versions_more_button": "Zobacz inne wersje",
     "versions_more_message": "Pokaż mi inne wersje tego posta.",
-    "versions_no_channel_label": "Brak kanału",
+    "versions_no_channel_label": "Zachowano tutaj. Dodaj kanał, aby zaplanować publikację.",
     "versions_none_label": {
         "by": "count",
         "forms": {

@@ -3851,7 +3851,7 @@
     "versions_missing_message": "Ces versions ne sont plus là.",
     "versions_more_button": "Voir d’autres façons",
     "versions_more_message": "Montre-moi d’autres façons de dire ce post.",
-    "versions_no_channel_label": "Aucun canal pour le moment",
+    "versions_no_channel_label": "Conservé ici. Ajoutez un canal pour le planifier.",
     "versions_none_label": {
         "by": "count",
         "forms": {

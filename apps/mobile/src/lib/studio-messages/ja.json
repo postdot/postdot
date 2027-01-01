@@ -3795,7 +3795,7 @@
     "versions_missing_message": "これらの案はもうありません。",
     "versions_more_button": "別の書き方を見る",
     "versions_more_message": "この投稿の別の書き方を見せて。",
-    "versions_no_channel_label": "チャンネル未設定",
+    "versions_no_channel_label": "ここに保存されます。公開を予約するにはチャンネルを追加してください。",
     "versions_none_label": {
         "by": "count",
         "forms": {

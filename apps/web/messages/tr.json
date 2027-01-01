@@ -7158,7 +7158,7 @@
             }
         }
     ],
-    "versions_no_channel_label": "Henüz kanal yok",
+    "versions_no_channel_label": "Burada korundu. Planlamak için bir kanal ekleyin.",
     "assistant_action_create_channel_label": "Kanal oluştur",
     "assistant_action_rename_channel_label": "Kanalı yeniden adlandır",
     "assistant_action_archive_channel_label": "Kanalı arşivle",

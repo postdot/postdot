@@ -60,14 +60,28 @@ export function useLive<Value>(
 
 export function usePostVersions(projectId: string, id: string, moved: unknown) {
     const route = versionsRoute({ projectId, id })
-    const live = useLive<PostVersions>(
-        ['post-versions', projectId, id],
-        async () => unwrap(await route.get()),
-        moved
-    )
+    const key = ['post-versions', projectId, id] as const
+    const queries = useQueryClient()
+    const live = useLive<PostVersions>(key, async () => unwrap(await route.get()), moved)
     const { value, change } = live
     return {
         ...live,
+        /** Moves a channel-less set onto channels that exist now; silence when it cannot. */
+        place: async (channelIds: readonly string[]) => {
+            try {
+                queries.setQueryData(
+                    key,
+                    await unwrap(
+                        await route.channels.post({
+                            channels: [...channelIds],
+                            revision: value!.revision,
+                        })
+                    )
+                )
+            } catch {
+                // Read-only here, or already placed: the card stays as it is.
+            }
+        },
         take: (position: number) =>
             change(async () =>
                 unwrap(

@@ -7380,7 +7380,7 @@
             }
         }
     ],
-    "versions_no_channel_label": "Brak kanału",
+    "versions_no_channel_label": "Zachowano tutaj. Dodaj kanał, aby zaplanować publikację.",
     "assistant_action_create_channel_label": "Utwórz kanał",
     "assistant_action_rename_channel_label": "Zmień nazwę kanału",
     "assistant_action_archive_channel_label": "Zarchiwizuj kanał",

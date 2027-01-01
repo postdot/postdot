@@ -5,17 +5,19 @@ import {
     type PostVersionChannel,
     type PostVersions,
 } from '@postdot/core'
-import { useState, type ReactNode } from 'react'
+import { useRouter } from 'expo-router'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Pressable, Text, View } from 'react-native'
 
-import { channelImageSource, CadenceConflictError } from '../../lib/api'
+import { channelImageSource, CadenceConflictError, listChannels } from '../../lib/api'
 import { askBefore } from '../../lib/ask'
 import { formatScheduledDateTime } from '../../lib/dates'
-import { changePostVersions, readPostVersions } from '../../lib/post-versions'
-import { queryKeys } from '../../lib/query-cache'
+import { changePostVersions, placePostVersions, readPostVersions } from '../../lib/post-versions'
+import { queryCache, queryKeys } from '../../lib/query-cache'
 import { useApp } from '../../lib/state'
 import { contentTextStyle } from '../../lib/text-direction'
 import { fontFor, RADIUS } from '../../lib/theme'
+import { useCachedQuery } from '../../lib/use-query'
 import { ChannelAvatar } from '../brand/ChannelAvatar'
 import { ProviderLogo } from '../brand/ProviderLogo'
 import { SolarIcon } from '../Icon'
@@ -33,7 +35,7 @@ function useVersions(projectId: string, id: string, moved: unknown) {
         connection => readPostVersions(connection, projectId, id),
         moved
     )
-    const { say, t } = useApp()
+    const { say, t, connection } = useApp()
     const set =
         live.value &&
         namedVersions(live.value, {
@@ -78,6 +80,18 @@ function useVersions(projectId: string, id: string, moved: unknown) {
     return {
         ...live,
         value: set,
+        /** Moves a channel-less set onto channels that exist now; silence when it cannot. */
+        place: async (channelIds: readonly string[]) => {
+            if (connection === null || set === undefined) return
+            try {
+                queryCache.set(
+                    queryKeys.postVersions(projectId, id),
+                    await placePostVersions(connection, set, channelIds)
+                )
+            } catch {
+                // Read-only here, or already placed: the card stays as it is.
+            }
+        },
         plan: () => void plan(),
         take: (position: number) =>
             void live.change(connection =>
@@ -479,6 +493,7 @@ function Taken({
     readonly onLeave: () => void
 }) {
     const { say, theme, openPublication } = useApp()
+    const router = useRouter()
     const version = set.versions[set.chosen!]!
     const hasChannels = set.channels.length > 0
     const groups = new Map<string, PostVersionChannel[]>()
@@ -530,6 +545,13 @@ function Taken({
             </Quiet>
             {set.state === 'published' ? null : (
                 <View style={actionRow}>
+                    {waits && !hasChannels ? (
+                        <ActionButton
+                            label={say('channel_add')}
+                            style={actionKey}
+                            onPress={() => router.push('/channels')}
+                        />
+                    ) : null}
                     {waits && hasChannels ? (
                         <ActionButton
                             label={say('dot_card_schedule_button')}
@@ -571,9 +593,26 @@ export function PostVersionsBlock({
     readonly versionsId: string
     readonly place: BlockPlace
 }) {
-    const { say, t, theme, locale } = useApp()
+    const { say, t, theme, locale, client } = useApp()
     const live = useVersions(projectId, versionsId, place.moved)
     const set = live.value
+    // Taken while the project had no channel: once one exists, the taken text moves
+    // onto the project's channels so that planning is offered without a reload.
+    const channelsQuery = useCachedQuery(
+        client === null ? null : queryKeys.channels(projectId),
+        async () => listChannels(client!, projectId)
+    )
+    const placed = useRef<string | null>(null)
+    const placeOnChannels = live.place
+    useEffect(() => {
+        if (!set || set.chosen === null || set.channels.length > 0) return
+        const ids = (channelsQuery.data ?? []).map(channel => channel.id)
+        if (ids.length === 0) return
+        const attempt = `${set.id}:${set.revision}:${ids.join(',')}`
+        if (placed.current === attempt) return
+        placed.current = attempt
+        void placeOnChannels(ids)
+    }, [set, channelsQuery.data, placeOnChannels])
     if (live.missing) return <Quiet>{say('versions_missing_message')}</Quiet>
     if (set === undefined) return <Quiet>{t('common_loading')}</Quiet>
     const taken = set.chosen !== null

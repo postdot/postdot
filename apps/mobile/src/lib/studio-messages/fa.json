@@ -3795,7 +3795,7 @@
     "versions_missing_message": "این نسخه‌ها دیگر اینجا نیستند.",
     "versions_more_button": "دیدن شیوه‌های دیگر",
     "versions_more_message": "شیوه‌های دیگر گفتن این پست را نشانم بده.",
-    "versions_no_channel_label": "هنوز کانالی نیست",
+    "versions_no_channel_label": "اینجا نگه داشته می‌شود. برای زمان‌بندی انتشار آن کانالی اضافه کنید.",
     "versions_none_label": {
         "by": "count",
         "forms": {

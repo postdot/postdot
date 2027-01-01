@@ -7269,7 +7269,7 @@
             }
         }
     ],
-    "versions_no_channel_label": "Sin canal todavía",
+    "versions_no_channel_label": "Guardado aquí. Añade un canal para programarlo.",
     "assistant_action_create_channel_label": "Crear un canal",
     "assistant_action_rename_channel_label": "Renombrar un canal",
     "assistant_action_archive_channel_label": "Archivar un canal",

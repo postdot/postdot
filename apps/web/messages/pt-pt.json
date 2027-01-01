@@ -7269,7 +7269,7 @@
             }
         }
     ],
-    "versions_no_channel_label": "Ainda sem canal",
+    "versions_no_channel_label": "Guardado aqui. Adicione um canal para o agendar.",
     "assistant_action_create_channel_label": "Criar um canal",
     "assistant_action_rename_channel_label": "Mudar o nome de um canal",
     "assistant_action_archive_channel_label": "Arquivar um canal",

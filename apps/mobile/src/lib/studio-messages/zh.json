@@ -3795,7 +3795,7 @@
     "versions_missing_message": "这些版本已不在此处。",
     "versions_more_button": "看看其他写法",
     "versions_more_message": "给我看看这条帖子的其他写法。",
-    "versions_no_channel_label": "暂无频道",
+    "versions_no_channel_label": "保留在此处。添加渠道以安排发布。",
     "versions_none_label": {
         "by": "count",
         "forms": {

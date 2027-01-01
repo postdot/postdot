@@ -8,14 +8,17 @@ import {
 import { Button, buttonVariants } from '@postdot/ui/components/button'
 import { cn } from '@postdot/ui/lib/utils'
 import { AltArrowDownIcon } from '@solar-icons/react/linear/alt-arrow-down'
+import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { useId, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 
 import { PostPictures } from '@/components/dots/post-pictures'
 import { ChannelAvatar } from '@/components/identity-visuals'
+import { api } from '@/lib/api'
 import { assistantProjectPath } from '@/lib/assistant-block-navigation'
 import { formatProjectDateTime } from '@/lib/date-time'
 import { usePostVersions } from '@/lib/post-versions'
+import { projectQueryKeys } from '@/lib/project-query-keys'
 import { withFixedSpaces } from '@/lib/typography'
 import * as m from '@/paraglide/messages.js'
 
@@ -366,6 +369,17 @@ function Taken({
             </p>
             {set.state === 'published' ? null : (
                 <div className="flex flex-wrap items-center gap-2">
+                    {waits && !hasChannels ? (
+                        <Link
+                            to={assistantProjectPath(set.projectId, 'channels')}
+                            className={buttonVariants({
+                                variant: 'default',
+                                size: 'lg',
+                                className: 'flex-auto',
+                            })}>
+                            {m.channel_add()}
+                        </Link>
+                    ) : null}
                     {waits && hasChannels ? (
                         <Button
                             type="button"
@@ -425,6 +439,24 @@ export function PostVersionsBlock({
             without: m.method_without_label(),
             with: m.method_with_label(),
         })
+    // Taken while the project had no channel: once one exists, the taken text moves
+    // onto the project's channels so that planning is offered without a reload.
+    const channelsQuery = useQuery({
+        queryKey: projectQueryKeys.channels(projectId),
+        queryFn: () => api.listChannels(projectId),
+        refetchOnMount: 'always',
+    })
+    const placed = useRef<string | null>(null)
+    const placeOnChannels = live.place
+    useEffect(() => {
+        if (!set || set.chosen === null || set.channels.length > 0) return
+        const ids = (channelsQuery.data?.channels ?? []).map(channel => channel.id)
+        if (ids.length === 0) return
+        const attempt = `${set.id}:${set.revision}:${ids.join(',')}`
+        if (placed.current === attempt) return
+        placed.current = attempt
+        void placeOnChannels(ids)
+    }, [set, channelsQuery.data, placeOnChannels])
     if (live.missing)
         return <p className="text-[13px] text-muted-foreground">{m.versions_missing_message()}</p>
     if (set === undefined)
