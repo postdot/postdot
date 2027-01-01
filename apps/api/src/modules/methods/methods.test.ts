@@ -364,6 +364,30 @@ describe('the methods of a project', () => {
         expect(await read(waiting.id)).toMatchObject({ state: 'waiting', name: 'Ours' })
     })
 
+    test('a proposal nobody answers ends after fourteen days, with its readings, and stops blocking', async () => {
+        const waiting = (await http('POST', '/methods/propose', { name: 'Ours', lines })).body
+        await world.database.sql
+            .statement(
+                `insert into method_readings (id, project_id, method_id, name, network, url, figures, posts, read_at, place)
+                 values ('reading-1', ?1, ?2, 'Pump', 'bluesky', 'https://example.test/pump', '{}', '[]', ?3, null)`
+            )
+            .run(garden.id, waiting.id, world.clock)
+        const { createProjectMethodsStore } = await import('@postdot/db')
+        const store = createProjectMethodsStore(world.database)
+        world.clock += 13 * day
+        expect(await read(waiting.id)).toMatchObject({ state: 'waiting' })
+        expect(await store.reading(garden.id, 'reading-1')).not.toBeNull()
+        world.clock += 2 * day
+        expect(await read(waiting.id)).toMatchObject({ state: 'refused' })
+        // No record waits any more, so offers and trials are no longer blocked.
+        expect((await store.list(garden.id)).some(record => record.state === 'waiting')).toBe(false)
+        expect(await store.reading(garden.id, 'reading-1')).toBeNull()
+        // A fresh proposal is made freely afterwards.
+        expect(
+            (await http('POST', '/methods/propose', { name: 'Again', lines })).status
+        ).toBeLessThan(300)
+    })
+
     test('what the bot proposes is not used before a person keeps it, with their words', async () => {
         world.mind = mind(
             ['open_tools', () => ({ subject: 'methods' })],

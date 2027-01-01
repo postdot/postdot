@@ -55,6 +55,8 @@ const voicePosts = 3
 /** A network that says nothing of its limit still wants a short post. */
 const usualLength = 300
 const portraitMax = 400
+/** A proposal nobody answers ends by itself after this long, as a refusal does. */
+const waitingKeptFor = 14 * 86_400_000
 
 export class MethodError extends Error {
     constructor(
@@ -192,6 +194,23 @@ export function createMethodService(options: {
         }
     }
 
+    /**
+     * A proposal that waited too long is refused by time itself, with its readings forgotten:
+     * it no longer blocks later proposals, and it is not offered again, exactly as a refusal.
+     * Checked wherever the waiting state is read, so no sweep has to remember to run.
+     */
+    async function expireRecord(record: ProjectMethodRecord): Promise<ProjectMethodRecord> {
+        if (record.state !== 'waiting' || now() - record.updatedAt < waitingKeptFor) return record
+        if ((await store.change(record, { state: 'refused' }, now())) === 0) return record
+        await store.forgetReadings(record.id)
+        return { ...record, state: 'refused', updatedAt: now(), revision: record.revision + 1 }
+    }
+
+    async function expireWaiting(projectId: string): Promise<readonly ProjectMethodRecord[]> {
+        for (const record of await store.list(projectId)) await expireRecord(record)
+        return store.list(projectId)
+    }
+
     async function show(
         userId: string,
         record: ProjectMethodRecord,
@@ -224,12 +243,12 @@ export function createMethodService(options: {
         language?: string | null
     ): Promise<ProjectMethod> => {
         const { name } = await projectOf(userId, projectId)
-        return show(userId, await recordOf(projectId, id), language, name)
+        return show(userId, await expireRecord(await recordOf(projectId, id)), language, name)
     }
 
     async function list(userId: string, projectId: string, language?: string | null) {
         const { name } = await projectOf(userId, projectId)
-        const kept = (await store.list(projectId)).filter(record => record.state === 'kept')
+        const kept = (await expireWaiting(projectId)).filter(record => record.state === 'kept')
         const library = libraryIn(language)
         return {
             methods: await Promise.all(kept.map(record => show(userId, record, language, name))),
@@ -494,6 +513,7 @@ export function createMethodService(options: {
         language?: string | null
     ): Promise<ProjectMethod> {
         const project = await managedBy(userId, projectId)
+        await expireWaiting(projectId)
         const key = isLibraryMethod(input.method)
             ? input.method
             : libraryMethodKeys.find(item =>
@@ -756,6 +776,7 @@ export function createMethodService(options: {
         language?: string | null
     ): Promise<ProjectMethod> {
         await managedBy(userId, projectId)
+        await expireWaiting(projectId)
         const text = checkedText(input)
         const known = input.id === undefined ? null : await store.read(projectId, input.id.trim())
         if (known?.state === 'kept')
@@ -831,7 +852,7 @@ export function createMethodService(options: {
         projectId: string,
         language?: string | null
     ): Promise<MethodsInContext> {
-        const met = await store.list(projectId)
+        const met = await expireWaiting(projectId)
         const kept = met.filter(record => record.state === 'kept')
         return {
             kept: kept.map(record => ({
