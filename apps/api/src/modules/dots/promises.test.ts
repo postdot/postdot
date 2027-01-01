@@ -190,6 +190,21 @@ describe('a reminder they asked for', () => {
         expect(await arrived()).toHaveLength(2)
     })
 
+    test('after the zone changes, a daily reminder comes at the new zone hour, not the old instant', async () => {
+        // 07:00 UTC is 08:00 in Paris and 02:00 in New York. The daily 09:00 was saved in Paris.
+        world.clock = Date.UTC(2027, 0, 5, 7)
+        await ask({ rhythm: 'daily', at: '09:00' })
+        await world.database.sql
+            .statement(`update projects set time_zone = 'America/New_York' where id = ?1`)
+            .run(garden.id)
+        await world.later(30 * minute)
+        await world.later(30 * minute)
+        // 09:00 in Paris has passed; the reminder is waiting for 09:00 in New York.
+        expect(await arrived()).toHaveLength(0)
+        await world.later(6 * hour)
+        expect(await arrived()).toHaveLength(1)
+    })
+
     test('does not make the bot wait before it may write', async () => {
         await ask()
         await world.later(10 * minute)

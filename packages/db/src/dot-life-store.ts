@@ -842,6 +842,23 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                     now
                 )
             ).map(decodeWakeup),
+        /**
+         * Repeating wake-ups whose next time is still ahead. The caller recomputes their next
+         * time under the zone that applies now, so a zone changed by any path (the bot's own
+         * setting, its project's, an import) moves them without anyone remembering to.
+         */
+        futureRepeatingWakeups: async (now: number) =>
+            (
+                await all<WakeupRow & { readonly dotId: string }>(
+                    `select ${wakeupColumns
+                        .replace('id,', 'dot_wakeups.id,')
+                        .replace('created_at as', 'dot_wakeups.created_at as')}, dot_id as "dotId"
+                     from dot_wakeups join dots on dots.id = dot_wakeups.dot_id
+                     where rhythm <> 'once' and next_at > ?1
+                     order by next_at limit 1000`,
+                    now
+                )
+            ).map(decodeWakeup),
         /** Moves a wake-up to its next time, or ends it; false when another server just did. */
         passWakeup: async (id: string, due: number, next: number | null): Promise<boolean> =>
             (await (next === null

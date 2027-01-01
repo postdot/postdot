@@ -1977,6 +1977,30 @@ export function createDotLife(options: DotLifeOptions) {
         }
     }
 
+    /**
+     * Repeating wake-ups still ahead are put under the zone that applies now. Their stored
+     * instant was computed under the zone of the day they were saved; whichever path changed
+     * the zone since (the bot, its project, an import), the next pass moves them and no path
+     * has to remember. Wake-ups already due are left alone: they fire late, as promised.
+     */
+    async function zones(): Promise<void> {
+        const byDot = new Map<string, DotWakeupRecord[]>()
+        for (const item of await life.futureRepeatingWakeups(now())) {
+            const own = byDot.get(item.dotId)
+            if (own === undefined) byDot.set(item.dotId, [item])
+            else own.push(item)
+        }
+        for (const [dotId, items] of byDot) {
+            const dot = await store.read(dotId)
+            if (dot === null) continue
+            const timeZone = await zoneOf(dot)
+            for (const item of items) {
+                const next = nextTime(item, now(), timeZone)
+                if (next !== item.nextAt) await life.passWakeup(item.id, item.nextAt, next)
+            }
+        }
+    }
+
     async function dueWakeups(): Promise<void> {
         for (const item of await life.dueWakeups(now())) {
             const dot = item.asked ? null : await store.read(item.dotId)
@@ -2147,6 +2171,7 @@ export function createDotLife(options: DotLifeOptions) {
         const runtime = options.runtime()
         // The conversations are with the server that leads; the others leave them alone.
         if (runtime?.enabled() !== true) return
+        await zones()
         await reminders()
         await recover()
         if ((await usage.readBudgetSettings()).automationsPaused) await stopOwn()
