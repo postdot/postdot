@@ -76,7 +76,7 @@ export function FirstCommentPanel({
     const editable =
         answer.canConfigure &&
         (comment === null ||
-            ['waiting', 'pending', 'suspended', 'cancelled'].includes(comment.state))
+            ['waiting', 'pending', 'suspended', 'cancelled', 'failed'].includes(comment.state))
     if (!editable && !live) return null
 
     const saved = { text: live ? comment.text : '', delay: comment?.delaySeconds ?? 0 }

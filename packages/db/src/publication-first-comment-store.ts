@@ -11,7 +11,6 @@ import { createAccessStore } from './access-store'
 import { verifyPublishedDestination } from './channel-destination'
 import { defineTransaction, type DatabaseHandle } from './client'
 import { createEventJournalStore } from './event-journal-store'
-import { commentNotSentAfterReview } from './publication-platform-review-store'
 import { jsonExtractTextSql } from './sql/dialect'
 import type { SqlDialect } from './sql/port'
 
@@ -467,6 +466,18 @@ export function createPublicationFirstCommentStore(
             where state = 'waiting'
               and not exists (select 1 from resource_lifecycles where kind = 'project' and resource_id = publication_first_comments.project_id and state <> 'active')
               and ${nativeReceiptProof}
+            union all
+            select ?1 as event_at
+            from publication_first_comments as comments
+            where comments.state in ('waiting', 'pending')
+              and not exists (select 1 from resource_lifecycles where kind = 'project' and resource_id = comments.project_id and state <> 'active')
+              and exists (
+                  select 1
+                  from publications
+                  where publications.project_id = comments.project_id
+                    and publications.id = comments.publication_id
+                    and publications.state = 'cancelled'
+              )
         ) as events
     `)
     const loadFirstCommentStatement = db.statement<
@@ -695,8 +706,7 @@ export function createPublicationFirstCommentStore(
             last_error = null
         where id = ?8
           and revision = ?9
-          and (state in ('waiting', 'pending', 'suspended')
-            or (state = 'failed' and last_error = '${commentNotSentAfterReview}'))
+          and state in ('waiting', 'pending', 'suspended', 'failed')
         returning ${firstCommentColumns}
     `)
     const cancelFirstCommentStatement = db.statement<
@@ -1599,10 +1609,12 @@ export function createPublicationFirstCommentStore(
 export type PublicationFirstCommentStore = ReturnType<typeof createPublicationFirstCommentStore>
 
 function canSaveComment(comment: PublicationFirstComment): boolean {
-    return (
-        isEditableState(comment.state) ||
-        (comment.state === 'failed' && comment.lastError === commentNotSentAfterReview)
-    )
+    // A failed row is only ever written for an outcome the provider
+    // asserted did not happen (a doubtful outcome stays ambiguous), so
+    // saving again cannot send a second comment: the stored record key is
+    // never changed by a save. Ambiguous rows stay frozen until a platform
+    // review proves the comment was not sent.
+    return isEditableState(comment.state) || comment.state === 'failed'
 }
 
 function isEditableState(state: PublicationFirstCommentState): boolean {
