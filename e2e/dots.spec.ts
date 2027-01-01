@@ -237,7 +237,8 @@ async function prepare(page: Page, modelUrl: string) {
             baseUrl: modelUrl,
             enabled: true,
             models: [{ id: 'stand-in' }],
-            contextWindow: null,
+            // As the models people use: an unknown one counts as small, and a bot is soon summarized.
+            contextWindow: 128_000,
             defaultModel: 'stand-in',
         },
     })
