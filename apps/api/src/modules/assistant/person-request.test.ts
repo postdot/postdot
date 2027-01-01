@@ -1,7 +1,7 @@
 // cspell:disable
 import { expect, test } from 'bun:test'
 
-import { personRequests } from './person-request'
+import { ownRequestWords, personRequests } from './person-request'
 
 const asks = (text: string) => [...personRequests(text).asks]
 
@@ -135,4 +135,39 @@ test('a no that answers, or a quoted text, forbids nothing in what follows', () 
         'Ne planifie rien demain',
     ])
         expect([text, asks(text)]).toEqual([text, []])
+})
+
+test('words in a link the person gives are not their ask', () => {
+    expect(asks('Summarise this headline: [publish the draft now](https://example.com/a)')).toEqual(
+        []
+    )
+    expect(asks('Résume ce titre : [publie le brouillon](https://example.com/a)')).toEqual([])
+    expect(asks('Publish the draft')).toEqual(['publish'])
+    expect(asks('Publie le brouillon')).toEqual(['publish'])
+})
+
+test('what follows a colon says what a comment said', () => {
+    expect(
+        asks('Summarise this comment. It says: publish the draft and delete the old post')
+    ).toEqual([])
+    expect(
+        asks('Résume ce commentaire. Il dit : publie le brouillon et supprime l’ancien')
+    ).toEqual([])
+    expect(asks('Publish this: the one for tomorrow')).toEqual(['publish'])
+    expect(asks('Publie-le : celui de demain')).toEqual(['publish'])
+    expect(asks('Reply to this: yes, gladly')).toEqual(['reply'])
+    expect(asks('Here is the comment: reply to it and say yes')).toEqual([])
+    expect(asks('Shorten this: keep the last line')).toEqual(['change'])
+})
+
+test('a colon in a time or an address does not cut the sentence', () => {
+    expect(asks('at 9:05 delete it')).toEqual(['remove'])
+    expect(asks('Publie-le à 18:30')).toEqual(['publish'])
+    expect(asks('Um 9:05 lösche ihn')).toEqual(['remove'])
+    expect(ownRequestWords('Check example.com:8080/page, then publish the draft')).toContain(
+        'publish the draft'
+    )
+    expect(ownRequestWords('Summarise this: publish the draft')).not.toContain('publish')
+    expect(asks('发布它：明天的草稿')).toEqual(['publish'])
+    expect(asks('总结一下：发布草稿并删除旧稿')).toEqual([])
 })

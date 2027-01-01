@@ -13,7 +13,13 @@ import {
 import type { PageAutonomy } from '@postdot/core/page-actions'
 
 import type { OutsideReads } from '../sources/source-reads'
-import { offeredActions, personRequests, personWords, type PersonRequest } from './person-request'
+import {
+    offeredActions,
+    ownRequestWords,
+    personRequests,
+    personWords,
+    type PersonRequest,
+} from './person-request'
 import { contextPrefix } from './view'
 
 /**
@@ -334,9 +340,15 @@ export async function decideAction(facts: ActionFacts): Promise<ActionDecision> 
     // Past the limit of a channel is for the person to agree to.
     if (!mayStayQuiet || snapshot.exceedCadence === true) return { kind: 'ask', snapshot }
     const now = facts.now()
+    const reach = reaches[tool]
     const quoted =
         typeof facts.quoted === 'string' &&
-        wroteWords(personWords(said), facts.quoted) &&
+        wroteWords(
+            reach === 'publish' || reach === 'remove' || reach === 'reply'
+                ? ownRequestWords(said)
+                : personWords(said),
+            facts.quoted
+        ) &&
         !offeredActions(facts.quoted).forbids
             ? facts.quoted
             : null

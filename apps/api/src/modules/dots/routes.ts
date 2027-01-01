@@ -145,7 +145,10 @@ const settings = {
 }
 const personal = 'Only a person in Studio or on the phone can change what a bot may do alone.'
 function covers(ids: readonly string[] | null | undefined, projects: 'all' | readonly string[]) {
-    return ids == null || (projects !== 'all' && projects.every(id => ids.includes(id)))
+    return (
+        ids == null ||
+        (projects !== 'all' && projects.length > 0 && projects.every(id => ids.includes(id)))
+    )
 }
 
 const problem = (status: number, code: string, message: string) =>

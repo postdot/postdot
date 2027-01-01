@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 
 import { createDotLifeStore } from '@postdot/db'
+import { seedWorkspaceMember } from '@postdot/db/testing'
 
 import { openDotWorld, type DotWorld } from './life-fixture'
 
@@ -514,4 +515,141 @@ test('with no assistant configured, the bot can be read, exported and removed, a
     } finally {
         await off.close()
     }
+})
+
+const bobDot = async () => {
+    const bob = await world.signUp('Bob')
+    const workspaceId = (await world.access.getProjectWorkspaceId(garden.id))!
+    await seedWorkspaceMember(world.database, workspaceId, bob.id)
+    await world.access.grantProjectUserAccess({
+        projectId: garden.id,
+        userId: bob.id,
+        role: 'editor',
+        actorUserId: world.ada.id,
+    })
+    const made = await call(
+        'POST',
+        '',
+        { name: 'Mo', face: 'leaf', projects: [garden.id] },
+        bob.cookie
+    )
+    expect(made.status).toBe(201)
+    await world.server.life.settled()
+    return { bob, dotId: made.body.id as string }
+}
+
+const draftAndCard = async (bobId: string, bobDotId: string, text: string) => {
+    world.mind = ({ results }) =>
+        results.length === 0
+            ? {
+                  call: 'create_draft',
+                  args: { project: 'Rainfall', channels: ['Rainfall News'], text },
+              }
+            : 'Here.'
+    await world.server.life.write(bobId, bobDotId, 'Write about the frost')
+    await world.server.life.settled()
+    const publicationId = (await world.rows.made(bobDotId)).split(' ').at(-1)!
+    world.mind = ({ results }) =>
+        results.length === 0
+            ? {
+                  call: 'schedule_publications',
+                  args: {
+                      project: 'Rainfall',
+                      publications: [publicationId],
+                      time: '2027-01-06 09:30',
+                  },
+              }
+            : 'Wednesday, if it suits you.'
+    await world.server.life.write(bobId, bobDotId, 'What about Wednesday?')
+    await world.server.life.settled()
+    const card = (await world.server.life.lines(bobId, bobDotId)).cards.at(-1)!
+    expect(card.state).toBe('waiting')
+    return { publicationId, card }
+}
+
+const asViewer = async (bobId: string) =>
+    world.access.grantProjectUserAccess({
+        projectId: garden.id,
+        userId: bobId,
+        role: 'viewer',
+        actorUserId: world.ada.id,
+    })
+
+test('taking back a refused draft needs the editor role, read at that moment', async () => {
+    const { bob, dotId: bobDotId } = await bobDot()
+    const { card } = await draftAndCard(bob.id, bobDotId, 'Frost tonight')
+    world.mind = () => 'Fine.'
+    expect(
+        (await call('POST', `/${bobDotId}/cards/${card.id}`, { allow: false }, bob.cookie)).status
+    ).toBe(200)
+    await world.server.life.settled()
+    await asViewer(bob.id)
+    const restored = await call(
+        'POST',
+        `/${bobDotId}/cards/${card.id}/restore`,
+        undefined,
+        bob.cookie
+    )
+    expect(restored.status).toBe(400)
+    expect(restored.body.error.message).toBe(
+        'An editor project role is required for this operation'
+    )
+    const kept = JSON.parse((await world.rows.card(bobDotId, card.id))!.kept!)
+    expect(kept.taken).toBeUndefined()
+})
+
+test('a refused draft stays in the project when its person may no longer write there', async () => {
+    const { bob, dotId: bobDotId } = await bobDot()
+    const { publicationId, card } = await draftAndCard(bob.id, bobDotId, 'Frost tonight')
+    world.mind = () => 'Fine.'
+    await asViewer(bob.id)
+    expect(
+        (await call('POST', `/${bobDotId}/cards/${card.id}`, { allow: false }, bob.cookie)).status
+    ).toBe(200)
+    await world.server.life.settled()
+    expect(await world.rows.publication(publicationId)).not.toBeNull()
+    const kept = JSON.parse((await world.rows.card(bobDotId, card.id))!.kept!)
+    expect(kept.texts).toMatchObject([{ text: 'Frost tonight' }])
+})
+
+test('a key for one project does not see a bot assigned to none', async () => {
+    const empty = await call('POST', '', { name: 'Noa', face: 'sky', projects: [] })
+    expect(empty.status).toBe(201)
+    const made = await world.server.request(world.ada.cookie, 'POST', '/api/api-keys', {
+        name: 'Rainfall only',
+        projectIds: [garden.id],
+        actionAccess: [
+            'bot:read',
+            'bot:write',
+            'project:manage',
+            'publication:manage',
+            'publication:dispatch',
+            'publication:delete',
+        ],
+    })
+    expect(made.status).toBe(201)
+    const token = made.body.token as string
+    const withKey = (method: string, path: string, body?: unknown) =>
+        world.server.app.handle(
+            new Request(`http://localhost:3000${path}`, {
+                method,
+                headers: {
+                    origin: 'http://localhost:3000',
+                    authorization: `Bearer ${token}`,
+                    ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+                },
+                body: body === undefined ? undefined : JSON.stringify(body),
+            })
+        )
+    expect((await withKey('GET', `/api/assistant/dots/${empty.body.id}`)).status).toBe(404)
+    expect((await withKey('GET', `/api/assistant/dots/${id}`)).status).toBe(200)
+    const list = (await (await withKey('GET', '/api/assistant/dots')).json()) as {
+        dots: { name: string }[]
+    }
+    expect(list.dots.map(item => item.name)).toEqual(['Jo'])
+    expect(
+        (await withKey('POST', '/api/assistant/dots', { name: 'Pim', face: 'moss', projects: [] }))
+            .status
+    ).toBe(404)
+    expect((await call('GET', `/${empty.body.id}`)).status).toBe(200)
 })

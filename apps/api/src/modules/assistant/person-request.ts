@@ -157,6 +157,8 @@ export function personWords(message: string): string {
         .replace(/^[ \t]*>.*$/gmu, ' ')
         .replace(/```[\s\S]*?(?:```|$)|`[^`\n]*`/gu, ' ')
         .replace(/@\[[^\]\n]*\]\([^)\n]*\)/gu, ' … ')
+        .replace(/!?\[[^\]]*\]\([^)\s]*(?:\s+["'][^"']*["'])?\)/gu, ' … ')
+        .replace(/\[[^\]]*\]\[[^\]]*\]/gu, ' … ')
         .replace(/\bhttps?:\/\/\S+/giu, ' … ')
         .replace(/“[^”]*”|«[^»]*»|„[^“”]*[“”]|"[^"\n]*"|「[^」]*」|『[^』]*』/gu, ' … ')
 }
@@ -190,6 +192,40 @@ export function offeredActions(question: string): {
 const answersNo =
     /^\s*(?:(?:actually|finally|finalement|en fait|oh|ah|euh)[\s,]+)*(?:no|non|nein|não|nee|nie|нет|hayır|tidak|không|لا|نه|نہیں)\s*[,،]\s*/iu
 
+/**
+ * A sentence up to the colon that introduces what follows. A colon inside a time
+ * ("at 9:05") or an address ("example.com:8080", "https://...") introduces nothing.
+ */
+const sentenceHead = (sentence: string): string => {
+    const digit = (char: string | undefined) => char !== undefined && char >= '0' && char <= '9'
+    for (let index = 0; index < sentence.length; index++) {
+        const char = sentence[index]
+        if (char !== ':' && char !== '：') continue
+        if (digit(sentence[index + 1])) {
+            let end = index + 1
+            while (digit(sentence[end])) end++
+            // A time ("9:05") or the port of an address ("example.com:8080/page").
+            if (digit(sentence[index - 1]) || sentence[end] === '/' || sentence[end] === undefined)
+                continue
+        }
+        if (sentence[index + 1] === '/' && sentence[index + 2] === '/') continue
+        if (sentence[index - 1] === '/') continue
+        return sentence.slice(0, index)
+    }
+    return sentence
+}
+
+/**
+ * The person's own words with what follows a colon in each sentence blanked, for publish,
+ * remove and reply: what follows a colon says what a page or a comment said.
+ */
+export function ownRequestWords(message: string): string {
+    return personWords(message)
+        .split(/([.!?;\n。！？؟।]+)/u)
+        .map(part => (/^[.!?;\n。！？؟।]+$/u.test(part) ? part : sentenceHead(part)))
+        .join('')
+}
+
 /** What the person asks for in this message, and whether they gave a later time for it. */
 export function personRequests(message: string): {
     readonly asks: ReadonlySet<PersonRequest>
@@ -204,19 +240,26 @@ export function personRequests(message: string): {
     for (const written of words.split(/[!?;\n。！？؟।]|\.(?=\s|$)/u)) {
         const sentence = written.replace(answersNo, '')
         if (negation.test(sentence)) continue
-        const placed = (found: RegExp, may: (before: string) => boolean) =>
-            [...sentence.matchAll(found)].some(({ index }) => {
-                const before = sentence.slice(0, index)
+        const placed = (text: string, found: RegExp, may: (before: string) => boolean) =>
+            [...text.matchAll(found)].some(({ index }) => {
+                const before = text.slice(0, index)
                 if (question.test(before)) return false
                 return may(before) && (wanted.test(before) || !/ to $/iu.test(before))
             })
-        for (const { kind, verb, noun } of spelled)
+        for (const { kind, verb, noun } of spelled) {
+            // What follows a colon in a sentence says what a page or a comment said; publish,
+            // remove and reply are read before it. "Publish this: ..." keeps its ask.
+            const text =
+                kind === 'publish' || kind === 'remove' || kind === 'reply'
+                    ? sentenceHead(sentence)
+                    : sentence
             if (
-                placed(verb, before => wanted.test(before) || !namesNext.test(before)) ||
-                placed(noun, before => linkBefore.test(before)) ||
-                (forms[kind].test(sentence) && !question.test(sentence))
+                placed(text, verb, before => wanted.test(before) || !namesNext.test(before)) ||
+                placed(text, noun, before => linkBefore.test(before)) ||
+                (forms[kind].test(text) && !question.test(text))
             )
                 asks.add(kind)
+        }
     }
     return { asks, later: later.test(words) }
 }

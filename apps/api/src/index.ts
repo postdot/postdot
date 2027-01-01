@@ -1538,6 +1538,7 @@ export async function assembleProductionApp(
         browserQueue,
         trustedProxies: config.network.trustedProxies,
         webhookPrivateDestinations: config.network.privateDestinations,
+        browserPrivateDestinations: config.network.privateDestinations,
         publicationReplies,
         publicationFirstComments,
         pastPosts: {

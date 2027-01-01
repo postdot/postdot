@@ -82,13 +82,23 @@ function openBrowser() {
             if (id === undefined || action === undefined)
                 return Response.json({ error: 'Invalid browser session' }, { status: 400 })
             calls.push({ archive: id, action, input })
-            if (action === 'open') pages.set(id, input.url!)
+            if (action === 'open')
+                pages.set(
+                    id,
+                    input.url === 'https://shop.example/redirects-inside'
+                        ? 'https://internal.example/secret'
+                        : input.url!
+                )
             if (action === 'probeSubmit')
                 return Response.json({
                     wouldSubmit: input.selector === 'send',
                     ...(input.selector === 'nowhere' ? { missing: true } : {}),
                 })
-            return Response.json({ url: pages.get(id) ?? 'about:blank', text: 'A page' })
+            return Response.json({
+                url: pages.get(id) ?? 'about:blank',
+                text:
+                    pages.get(id) === 'https://internal.example/secret' ? 'Inside page' : 'A page',
+            })
         },
     })
     return {

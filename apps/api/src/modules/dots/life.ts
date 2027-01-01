@@ -2901,6 +2901,9 @@ export function createDotLife(options: DotLifeOptions) {
                 })),
             } satisfies KeptDraft)
         )
+        // A person who may no longer write in the project keeps the kept draft on the card, and
+        // the publications stay: taking them away needs the editor role, read live.
+        if (!(await access.canAccessProject(card.projectId, dot.userId, 'editor'))) return
         for (const { id } of targets)
             await manual.deleteDraftPublication({
                 projectId: card.projectId,
@@ -2922,6 +2925,11 @@ export function createDotLife(options: DotLifeOptions) {
             throw new DotError('dot_card', 'This draft is not here any more.')
         if (!(await memory.openProjects(dot)).has(card.projectId))
             throw new DotError('dot_project', 'This project is no longer open to this bot.')
+        if (!(await access.canAccessProject(card.projectId, userId, 'editor')))
+            throw new DotError(
+                'dot_invalid',
+                'An editor project role is required for this operation'
+            )
         const made = await manual.createPost({
             // Pressed twice, it comes back once.
             submissionId: `dot-card:${card.id}`,
