@@ -10,6 +10,7 @@ import { defaultPermissions, type PermissionFamily } from '@postdot/core/assista
 import type { OutsideSight } from '@postdot/core/bot-conversation'
 import {
     createAssistantPermissionStore,
+    createProjectSourceStore,
     dotPermissionHolder,
     type AssistantPermissionStore,
     type DatabaseHandle,
@@ -228,7 +229,11 @@ export function createDotHands(options: {
     readonly placeNow: (
         projectId: string,
         sourceId: string
-    ) => Promise<{ readonly place: string; readonly ours: boolean } | null>
+    ) => Promise<{
+        readonly place: string
+        readonly ours: boolean
+        readonly private: boolean
+    } | null>
     /** The publications of the drafts it made, in the whole conversation. */
     readonly drafted: (dotId: string) => Promise<string>
     readonly onCard: (dot: DotRecord, cardId: string) => Promise<void>
@@ -256,6 +261,7 @@ export function createDotHands(options: {
     readonly stopped: () => Promise<boolean>
 }) {
     const { life, memory, now } = options
+    const sources = createProjectSourceStore(options.database)
     /** What a turn was told once. */
     const told = new Set<string>()
     /** Whether this is the first time. */
@@ -270,6 +276,12 @@ export function createDotHands(options: {
 
     /** The first private word an action would let out. */
     async function leak(dotId: string, text: string): Promise<string | null> {
+        if (text.trim()) {
+            const open = await memory.openProjects(await memory.requireDot(dotId))
+            for (const projectId of open.keys())
+                if (await sources.containsPrivateText(projectId, text))
+                    return 'Not done: the text repeats private repository material. Leave it out.'
+        }
         const [found] = await memory.privateLeaks(dotId, text)
         return found === undefined
             ? null
@@ -493,6 +505,7 @@ export function createDotHands(options: {
                     }
             }
             let reasons: readonly CardReason[] = []
+            let privateRead = false
             const decision = await decideAction({
                 tool: call.name,
                 free: !tool.approval,
@@ -518,6 +531,7 @@ export function createDotHands(options: {
                     let away = false
                     for (const part of readParts(reads.sources)) {
                         const now = await options.placeNow(part.projectId, part.sourceId)
+                        if (part.private || now?.private) privateRead = true
                         const here =
                             part.projectId === project.id &&
                             part.place !== undefined &&
@@ -566,6 +580,12 @@ export function createDotHands(options: {
                 if (why !== null)
                     return { kind: 'refuse', why: `Not done: it could not leave as it is. ${why}` }
             }
+            if (
+                privateRead &&
+                decision.snapshot &&
+                (leaves.has(call.name) || call.name === 'reply_to_comment')
+            )
+                return askWithCard(dot, turn, call, decision.snapshot, undefined, reasons)
             if (decision.kind === 'ask')
                 return askWithCard(
                     dot,

@@ -60,6 +60,7 @@ interface SearchHitRow {
     readonly source_id: string
     readonly source_name: string
     readonly source_kind: string
+    readonly credential_id: string | null
     readonly path: string
     readonly address: string
     readonly title: string
@@ -74,6 +75,7 @@ interface ReadDocRow {
     readonly source_id: string
     readonly source_name: string
     readonly source_kind: string
+    readonly credential_id: string | null
     readonly path: string
     readonly address: string
     readonly title: string
@@ -436,6 +438,7 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
             readonly source_id: string
             readonly source_name: string
             readonly source_kind: string
+            readonly credential_id: string | null
             readonly path: string
             readonly address: string
             readonly title: string
@@ -443,7 +446,7 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
         },
         [string]
     >(
-        `select d."source_id", s."name" as "source_name", s."kind" as "source_kind",
+        `select d."source_id", s."name" as "source_name", s."kind" as "source_kind",s."credential_id",
                 d."path", d."address", d."title", d."body"
          from "project_source_documents" d
          join "project_sources" s on s."id" = d."source_id" and s."removed_at" is null
@@ -576,7 +579,7 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
     const searchAllStmt = postgres
         ? sql.statement<SearchHitRow, [string, string, string | null, number, string | null]>(
               `select d."id" as "document_id", d."source_id", s."name" as "source_name",
-                      s."kind" as "source_kind", d."path", d."address", d."title", d."body",
+                      s."kind" as "source_kind",s."credential_id", d."path", d."address", d."title", d."body",
                       d."content_hash", s."address" as "source_address", s."read_from"
                from "project_source_documents" d
                join "project_sources" s on s."id" = d."source_id" and s."removed_at" is null
@@ -590,7 +593,7 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
           )
         : sql.statement<SearchHitRow, [string, string, string | null, number, string | null]>(
               `select d."id" as "document_id", d."source_id", s."name" as "source_name",
-                      s."kind" as "source_kind", d."path", d."address", d."title", d."body",
+                      s."kind" as "source_kind",s."credential_id", d."path", d."address", d."title", d."body",
                       d."content_hash", s."address" as "source_address", s."read_from"
                from project_source_documents_fts fts
                join "project_source_documents" d on d.rowid = fts.rowid
@@ -605,7 +608,7 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
 
     const readByIdStmt = sql.statement<ReadDocRow, [string, string]>(
         `select d."id" as "document_id", d."source_id", s."name" as "source_name",
-                s."kind" as "source_kind", d."path", d."address", d."title", d."body",
+                s."kind" as "source_kind",s."credential_id", d."path", d."address", d."title", d."body",
                 d."content_hash", s."address" as "source_address", s."read_from"
          from "project_source_documents" d
          join "project_sources" s on s."id" = d."source_id" and s."removed_at" is null
@@ -613,7 +616,7 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
     )
     const readBySourcePathStmt = sql.statement<ReadDocRow, [string, string, string]>(
         `select d."id" as "document_id", d."source_id", s."name" as "source_name",
-                s."kind" as "source_kind", d."path", d."address", d."title", d."body",
+                s."kind" as "source_kind",s."credential_id", d."path", d."address", d."title", d."body",
                 d."content_hash", s."address" as "source_address", s."read_from"
          from "project_source_documents" d
          join "project_sources" s on s."id" = d."source_id" and s."removed_at" is null
@@ -621,7 +624,7 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
     )
     const readByAddressStmt = sql.statement<ReadDocRow, [string, string]>(
         `select d."id" as "document_id", d."source_id", s."name" as "source_name",
-                s."kind" as "source_kind", d."path", d."address", d."title", d."body",
+                s."kind" as "source_kind",s."credential_id", d."path", d."address", d."title", d."body",
                 d."content_hash", s."address" as "source_address", s."read_from"
          from "project_source_documents" d
          join "project_sources" s on s."id" = d."source_id" and s."removed_at" is null
@@ -641,6 +644,31 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
     }
 
     return {
+        // Compare locally, without returning the matching passage to a bot or a log.
+        async containsPrivateText(projectId: string, text: string) {
+            const words = searchTextTerms(text)
+            if (!words.length) return false
+            const phrases = new Set<string>()
+            for (const [index, word] of words.entries()) {
+                if (word.length >= 12 || (/\d/u.test(word) && word.length >= 8)) phrases.add(word)
+                if (index >= 3) phrases.add(words.slice(index - 3, index + 1).join(' '))
+            }
+            if (!phrases.size) return false
+            const docs = sql.statement<{ body: string; title: string; path: string }>(
+                `select d.body,d.title,d.path from project_source_documents d join project_sources s on s.id=d.source_id where s.project_id=?1 and s.credential_id is not null`
+            )
+            for await (const doc of docs.iterate(projectId)) {
+                const terms = searchTextTerms(doc.title + ' ' + doc.path + ' ' + doc.body)
+                for (const [index, word] of terms.entries()) {
+                    if (
+                        phrases.has(word) ||
+                        (index >= 3 && phrases.has(terms.slice(index - 3, index + 1).join(' ')))
+                    )
+                        return true
+                }
+            }
+            return false
+        },
         async list(projectId: string): Promise<ProjectSource[]> {
             return (await listStmt.all(projectId)).map(presentSource)
         },
@@ -685,6 +713,14 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
             const noteBody = cleanBody(given ?? '')
             const noteBytes = isNote ? Buffer.byteLength(noteBody, 'utf8') : 0
             await sql.transaction(async () => {
+                if (input.credentialId != null) {
+                    const held = await sql
+                        .statement(
+                            "update project_services set state=state where id=?1 and project_id=?2 and state='active' and service='github'"
+                        )
+                        .run(input.credentialId, input.projectId)
+                    if (!held.changes) throw new Error('Connection unavailable')
+                }
                 await insertSourceStmt.run(
                     input.id,
                     input.projectId,
@@ -846,6 +882,7 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
         ): Promise<ProjectSource | null> {
             const existing = await getStmt.get(projectId, sourceId)
             if (existing === null) return null
+            if (ours !== null && existing.credential_id !== null) return null
             // Said twice, it keeps who said it first.
             if (ours === null || existing.ours_at === null)
                 await oursStmt.run(projectId, sourceId, ours?.at ?? null, ours?.actorId ?? null)
@@ -860,7 +897,7 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
             input: { readonly address: string; readonly name: string; readonly now: number }
         ): Promise<ProjectSource | null> {
             await sql.transaction(async () => {
-                if ((await getStmt.get(projectId, sourceId)) === null) return
+                if ((await getStmt.get(projectId, sourceId))?.credential_id !== null) return
                 await dropDocsStmt.run(sourceId)
                 await moveStmt.run(projectId, sourceId, input.address, input.name, input.now)
             }, 'immediate')
@@ -929,6 +966,7 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
                 sourceId: row.source_id,
                 sourceName: row.source_name,
                 sourceKind: row.source_kind as ProjectSourceKind,
+                private: row.credential_id !== null,
                 path: row.path,
                 address: row.address,
                 title: row.title,
@@ -1104,6 +1142,7 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
                     line: passage.line,
                     length: passage.excerpt.length,
                     contentHash: row.content_hash,
+                    ...(row.credential_id === null ? {} : { private: true }),
                     place: placeOfDocument(row),
                 }
             })
@@ -1143,6 +1182,7 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
                 address: row.address,
                 title: row.title,
                 contentHash: row.content_hash,
+                ...(row.credential_id === null ? {} : { private: true }),
                 place: placeOfDocument(row),
                 ...slice,
             }

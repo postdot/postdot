@@ -7,6 +7,10 @@
  * instead of quietly missing a tool. Delete an entry when the operation joins the catalog.
  */
 export const mcpExcludedOperationIds: Readonly<Record<string, string>> = {
+    connectGitHubToken:
+        'Only a signed-in person may provide a token. It must never enter a tool call.',
+    startGitHubDevice: 'Only a signed-in person may see a device code.',
+    pollGitHubDevice: 'Only the signed-in person who started the flow can finish or cancel it.',
     checkBackup:
         'session-only: checking a backup is the first step of a restore, which a signed-in person decides in Studio.',
     forgetBackupCheck: 'session-only: it ends the restore a signed-in person prepared in Studio.',

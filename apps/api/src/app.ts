@@ -301,6 +301,7 @@ import type { PublisherRuntime } from './modules/publishers/runtime'
 import { createReviewPageRoutes } from './modules/review/routes'
 import { createSharePageRoutes } from './modules/share/routes'
 import type { OidcSettingsService } from './modules/sign-in/oidc-settings'
+import type { GitHubService } from './modules/sources/github'
 import { createSourceHttpClient, type SourceHttpClient } from './modules/sources/source-http'
 import { sourceShellCommand } from './modules/sources/source-shell'
 import { createUpdateStatusReader, type UpdateStatusReader } from './modules/updates/release-check'
@@ -529,6 +530,7 @@ export interface PostdotAppOptions {
     readonly webhookResolveHostname?: CustomHttpEgressOptions['resolveHostname']
     readonly feedResolveHostname?: CustomHttpEgressOptions['resolveHostname']
     readonly sourceResolveHostname?: CustomHttpEgressOptions['resolveHostname']
+    readonly github?: GitHubService
     readonly sourceOwnOrigins?: readonly string[]
     /** Reads the public accounts a method is drawn from. */
     readonly accountHttp?: Pick<SourceHttpClient, 'request'>
@@ -721,6 +723,7 @@ function createDomainApp({
     feedResolveHostname,
     sourceResolveHostname,
     sourceOwnOrigins,
+    github,
     onSourceChanged,
     onConnectionLinkConnected,
     webhookSender,
@@ -1337,6 +1340,7 @@ function createDomainApp({
                 feedResolveHostname,
                 sourceResolveHostname,
                 sourceOwnOrigins: sourceOwnOrigins ?? accountOrigins,
+                github,
                 onSourceChanged,
                 webhookSender,
                 webhookStudioOrigin: webhookStudioOrigin ?? accountOrigins?.[0] ?? null,
@@ -1512,6 +1516,7 @@ export function createApp({
     sourceResolveHostname,
     sourceOwnOrigins,
     accountHttp,
+    github,
     onSourceChanged,
     webhookSender,
     webhookStudioOrigin,
@@ -2165,6 +2170,7 @@ export function createApp({
         feedResolveHostname,
         sourceResolveHostname,
         sourceOwnOrigins,
+        github,
         onSourceChanged,
         ...(dots === undefined
             ? {}

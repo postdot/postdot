@@ -16,7 +16,7 @@ import {
 import { readTarGzArchive } from './tar-stream'
 
 /**
- * Reader for public GitHub and GitLab repositories.
+ * Reader for GitHub and public GitLab repositories.
  *
  * Downloads the repository archive (never runs `git`), streams it through the
  * safe tar.gz reader (docs first, then code), and also fetches recent releases
@@ -122,10 +122,7 @@ export async function readRepositorySource(
         }
     }
     if (archiveResp.status === 404) {
-        throw new SourceHttpError(
-            'not_found',
-            'The repository was not found or is private (only public repositories are supported).'
-        )
+        throw new SourceHttpError('not_found', 'The repository was not found or access was denied.')
     }
     if (archiveResp.status === 401 || archiveResp.status === 403 || archiveResp.status === 429) {
         throw new SourceHttpError(

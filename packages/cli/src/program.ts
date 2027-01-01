@@ -19,6 +19,7 @@ import { registerDiscoveryCommands } from './discovery-commands'
 import { registerDoctorCommands } from './doctor-commands'
 import { registerExportCommands } from './export-commands'
 import { registerFeedCommands } from './feed-commands'
+import { registerGitHubCommands } from './github-commands'
 import { registerInboxCommands } from './inbox-commands'
 import { registerLinksPageCommands } from './links-page-commands'
 import { registerMarketingCommands } from './marketing-commands'
@@ -91,6 +92,7 @@ export function createProgram({
     registerExportCommands(program)
     registerFeedCommands(program)
     registerSourceCommands(program)
+    registerGitHubCommands(program)
     registerDiscoveryCommands(program)
     registerPublicationCommands(program)
     registerInboxCommands(program)

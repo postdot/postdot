@@ -174,6 +174,8 @@ import { registerProviderSetupRoutes } from '../publishers/provider-setup-routes
 import { registerRecoveryRoutes } from '../recovery/routes'
 import { registerOidcSettingsRoutes } from '../sign-in/oidc-routes'
 import type { OidcSettingsService } from '../sign-in/oidc-settings'
+import type { GitHubService } from '../sources/github'
+import { registerGitHubRoutes } from '../sources/github-routes'
 import { registerSourceRoutes } from '../sources/source-routes'
 import { registerUpdateNoticeRoutes } from '../updates/notice-routes'
 import type { UpdateStatusReader } from '../updates/release-check'
@@ -419,6 +421,7 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly feedStore?: FeedStore
     /** Resolution for the feed add-time egress check; real DNS when absent. */
     readonly feedResolveHostname?: CustomHttpEgressOptions['resolveHostname']
+    readonly github?: GitHubService
     readonly sourceStore?: ProjectSourceStore
     readonly sourceResolveHostname?: CustomHttpEgressOptions['resolveHostname']
     readonly sourceOwnOrigins?: readonly string[]
@@ -1225,7 +1228,15 @@ export function createProjectModule(input: ProjectModuleOptions) {
             : { resolveHostname: options.feedResolveHostname }),
     })
     const sourceStore = options.sourceStore ?? createProjectSourceStore(options.database)
-    const sourceRoutes = registerSourceRoutes(widenAuthenticatedElysia(feedRoutes), {
+    const githubRoutes = registerGitHubRoutes(widenAuthenticatedElysia(feedRoutes), {
+        access: options.access,
+        sources: sourceStore,
+        github: options.github,
+        changed: options.onSourceChanged,
+        now: options.now ?? Date.now,
+        demo: options.demoMode === true,
+    })
+    const sourceRoutes = registerSourceRoutes(widenAuthenticatedElysia(githubRoutes), {
         store: sourceStore,
         access: options.access,
         mediaAssets: options.media,
@@ -1470,6 +1481,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
                 (typeof bestTimeRoutes)['~Routes'] &
                 (typeof insightRoutes)['~Routes'] &
                 (typeof feedRoutes)['~Routes'] &
+                (typeof githubRoutes)['~Routes'] &
                 (typeof sourceRoutes)['~Routes'] &
                 (typeof exportRoutes)['~Routes'] &
                 (typeof providerAnalyticsRoutes)['~Routes'] &

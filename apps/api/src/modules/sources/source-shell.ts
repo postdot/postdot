@@ -280,6 +280,7 @@ export async function runIsolatedSourceShell(options: {
 }
 
 export async function runProjectSourceShell(options: {
+    readonly privateSource?: (sourceId: string) => void
     readonly store: ProjectSourceStore
     readonly projectId: string
     readonly command: string
@@ -288,6 +289,8 @@ export async function runProjectSourceShell(options: {
 }): Promise<SourceShellResult> {
     const limits: SourceShellLimits = { ...defaultSourceShellLimits, ...options.limits }
     const docs = await options.store.listAllProjectDocuments(options.projectId)
+    for (const id of new Set(docs.filter(doc => doc.private).map(doc => doc.sourceId)))
+        options.privateSource?.(id)
     const files = buildVirtualSourceFiles(docs, limits.maxPayloadBytes)
     return runIsolatedSourceShell({
         command: options.command,

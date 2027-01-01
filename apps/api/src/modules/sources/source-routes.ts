@@ -73,6 +73,7 @@ const sourceSchema = Type.Object({
         Type.Literal('unknown'),
         Type.Null(),
     ]),
+    connectionId: nullableText,
     ours: Type.Boolean(),
     lastReadAt: nullableInt,
     nextRefreshAt: nullableInt,
@@ -111,6 +112,7 @@ function presentSource(source: ProjectSource) {
         state: source.state,
         failureReason: source.failureReason,
         problem: source.problem,
+        connectionId: source.credentialId,
         ours: source.oursAt !== null,
         lastReadAt: source.lastReadAt,
         nextRefreshAt: source.nextRefreshAt,
@@ -603,6 +605,14 @@ export function registerSourceRoutes<const Routes extends Record<string, unknown
                             400,
                             refuse('invalid_source', 'This source does not have a web address')
                         )
+                    if (existing.credentialId !== null && existing.address !== body.address)
+                        return status(
+                            400,
+                            refuse(
+                                'connected_source',
+                                'Add another repository from the connection instead.'
+                            )
+                        )
                     const checked = await checkAddress(existing.kind, body.address)
                     if ('status' in checked) return status(checked.status, checked.body)
                     if (checked.address !== existing.address) {
@@ -793,6 +803,14 @@ export function registerSourceRoutes<const Routes extends Record<string, unknown
                     return status(
                         403,
                         refuse('person_required', 'Only a person can say that a source is theirs')
+                    )
+                if (
+                    body.ours &&
+                    (await options.store.get(params.projectId, params.sourceId))?.credentialId
+                )
+                    return status(
+                        400,
+                        refuse('connected_source', 'Connected repositories stay private.')
                     )
                 const source = await options.store.setOurs(
                     params.projectId,

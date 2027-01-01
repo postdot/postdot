@@ -5,6 +5,9 @@
 > **Complexity:** [S] Small (1h), [M] Medium (4h), [L] Large (1-2 days), [XL] Huge (Planning req.)
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
+- [x] **[SERVICES-1]** Private GitHub repositories for project sources ([ADR-124](decisions/ADR-124-project-services.md))
+      [Worklog](worklogs/2027-01-01-SERVICES-1.md)
+
 - [x] **[BOTS-INTERFACES]** Bots in the API reference, MCP and CLI
       [Worklog](worklogs/2026-12-31-BOTS-INTERFACES.md)
 

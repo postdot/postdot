@@ -576,6 +576,12 @@ export function requiredApiKeyCapability(
                 return 'instance:admin'
             return null
         }
+        if (
+            segments[2] === 'github' &&
+            segments.length === 3 &&
+            ['GET', 'PUT'].includes(normalizedMethod)
+        )
+            return 'instance:admin'
         if (segments[2] === 'updates') {
             if (segments.length === 3 && (normalizedMethod === 'GET' || normalizedMethod === 'PUT'))
                 return 'instance:admin'
@@ -842,6 +848,17 @@ export function requiredApiKeyCapability(
         return null
     }
 
+    if (resource === 'services' && detail[0] === 'github') {
+        if (detail.length === 1 && normalizedMethod === 'GET') return 'project:read'
+        if (detail.length === 2 && normalizedMethod === 'DELETE') return 'project:manage'
+        if (
+            detail.length === 3 &&
+            ((detail[2] === 'repositories' && normalizedMethod === 'GET') ||
+                (detail[2] === 'sources' && normalizedMethod === 'POST' && detail[1] !== 'device'))
+        )
+            return 'project:manage'
+        return null
+    }
     if (resource === 'sources') {
         if (detail.length === 0) {
             if (normalizedMethod === 'GET') return 'project:read'

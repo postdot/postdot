@@ -414,7 +414,11 @@ export function createDotLife(options: DotLifeOptions) {
             const source = await sourceStore.get(projectId, sourceId)
             return source === null
                 ? null
-                : { place: placeOfSource(source), ours: source.oursAt !== null }
+                : {
+                      place: placeOfSource(source),
+                      ours: source.oursAt !== null && source.credentialId === null,
+                      private: source.credentialId !== null,
+                  }
         },
         drafted: dotId => life.made(dotId),
         async inItsWords(dot, projectId, args) {
@@ -2206,6 +2210,22 @@ export function createDotLife(options: DotLifeOptions) {
     /** A source added by a bot finished its first reading, or failed: let the bot know once. */
     async function sourceReads(): Promise<void> {
         const toWake = new Set<string>()
+        for (const item of await life.disconnectedServices()) {
+            const dot = await store.read(item.dotId)
+            if (!dot || !(await memory.openProjects(dot)).has(item.projectId)) continue
+            if (
+                await life.happened(dot.id, {
+                    id: 'reconnect:' + item.connectionId + ':' + dot.id,
+                    kind: 'source',
+                    projectId: item.projectId,
+                    subject: 'GitHub',
+                    body: 'GitHub access ended. Ask the project editor to reconnect GitHub. Do not retry or ask for a token.',
+                    outside: null,
+                    happenedAt: now(),
+                })
+            )
+                toWake.add(dot.id)
+        }
         for (const item of await life.addedSourcesFinished(now() - day)) {
             const dot = await store.read(item.dotId)
             if (dot === null) continue
@@ -3548,7 +3568,7 @@ export function createDotLife(options: DotLifeOptions) {
                     name: source.name,
                     issues,
                     ours: source.oursAt !== null,
-                    canSay: mayManage && !issues,
+                    canSay: mayManage && !issues && source.credentialId === null,
                 })
         }
         return shown

@@ -2,7 +2,14 @@ import { describe, expect, test } from 'bun:test'
 
 import { createAuth } from '@postdot/auth'
 import { readZipEntries } from '@postdot/core'
-import { createAccessStore, createProjectArchiveStore, createProjectSourceStore } from '@postdot/db'
+import {
+    createProjectServiceStore,
+    createSecretCipher,
+    createResourceLifecycleStore,
+    createAccessStore,
+    createProjectArchiveStore,
+    createProjectSourceStore,
+} from '@postdot/db'
 import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
 
 import { createApp } from '../../app'
@@ -10,11 +17,15 @@ import { assistantKeyCapabilities } from '../assistant/assistant-tools'
 import { writeProjectArchive } from '../exports/project-archive'
 import { canApiKeyAccessRequest, permissionsForCapabilities } from '../projects/api-key-permissions'
 import { createPublisherRuntime } from '../publishers/runtime'
+import { createGitHubService } from './github'
+import { fakeNetwork, makeTarGz } from './reader-fixture'
+import { createSourceHttpClient } from './source-http'
+import { createSourceRuntime } from './source-runtime'
 
 const origin = 'http://localhost:3000'
 const now = 1_800_000_000_000
 
-async function setup() {
+async function setup(githubOptions: Parameters<typeof createGitHubService>[1] = {}) {
     const database = (await openTestDatabase()).database
     const access = createAccessStore(database, { now: () => now })
     const store = createProjectSourceStore(database)
@@ -31,7 +42,21 @@ async function setup() {
         publisherEncryptionKeyId: 'source-routes',
     })
     let nudged = 0
+    const replica = () =>
+        createGitHubService(
+            createProjectServiceStore(
+                database,
+                createSecretCipher({
+                    domain: 'postdot.project-service',
+                    keyId: 'fixture',
+                    key: new Uint8Array(32).fill(5),
+                })
+            ),
+            githubOptions
+        )
+    const github = replica()
     const app = createApp({
+        github,
         database,
         access,
         auth,
@@ -96,6 +121,8 @@ async function setup() {
         access,
         store,
         p1,
+        github,
+        replica,
         editor,
         viewer,
         other,
@@ -339,6 +366,380 @@ describe('project source routes', () => {
                     permissionsForCapabilities(['project:manage', 'automation:write'])
                 )
             ).toBe(true)
+        } finally {
+            await closeTestDatabase(ctx.database)
+        }
+    })
+})
+
+describe('private GitHub sources', () => {
+    test('keeps the device code personal, respects slow_down across restarts and rotates once across callers', async () => {
+        let clock = now
+        let polls = 0
+        let renewals = 0
+        let revoked = false
+        const fakeAccess = 'ghu_' + crypto.randomUUID()
+        const renewal = crypto.randomUUID()
+        const device = crypto.randomUUID()
+        const ctx = await setup({
+            now: () => clock,
+            fetcher: async (input, init) => {
+                const url = new URL(String(input))
+                const params = new URLSearchParams(String(init?.body))
+                if (init?.redirect !== 'error' || params.has('client_secret'))
+                    throw new Error('Unsafe request')
+                if (url.pathname === '/login/device/code')
+                    return Response.json({
+                        device_code: device,
+                        user_code: 'TEST-CODE',
+                        verification_uri: 'https://github.com/login/device',
+                        expires_in: 900,
+                        interval: 5,
+                    })
+                if (url.pathname === '/login/oauth/access_token') {
+                    if (params.get('refresh_token') === renewal) {
+                        renewals++
+                        if (renewals > 1) throw new Error('Duplicate renewal')
+                        return Response.json({
+                            access_token: fakeAccess + 'next',
+                            refresh_token: crypto.randomUUID(),
+                            expires_in: 3600,
+                        })
+                    }
+                    if (params.get('device_code') !== device) throw new Error('Missing device')
+                    polls++
+                    if (polls === 1) return Response.json({ error: 'authorization_pending' })
+                    if (polls === 2) return Response.json({ error: 'slow_down', interval: 12 })
+                    return Response.json({
+                        access_token: fakeAccess,
+                        refresh_token: renewal,
+                        expires_in: 3600,
+                    })
+                }
+                if (url.origin !== 'https://api.github.com') throw new Error('Unexpected origin')
+                if (url.pathname === '/user') return Response.json({ login: 'reader' })
+                if (url.pathname === '/user/installations')
+                    return Response.json({
+                        installations: [{ permissions: { contents: 'read', issues: 'read' } }],
+                    })
+                if (
+                    url.pathname === '/user/repos' &&
+                    !revoked &&
+                    new Headers(init?.headers).get('authorization') ===
+                        'Bearer ' + fakeAccess + 'next'
+                )
+                    return Response.json([{ full_name: 'team/notes', private: true }])
+                return Response.json({}, { status: 401 })
+            },
+        })
+        try {
+            const project = ctx.p1.id
+            const root = '/api/projects/' + project + '/services/github'
+            const call = async (
+                method: string,
+                path: string,
+                body?: unknown,
+                cookie = ctx.editor.cookie
+            ) => {
+                const response = await ctx.call(method, path, cookie, body)
+                const text = await response.text()
+                expect([fakeAccess, renewal, device].some(secret => text.includes(secret))).toBe(
+                    false
+                )
+                return {
+                    status: response.status,
+                    data: JSON.parse(text) as Record<string, unknown>,
+                }
+            }
+            await ctx.database.sql
+                .statement(`update "user" set role='user' where id=?1`)
+                .run(ctx.viewer.userId)
+            await ctx.access.updateInstanceMembership({
+                actorUserId: ctx.editor.userId,
+                userId: ctx.viewer.userId,
+                role: 'member',
+            })
+            expect(
+                (
+                    await call(
+                        'PUT',
+                        '/api/settings/github',
+                        { clientId: 'Iv1.test' },
+                        ctx.viewer.cookie
+                    )
+                ).status
+            ).toBe(403)
+            expect(
+                (await call('PUT', '/api/settings/github', { clientId: 'Iv1.test' })).status
+            ).toBe(200)
+            const started = await call('POST', root + '/device', { shareWithProject: true })
+            expect(started.status).toBe(200)
+            expect(started.data.userCode).toBe('TEST-CODE')
+            const id = String(started.data.flowId)
+            const path = root + '/device/' + id
+            await ctx.access.grantProjectUserAccess({
+                projectId: project,
+                userId: ctx.other.userId,
+                role: 'editor',
+            })
+            expect((await call('POST', path, { cancel: false }, ctx.other.cookie)).status).toBe(404)
+            expect((await call('GET', root, undefined, ctx.other.cookie)).data.connections).toEqual(
+                []
+            )
+            const poll = () =>
+                ctx.replica().poll(project, ctx.editor.userId, id, false, async () => true)
+            clock += 5000
+            expect((await poll()).state).toBe('pending')
+            clock += 5000
+            expect(await poll()).toMatchObject({ state: 'slow_down', nextPollAt: clock + 12000 })
+            clock += 11000
+            expect((await poll()).state).toBe('pending')
+            clock += 1000
+            expect((await call('POST', path, { cancel: false })).data).toMatchObject({
+                state: 'done',
+                connectionId: id,
+            })
+            expect((await call('GET', root)).data.connections).toMatchObject([
+                { account: 'reader', state: 'active' },
+            ])
+            clock += 3600000
+            const results = await Promise.all(
+                [ctx.github, ctx.replica()].map(server => server.repositories(project, id, 1))
+            )
+            expect(results.every(page => page.repositories[0]?.name === 'team/notes')).toBe(true)
+            expect(renewals).toBe(1)
+            revoked = true
+            for (const server of [ctx.github, ctx.replica()])
+                await expect(server.repositories(project, id, 1)).rejects.toMatchObject({
+                    code: 'reconnect',
+                })
+            expect((await call('GET', root)).data.connections).toMatchObject([
+                { state: 'reconnect' },
+            ])
+        } finally {
+            await closeTestDatabase(ctx.database)
+        }
+    })
+    test('refusal, cancellation, expiry, excessive permissions and a lost renewal never grant or replay access', async () => {
+        let clock = now
+        let mode = 'refused'
+        let attempts = 0
+        const ctx = await setup({
+            now: () => clock,
+            fetcher: async (input, init) => {
+                const url = new URL(String(input))
+                if (url.pathname === '/login/device/code')
+                    return Response.json({
+                        device_code: crypto.randomUUID(),
+                        user_code: 'TEST-CODE',
+                        verification_uri: 'https://github.com/login/device',
+                        expires_in: 60,
+                        interval: 5,
+                    })
+                if (url.pathname === '/user') return Response.json({ login: 'reader' })
+                if (url.pathname === '/user/installations')
+                    return Response.json({
+                        installations: [
+                            { permissions: { contents: mode === 'excess' ? 'write' : 'read' } },
+                        ],
+                    })
+                if (String(init?.body).includes('refresh_token')) {
+                    attempts++
+                    throw new Error('Lost answer')
+                }
+                return Response.json(
+                    mode === 'refused'
+                        ? { error: 'access_denied' }
+                        : {
+                              access_token: 'ghu_' + crypto.randomUUID(),
+                              refresh_token: crypto.randomUUID(),
+                              expires_in: 120,
+                          }
+                )
+            },
+        })
+        try {
+            const service = ctx.github
+            const project = ctx.p1.id
+            await service.configure('Iv1.test')
+            async function run(state: string) {
+                mode = state
+                const { flowId } = await service.start(project, ctx.editor.userId)
+                clock += state === 'expired' ? 61000 : 5000
+                return service.poll(
+                    project,
+                    ctx.editor.userId,
+                    flowId,
+                    state === 'cancelled',
+                    async () => true
+                )
+            }
+            for (const state of ['refused', 'expired', 'cancelled'] as const)
+                expect((await run(state)).state).toBe(state)
+            await expect(run('excess')).rejects.toMatchObject({ code: 'excess_permissions' })
+            expect(await service.list(project)).toEqual([])
+            const { connectionId } = await run('renew')
+            clock += 120000
+            for (const server of [service, ctx.replica()])
+                await expect(server.repositories(project, connectionId!, 1)).rejects.toMatchObject({
+                    code: 'reconnect',
+                })
+            expect(attempts).toBe(1)
+            const interrupted = await run('interrupted')
+            await ctx.database.sql
+                .statement("update project_services set state='renewing' where id=?1")
+                .run(interrupted.connectionId!)
+            await ctx.replica().maintain()
+            expect(
+                (await service.list(project)).every(connection => connection.state === 'reconnect')
+            ).toBe(true)
+            expect(attempts).toBe(1)
+        } finally {
+            await closeTestDatabase(ctx.database)
+        }
+    })
+    test('a pasted token stays out of responses and redirects, a private repository is searchable only until disconnection', async () => {
+        const token = 'github_pat_' + crypto.randomUUID().replaceAll('-', '')
+        const ctx = await setup({
+            fetcher: async (input, init) => {
+                if (new Headers(init?.headers).get('authorization') !== 'Bearer ' + token)
+                    throw new Error('Missing access')
+                return Response.json(
+                    String(input).endsWith('/user')
+                        ? { login: 'reader' }
+                        : { full_name: 'team/notes' }
+                )
+            },
+        })
+        try {
+            const project = ctx.p1.id
+            const root = '/api/projects/' + project + '/services/github'
+            const body = { shareWithProject: true, token }
+            const request = async (
+                method: string,
+                url: string,
+                data?: unknown,
+                cookie = ctx.editor.cookie
+            ) => {
+                const response = await ctx.call(method, url, cookie, data)
+                const raw = await response.text()
+                expect(raw.includes(token)).toBe(false)
+                return { status: response.status, data: JSON.parse(raw) as Record<string, unknown> }
+            }
+            expect((await request('POST', root + '/token', body, ctx.viewer.cookie)).status).toBe(
+                403
+            )
+            expect(
+                (await request('POST', root + '/token', { token })).status
+            ).toBeGreaterThanOrEqual(400)
+            const added = await request('POST', root + '/token', body)
+            expect(added.status).toBe(200)
+            const id = String(added.data.connectionId)
+            const path = root + '/' + id
+            const manage = permissionsForCapabilities(['project:manage'])
+            const view = permissionsForCapabilities(['project:read'])
+            expect(canApiKeyAccessRequest('POST', root + '/token', manage)).toBe(false)
+            expect(canApiKeyAccessRequest('POST', root + '/device', manage)).toBe(false)
+            expect(canApiKeyAccessRequest('GET', path + '/repositories', view)).toBe(false)
+            expect(canApiKeyAccessRequest('POST', path + '/sources', manage)).toBe(true)
+            expect(canApiKeyAccessRequest('DELETE', path, view)).toBe(false)
+            const other = await ctx.call('POST', '/api/projects', ctx.editor.cookie, {
+                name: 'Other',
+                timeZone: 'UTC',
+            })
+            const second = ((await other.json()) as { project: { id: string } }).project.id
+            expect((await request('DELETE', path.replace(project, second))).status).toBe(404)
+            const source = await request('POST', path + '/sources', { repository: 'team/notes' })
+            expect(source.status).toBe(200)
+            const sourceId = String(source.data.sourceId)
+            expect(
+                (
+                    await request(
+                        'PUT',
+                        '/api/projects/' + project + '/sources/' + sourceId + '/ours',
+                        { ours: true }
+                    )
+                ).status
+            ).toBe(400)
+            const archive = makeTarGz([
+                { name: 'notes-main/README.md', content: 'Northern garden opens next Tuesday' },
+            ])
+            let escaped = false
+            let hostile = false
+            let revoked = false
+            const http = createSourceHttpClient({
+                ownOrigins: [],
+                network: fakeNetwork((url, headers) => {
+                    if (
+                        url.hostname === 'api.github.com' &&
+                        headers.authorization === 'Bearer ' + token
+                    ) {
+                        if (revoked) return { status: 401 }
+                        if (url.pathname.endsWith('/tarball'))
+                            return {
+                                status: 302,
+                                headers: {
+                                    location: hostile
+                                        ? 'https://other.example/'
+                                        : 'https://codeload.github.com/team/notes/archive',
+                                },
+                            }
+                        return { status: 200, body: '[]' }
+                    }
+                    if (url.hostname !== 'codeload.github.com' || headers.authorization)
+                        escaped = true
+                    return { status: 200, body: archive }
+                }),
+            })
+            const runtime = createSourceRuntime({
+                http,
+                store: ctx.store,
+                github: ctx.github,
+                now: () => now + 1000,
+            })
+            expect((await runtime.pollOnce()).updated).toBe(1)
+            expect((await ctx.store.search(project, 'Northern')).length).toBe(1)
+            expect(
+                await ctx.store.containsPrivateText(project, 'Northern garden opens NEXT week')
+            ).toBe(true)
+            expect(
+                await ctx.store.containsPrivateText(second, 'Northern garden opens next Tuesday')
+            ).toBe(false)
+            hostile = true
+            await ctx.store.requestRefresh(project, sourceId, now)
+            expect((await runtime.pollOnce()).failed).toBe(1)
+            expect(escaped).toBe(false)
+            revoked = true
+            await ctx.store.requestRefresh(project, sourceId, now)
+            expect((await runtime.pollOnce()).failed).toBe(1)
+            expect((await ctx.github.list(project))[0]?.state).toBe('reconnect')
+            expect((await ctx.store.get(project, sourceId))?.nextRefreshAt).toBeNull()
+            expect((await runtime.pollOnce()).claimed).toBe(0)
+            expect((await request('DELETE', path)).status).toBe(200)
+            expect(await ctx.store.get(project, sourceId)).toBeNull()
+            expect(await ctx.store.search(project, 'Northern')).toEqual([])
+            expect(
+                await ctx.store.containsPrivateText(project, 'Northern garden opens next Tuesday')
+            ).toBe(false)
+            const replacement = await request('POST', root + '/token', body)
+            const another = await request(
+                'POST',
+                root + '/' + String(replacement.data.connectionId) + '/sources',
+                { repository: 'team/notes' }
+            )
+            expect(another.status).toBe(200)
+            const lifecycle = createResourceLifecycleStore(ctx.database)
+            const impact = await lifecycle.impact('project', project)
+            await lifecycle.mutate({
+                kind: 'project',
+                id: project,
+                action: 'archive',
+                actorId: ctx.editor.userId,
+                fingerprint: impact!.fingerprint,
+                authorize: async () => true,
+            })
+            expect(await ctx.github.list(project)).toEqual([])
+            expect(await ctx.store.list(project)).toEqual([])
         } finally {
             await closeTestDatabase(ctx.database)
         }
