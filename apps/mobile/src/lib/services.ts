@@ -30,6 +30,7 @@ export interface Readable {
     readonly id: string
     readonly name: string
     readonly address: string
+    readonly private?: boolean
 }
 
 const at = (projectId: string, path = '') =>
@@ -97,14 +98,15 @@ export async function findReadable(
     const found: Readable[] = []
     for (let page: number | null = 1; page !== null && page <= 10;) {
         const answer = (await read(connection, `${base}/repositories?page=${page}`)) as {
-            readonly repositories: readonly { readonly name: string }[]
+            readonly repositories: readonly { readonly name: string; readonly private: boolean }[]
             readonly nextPage: number | null
         }
-        for (const { name } of answer.repositories)
-            found.push({ id: name, name, address: repositoryAddress(name) })
+        for (const { name, private: closed } of answer.repositories)
+            found.push({ id: name, name, address: repositoryAddress(name), private: closed })
         page = answer.nextPage
     }
-    return found
+    // A private one is what a key was made for.
+    return found.sort((a, b) => Number(b.private === true) - Number(a.private === true))
 }
 
 /** Adds it to what the project reads; the same one that failed as public gives its place. */

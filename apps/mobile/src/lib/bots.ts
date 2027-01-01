@@ -314,8 +314,13 @@ export function causeText(
             return say('dot_cause_results_label', { what })
         case 'article':
             return say('dot_cause_article_label', { what })
-        case 'card':
+        case 'source':
+            return say('dot_cause_source_label', { what })
+        case 'card_failed':
             return say('dot_cause_card_label')
+        default:
+            // A newer server may know more reasons: the message matters, not its reason.
+            return null
     }
 }
 /** A line as the page shows it, with what stands above and under it. */
@@ -380,6 +385,8 @@ export function cardTitle(
     actionName: (tool: string) => string
 ): string | null {
     if (card.tool in cardButtons) return null
+    if (card.tool === 'create_project' && card.snapshot.targets[0]?.id !== 'new')
+        return say('dot_card_join_project_label')
     if (card.tool !== 'edit_draft') return actionName(card.tool)
     // What changes for the person, not which record is edited.
     const at = card.snapshot.targets.find(target => target.scheduledAt != null)?.scheduledAt

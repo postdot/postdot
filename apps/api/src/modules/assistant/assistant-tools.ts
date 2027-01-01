@@ -128,6 +128,21 @@ export async function resolveAssistantToolProject(
     return resolveProject(api, value, exactId)
 }
 
+/**
+ * The project a call is made from. A new project comes from any of them, and a model often gives
+ * the name of the new one here: that is no reason to refuse.
+ */
+export async function projectOfCall(
+    api: AssistantApi,
+    call: { readonly name: string; readonly arguments: Readonly<Record<string, unknown>> }
+): Promise<Project> {
+    if (call.name !== createProjectToolName) return resolveProject(api, call.arguments.project)
+    const projects = await listProjects(api)
+    const wanted = String(call.arguments.project ?? '')
+    const from = projects.find(({ id, name }) => id === wanted || name === wanted) ?? projects[0]
+    return from ?? resolveProject(api, wanted)
+}
+
 interface Channel {
     readonly id: string
     readonly name: string

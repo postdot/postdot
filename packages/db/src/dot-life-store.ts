@@ -60,6 +60,7 @@ export type DotHappeningKind =
     | 'results'
     | 'article'
     | 'card'
+    | 'card_failed'
     | 'source'
 
 export interface DotHappeningRecord {

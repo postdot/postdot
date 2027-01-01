@@ -150,6 +150,8 @@ export async function renderDotContext(input: {
     readonly projects: ReadonlyMap<string, string>
     readonly directions: readonly DotDirectionRecord[]
     readonly live: readonly DotEntryRecord[]
+    /** Projects of this person that it does not work on, and that they have just named. */
+    readonly elsewhere?: readonly string[]
     /** The other bots of this person, as they are now. */
     readonly others?: readonly { readonly name: string; readonly purpose: string | null }[]
     readonly timeZone: string
@@ -221,10 +223,18 @@ export async function renderDotContext(input: {
             input.dot.purpose === null ? null : plain(input.dot.purpose)
         ),
         known: sections.filter(section => section !== '').join('\n\n'),
-        recalled:
-            recalled.length === 0
-                ? ''
-                : `From the past, most recent first, about the subject at hand\n${recalled.join('\n')}`,
+        recalled: [
+            ...(recalled.length === 0
+                ? []
+                : [
+                      `From the past, most recent first, about the subject at hand\n${recalled.join('\n')}`,
+                  ]),
+            ...(input.elsewhere === undefined || input.elsewhere.length === 0
+                ? []
+                : [
+                      `They name ${input.elsewhere.map(plain).join(', ')}: a project of theirs that exists and is not one of yours. When what they bring is for it, call create_project with this exact name at once: the card lets you work there.`,
+                  ]),
+        ].join('\n\n'),
         leftOut,
     }
 }

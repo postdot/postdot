@@ -34,7 +34,8 @@ const CAUSES: Readonly<Record<DotCauseKind, IconName>> = {
     failed: 'alert',
     results: 'chart',
     article: 'rss',
-    card: 'alert',
+    source: 'document',
+    card_failed: 'alert',
 }
 
 /** A quiet line with its small picture: why it speaks, what it kept, what waits to leave. */

@@ -99,6 +99,7 @@ import {
     assistantAllTools,
     assistantApprovalToolNames,
     captureApprovalSnapshot,
+    projectOfCall,
     resolveAssistantToolProject,
     type AssistantApi,
 } from './assistant-tools'
@@ -3564,10 +3565,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                         block: 'Not done: the assistant has no access for this person. They can send a new message to restore it.',
                                     }
                                 try {
-                                    const project = await resolveAssistantToolProject(
-                                        client.api,
-                                        call.arguments.project
-                                    )
+                                    const project = await projectOfCall(client.api, call)
                                     if (project.id !== automationGuard.projectId) {
                                         const reason =
                                             'Not done: this automation only acts in its own project, so the call is refused. Nothing was changed.'
@@ -3681,10 +3679,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                 block: 'Not done: the assistant has no access for this person. They can send a new message to restore it.',
                             }
                         try {
-                            const project = await resolveAssistantToolProject(
-                                client.api,
-                                call.arguments.project
-                            )
+                            const project = await projectOfCall(client.api, call)
                             const userTexts = await storedUserTexts(api, context)
                             const trusted = trustedWriteProjects(userTexts)
                             const crossProject = !trusted.has(project.id)

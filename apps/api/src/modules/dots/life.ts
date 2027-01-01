@@ -29,7 +29,12 @@ import {
     type PermissionFamily,
     type PermissionLevel,
 } from '@postdot/core/assistant-permissions'
-import type { DotCardReason, OutsideSight } from '@postdot/core/bot-conversation'
+import {
+    isDotCauseKind,
+    type DotCardReason,
+    type DotLine,
+    type OutsideSight,
+} from '@postdot/core/bot-conversation'
 import { botInitiatives, type BotInitiative } from '@postdot/core/bots'
 import {
     createAssistantPermissionStore,
@@ -176,12 +181,11 @@ const occasionEvery = 2 * day
 export type DotChange = 'lines' | 'turn' | 'dot' | 'browser'
 
 /** What the person is shown above a message they did not ask for. */
-export interface DotCause {
-    readonly kind: DotHappeningRecord['kind'] | 'reminder'
-    readonly what: string
-    /** When a reminder was due, which is when it arrives unless Postdot was stopped. */
-    readonly at?: number
-}
+export type DotCause = NonNullable<DotLine['cause']>
+
+/** They answered a card, or something they did on one is done: it waits for nothing. */
+const answersCard = ({ kind }: Pick<DotHappeningRecord, 'kind'>) =>
+    kind === 'card' || kind === 'card_failed'
 
 /** The draft that left with the refusal of its card, so that it can be taken back. */
 interface KeptDraft {
@@ -358,7 +362,7 @@ export function createDotLife(options: DotLifeOptions) {
                 events.length === 0 ||
                 events.some(
                     item =>
-                        item.kind !== 'card' ||
+                        !answersCard(item) ||
                         item.projectId !== projectId ||
                         !item.id.startsWith('card:')
                 )
@@ -483,7 +487,8 @@ export function createDotLife(options: DotLifeOptions) {
             // What happened says more than the moment it was looked at.
             (a, b) => Number(a.kind === 'wake') - Number(b.kind === 'wake')
         )
-        return first === undefined
+        // What they have just done themselves is no news to them.
+        return first === undefined || !isDotCauseKind(first.kind)
             ? null
             : JSON.stringify({ kind: first.kind, what: first.subject } satisfies DotCause)
     }
@@ -1132,6 +1137,8 @@ export function createDotLife(options: DotLifeOptions) {
     async function cardSummary(card: DotCardRecord): Promise<string> {
         const snapshot = card.snapshot as unknown as AssistantApprovalSnapshot
         const target = snapshot.targets[0]
+        if (card.tool === createProjectToolName && target !== undefined && target.id !== 'new')
+            return `work on ${quote(target.title ?? '', 160)}, a project that existed (id ${target.id})`
         const text =
             snapshot.draftExcerpt ??
             (target === undefined || target.id === 'new'
@@ -1588,13 +1595,13 @@ export function createDotLife(options: DotLifeOptions) {
         const lines = await life.unheard(dotId)
         // Paused, it still answers: what they wrote, and a card they just accepted.
         const happenings = (await life.waitingHappenings(dotId)).filter(
-            item => dot.state === 'active' || lines.length > 0 || item.kind === 'card'
+            item => dot.state === 'active' || lines.length > 0 || answersCard(item)
         )
         if (lines.length === 0 && happenings.length === 0) return false
         const kind = happenings.some(item => item.kind === 'first')
             ? 'first'
             : // Whoever accepts a card is there, and waits to know why it could not be done.
-              lines.length > 0 || happenings.some(item => item.kind === 'card')
+              lines.length > 0 || happenings.some(answersCard)
               ? 'person'
               : happenings.every(item => item.kind === 'wake')
                 ? 'wake'
@@ -2395,7 +2402,7 @@ export function createDotLife(options: DotLifeOptions) {
         const summary = await cardSummary(card)
         await life.happened(card.dotId, {
             id: `card:${card.id}`,
-            kind: 'card',
+            kind: 'card_failed',
             projectId: card.projectId,
             subject: shorten(summary, 120),
             body: `They accepted your card, ${summary}, and it could not be done: ${plain(why)} Look at what changed, then propose again if it still makes sense.`,
@@ -3745,9 +3752,9 @@ export function readCause(value: string | null): DotCause | null {
     if (value === null) return null
     try {
         const parsed: unknown = JSON.parse(value)
-        return isRecord(parsed) && typeof parsed.kind === 'string'
+        return isRecord(parsed) && isDotCauseKind(parsed.kind)
             ? {
-                  kind: parsed.kind as DotCause['kind'],
+                  kind: parsed.kind,
                   what: String(parsed.what ?? ''),
                   ...(typeof parsed.at === 'number' ? { at: parsed.at } : {}),
               }

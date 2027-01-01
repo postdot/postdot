@@ -8,20 +8,17 @@ import { useEffect, useEffectEvent, useState } from 'react'
 
 import {
     KeyForm,
-    Outside,
+    MakeKey,
     PrivateMark,
     Problem,
     ServicePanel,
     serviceRefusal,
-    Step,
-    Steps,
     useServiceProject,
     useServices,
     type ServiceConnection,
 } from '@/components/sources/service-parts'
 import { api } from '@/lib/api'
 import { copyToClipboard } from '@/lib/clipboard'
-import { botWords } from '@/lib/dots'
 import { projectQueryKeys } from '@/lib/project-query-keys'
 import type { ProjectSourceRow } from '@/lib/sources'
 import { withFixedSpaces } from '@/lib/typography'
@@ -78,26 +75,22 @@ export function GitHubPanel({
 
 export function GitHubConnect({
     connectionId,
+    about,
     onConnected,
 }: {
     readonly connectionId: string | undefined
+    /** The repository it is for. */
+    readonly about?: string | undefined
     readonly onConnected: () => Promise<unknown>
 }) {
     const project = useServiceProject()
     const services = useServices(project.id)
     const [withKey, setWithKey] = useState(false)
     return (
-        <div className="space-y-4">
-            <p className="text-[13px] text-muted-foreground">
-                {connectionId === undefined
-                    ? withFixedSpaces(
-                          m.github_connect_description({
-                              bots: botWords().bots,
-                              project: project.name,
-                          })
-                      )
-                    : m.github_reconnect_description()}
-            </p>
+        <div className="space-y-3">
+            {connectionId === undefined ? null : (
+                <p className="text-sm">{m.github_reconnect_description()}</p>
+            )}
             {services.data?.github.deviceAvailable === true && !withKey ? (
                 <WithCode
                     connectionId={connectionId}
@@ -105,24 +98,23 @@ export function GitHubConnect({
                     onKey={() => setWithKey(true)}
                 />
             ) : (
-                <Steps>
-                    <Step number={1}>
-                        <p>{withFixedSpaces(m.github_key_create_message())}</p>
-                        <Outside href={newKeyAddress}>{m.github_key_create_button()}</Outside>
-                    </Step>
-                    <Step number={2}>
-                        <KeyForm
-                            service="github"
-                            label={m.service_key_label()}
-                            placeholder="github_pat_…"
-                            reconnect={connectionId !== undefined}
-                            onKey={async key => {
-                                await api.connectGitHubToken(project.id, key, connectionId)
-                                await onConnected()
-                            }}
-                        />
-                    </Step>
-                </Steps>
+                <>
+                    <MakeKey href={newKeyAddress} label={m.github_key_create_button()}>
+                        {withFixedSpaces(
+                            about === undefined
+                                ? m.github_key_create_message()
+                                : m.github_key_one_message({ repository: about })
+                        )}
+                    </MakeKey>
+                    <KeyForm
+                        service="github"
+                        reconnect={connectionId !== undefined}
+                        onKey={async key => {
+                            await api.connectGitHubToken(project.id, key, connectionId)
+                            await onConnected()
+                        }}
+                    />
+                </>
             )}
         </div>
     )
@@ -197,12 +189,12 @@ function WithCode({
             <div className="space-y-3">
                 {problem === null ? null : <Problem>{problem}</Problem>}
                 <div className="flex flex-wrap gap-2">
-                    <Button disabled={pending} onClick={() => void start()}>
+                    <Button size="lg" disabled={pending} onClick={() => void start()}>
                         {connectionId === undefined
                             ? m.provider_connect_title({ provider: 'GitHub' })
                             : m.service_reconnect_button()}
                     </Button>
-                    <Button variant="ghost" onClick={onKey}>
+                    <Button size="lg" variant="ghost" onClick={onKey}>
                         {m.github_key_instead_button()}
                     </Button>
                 </div>
@@ -266,7 +258,10 @@ export function Repositories({
     useEffect(() => {
         if (words.trim() !== '' && hasNextPage && !isFetchingNextPage) void fetchNextPage()
     }, [words, hasNextPage, isFetchingNextPage, fetchNextPage])
-    const all = (list.data?.pages ?? []).flatMap(page => page.repositories)
+    // A private one is what a key was made for.
+    const all = (list.data?.pages ?? [])
+        .flatMap(page => page.repositories)
+        .toSorted((a, b) => Number(b.private) - Number(a.private))
     const shown = all.filter(({ name }) => name.toLowerCase().includes(words.trim().toLowerCase()))
     const sourceOf = (name: string) =>
         sources.find(
@@ -310,7 +305,6 @@ export function Repositories({
                     type="search"
                     aria-label={m.github_find_label()}
                     placeholder={m.github_find_label()}
-                    className="h-9"
                     value={words}
                     onChange={event => setWords(event.target.value)}
                 />

@@ -1,5 +1,5 @@
 // cspell:ignore lpignore
-import { Button, buttonVariants } from '@postdot/ui/components/button'
+import { Button } from '@postdot/ui/components/button'
 import {
     Dialog,
     DialogClose,
@@ -81,6 +81,13 @@ export function useServices(projectId: string, follow = false) {
     })
 }
 
+/** Who will read it, and that nothing is written there. */
+export const ServiceScope = ({ project }: { readonly project: string }) => (
+    <span className="block truncate text-[13px] font-normal text-muted-foreground">
+        {m.service_scope_label({ project })}
+    </span>
+)
+
 /** One service on the page of the project, opened under what it reads. */
 export function ServicePanel({
     service,
@@ -135,6 +142,7 @@ export function ServicePanel({
                                     <bdi>{connection.account}</bdi>
                                 </span>
                             )}
+                            <ServiceScope project={project.name} />
                         </h3>
                         {connection === undefined || asked !== undefined ? null : (
                             <Disconnect
@@ -199,29 +207,6 @@ export function Problem({
     )
 }
 
-export const Steps = ({ children }: { readonly children: ReactNode }) => (
-    <ol className="space-y-4">{children}</ol>
-)
-
-export function Step({
-    number,
-    children,
-}: {
-    readonly number: number
-    readonly children: ReactNode
-}) {
-    return (
-        <li className="flex gap-3">
-            <span
-                aria-hidden="true"
-                className="grid size-6 shrink-0 place-items-center rounded-md bg-surface-control text-[13px] font-medium tabular-nums">
-                {number}
-            </span>
-            <div className="min-w-0 flex-1 space-y-2 pt-0.5 text-sm">{children}</div>
-        </li>
-    )
-}
-
 /** A way out to the page where something is made, in another tab. */
 export const Outside = ({
     href,
@@ -234,10 +219,26 @@ export const Outside = ({
         href={href}
         target="_blank"
         rel="noopener noreferrer"
-        className={buttonVariants({ variant: 'secondary' })}>
+        className="inline-flex items-center gap-1 rounded-sm text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11">
         {children}
-        <ArrowRightUpIcon aria-hidden="true" className="rtl:-scale-x-100" />
+        <ArrowRightUpIcon aria-hidden="true" className="size-4 rtl:-scale-x-100" />
     </a>
+)
+
+/** Where the key is made, and the one thing to know there. */
+export const MakeKey = ({
+    href,
+    label,
+    children,
+}: {
+    readonly href: string
+    readonly label: string
+    readonly children: ReactNode
+}) => (
+    <div>
+        <Outside href={href}>{label}</Outside>
+        <p className="text-[13px] text-muted-foreground">{children}</p>
+    </div>
 )
 
 /** What is typed here is no password of this site: no manager should keep or fill it. */
@@ -247,7 +248,7 @@ export const SecretInput = (props: Omit<ComponentProps<typeof Input>, 'type'>) =
         autoComplete="off"
         data-1p-ignore
         data-lpignore="true"
-        dir="ltr"
+        dir={props.value ? 'ltr' : undefined}
         spellCheck={false}
         {...props}
     />
@@ -256,14 +257,10 @@ export const SecretInput = (props: Omit<ComponentProps<typeof Input>, 'type'>) =
 /** A key made elsewhere and pasted here. It goes to the server and is not kept on the page. */
 export function KeyForm({
     service,
-    label,
-    placeholder,
     reconnect,
     onKey,
 }: {
     readonly service: ServiceId
-    readonly label: string
-    readonly placeholder: string
     readonly reconnect: boolean
     readonly onKey: (key: string) => Promise<unknown>
 }) {
@@ -292,21 +289,20 @@ export function KeyForm({
                 event.preventDefault()
                 if (key.trim() !== '') void connect()
             }}>
-            <label htmlFor={`${id}-key`}>{label}</label>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex gap-2">
                 <SecretInput
-                    id={`${id}-key`}
-                    placeholder={placeholder}
+                    aria-label={m.service_key_label()}
+                    placeholder={m.service_key_label()}
                     aria-invalid={problem !== null}
                     aria-describedby={problem === null ? `${id}-note` : `${id}-problem`}
-                    className="h-9 w-auto min-w-40 flex-1 sm:max-w-sm"
+                    className="sm:max-w-sm"
                     value={key}
                     onChange={event => {
                         setKey(event.target.value)
                         setProblem(null)
                     }}
                 />
-                <Button type="submit" disabled={pending || key.trim() === ''}>
+                <Button type="submit" size="lg" disabled={pending || key.trim() === ''}>
                     {reconnect
                         ? m.service_reconnect_button()
                         : m.provider_connect_title({ provider: serviceNames[service] })}
@@ -327,8 +323,8 @@ export function KeyForm({
 
 /** Where a key goes, said where it is typed. */
 export const PrivateNote = ({ id }: { readonly id?: string }) => (
-    <p id={id} className="flex gap-1.5 text-[13px] text-muted-foreground">
-        <LockKeyholeMinimalisticIcon aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+    <p id={id} className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+        <LockKeyholeMinimalisticIcon aria-hidden="true" className="size-3.5 shrink-0" />
         {withFixedSpaces(m.connect_private_note())}
     </p>
 )

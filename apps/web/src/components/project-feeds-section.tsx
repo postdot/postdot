@@ -347,7 +347,7 @@ export function ProjectFeedsView({
                             <Button
                                 aria-busy={busyKey === 'add'}
                                 disabled={busyKey !== null || url.trim() === ''}
-                                size="sm"
+                                size="lg"
                                 type="submit"
                                 variant="outline">
                                 {m.feeds_add_button()}

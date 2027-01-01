@@ -63,17 +63,26 @@ function Frame({
     mark,
     title,
     about,
+    scope,
     children,
 }: {
     readonly mark: ReactNode
     readonly title: string
     readonly about?: string | undefined
+    /** Who will read it. */
+    readonly scope?: string
     readonly children: ReactNode
 }) {
     const { theme, locale } = useApp()
     return (
         <Sheet>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingBottom: 6 }}>
+            <View
+                style={{
+                    flexDirection: 'row',
+                    alignItems: 'flex-start',
+                    gap: 10,
+                    paddingBottom: 6,
+                }}>
                 {mark}
                 <View style={{ flex: 1 }}>
                     <Text
@@ -97,6 +106,11 @@ function Frame({
                             }}>
                             {about}
                         </Text>
+                    )}
+                    {scope === undefined ? null : (
+                        <Words muted small>
+                            {scope}
+                        </Words>
                     )}
                 </View>
             </View>
@@ -167,7 +181,8 @@ function ServiceCard({
         <Frame
             mark={<ServiceMark service={service} color={theme.ink} />}
             title={serviceNames[service]}
-            about={about}>
+            about={about}
+            scope={say('service_scope_label', { project: projectName })}>
             {query.data === undefined ? (
                 query.error === null ? (
                     <LoadingRow label={t('common_loading')} />

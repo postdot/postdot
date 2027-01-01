@@ -57,15 +57,21 @@ export interface DotList {
     readonly free?: readonly string[]
 }
 
-export type DotCauseKind =
-    | 'wake'
-    | 'reminder'
-    | 'comment'
-    | 'published'
-    | 'failed'
-    | 'results'
-    | 'article'
-    | 'card'
+export const dotCauseKinds = [
+    'wake',
+    'reminder',
+    'comment',
+    'published',
+    'failed',
+    'results',
+    'article',
+    'source',
+    /** What they accepted could not be done. */
+    'card_failed',
+] as const
+export type DotCauseKind = (typeof dotCauseKinds)[number]
+export const isDotCauseKind = (kind: unknown): kind is DotCauseKind =>
+    (dotCauseKinds as readonly unknown[]).includes(kind)
 
 export interface DotLine {
     readonly id: number

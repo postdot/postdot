@@ -78,3 +78,27 @@ test('refused, nothing is made; two activities are two cards; a name already the
     await turn('Open Rainfall', propose('rainfall'), 'It is there.')
     expect(await waiting()).toHaveLength(1)
 })
+
+test('a project of theirs that the bot does not have is opened to it, never made twice', async () => {
+    const pottery = await world.project('Pottery')
+    await turn(
+        'It is for Pottery',
+        // A model often gives the same name twice.
+        { call: 'create_project', args: { project: 'Pottery', name: 'pottery' } },
+        'May I work there?'
+    )
+    expect(
+        world.seen.some(item => JSON.stringify(item).includes('that exists and is not one'))
+    ).toBe(true)
+    const [card] = await waiting()
+    expect(card!.snapshot).toMatchObject({ targets: [{ id: pottery.id, title: 'Pottery' }] })
+    const told = world.seen.at(-1)!.results.at(-1)!
+    expect(told).toContain('exists already')
+
+    world.mind = () => '[seen]'
+    await world.server.life.answerCard(world.ada.id, dotId, card!.id, { allow: true })
+    await world.server.life.settled()
+    expect((await projects()).filter(({ name }) => name === 'Pottery')).toHaveLength(1)
+    const dot = await createDotStore(world.database).read(dotId)
+    expect([...dot!.projectIds].sort()).toEqual([garden.id, pottery.id].sort())
+})

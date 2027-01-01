@@ -16,6 +16,7 @@ import {
     DropdownMenuTrigger,
 } from '@postdot/ui/components/dropdown-menu'
 import { IconButton } from '@postdot/ui/components/icon-button'
+import { BookIcon } from '@solar-icons/react/linear/book'
 import { BookmarkIcon } from '@solar-icons/react/linear/bookmark'
 import { ChatRoundIcon } from '@solar-icons/react/linear/chat-round'
 import { ClockCircleIcon } from '@solar-icons/react/linear/clock-circle'
@@ -174,7 +175,8 @@ const causeIcons: Readonly<Record<DotCauseKind, typeof ClockCircleIcon>> = {
     failed: DangerTriangleIcon,
     results: GraphUpIcon,
     article: DocumentTextIcon,
-    card: DangerTriangleIcon,
+    source: BookIcon,
+    card_failed: DangerTriangleIcon,
 }
 
 /** Why it speaks when nobody had written to it. */
@@ -209,8 +211,13 @@ function causeText(
             return m.dot_cause_results_label({ what })
         case 'article':
             return m.dot_cause_article_label({ what })
-        case 'card':
+        case 'source':
+            return m.dot_cause_source_label({ what })
+        case 'card_failed':
             return m.dot_cause_card_label()
+        default:
+            // A newer server may know more reasons: the message matters, not its reason.
+            return null
     }
 }
 
@@ -1053,10 +1060,10 @@ function Conversation({
                     params={{ dotId: dot.id }}
                     className="flex min-w-0 items-center gap-2.5 rounded-md p-1 outline-none hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring">
                     <FaceOf dot={{ ...dot, working: running ? {} : null }} className="size-7" />
-                    <h1 className="truncate text-base font-semibold">
+                    <h1 className="max-w-[60%] shrink-0 truncate text-base font-semibold">
                         <bdi>{dot.name}</bdi>
                     </h1>
-                    <span className="truncate text-[13px] text-muted-foreground">
+                    <span className="min-w-0 truncate text-[13px] text-muted-foreground">
                         {dot.state === 'paused' ? (
                             m.dot_state_paused_label()
                         ) : (

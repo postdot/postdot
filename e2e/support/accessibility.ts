@@ -43,6 +43,42 @@ export async function waitForSettledAnimations(page: Page, deadlineMs = 2_000) {
     }, deadlineMs)
 }
 
+/**
+ * Controls of one row share one height (DESIGN.md): a field next to a button that is shorter or
+ * taller reads as a mistake, and no reviewer sees them all. Checked with every audit.
+ */
+function unevenRows(): string[] {
+    const fields =
+        'input:not([type=checkbox], [type=radio], [type=file], [type=hidden], [type=range], [type=color]), [data-slot=select-trigger]'
+    // A field may be drawn by the box around it, which also holds its small buttons.
+    const drawn = (element: Element) => {
+        const around = element.parentElement
+        const bare = (node: Element) => getComputedStyle(node).borderTopWidth === '0px'
+        return element.tagName === 'INPUT' && around !== null && bare(element) && !bare(around)
+            ? around
+            : element
+    }
+    const found = new Set<string>()
+    for (const field of document.querySelectorAll(fields)) {
+        const box = drawn(field)
+        const size = box.getBoundingClientRect()
+        if (size.width === 0 || size.height < 16) continue
+        const row = box.parentElement
+        if (row === null || !getComputedStyle(row).display.includes('flex')) continue
+        for (const other of row.children) {
+            const control = other.matches(`${fields}, [data-slot=button]`) ? drawn(other) : null
+            if (control === null || control === box) continue
+            const next = control.getBoundingClientRect()
+            const shared = Math.min(size.bottom, next.bottom) - Math.max(size.top, next.top)
+            if (next.width > 0 && shared > 12 && Math.abs(next.height - size.height) > 1)
+                found.add(
+                    `${Math.round(size.height)} px "${field.getAttribute('aria-label') ?? field.id}" beside ${Math.round(next.height)} px "${(control.getAttribute('aria-label') ?? control.textContent ?? '').trim().slice(0, 40)}"`
+                )
+        }
+    }
+    return [...found]
+}
+
 type BuilderOptions = ConstructorParameters<typeof PlaywrightAxeBuilder>[0]
 type IncludeSelector = Parameters<PlaywrightAxeBuilder['include']>[0]
 type ExcludeSelector = Parameters<PlaywrightAxeBuilder['exclude']>[0]
@@ -163,6 +199,7 @@ export class AxeBuilder extends PlaywrightAxeBuilder {
             { context, options: this.trackedOptions }
         )
         if (outcome.error !== null) throw new Error(outcome.error)
+        expect(await this.settledPage.evaluate(unevenRows), 'controls of uneven height').toEqual([])
         return outcome.results as Awaited<ReturnType<PlaywrightAxeBuilder['analyze']>>
     }
 }
