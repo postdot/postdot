@@ -988,7 +988,7 @@ function SourceView({
                     <h3
                         id={`${switchId}-pages`}
                         className="px-1 text-[13px] font-medium text-muted-foreground">
-                        {sourceSize(source)}
+                        {sourceSize(source) ?? m.source_read_in_postdot_button()}
                     </h3>
                     <SettingsCard>
                         <ul lang={locale}>

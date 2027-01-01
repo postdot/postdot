@@ -3663,6 +3663,7 @@
             "other": "{count} pagina’s gelezen"
         }
     },
+    "source_read_in_postdot_button": "Lezen in Postdot",
     "source_read_label": "Laatst gelezen: {when}",
     "source_reading_message": "Wordt opnieuw gelezen. Tot dan dient de vorige kopie.",
     "source_releases_label": "Versies",

@@ -3663,6 +3663,7 @@
             "other": "Đã đọc {count} trang"
         }
     },
+    "source_read_in_postdot_button": "Đọc trong Postdot",
     "source_read_label": "Lần đọc gần nhất: {when}",
     "source_reading_message": "Đang đọc lại. Trong lúc đó, bản sao trước vẫn được dùng.",
     "source_releases_label": "Bản phát hành",

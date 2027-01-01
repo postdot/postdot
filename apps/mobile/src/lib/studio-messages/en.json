@@ -3663,6 +3663,7 @@
             "other": "{count} pages read"
         }
     },
+    "source_read_in_postdot_button": "Read in Postdot",
     "source_read_label": "Last read: {when}",
     "source_reading_message": "Reading again. The earlier copy serves meanwhile.",
     "source_releases_label": "Releases",

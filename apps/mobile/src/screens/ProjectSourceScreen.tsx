@@ -174,7 +174,10 @@ export function ProjectSourceScreen({
                                 ) : null}
                                 {documents.length === 0 ? null : (
                                     <View style={{ paddingHorizontal: 4, paddingTop: 6 }}>
-                                        <Quiet strong>{sourceSize(source, say) ?? ''}</Quiet>
+                                        <Quiet strong>
+                                            {sourceSize(source, say) ??
+                                                say('source_read_in_postdot_button')}
+                                        </Quiet>
                                     </View>
                                 )}
                             </View>

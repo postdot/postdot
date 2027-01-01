@@ -3663,6 +3663,7 @@
             "other": "{count} Seiten gelesen"
         }
     },
+    "source_read_in_postdot_button": "In Postdot lesen",
     "source_read_label": "Zuletzt gelesen: {when}",
     "source_reading_message": "Wird neu gelesen. Bis dahin dient die frühere Kopie.",
     "source_releases_label": "Versionen",

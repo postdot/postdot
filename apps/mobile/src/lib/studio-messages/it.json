@@ -3718,6 +3718,7 @@
             "other": "{count} pagine lette"
         }
     },
+    "source_read_in_postdot_button": "Leggi in Postdot",
     "source_read_label": "Ultima lettura: {when}",
     "source_reading_message": "Rilettura in corso. Intanto si usa la copia precedente.",
     "source_releases_label": "Versioni",

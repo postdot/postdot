@@ -3663,6 +3663,7 @@
             "other": "페이지 {count}개 읽음"
         }
     },
+    "source_read_in_postdot_button": "Postdot에서 읽기",
     "source_read_label": "마지막으로 읽음: {when}",
     "source_reading_message": "다시 읽는 중입니다. 그동안 이전 사본을 사용합니다.",
     "source_releases_label": "릴리스",

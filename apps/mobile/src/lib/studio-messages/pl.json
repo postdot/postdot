@@ -3773,6 +3773,7 @@
             "other": "Przeczytano {count} strony"
         }
     },
+    "source_read_in_postdot_button": "Czytaj w Postdot",
     "source_read_label": "Ostatnie czytanie: {when}",
     "source_reading_message": "Ponowne czytanie. Tymczasem służy wcześniejsza kopia.",
     "source_releases_label": "Wydania",

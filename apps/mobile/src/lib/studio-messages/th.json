@@ -3663,6 +3663,7 @@
             "other": "อ่านแล้ว {count} หน้า"
         }
     },
+    "source_read_in_postdot_button": "อ่านใน Postdot",
     "source_read_label": "อ่านล่าสุด: {when}",
     "source_reading_message": "กำลังอ่านซ้ำ ระหว่างนี้ใช้สำเนาก่อนหน้า",
     "source_releases_label": "รุ่นที่เผยแพร่",

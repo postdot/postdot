@@ -3663,6 +3663,7 @@
             "other": "{count} sayfa okundu"
         }
     },
+    "source_read_in_postdot_button": "Postdot’ta oku",
     "source_read_label": "Son okuma: {when}",
     "source_reading_message": "Yeniden okunuyor. Bu sırada önceki kopya kullanılıyor.",
     "source_releases_label": "Sürümler",

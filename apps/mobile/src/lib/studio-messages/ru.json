@@ -3773,6 +3773,7 @@
             "other": "Прочитано {count} страницы"
         }
     },
+    "source_read_in_postdot_button": "Читать в Postdot",
     "source_read_label": "Последнее чтение: {when}",
     "source_reading_message": "Перечитывается. Пока используется прежняя копия.",
     "source_releases_label": "Релизы",

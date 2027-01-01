@@ -3883,6 +3883,7 @@
             "other": "قُرئت {count} صفحة"
         }
     },
+    "source_read_in_postdot_button": "قراءة في Postdot",
     "source_read_label": "آخر قراءة: {when}",
     "source_reading_message": "تُعاد القراءة الآن. تُستخدم النسخة السابقة في الأثناء.",
     "source_releases_label": "الإصدارات",

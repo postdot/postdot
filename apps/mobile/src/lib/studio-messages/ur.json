@@ -3663,6 +3663,7 @@
             "other": "{count} صفحات پڑھے گئے"
         }
     },
+    "source_read_in_postdot_button": "Postdot میں پڑھیں",
     "source_read_label": "آخری بار پڑھا گیا: {when}",
     "source_reading_message": "دوبارہ پڑھا جا رہا ہے۔ تب تک پچھلی نقل کام آتی ہے۔",
     "source_releases_label": "ریلیز",

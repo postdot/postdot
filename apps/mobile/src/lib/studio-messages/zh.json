@@ -3663,6 +3663,7 @@
             "other": "已阅读 {count} 个页面"
         }
     },
+    "source_read_in_postdot_button": "在 Postdot 中阅读",
     "source_read_label": "上次阅读：{when}",
     "source_reading_message": "正在重新阅读。期间使用之前的副本。",
     "source_releases_label": "发布版本",

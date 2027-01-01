@@ -3663,6 +3663,7 @@
             "other": "{count} halaman dibaca"
         }
     },
+    "source_read_in_postdot_button": "Baca di Postdot",
     "source_read_label": "Terakhir dibaca: {when}",
     "source_reading_message": "Sedang dibaca ulang. Sementara itu, salinan sebelumnya dipakai.",
     "source_releases_label": "Rilis",

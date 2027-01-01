@@ -3663,6 +3663,7 @@
             "other": "{count} صفحه خوانده شد"
         }
     },
+    "source_read_in_postdot_button": "خواندن در Postdot",
     "source_read_label": "آخرین خواندن: {when}",
     "source_reading_message": "در حال بازخوانی. تا آن زمان از نسخهٔ پیشین استفاده می‌شود.",
     "source_releases_label": "نسخه‌ها",
