@@ -5,6 +5,6 @@
     "dependencies": {
         "ipaddr.js": "2.2.0",
         "playwright-core": "1.61.1",
-        "ws": "8.23.1"
+        "ws": "8.23.4"
     }
 }
