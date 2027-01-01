@@ -787,9 +787,8 @@ describe('private GitHub sources', () => {
                     'Northern garden opens next Tuesday and the new map shows every'
                 )
             ).toBe(false)
-            expect(
-                await ctx.store.containsPrivateText(project, 'Bearer ' + crypto.randomUUID())
-            ).toBe(true)
+            // It may look like a key, and it is nowhere in the repository.
+            expect(await ctx.store.containsPrivateText(project, crypto.randomUUID())).toBe(false)
             expect(
                 await ctx.store.containsPrivateText(
                     project,

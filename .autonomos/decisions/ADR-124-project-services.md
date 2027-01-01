@@ -56,7 +56,7 @@ as theirs. Issues remain outside material. The private mark reminds the bot it c
 discuss the project and should keep code, keys, people and unreleased plans private
 unless asked. ADR-123 applies unchanged, including permission to act alone.
 
-The outgoing check blocks recognizable credentials and passages of twelve consecutive
+The outgoing check blocks keys written in the repository and passages of twelve consecutive
 words from a private copy in an open project. It ignores case, accents and punctuation.
 Shorter drafts skip document reads. Short excerpts and paraphrases can pass.
 

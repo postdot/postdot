@@ -11,8 +11,9 @@ import type {
     SourcePage,
     SourceRead,
 } from '@postdot/core'
+import { looksLikeAssistantMemoryCredential } from '@postdot/core'
 
-import { containsSearchCredential, foldSearchText, searchTextTerms } from './assistant-search-text'
+import { foldSearchText, searchTextTerms } from './assistant-search-text'
 import type { DatabaseHandle } from './client'
 
 interface SourceRow {
@@ -646,21 +647,24 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
     return {
         // Compare locally, without returning the matching passage to a bot or a log.
         async containsPrivateText(projectId: string, text: string) {
-            // Tool arguments include public Postdot UUIDs, which otherwise trip the entropy check.
-            if (
-                containsSearchCredential(
-                    text.replace(/\b[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}\b/giu, 'identifier')
-                )
-            )
-                return true
+            // A key counts when it is written in the repository: a version, a tag or an identifier
+            // may look like one too.
+            const keys = text
+                .split(/[\s"'`()[\]{}<>,;]+/u)
+                .filter(token => looksLikeAssistantMemoryCredential(token))
             const words = searchTextTerms(text)
-            if (words.length < 12) return false
+            if (words.length < 12 && keys.length === 0) return false
             // The index already stores folded words in order. Match whole words within one field.
             const passages = new Set<string>()
             for (let i = 0; i <= words.length - 12; i++)
                 passages.add(words.slice(i, i + 12).join(' '))
-            const docs = sql.statement<{ terms: string; title: string; path: string }>(
-                `select d.terms,d.title,d.path from project_source_documents d join project_sources s on s.id=d.source_id where s.project_id=?1 and s.credential_id is not null`
+            const docs = sql.statement<{
+                body: string
+                terms: string
+                title: string
+                path: string
+            }>(
+                `select ${keys.length === 0 ? "'' as body" : 'd.body'},d.terms,d.title,d.path from project_source_documents d join project_sources s on s.id=d.source_id where s.project_id=?1 and s.credential_id is not null`
             )
             // Search in bounded batches so even a long draft stays below regexp size limits.
             const phrases = [...passages]
@@ -670,6 +674,7 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
                     new RegExp('(?:^| )(?:' + phrases.slice(i, i + 128).join('|') + ')(?: |$)')
                 )
             for await (const doc of docs.iterate(projectId)) {
+                if (keys.some(key => doc.body.includes(key))) return true
                 const title = searchTextTerms(doc.title).join(' ')
                 const path = searchTextTerms(doc.path).join(' ')
                 const body = doc.terms

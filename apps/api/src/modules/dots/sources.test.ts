@@ -125,13 +125,14 @@ describe('a bot that may act alone', () => {
             expires: null,
             secret: crypto.randomUUID(),
         })
+        const secret = Array.from({ length: 30 }, (_, at) => 'k7Qw2Zx9Lm4'[(at * 7) % 11]).join('')
         const source = await add(
             'repository',
             'https://github.com/team/notes',
             [
                 {
                     path: 'README.md',
-                    body: 'The wind sensor ships next winter in Paris with twelve new mounting clips. Rainfall 12.1.0 configuration accessibility you can now use.',
+                    body: `The wind sensor ships next winter in Paris with twelve new mounting clips. Rainfall 12.1.0 configuration accessibility you can now use. token=${secret}`,
                 },
             ],
             id
@@ -147,16 +148,13 @@ describe('a bot that may act alone', () => {
         await say(search(), schedule(copied))
         expect(await state(copied)).toBe('draft')
         expect((await all()).cards).toHaveLength(0)
-        const key = await world.post(
-            garden,
-            'Access token: ' + crypto.randomUUID().replaceAll('-', '')
-        )
+        const key = await world.post(garden, `Here is how to connect: token=${secret}`)
         await say(schedule(key))
         expect(await state(key)).toBe('draft')
         expect((await all()).cards).toHaveLength(0)
         const clean = await world.post(
             garden,
-            'Rainfall 12.1.0 improves accessibility. You can now use the wind sensor configuration.'
+            'Rainfall v12.1.0-beta.3+build20261231 improves accessibility. You can now use the wind sensor configuration. #OpenSourceWeatherStations2026'
         )
         await say(search(), schedule(clean))
         expect(await state(clean)).toBe('scheduled')
