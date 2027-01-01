@@ -75,6 +75,7 @@ export const cliCoveredOperationIds: readonly string[] = [
     'listProjectSources',
     'createProjectSource',
     'getProjectSource',
+    'getProjectSourceDocument',
     'updateProjectSource',
     'refreshProjectSource',
     'deleteProjectSource',
