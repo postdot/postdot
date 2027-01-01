@@ -10,6 +10,7 @@ import {
     Problem,
     ServicePanel,
     serviceRefusal,
+    ApprovalButton,
     useApproval,
     useServiceProject,
     useServices,
@@ -85,21 +86,26 @@ export function NotionConnect({
                     {approval.problem === null ? null : <Problem>{approval.problem}</Problem>}
                     <p role="status" className="text-sm">
                         {withFixedSpaces(
-                            approval.waiting ? m.notion_waiting_message() : m.notion_access_note()
+                            approval.blocked !== null
+                                ? m.service_tab_blocked_message({ service: 'Notion' })
+                                : approval.waiting
+                                  ? m.notion_waiting_message()
+                                  : m.notion_access_note()
                         )}
                     </p>
                     <div className="flex flex-wrap items-center gap-2">
-                        <Button
-                            size="lg"
+                        <ApprovalButton
+                            approval={approval}
+                            provider="Notion"
                             variant={approval.waiting ? 'secondary' : 'default'}
-                            disabled={approval.pending}
-                            onClick={() => void approval.open()}>
-                            {approval.waiting
-                                ? m.connect_open_again_button({ provider: 'Notion' })
-                                : connectionId === undefined
-                                  ? m.provider_connect_title({ provider: 'Notion' })
-                                  : m.service_reconnect_button()}
-                        </Button>
+                            label={
+                                approval.waiting
+                                    ? m.connect_open_again_button({ provider: 'Notion' })
+                                    : connectionId === undefined
+                                      ? m.provider_connect_title({ provider: 'Notion' })
+                                      : m.service_reconnect_button()
+                            }
+                        />
                         <Button size="lg" variant="ghost" onClick={() => setWithKey(true)}>
                             {m.notion_key_instead_button()}
                         </Button>

@@ -1170,11 +1170,22 @@ test('files are chosen at Google and added to what a project reads', async ({ pa
         await refused.close()
 
         refuses = false
+        // A browser that refuses the tab: the page gives the way to Google itself.
+        await page.evaluate(() => {
+            window.open = () => null
+        })
         await panel
             .getByRole('button', {
                 name: en.connect_open_again_button.replace('{provider}', 'Google'),
             })
             .click()
+        await expect(panel.getByRole('status')).toHaveText(
+            en.service_tab_blocked_message.replace('{service}', 'Google')
+        )
+        const way = panel.getByRole('link', {
+            name: en.service_open_keys_button.replace('{service}', 'Google'),
+        })
+        await Promise.all([page.waitForEvent('popup'), way.click()])
         await expect(panel.getByText('Opening hours')).toBeVisible()
         await expect(panel.getByText(en.source_error_unsupported_message)).toBeVisible()
         await audit(page, 'main')
