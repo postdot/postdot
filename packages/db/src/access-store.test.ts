@@ -723,7 +723,9 @@ describe('instance access store', () => {
             expect(counter.statements).toBe(oneProjectStatements)
 
             for (const projectId of projectIds) {
-                expect(all.get(projectId)).toEqual(await access.listProjectMemberships(projectId))
+                expect(all.get(projectId)).toEqual(
+                    await access.listProjectMemberships(projectId, { joined: true })
+                )
             }
             expect(one.get(projectIds[0]!)).toEqual(all.get(projectIds[0]!))
         } finally {

@@ -454,7 +454,7 @@ function hasProjectRole(role: AccessProjectRole, minimumRole: AccessProjectRole)
 const workspaceRoleMembership = 'workspace-role:'
 
 /** Held through a team or a role in the workspace: it is not changed on the project. */
-export const isInheritedMembership = ({ id }: { readonly id: string }): boolean =>
+const isInheritedMembership = ({ id }: { readonly id: string }): boolean =>
     id.startsWith('project-team-grant:') || id.startsWith(workspaceRoleMembership)
 
 function selectBestProjectMembership(
@@ -2751,7 +2751,8 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
         },
 
         /**
-         * Batch form of `listProjectMemberships` for a set of projects. Reads
+         * Batch form of `listProjectMemberships` for a set of projects, with those who joined
+         * them. Reads
          * user and team grants in bounded `IN` chunks so multi-project search
          * does not issue a pair of queries per project.
          */
@@ -2782,12 +2783,6 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
                         ...(await sql
                             .statement<ProjectMembershipRow, string[]>(`
                                 ${projectTeamGrantMembershipSelect}
-                                where projects.id in (${placeholders})
-                            `)
-                            .all(...chunk)),
-                        ...(await sql
-                            .statement<ProjectMembershipRow, string[]>(`
-                                ${projectManagerMembershipSelect}
                                 where projects.id in (${placeholders})
                             `)
                             .all(...chunk)),

@@ -4,7 +4,7 @@ import {
     type PostdotAuthServerActions,
     type PostdotOrganizationInvitation,
 } from '@postdot/auth'
-import { isInheritedMembership, type AccessProjectMembership, type AccessStore } from '@postdot/db'
+import type { AccessProjectMembership, AccessStore } from '@postdot/db'
 
 import type { AuthenticatedElysia } from '../../plugins/auth'
 import { preserveAuthenticatedRoutes, widenAuthenticatedElysia } from '../../plugins/auth'
@@ -165,7 +165,7 @@ async function listWorkspaceInvitations(
 }
 
 async function findProjectMember(access: AccessStore, projectId: string, memberId: string) {
-    return (await access.listProjectMemberships(projectId)).find(
+    return (await access.listProjectMemberships(projectId, { joined: true })).find(
         member => member.id === memberId || member.userId === memberId
     )
 }
@@ -225,7 +225,9 @@ export function registerProjectMemberRoutes<const Routes extends Record<string, 
                 },
                 detail: {
                     operationId: 'listProjectMembers',
-                    summary: 'List effective members of a project',
+                    summary: 'List the people of a project',
+                    description:
+                        'People added to the project or to a group that holds it. Owners and administrators of the workspace open every project and are listed only when they were added.',
                     tags: ['Projects'],
                 },
             },
@@ -238,9 +240,11 @@ export function registerProjectMemberRoutes<const Routes extends Record<string, 
                 if (!(await canViewProjectAccess(params.projectId, access, user.id))) {
                     return status(403, projectMemberForbiddenResponse())
                 }
-                const members = (await access.listProjectMemberships(params.projectId)).map(
-                    toProjectMember
-                )
+                // The people of the project: who only runs the workspace opens it too, and would
+                // make a team of a project that one person works on.
+                const members = (
+                    await access.listProjectMemberships(params.projectId, { joined: true })
+                ).map(toProjectMember)
                 return { members, total: members.length }
             }
         )
@@ -602,10 +606,9 @@ export function registerProjectMemberRoutes<const Routes extends Record<string, 
                     })
                 }
                 if (existing.userId === user.id) return status(409, selfMembershipResponse())
-                if (existing.role === 'owner' && !isInheritedMembership(existing))
-                    return status(409, ownerMembershipResponse())
+                if (existing.role === 'owner') return status(409, ownerMembershipResponse())
 
-                if (isInheritedMembership(existing)) {
+                if (existing.id.startsWith('project-team-grant:')) {
                     return status(409, inheritedMembershipResponse())
                 }
 

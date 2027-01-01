@@ -468,9 +468,7 @@ export function ProjectMembersSection({
                                 canManageAccess &&
                                 member.userId !== currentUserId &&
                                 direct !== undefined &&
-                                direct.role !== 'owner' &&
-                                // Their role in the workspace opens it whatever is set here.
-                                !member.id.startsWith('workspace-role:')
+                                direct.role !== 'owner'
                             return (
                                 <li
                                     key={member.userId}
@@ -495,7 +493,6 @@ export function ProjectMembersSection({
                                     </span>
                                     {direct !== undefined &&
                                     direct.role === 'editor' &&
-                                    !member.id.startsWith('workspace-role:') &&
                                     canManageAccess ? (
                                         <ApprovalPolicyMenu
                                             disabled={pendingAction !== null}
