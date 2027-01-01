@@ -2320,7 +2320,7 @@
     "access_project_effective_empty": "لا يملك أحد آخر الوصول إلى هذا المشروع",
     "access_project_groups_title": "وصول المجموعات",
     "access_project_add_member": "إضافة عضو في مساحة العمل",
-    "access_project_scope_description": "يُمنح الوصول لكل مشروع على حدة. أدوار مساحة العمل والمسؤول لا تفتح كل المشاريع.",
+    "access_project_scope_description": "يمكن لمالكي مساحة العمل ومسؤوليها فتح جميع مشاريعها. أضف أي شخص آخر هنا.",
     "access_project_invite_existing_help": "موجود بالفعل في مساحة العمل هذه؟",
     "access_project_add_group": "إضافة مجموعة في مساحة العمل",
     "access_project_member_placeholder": "اختر عضو مساحة عمل",

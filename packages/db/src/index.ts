@@ -283,6 +283,7 @@ export {
     instanceRoles,
     instanceStates,
     invitationStates,
+    isInheritedMembership,
     maximumInvitationTtlMs,
     projectMembershipStates,
     projectRoles,

@@ -20,7 +20,7 @@ async function fixture(production = false, provider: 'bluesky' | 'mastodon' = 'b
     const auth = createAuth(database, {
         baseURL,
         secret: 'reply-fixture-secret-which-is-long-enough',
-        allowAdditionalSignups: true,
+        allowAdditionalSignups: 'members',
     })
     const effects: string[] = []
     let mode: 'success' | 'failed' | 'throw' = 'success'
@@ -182,7 +182,7 @@ async function fixture(production = false, provider: 'bluesky' | 'mastodon' = 'b
         database,
         publisher,
         publicationReplies: service,
-        allowAdditionalSignups: true,
+        allowAdditionalSignups: 'members',
     })
     async function request(path: string, cookie: string, body?: unknown) {
         return app.handle(

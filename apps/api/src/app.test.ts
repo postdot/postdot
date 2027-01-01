@@ -3499,6 +3499,11 @@ describe('Postdot API', () => {
             await database.sql
                 .statement(`delete from project_user_grants where project_id = ?1 and user_id = ?2`)
                 .run(project.id, actor!.userId)
+            // Running the workspace would still open the project.
+            expect(await access.canAccessProject(project.id, actor!.userId)).toBe(true)
+            await database.sql
+                .statement(`update member set role = 'member' where user_id = ?1`)
+                .run(actor!.userId)
             expect(await access.canAccessProject(project.id, actor!.userId)).toBe(false)
             const revoked = await readInbox()
             expect(revoked.notifications.map(item => item.context)).toEqual([null, null])
@@ -3819,6 +3824,14 @@ describe('Postdot API', () => {
             const otherProject = (await otherProjectResponse.json()) as {
                 project: { id: string }
             }
+            await database.sql
+                .statement(
+                    `update member set role = 'member'
+                     where user_id in (select user_id from session where token is not null)
+                       and user_id <> (select user_id from project_user_grants
+                                       where project_id = ?1 and role = 'owner')`
+                )
+                .run(otherProject.project.id)
             const crossProjectResponse = await jsonRequest(
                 app,
                 `/api/projects/${otherProject.project.id}/events`,
@@ -4035,6 +4048,9 @@ describe('Postdot API', () => {
                     .get(memberProject.project.id, member?.userId ?? '')
             ).toEqual({ role: 'owner', state: 'active' })
 
+            await database.sql
+                .statement(`update member set role = 'member' where user_id = ?1`)
+                .run(member.userId)
             const viewerGrantResponse = await jsonRequest(
                 app,
                 `/api/projects/${ownerProject.project.id}/user-grants`,
@@ -4186,6 +4202,11 @@ describe('Postdot API', () => {
 
             const outsiderEmail = 'lifecycle-outsider@postdot.local'
             const outsiderCookie = await signUpFixtureAdditionalUser(app, outsiderEmail)
+            await database.sql
+                .statement(
+                    `update member set role = 'member' where user_id = (select id from "user" where email = ?1)`
+                )
+                .run(outsiderEmail)
             const outsiderUpdateResponse = await jsonRequest(
                 app,
                 `/api/projects/${ownerProject.project.id}`,
@@ -8452,6 +8473,9 @@ it('saves the standalone post source with revision guards and no destination cha
         const viewer = (await database.sql
             .statement<{ id: string }, [string]>('select id from "user" where email = ?1')
             .get('source-viewer@postdot.local'))!
+        await database.sql
+            .statement(`update member set role = 'member' where user_id = ?1`)
+            .run(viewer.id)
         expect(
             await access.grantProjectUserAccess({
                 projectId: project.id,
@@ -8467,6 +8491,11 @@ it('saves the standalone post source with revision guards and no destination cha
             app,
             'source-outsider@postdot.local'
         )
+        await database.sql
+            .statement(
+                `update member set role = 'member' where user_id = (select id from "user" where email = ?1)`
+            )
+            .run('source-outsider@postdot.local')
         expect(
             (await jsonRequest(app, url, outsiderCookie, { method: 'PATCH', body })).status
         ).toBe(404)

@@ -55,7 +55,7 @@ async function fixture(configured = true) {
     })
     const auth = createAuth(database, {
         baseURL: origin,
-        allowAdditionalSignups: true,
+        allowAdditionalSignups: 'members',
         secret: 'postdot-test-secret-with-at-least-32-characters',
     })
     const app = createApp({

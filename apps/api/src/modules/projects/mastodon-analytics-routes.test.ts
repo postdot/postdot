@@ -14,7 +14,7 @@ async function fixture() {
     const auth = createAuth(database, {
         baseURL: origin,
         secret: 'analytics-test-secret-with-at-least-32-characters',
-        allowAdditionalSignups: true,
+        allowAdditionalSignups: 'members',
     })
     const publisher = createPublisherRuntime(database, {
         apiOrigin: origin,

@@ -61,7 +61,7 @@ async function fixture({
     const auth = createAuth(database, {
         baseURL,
         secret: 'removal-fixture-secret-which-is-long-enough',
-        allowAdditionalSignups: true,
+        allowAdditionalSignups: 'members',
     })
     const deletes: string[] = []
     let mode: Mode = 'success'
@@ -150,7 +150,7 @@ async function fixture({
             publisher,
             timeoutMs: editTimeoutMs,
         }),
-        allowAdditionalSignups: true,
+        allowAdditionalSignups: 'members',
     })
     async function request(path: string, cookie: string, body?: unknown) {
         return app.handle(

@@ -2143,7 +2143,7 @@
     "access_project_effective_empty": "Tidak ada orang lain yang punya akses ke proyek ini",
     "access_project_groups_title": "Akses grup",
     "access_project_add_member": "Tambah anggota ruang kerja",
-    "access_project_scope_description": "Akses diberikan per proyek. Peran ruang kerja dan administrator tidak membuka setiap proyek.",
+    "access_project_scope_description": "Pemilik dan administrator ruang kerja dapat membuka semua proyeknya. Tambahkan anggota lain di sini.",
     "access_project_invite_existing_help": "Sudah ada di ruang kerja ini?",
     "access_project_add_group": "Tambah grup ruang kerja",
     "access_project_member_placeholder": "Pilih anggota ruang kerja",

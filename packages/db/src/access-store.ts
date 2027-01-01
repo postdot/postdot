@@ -5,6 +5,7 @@ import { identityImageSources, requireNonBlank, type IdentityImageSource } from 
 import { createAuditEventWriter } from './acting-through'
 import type { DatabaseHandle } from './client'
 import { defineTransaction, recordDatabaseCommitProject } from './client'
+import { managesWorkspace } from './live-project-grant'
 import { nowMillisSql } from './sql/dialect'
 import { chunksOf } from './sql/sequential'
 
@@ -450,6 +451,12 @@ function hasProjectRole(role: AccessProjectRole, minimumRole: AccessProjectRole)
     return rank[role] >= rank[minimumRole]
 }
 
+const workspaceRoleMembership = 'workspace-role:'
+
+/** Held through a team or a role in the workspace: it is not changed on the project. */
+export const isInheritedMembership = ({ id }: { readonly id: string }): boolean =>
+    id.startsWith('project-team-grant:') || id.startsWith(workspaceRoleMembership)
+
 function selectBestProjectMembership(
     rows: Array<ProjectMembershipRow | null>
 ): ProjectMembershipRow | null {
@@ -460,10 +467,9 @@ function selectBestProjectMembership(
         if (rank[candidate.role] > rank[selected.role]) return candidate
         if (rank[candidate.role] < rank[selected.role]) return selected
 
-        // Prefer a direct grant over an inherited team grant when both produce
-        // the same role.
-        const candidateIsDirect = !candidate.id.startsWith('project-team-grant:')
-        const selectedIsDirect = !selected.id.startsWith('project-team-grant:')
+        // Prefer a direct grant over an inherited one when both produce the same role.
+        const candidateIsDirect = !isInheritedMembership(candidate)
+        const selectedIsDirect = !isInheritedMembership(selected)
         if (candidateIsDirect && !selectedIsDirect) return candidate
         return selected
     }, null)
@@ -856,6 +862,49 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
             on instance_memberships.user_id = team_members.user_id
            and instance_memberships.state = 'enabled'
     `
+    /**
+     * Owners and administrators of a workspace hold every project in it (ADR-074 §4). The role is
+     * read live, so losing it closes the projects at once and leaves no grant behind.
+     */
+    const projectManagerMembershipSelect = `
+        select '${workspaceRoleMembership}' || managers.id as id,
+               projects.id as projectId,
+               managers.user_id as userId,
+               users.email,
+               users.name,
+               'owner' as role,
+               'active' as state,
+               1 as canApprove,
+               0 as requiresApproval,
+               projects.created_at as createdAt,
+               projects.created_at as updatedAt
+        from projects
+        inner join workspaces on workspaces.id = projects.workspace_id
+        inner join member as managers
+            on managers.organization_id = workspaces.organization_id
+           and ${managesWorkspace('managers')}
+        inner join "user" as users
+            on users.id = managers.user_id
+           and (users.banned is null or users.banned = 0)
+        inner join instance_memberships
+            on instance_memberships.user_id = managers.user_id
+           and instance_memberships.state = 'enabled'
+    `
+    const loadProjectManagerMembershipStatement = sql.statement<
+        ProjectMembershipRow,
+        [projectId: string | null, userId: string]
+    >(`
+        ${projectManagerMembershipSelect}
+        where (cast(?1 as text) is null or projects.id = ?1)
+          and managers.user_id = ?2
+    `)
+    const listProjectManagerMembershipsStatement = sql.statement<
+        ProjectMembershipRow,
+        [projectId: string]
+    >(`
+        ${projectManagerMembershipSelect}
+        where projects.id = ?1
+    `)
     const loadProjectUserGrantMembershipStatement = sql.statement<
         ProjectMembershipRow,
         [projectId: string | null, userId: string]
@@ -916,6 +965,13 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
                         ${projectTeamGrantMembershipSelect}
                         where projects.id in (${placeholders})
                           and team_members.user_id = ?1
+                    `)
+                    .all(userId, ...chunk)),
+                ...(await sql
+                    .statement<ProjectMembershipRow, [string, ...string[]]>(`
+                        ${projectManagerMembershipSelect}
+                        where projects.id in (${placeholders})
+                          and managers.user_id = ?1
                     `)
                     .all(userId, ...chunk)),
             ]
@@ -1812,6 +1868,7 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
         const membership = selectBestProjectMembership([
             await loadProjectUserGrantMembershipStatement.get(projectId, userId),
             await loadProjectTeamGrantMembershipStatement.get(projectId, userId),
+            await loadProjectManagerMembershipStatement.get(projectId, userId),
         ])
         return membership !== null && hasProjectRole(membership.role, 'editor')
     }
@@ -2071,7 +2128,10 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
 
         /** Test-only fixture helper for independent browser sessions. */
         async ensureTestAdminMembershipInCurrentTransaction(
-            input: BootstrapFirstAccountInput
+            input: BootstrapFirstAccountInput & {
+                /** Everybody after the first account is a plain member of its workspace. */
+                readonly asMember?: boolean
+            }
         ): Promise<void> {
             return database.sql.transaction(async () => {
                 const userId = requireNonBlank(input.userId, 'userId')
@@ -2093,7 +2153,17 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
                     (await hasPendingOrganizationInvitationForUserStatement.get(userId, now())) !==
                     null
                 if (!hasPendingOrganizationInvitation) {
-                    await ensureDefaultWorkspaceInCurrentTransaction(userId)
+                    const workspace =
+                        input.asMember === true ? await loadDefaultWorkspaceStatement.get() : null
+                    if (workspace === null) await ensureDefaultWorkspaceInCurrentTransaction(userId)
+                    else
+                        await insertWorkspaceMemberStatement.run(
+                            `postdot-workspace-member:${workspace.id}:${userId}`,
+                            workspace.organizationId,
+                            userId,
+                            'member',
+                            timestamp
+                        )
                 }
                 await ensureTestAdminUserStatement.run(userId)
             }, 'immediate')
@@ -2156,30 +2226,57 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
             projectId: string,
             userId: string
         ): Promise<AccessProjectMembership | null> {
-            return database.sql.transaction(async () => {
-                const normalizedProjectId = requireNonBlank(projectId, 'projectId')
-                const normalizedUserId = requireNonBlank(userId, 'userId')
-                const row = selectBestProjectMembership([
-                    await loadProjectUserGrantMembershipStatement.get(
-                        normalizedProjectId,
-                        normalizedUserId
-                    ),
-                    await loadProjectTeamGrantMembershipStatement.get(
-                        normalizedProjectId,
-                        normalizedUserId
-                    ),
-                ])
-                return row === null ? null : toProjectMembership(row)
-            }, 'deferred')
+            const normalizedProjectId = requireNonBlank(projectId, 'projectId')
+            const normalizedUserId = requireNonBlank(userId, 'userId')
+            const row = await database.sql.transaction(
+                async () =>
+                    selectBestProjectMembership([
+                        await loadProjectUserGrantMembershipStatement.get(
+                            normalizedProjectId,
+                            normalizedUserId
+                        ),
+                        await loadProjectTeamGrantMembershipStatement.get(
+                            normalizedProjectId,
+                            normalizedUserId
+                        ),
+                        await loadProjectManagerMembershipStatement.get(
+                            normalizedProjectId,
+                            normalizedUserId
+                        ),
+                    ]),
+                'deferred'
+            )
+            if (row === null) return null
+            // What they do in the project is signed: nobody granted them access, so nobody wrote
+            // the name they sign with.
+            if (
+                row.id.startsWith(workspaceRoleMembership) &&
+                (await loadHumanActorStatement.get(normalizedProjectId, normalizedUserId)) === null
+            )
+                await ensureHumanActor({
+                    projectId: normalizedProjectId,
+                    userId: normalizedUserId,
+                    displayName: row.name,
+                })
+            return toProjectMembership(row)
         },
 
-        /** Uses the same live direct and team grant policy as getProjectMembership. */
-        async listProjectMembershipsForUser(userId: string): Promise<AccessProjectMembership[]> {
+        /**
+         * Uses the same live policy as getProjectMembership. `joined` leaves out the projects a
+         * person holds only through their role in the workspace: those do not write to them.
+         */
+        async listProjectMembershipsForUser(
+            userId: string,
+            options: { readonly joined?: boolean } = {}
+        ): Promise<AccessProjectMembership[]> {
             return database.sql.transaction(async () => {
                 const id = requireNonBlank(userId, 'userId')
                 const rows = [
                     ...(await loadProjectUserGrantMembershipStatement.all(null, id)),
                     ...(await loadProjectTeamGrantMembershipStatement.all(null, id)),
+                    ...(options.joined === true
+                        ? []
+                        : await loadProjectManagerMembershipStatement.all(null, id)),
                 ]
                 const memberships = new Map<string, ProjectMembershipRow>()
                 for (const row of rows) {
@@ -2622,13 +2719,20 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
             return (await listInstanceMembershipsStatement.all()).map(toInstanceMembership)
         },
 
-        async listProjectMemberships(projectId: string): Promise<AccessProjectMembership[]> {
+        /** `joined` leaves out those who hold it only through their role in the workspace. */
+        async listProjectMemberships(
+            projectId: string,
+            options: { readonly joined?: boolean } = {}
+        ): Promise<AccessProjectMembership[]> {
             return database.sql.transaction(async () => {
                 const normalizedProjectId = requireNonBlank(projectId, 'projectId')
                 const byUser = new Map<string, ProjectMembershipRow>()
                 const candidates = [
                     ...(await listProjectUserGrantMembershipsStatement.all(normalizedProjectId)),
                     ...(await listProjectTeamGrantMembershipsStatement.all(normalizedProjectId)),
+                    ...(options.joined === true
+                        ? []
+                        : await listProjectManagerMembershipsStatement.all(normalizedProjectId)),
                 ]
                 for (const candidate of candidates) {
                     const selected = selectBestProjectMembership([
@@ -2678,6 +2782,12 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
                         ...(await sql
                             .statement<ProjectMembershipRow, string[]>(`
                                 ${projectTeamGrantMembershipSelect}
+                                where projects.id in (${placeholders})
+                            `)
+                            .all(...chunk)),
+                        ...(await sql
+                            .statement<ProjectMembershipRow, string[]>(`
+                                ${projectManagerMembershipSelect}
                                 where projects.id in (${placeholders})
                             `)
                             .all(...chunk)),

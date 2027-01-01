@@ -59,7 +59,7 @@ describe('publication recurrence routes', () => {
             baseURL,
             secret,
             access,
-            allowAdditionalSignups: true,
+            allowAdditionalSignups: 'members',
         })
         const app = createApp({
             auth,

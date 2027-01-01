@@ -61,7 +61,12 @@ async function createFixture(metadataResolver: ClientMetadataResolver = document
         publisherEncryptionKeyId: 'test-v1',
     })
     const access = createAccessStore(database, { now: () => now })
-    const auth = createAuth(database, { baseURL, secret, access, allowAdditionalSignups: true })
+    const auth = createAuth(database, {
+        baseURL,
+        secret,
+        access,
+        allowAdditionalSignups: 'members',
+    })
     const assistantSettings = await createAssistantSettingsService({
         connectionsStore: createAssistantConnectionsStore(
             database,
@@ -1500,12 +1505,12 @@ describe('OAuth agent sign-in', () => {
 })
 
 describe('the browser extension', () => {
-    it('offers only the projects the person can grant, and names the one it refuses', async () => {
+    it('offers every project the person can open, and names the one it refuses', async () => {
         const fixture = await setup()
         try {
             const created = await fixture.json('/api/projects', { name: 'Seen from the workspace' })
             const seen = ((await created.json()) as { project: { id: string } }).project.id
-            // They manage the workspace, so they still see it, without being a member.
+            // They run the workspace: it opens its projects, without a grant of their own.
             await fixture.database.sql
                 .statement('delete from project_user_grants where project_id = ?1')
                 .run(seen)
@@ -1531,17 +1536,17 @@ describe('the browser extension', () => {
                 [fixture.project, seen].toSorted()
             )
             expect(await read(`/api/oauth/authorize/${requestId}`)).toMatchObject({
-                grantableProjectIds: [fixture.project],
+                grantableProjectIds: expect.arrayContaining([fixture.project, seen]),
             })
             const refused = await approveConsent(
                 fixture,
                 requestId,
-                { projectIds: [fixture.project, seen], capabilities: ['project:read'] },
+                { projectIds: [fixture.project, 'not-theirs'], capabilities: ['project:read'] },
                 binding
             )
             expect(refused.status).toBe(400)
             expect(await refused.json()).toMatchObject({
-                error: { code: 'invalid_project_access', blockers: [seen] },
+                error: { code: 'invalid_project_access', blockers: ['not-theirs'] },
             })
         } finally {
             await closeTestDatabase(fixture.database)

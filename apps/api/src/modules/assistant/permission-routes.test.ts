@@ -55,7 +55,10 @@ test('a person starts at the essential, changes a level or one line, and keeps t
 })
 
 test('nobody reads or changes the permissions of somebody else, and no key does', async () => {
-    const { ana, bo, call, read, credentials } = await fixture()
+    const { ana, bo, call, read, credentials, database } = await fixture()
+    await database.sql
+        .statement("update member set role = 'member' where user_id = ?1")
+        .run(bo.userId)
     expect((await call({ cookie: bo.cookie })).status).toBe(404)
     expect((await call({ cookie: bo.cookie }, { level: 'alone' })).status).toBe(404)
     expect((await call({}, { level: 'alone' })).status).toBe(401)

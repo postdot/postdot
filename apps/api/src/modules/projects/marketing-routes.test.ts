@@ -33,7 +33,12 @@ async function fixture(): Promise<Fixture> {
     const opened = await openTestDatabase()
     const { database } = opened
     const access = createAccessStore(database, { now: () => now })
-    const auth = createAuth(database, { baseURL, secret, access, allowAdditionalSignups: true })
+    const auth = createAuth(database, {
+        baseURL,
+        secret,
+        access,
+        allowAdditionalSignups: 'members',
+    })
     const publisher = createPublisherRuntime(database, {
         apiOrigin: baseURL,
         webOrigin: 'http://localhost:5173',
@@ -228,7 +233,7 @@ describe('marketing routes access', () => {
         }
     })
 
-    it('lets viewers read and editors write, with no manager write without editor', async () => {
+    it('lets viewers read and editors write, and workspace managers open it', async () => {
         const fx = await fixture()
         try {
             const owner = await signUp(fx, 'owner@postdot.local', 'Owner')
@@ -261,23 +266,32 @@ describe('marketing routes access', () => {
                 marketing: { enabled: true },
             })
 
-            // A workspace manager holding only a viewer grant reads but never writes.
+            // Who runs the workspace runs its projects, whatever an older grant says.
             expect((await call(fx, managerViewer.cookie, `${base}/campaigns`)).status).toBe(200)
             const managerWrite = await call(fx, managerViewer.cookie, `${base}/campaigns`, {
                 method: 'POST',
                 body: JSON.stringify({ name: 'Manager launch' }),
             })
-            expect(managerWrite.status).toBe(403)
+            expect(managerWrite.status).toBe(201)
+            const { campaign: theirs } = await json<{ campaign: { id: string } }>(managerWrite)
+            expect(
+                (
+                    await call(fx, managerViewer.cookie, `${base}/campaigns/${theirs.id}`, {
+                        method: 'DELETE',
+                    })
+                ).status
+            ).toBe(200)
             expect(
                 (
                     await call(fx, managerViewer.cookie, `${base}/marketing`, {
                         method: 'PATCH',
-                        body: JSON.stringify({ enabled: false }),
+                        body: JSON.stringify({ enabled: true }),
                     })
                 ).status
-            ).toBe(403)
-
-            // A workspace manager with no project grant sees nothing at all.
+            ).toBe(200)
+            expect((await call(fx, managerOutsider.cookie, `${base}/campaigns`)).status).toBe(200)
+            // Losing the role closes the project at once.
+            await setWorkspaceRole(fx, workspaceId, managerOutsider.id, 'member')
             expect((await call(fx, managerOutsider.cookie, `${base}/campaigns`)).status).toBe(404)
             expect((await call(fx, managerOutsider.cookie, `${base}/marketing`)).status).toBe(404)
 

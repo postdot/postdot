@@ -2144,7 +2144,7 @@
     "access_project_effective_empty": "Niemand sonst hat Zugriff auf dieses Projekt",
     "access_project_groups_title": "Gruppenzugriff",
     "access_project_add_member": "Mitglied aus dem Arbeitsbereich hinzufügen",
-    "access_project_scope_description": "Zugriff gilt pro Projekt. Arbeitsbereichs- und Administratorrollen öffnen nicht jedes Projekt.",
+    "access_project_scope_description": "Inhaber und Administratoren des Arbeitsbereichs haben Zugriff auf alle Projekte. Fügen Sie alle anderen Personen hier hinzu.",
     "access_project_invite_existing_help": "Bereits in diesem Arbeitsbereich?",
     "access_project_add_group": "Gruppe aus dem Arbeitsbereich hinzufügen",
     "access_project_member_placeholder": "Mitglied des Arbeitsbereichs auswählen",

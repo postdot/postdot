@@ -22,7 +22,7 @@ async function createFixture() {
         publisherEncryptionKeyId: 'test-v1',
     })
     const access = createAccessStore(handle, { now: () => now })
-    const auth = createAuth(handle, { baseURL, secret, access, allowAdditionalSignups: true })
+    const auth = createAuth(handle, { baseURL, secret, access, allowAdditionalSignups: 'members' })
     const app = createApp({
         auth,
         access,

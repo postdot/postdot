@@ -2143,7 +2143,7 @@
     "access_project_effective_empty": "このプロジェクトにアクセスできるのはあなただけです",
     "access_project_groups_title": "グループのアクセス",
     "access_project_add_member": "ワークスペースのメンバーを追加",
-    "access_project_scope_description": "アクセス権はプロジェクト単位です。ワークスペースや管理者ロールでも全プロジェクトは開きません。",
+    "access_project_scope_description": "ワークスペースのオーナーと管理者は、すべてのプロジェクトにアクセスできます。その他のメンバーはここで追加してください。",
     "access_project_invite_existing_help": "すでにこのワークスペースにいますか？",
     "access_project_add_group": "ワークスペースのグループを追加",
     "access_project_member_placeholder": "ワークスペースのメンバーを選択",

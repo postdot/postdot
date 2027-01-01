@@ -116,7 +116,28 @@ describe('instance access store', () => {
                 workspaceId: workspace.id,
             })
 
-            expect(await access.getProjectMembership(created.project.id, 'owner')).toBeNull()
+            // Running the workspace opens the project before anybody grants anything.
+            expect(await access.getProjectMembership(created.project.id, 'owner')).toMatchObject({
+                id: expect.stringContaining('workspace-role:'),
+                role: 'owner',
+            })
+            expect(await access.getProjectMembership(created.project.id, 'member')).toBeNull()
+            await database.sql
+                .statement("update member set role = 'member,admin' where user_id = 'member'")
+                .run()
+            expect(await access.canAccessProject(created.project.id, 'member', 'owner')).toBe(true)
+            expect(
+                (await access.listProjectMemberships(created.project.id)).map(item => item.userId)
+            ).toContain('member')
+            // They are not written to about a project they did not join.
+            expect(
+                await access.listProjectMemberships(created.project.id, { joined: true })
+            ).toEqual([])
+            await database.sql
+                .statement("update member set role = 'member' where user_id = 'member'")
+                .run()
+            expect(await access.getProjectMembership(created.project.id, 'member')).toBeNull()
+            await database.sql.statement("delete from actors where subject_id = 'member'").run()
             const ownerMembership = await access.ensureProjectOwnerMembership({
                 projectId: created.project.id,
                 userId: 'owner',

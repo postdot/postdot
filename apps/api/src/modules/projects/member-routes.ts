@@ -4,7 +4,7 @@ import {
     type PostdotAuthServerActions,
     type PostdotOrganizationInvitation,
 } from '@postdot/auth'
-import type { AccessProjectMembership, AccessStore } from '@postdot/db'
+import { isInheritedMembership, type AccessProjectMembership, type AccessStore } from '@postdot/db'
 
 import type { AuthenticatedElysia } from '../../plugins/auth'
 import { preserveAuthenticatedRoutes, widenAuthenticatedElysia } from '../../plugins/auth'
@@ -602,9 +602,10 @@ export function registerProjectMemberRoutes<const Routes extends Record<string, 
                     })
                 }
                 if (existing.userId === user.id) return status(409, selfMembershipResponse())
-                if (existing.role === 'owner') return status(409, ownerMembershipResponse())
+                if (existing.role === 'owner' && !isInheritedMembership(existing))
+                    return status(409, ownerMembershipResponse())
 
-                if (existing.id.startsWith('project-team-grant:')) {
+                if (isInheritedMembership(existing)) {
                     return status(409, inheritedMembershipResponse())
                 }
 
