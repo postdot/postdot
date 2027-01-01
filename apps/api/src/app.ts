@@ -304,6 +304,7 @@ import type { OidcSettingsService } from './modules/sign-in/oidc-settings'
 import type { GitHubService } from './modules/sources/github'
 import type { DriveService } from './modules/sources/google-drive'
 import type { NotionService } from './modules/sources/notion'
+import type { SlackService } from './modules/sources/slack'
 import { createSourceHttpClient, type SourceHttpClient } from './modules/sources/source-http'
 import { sourceShellCommand } from './modules/sources/source-shell'
 import { createUpdateStatusReader, type UpdateStatusReader } from './modules/updates/release-check'
@@ -534,6 +535,7 @@ export interface PostdotAppOptions {
     readonly sourceResolveHostname?: CustomHttpEgressOptions['resolveHostname']
     readonly github?: GitHubService
     readonly drive?: DriveService
+    readonly slack?: SlackService
     readonly notion?: NotionService
     readonly sourceOwnOrigins?: readonly string[]
     /** Reads the public accounts a method is drawn from. */
@@ -729,6 +731,7 @@ function createDomainApp({
     sourceOwnOrigins,
     github,
     drive,
+    slack,
     notion,
     onSourceChanged,
     onConnectionLinkConnected,
@@ -1348,6 +1351,7 @@ function createDomainApp({
                 sourceOwnOrigins: sourceOwnOrigins ?? accountOrigins,
                 github,
                 drive,
+                slack,
                 notion,
                 onSourceChanged,
                 webhookSender,
@@ -1526,6 +1530,7 @@ export function createApp({
     accountHttp,
     github,
     drive,
+    slack,
     notion,
     onSourceChanged,
     webhookSender,
@@ -2182,6 +2187,7 @@ export function createApp({
         sourceOwnOrigins,
         github,
         drive,
+        slack,
         notion,
         onSourceChanged,
         ...(dots === undefined

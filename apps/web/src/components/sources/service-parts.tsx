@@ -44,7 +44,7 @@ type Services = Awaited<ReturnType<(typeof api)['listProjectServices']>>
 export type ServiceConnection = Services['connections'][number]
 
 export { projectServiceNames as serviceNames }
-export type ServiceId = ProjectServiceId
+export type ServiceId = Exclude<ProjectServiceId, 'slack'>
 
 interface ServiceProject {
     readonly id: string

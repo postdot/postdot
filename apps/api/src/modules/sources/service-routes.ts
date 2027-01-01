@@ -15,6 +15,7 @@ import { driveCallback, filePattern, type DriveService } from './google-drive'
 import { callbackPath, type NotionService } from './notion'
 import { normalize, pageAddress, pagePattern } from './notion-reader'
 import { ServiceError } from './service'
+import { channelPattern, slackCreateUrl, type SlackService } from './slack'
 
 const id = Type.String({ pattern: '^[a-zA-Z0-9_-]+$', maxLength: 100 })
 const project = Type.Object({ projectId: id })
@@ -37,6 +38,8 @@ const detail = (operationId: string, summary: string) => ({
 })
 const notice =
     'Every project member and bot can read the repositories you add. Choose only the repositories you want to share and grant read access to Contents and Issues. GitHub Enterprise addresses are unsupported.'
+const slackNotice =
+    'Invite a dedicated Slack app only to channels you want to share. Editors can add any of those channels. Every project member and bot can read the last 90 days. Removing the connection revokes the bot token.'
 const driveNotice =
     'Choose files in Google Drive. Google allows changes to those files. Postdot only reads them. Every project member and bot can read the files you add.'
 const driveSettings = Type.Object({
@@ -72,6 +75,7 @@ export function registerServiceRoutes<const Routes extends Record<string, unknow
     options: {
         github: GitHubService | undefined
         drive: DriveService | undefined
+        slack: SlackService | undefined
         notion: NotionService | undefined
         access: AccessStore
         sources: ProjectSourceStore
@@ -176,6 +180,7 @@ export function registerServiceRoutes<const Routes extends Record<string, unknow
     const listSchema = Type.Object({
         github: Type.Object({ notice: Type.String(), deviceAvailable: Type.Boolean() }),
         'google-drive': Type.Object({ notice: Type.String(), oauthAvailable: Type.Boolean() }),
+        slack: Type.Object({ notice: Type.String(), createUrl: Type.String() }),
         notion: Type.Object({ notice: Type.String(), oauthAvailable: Type.Boolean() }),
         deviceAvailable: Type.Boolean(),
         notice: Type.String(),
@@ -209,12 +214,13 @@ export function registerServiceRoutes<const Routes extends Record<string, unknow
                     notice: notionNotice,
                     oauthAvailable: options.notion?.available ?? false,
                 },
+                slack: { notice: slackNotice, createUrl: slackCreateUrl },
                 connections: await github.list(projectId),
             }
         })
     }
     async function token(
-        service: GitHubService | NotionService | undefined,
+        service: GitHubService | NotionService | SlackService | undefined,
         session: unknown,
         user: { id: string },
         params: { projectId: string },
@@ -235,6 +241,80 @@ export function registerServiceRoutes<const Routes extends Record<string, unknow
         return result
     }
     const routes = app
+        .post(
+            '/api/projects/:projectId/services/slack/token',
+            tokenRoute('connectSlackToken', 'Connect a read-only Slack bot', slackNotice),
+            async ({ session, user, params, status, body }) => {
+                const result = await token(options.slack, session, user, params, body)
+                return result.failure ? status(result.code, result.failure) : result.value
+            }
+        )
+        .get(
+            '/api/projects/:projectId/services/slack/:connectionId/channels',
+            {
+                auth: true,
+                params: connection,
+                query: Type.Object({ cursor: Type.Optional(Type.String({ maxLength: 1024 })) }),
+                response: {
+                    200: Type.Object({
+                        channels: Type.Array(
+                            Type.Object({ id, name: Type.String(), private: Type.Boolean() })
+                        ),
+                        nextCursor: nullable,
+                    }),
+                    ...errors,
+                },
+                detail: detail('listSlackChannels', 'List channels the Slack app belongs to'),
+            },
+            async ({ user, params, status, query }) => {
+                if (!(await editor(params.projectId, user.id))) return status(403, denied)
+                const result = await perform(options.slack, service =>
+                    service.channels(params.projectId, params.connectionId, query.cursor)
+                )
+                return result.failure ? status(result.code, result.failure) : result.value
+            }
+        )
+        .post(
+            '/api/projects/:projectId/services/slack/:connectionId/sources',
+            {
+                auth: true,
+                params: connection,
+                body: Type.Object({ channelId: Type.String({ pattern: channelPattern }) }),
+                response: { 200: Type.Object({ sourceId: id }), ...errors },
+                detail: detail('addSlackSource', 'Share a Slack channel with the project'),
+            },
+            async ({ user, params, status, body }) => {
+                const { projectId, connectionId } = params
+                if (!(await editor(projectId, user.id))) return status(403, denied)
+                const result = await perform(options.slack, async service => {
+                    const page = await service.attach(projectId, connectionId, body.channelId)
+                    return add(projectId, connectionId, user.id, 'page', page.title, page.address)
+                })
+                return result.failure ? status(result.code, result.failure) : result.value
+            }
+        )
+        .delete(
+            '/api/projects/:projectId/services/slack/:connectionId',
+            {
+                auth: true,
+                params: connection,
+                response: {
+                    200: Type.Object({ removed: Type.Boolean(), revokedAtSlack: Type.Boolean() }),
+                    ...errors,
+                },
+                detail: detail(
+                    'deleteSlackConnection',
+                    'Erase the copies and request revocation at Slack'
+                ),
+            },
+            async ({ user, params, status }) => {
+                if (!(await editor(params.projectId, user.id))) return status(403, denied)
+                const result = await perform(options.slack, service =>
+                    service.remove(params.projectId, params.connectionId)
+                )
+                return result.failure ? status(result.code, result.failure) : result.value
+            }
+        )
         .get(
             '/api/settings/github',
             {

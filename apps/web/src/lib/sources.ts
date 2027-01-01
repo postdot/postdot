@@ -33,14 +33,12 @@ const problems: Readonly<Record<ProjectSourceProblem, () => string>> = {
 
 /** What a source waits for: a service to connect, or whose access ended. */
 export function needsService({ kind, address, state, problem, connectionId }: ProjectSourceRow): {
-    readonly service: ProjectServiceId
+    readonly service: Exclude<ProjectServiceId, 'slack'>
     readonly because: 'private' | 'expired'
 } | null {
-    if (state !== 'failed') return null
-    if (connectionId !== null)
-        return problem === 'refused'
-            ? { service: serviceOfSource({ kind, address }), because: 'expired' }
-            : null
+    const service = serviceOfSource({ kind, address })
+    if (state !== 'failed' || service === 'slack') return null
+    if (connectionId !== null) return problem === 'refused' ? { service, because: 'expired' } : null
     return problem === 'repository_missing' && address?.startsWith('https://github.com/') === true
         ? { service: 'github', because: 'private' }
         : null

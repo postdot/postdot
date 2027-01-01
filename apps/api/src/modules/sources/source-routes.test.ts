@@ -1,4 +1,4 @@
-// cspell:words onepick
+// cspell:words onepick mpim
 import { describe, expect, test } from 'bun:test'
 
 import { createAuth } from '@postdot/auth'
@@ -22,6 +22,7 @@ import { createGitHubService } from './github'
 import { createDriveService } from './google-drive'
 import { createNotionService } from './notion'
 import { fakeNetwork, makePdf, makeTarGz } from './reader-fixture'
+import { createSlackService } from './slack'
 import { createSourceHttpClient } from './source-http'
 import { createSourceRuntime } from './source-runtime'
 
@@ -60,11 +61,13 @@ async function setup(githubOptions: Parameters<typeof createGitHubService>[1] = 
     const drive = driveReplica()
     const notionReplica = (apiOrigin = origin) =>
         createNotionService(services(), { ...githubOptions, apiOrigin, webOrigin: origin })
+    const slack = createSlackService(services(), githubOptions)
     const notion = notionReplica()
     const github = replica()
     const app = createApp({
         github,
         drive,
+        slack,
         notion,
         database,
         access,
@@ -133,6 +136,7 @@ async function setup(githubOptions: Parameters<typeof createGitHubService>[1] = 
         github,
         replica,
         drive,
+        slack,
         notion,
         driveReplica,
         notionReplica,
@@ -1698,6 +1702,166 @@ test('a Notion return after losing the editor role is stamped with its project',
         const mismatch = await attempt('session-2', 'another-session', true)
         expect(mismatch).toMatchObject({ code: 'forbidden' })
         expect((mismatch as { project?: string }).project).toBeUndefined()
+    } finally {
+        await closeTestDatabase(ctx.database)
+    }
+})
+
+test('Slack reads invited channels privately, keeps partial days and replaces a revoked connection in place', async () => {
+    const token = 'xoxb-' + crypto.randomUUID()
+    const words = 'The orchard has twelve new varieties of apples ready for the autumn festival'
+    const channel = { id: 'C123', name: 'orchard', is_member: true, is_private: true }
+    let extra = ',chat:write'
+    let revoked = false
+    let offline = false
+    let clock = now
+    let limited = true
+    const message = {
+        type: 'message',
+        user: 'U123',
+        ts: String(now / 1000 - 60),
+        text: words,
+        reply_count: 1,
+    }
+    const ctx = await setup({
+        now: () => clock,
+        fetcher: async (input, init) => {
+            const url = new URL(String(input))
+            if (
+                offline ||
+                url.origin !== 'https://slack.com' ||
+                init?.redirect !== 'error' ||
+                new Headers(init.headers).get('authorization') !== 'Bearer ' + token
+            )
+                throw new Error(token)
+            if (revoked) return Response.json({ ok: false, error: 'token_revoked' })
+            const reply = (data: object) =>
+                Response.json(
+                    { ok: true, ...data },
+                    {
+                        headers: {
+                            'x-oauth-scopes':
+                                'channels:history,groups:history,channels:read,groups:read' + extra,
+                        },
+                    }
+                )
+            const params = new URLSearchParams(String(init.body))
+            switch (url.pathname) {
+                case '/api/auth.test':
+                    return reply({ team: 'Farm', team_id: 'T123', bot_id: 'B123' })
+                case '/api/users.conversations':
+                    return reply({
+                        channels: [
+                            channel,
+                            { ...channel, id: 'G123', is_mpim: true },
+                            { ...channel, id: 'D123', is_im: true },
+                        ],
+                    })
+                case '/api/conversations.info':
+                    return reply({
+                        channel: {
+                            ...channel,
+                            id: params.get('channel'),
+                            is_member: params.get('channel') === channel.id,
+                        },
+                    })
+                case '/api/conversations.history':
+                    return reply({
+                        messages: [
+                            message,
+                            ...[{ bot_id: 'B123' }, { subtype: 'channel_join' }, { ts: '10' }].map(
+                                (fields, i) => ({
+                                    ...message,
+                                    ts: String(now / 1000 - 80 - i),
+                                    ...fields,
+                                    text: 'Excluded',
+                                })
+                            ),
+                        ],
+                    })
+                case '/api/conversations.replies':
+                    if (limited)
+                        return new Response(null, { status: 429, headers: { 'retry-after': '90' } })
+                    return reply({
+                        messages: [
+                            message,
+                            {
+                                ...message,
+                                ts: String(now / 1000 - 10),
+                                text: 'Harvest <@U123|Alice> &amp; <#C123|orchard> <https://example.org|news>',
+                            },
+                        ],
+                    })
+                case '/api/auth.revoke':
+                    return reply({ revoked: true })
+                default:
+                    throw new Error('Unexpected request')
+            }
+        },
+    })
+    try {
+        const project = ctx.p1.id
+        const root = '/api/projects/' + project + '/services/slack'
+        const post = (path: string, body: object) =>
+            ctx.call('POST', root + path, ctx.editor.cookie, body)
+        const connect = (connectionId?: string) =>
+            post('/token', { token, connectionId, shareWithProject: true })
+        expect(await (await connect()).json()).toMatchObject({
+            error: { code: 'excess_permissions' },
+        })
+        extra = ''
+        const { connectionId: id } = (await (await connect()).json()) as { connectionId: string }
+        const path = '/' + id
+        expect((await ctx.call('GET', root + path + '/channels', ctx.viewer.cookie)).status).toBe(
+            403
+        )
+        expect(
+            await (await ctx.call('GET', root + path + '/channels', ctx.editor.cookie)).json()
+        ).toMatchObject({ channels: [{ id: channel.id, name: channel.name, private: true }] })
+        expect((await post(path + '/sources', { channelId: 'C456' })).status).toBe(404)
+        expect((await post(path + '/sources', { channelId: channel.id })).status).toBe(200)
+        const runtime = createSourceRuntime({
+            store: ctx.store,
+            slack: ctx.slack,
+            http: createSourceHttpClient({ ownOrigins: [] }),
+            now: () => clock + 1000,
+        })
+        expect((await runtime.pollOnce()).updated).toBe(1)
+        const source = (await ctx.store.list(project))[0]!
+        expect(source).toMatchObject({
+            state: 'partly_read',
+            address: 'https://app.slack.com/client/T123/C123',
+        })
+        expect(await ctx.store.containsPrivateText(project, words)).toBe(true)
+        const refresh = async () => {
+            await ctx.store.requestRefresh(project, source.id, clock)
+            await runtime.pollOnce()
+            return (await ctx.store.list(project))[0]?.state
+        }
+        limited = false
+        expect(await refresh()).toBe('partly_read')
+        clock += 91000
+        expect(await refresh()).toBe('ready')
+        const doc = await ctx.store.readDocument(project, { address: source.address! })
+        expect(doc?.private).toBe(true)
+        expect(doc?.text).toBe('Harvest someone & #orchard news (https://example.org)\n' + words)
+        offline = true
+        expect(await refresh()).toBe('failed')
+        expect(JSON.stringify(await ctx.store.list(project))).not.toContain(token)
+        expect((await ctx.slack.list(project))[0]?.state).toBe('active')
+        offline = false
+        revoked = true
+        await refresh()
+        expect((await ctx.slack.list(project))[0]?.state).toBe('reconnect')
+        revoked = false
+        expect(await (await connect(id)).json()).toEqual({ connectionId: id })
+        expect((await runtime.pollOnce()).updated).toBe(1)
+        expect(await (await ctx.call('DELETE', root + path, ctx.editor.cookie)).json()).toEqual({
+            removed: true,
+            revokedAtSlack: true,
+        })
+        expect(await ctx.store.containsPrivateText(project, words)).toBe(false)
+        expect(await ctx.store.list(project)).toHaveLength(0)
     } finally {
         await closeTestDatabase(ctx.database)
     }

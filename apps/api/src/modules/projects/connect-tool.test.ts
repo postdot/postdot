@@ -219,3 +219,8 @@ describe('an account that posts', () => {
         expect(await cards()).toEqual([])
     })
 })
+
+test('a Slack reading request cannot open a publishing account', async () => {
+    await say('Read our Slack channel.', ask({ what: 'slack' }))
+    expect(await cards()).toEqual([expect.objectContaining({ what: 'slack-read', projectId })])
+})

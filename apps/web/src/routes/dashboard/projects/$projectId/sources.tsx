@@ -8,11 +8,13 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 export const Route = createFileRoute('/dashboard/projects/$projectId/sources')({
     validateSearch: (
         search: Record<string, unknown>
-    ): { source?: string; service?: ProjectServiceId; refused?: string } => ({
+    ): { source?: string; service?: Exclude<ProjectServiceId, 'slack'>; refused?: string } => ({
         ...(typeof search.source === 'string' && search.source !== ''
             ? { source: search.source }
             : {}),
-        ...(isProjectServiceId(search.service) ? { service: search.service } : {}),
+        ...(search.service !== 'slack' && isProjectServiceId(search.service)
+            ? { service: search.service }
+            : {}),
         ...(typeof search.refused === 'string' ? { refused: search.refused } : {}),
     }),
     beforeLoad: ({ params, search }) => {

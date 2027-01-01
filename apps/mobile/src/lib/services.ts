@@ -6,8 +6,8 @@ import { queryCache, queryKeys } from './query-cache'
 import { studioKey, type Say, type StudioMessageKey } from './studio-messages'
 
 /** What is connected to a project to be read there (ADR-124, ADR-125), as Studio shows it. */
-export const serviceNames = projectServiceNames
-export type ServiceId = ProjectServiceId
+export const { slack: _slack, ...serviceNames } = projectServiceNames
+export type ServiceId = Exclude<ProjectServiceId, 'slack'>
 
 export interface ServiceConnection {
     readonly id: string
@@ -222,11 +222,9 @@ export function needsService({
     problem,
     connectionId,
 }: ProjectSource): { readonly service: ServiceId; readonly expired: boolean } | null {
-    if (state !== 'failed') return null
-    if (connectionId != null)
-        return problem === 'refused'
-            ? { service: serviceOfSource({ kind, address }), expired: true }
-            : null
+    const service = serviceOfSource({ kind, address })
+    if (state !== 'failed' || service === 'slack') return null
+    if (connectionId != null) return problem === 'refused' ? { service, expired: true } : null
     return problem === 'repository_missing' && address?.startsWith('https://github.com/') === true
         ? { service: 'github', expired: false }
         : null

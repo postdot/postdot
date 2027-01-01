@@ -13,6 +13,7 @@ export type ProjectSourceKind = (typeof projectSourceKinds)[number]
 export const projectServiceNames = {
     github: 'GitHub',
     notion: 'Notion',
+    slack: 'Slack',
     'google-drive': 'Google Drive',
 } as const
 export type ProjectServiceId = keyof typeof projectServiceNames
@@ -32,7 +33,10 @@ export const serviceOfSource = ({
         ? 'github'
         : address?.startsWith('https://drive.google.com/') === true
           ? 'google-drive'
-          : 'notion'
+          : address?.startsWith('https://app.slack.com/client/') ||
+              address?.includes('.slack.com/archives/')
+            ? 'slack'
+            : 'notion'
 
 export const projectSourceStates = ['reading', 'ready', 'partly_read', 'failed'] as const
 export type ProjectSourceState = (typeof projectSourceStates)[number]
