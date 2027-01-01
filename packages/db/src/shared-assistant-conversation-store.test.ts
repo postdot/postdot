@@ -166,12 +166,14 @@ it('preserves ordered requirements when projects are dropped and private is term
     expect(await privateStore.read(member.userId, 'legacy')).toBeNull()
 })
 
-it('requires a project grant even from workspace and installation administrators', async () => {
+it('opens to who runs the workspace, and not to who only runs the installation', async () => {
     await using opened = await openFixtureDatabase()
     const { a, addUser, create, sql, store } = await fixture(opened)
     await addUser('installation-admin', 'admin')
     await sql.statement("update member set role = 'owner' where user_id = ?").run(member.userId)
     const id = (await create({ kind: 'project', projectId: a }))!
+    expect(await store.read(member, id)).toMatchObject({ permissions: { write: true } })
+    await sql.statement("update member set role = 'member' where user_id = ?").run(member.userId)
     expect(await store.read(member, id)).toBeNull()
     expect(await store.read({ userId: 'installation-admin' }, id)).toBeNull()
 })

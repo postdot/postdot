@@ -11,7 +11,7 @@ import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import { file as mediaFile } from './media-upload-fixture'
 import AxeBuilder from './support/accessibility'
 import { renderCatalogMessage } from './support/catalog'
-import { authenticateAsAdmin, signUpFreshAccount } from './support/session'
+import { authenticateAsAdmin, joinProject, signUpFreshAccount } from './support/session'
 
 const screenshots = process.env.POSTDOT_ASSISTANT_SCREENSHOTS
 
@@ -3069,7 +3069,11 @@ test('shares an Assistant conversation with two Studio authors and withdraws acc
     const projectId = base.split('/').at(-1)!
     const participantContext = await browser.newContext({ viewport: { width: 390, height: 844 } })
     const participant = await participantContext.newPage()
-    const { userId } = await signUpFreshAccount(participant, { name: 'Riley Chen' })
+    const { userId } = await joinProject(participant, page.request, projectId, {
+        email: `riley-${randomUUID().slice(0, 8)}@postdot.local`,
+        name: 'Riley Chen',
+        password: 'e2e-user-fixture-password',
+    })
     const projectPath = '/api/projects/' + projectId
     const grantPath = projectPath + '/user-grants'
     expect(

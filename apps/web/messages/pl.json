@@ -2232,7 +2232,7 @@
     "access_project_effective_empty": "Nikt inny nie ma dostępu do tego projektu",
     "access_project_groups_title": "Dostęp grupowy",
     "access_project_add_member": "Dodaj członka obszaru roboczego",
-    "access_project_scope_description": "Dostęp nadaje się dla każdego projektu. Role przestrzeni i administratora nie otwierają wszystkich projektów.",
+    "access_project_scope_description": "Właściciele i administratorzy obszaru roboczego mają dostęp do wszystkich jego projektów. Dodaj tutaj pozostałe osoby.",
     "access_project_invite_existing_help": "Już w tej przestrzeni roboczej?",
     "access_project_add_group": "Dodaj grupę obszaru roboczego",
     "access_project_member_placeholder": "Wybierz członka obszaru roboczego",

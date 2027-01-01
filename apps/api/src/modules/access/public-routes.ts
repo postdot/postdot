@@ -113,7 +113,7 @@ export function createPublicInstanceRoutes(
     options: {
         readonly auth: PostdotAuth
         readonly database: DatabaseHandle
-        readonly allowAdditionalSignups?: boolean
+        readonly allowAdditionalSignups?: boolean | 'members'
         readonly bootstrap?: PostdotBootstrapController
         readonly demoMode?: boolean
         readonly now?: () => number

@@ -71,20 +71,11 @@ export async function listVisibleProjects({
         ? new Map()
         : await lifecycle.states('workspace', [...new Set(workspaceIdsByProject.values())])
 
-    // `canAccessProject` accepts every project role, so the membership set is the
-    // same answer for the whole page instead of one membership read per project.
+    // `canAccessProject` accepts every project role, and running the workspace is one of the
+    // ways to hold them: what is listed can be opened. The membership set is the same answer for the whole page instead of one membership read per project.
     const memberProjectIds = new Set(
         (await access.listProjectMembershipsForUser(userId)).map(membership => membership.projectId)
     )
-    const managedWorkspaces = new Map<string, Promise<boolean>>()
-    function canManageWorkspace(workspaceId: string): Promise<boolean> {
-        const cached = managedWorkspaces.get(workspaceId)
-        if (cached !== undefined) return cached
-        const pending = access.canManageWorkspace(workspaceId, userId)
-        managedWorkspaces.set(workspaceId, pending)
-        return pending
-    }
-
     function isActive(projectId: string, workspaceId: string): boolean {
         const own: ResourceState = projectStates.get(projectId) ?? 'active'
         if (own !== 'active') return false
@@ -96,7 +87,7 @@ export async function listVisibleProjects({
         const workspaceId = workspaceIdsByProject.get(project.id)
         if (workspaceId === undefined) continue
         if (!includeArchived && !isActive(project.id, workspaceId)) continue
-        if (!memberProjectIds.has(project.id) && !(await canManageWorkspace(workspaceId))) continue
+        if (!memberProjectIds.has(project.id)) continue
         visible.push(project)
     }
 

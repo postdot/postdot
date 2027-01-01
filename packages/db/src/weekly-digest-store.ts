@@ -447,7 +447,8 @@ export function createWeeklyDigestStore(
 
     async function listReadableProjects(userId: string): Promise<WeeklyDigestReadableProject[]> {
         const memberships = await access.listProjectMembershipsForUser(
-            requireNonBlank(userId, 'userId')
+            requireNonBlank(userId, 'userId'),
+            { joined: true }
         )
         const readable = new Set(
             memberships

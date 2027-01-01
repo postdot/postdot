@@ -63,7 +63,7 @@ export function registerPostCommentRoutes<const Routes extends Record<string, un
         selfUserId: string
     ): Promise<string[]> {
         if (mentionUserIds === undefined || mentionUserIds.length === 0) return []
-        const memberships = await access.listProjectMemberships(projectId)
+        const memberships = await access.listProjectMemberships(projectId, { joined: true })
         const editors = new Set(
             memberships
                 .filter(membership => membership.role === 'owner' || membership.role === 'editor')

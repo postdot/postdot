@@ -328,7 +328,12 @@ export async function openDotWorld(
         access,
         botOwner: async id => (await createDotStore(database).read(id))?.userId ?? null,
     })
-    const auth = createAuth(database, { baseURL, secret, access, allowAdditionalSignups: true })
+    const auth = createAuth(database, {
+        baseURL,
+        secret,
+        access,
+        allowAdditionalSignups: 'members',
+    })
 
     /** One server on the database and the conversations. */
     function openServer(options: { readonly leads?: () => boolean } = {}) {

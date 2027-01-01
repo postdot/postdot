@@ -728,7 +728,7 @@ export function createPersonalNotificationStore(
             if (events.length === 0) return { scanned: 0, created: 0, hasMore: false }
 
             // Live editors only, for every kind. Memberships are read once.
-            const memberships = await access.listProjectMemberships(projectId)
+            const memberships = await access.listProjectMemberships(projectId, { joined: true })
             const editorIds = memberships
                 .filter(membership => membership.role === 'owner' || membership.role === 'editor')
                 .map(membership => membership.userId)

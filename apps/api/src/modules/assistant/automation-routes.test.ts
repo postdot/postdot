@@ -48,7 +48,7 @@ async function setup() {
         baseURL: origin,
         secret: 'automation-routes-secret-over-32-characters',
         access,
-        allowAdditionalSignups: true,
+        allowAdditionalSignups: 'members',
     })
     const publisher = createPublisherRuntime(database, {
         apiOrigin: origin,

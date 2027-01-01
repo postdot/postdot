@@ -2031,7 +2031,7 @@
     "access_project_effective_empty": "Ninguém mais tem acesso a este projeto",
     "access_project_groups_title": "Acesso por grupo",
     "access_project_add_member": "Adicionar um membro do espaço de trabalho",
-    "access_project_scope_description": "O acesso é concedido por projeto. Funções de espaço ou administrador não abrem todos os projetos.",
+    "access_project_scope_description": "Proprietários e administradores do espaço de trabalho têm acesso a todos os projetos dele. Adicione as outras pessoas aqui.",
     "access_project_invite_existing_help": "Já faz parte deste espaço de trabalho?",
     "access_project_add_group": "Adicionar um grupo do espaço de trabalho",
     "access_project_member_placeholder": "Selecione um membro do espaço de trabalho",

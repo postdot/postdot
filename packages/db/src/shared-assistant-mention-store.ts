@@ -227,7 +227,9 @@ export function createSharedAssistantMentionStore(
             if (projectIds.length === 0) return []
             const members = new Map<string, number>()
             for (const projectId of projectIds) {
-                for (const member of await access.listProjectMemberships(projectId))
+                for (const member of await access.listProjectMemberships(projectId, {
+                    joined: true,
+                }))
                     members.set(member.userId, (members.get(member.userId) ?? 0) + 1)
             }
             const eligible = [...members].filter(([, count]) => count === projectIds.length)

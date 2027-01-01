@@ -34,7 +34,7 @@ async function setup(githubOptions: Parameters<typeof createGitHubService>[1] = 
         baseURL: origin,
         secret: 'source-routes-secret-over-thirty-two-characters',
         access,
-        allowAdditionalSignups: true,
+        allowAdditionalSignups: 'members',
     })
     const publisher = createPublisherRuntime(database, {
         apiOrigin: origin,

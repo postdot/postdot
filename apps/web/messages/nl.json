@@ -1987,7 +1987,7 @@
     "access_project_effective_empty": "Niemand anders heeft toegang tot dit project",
     "access_project_groups_title": "Groepstoegang",
     "access_project_add_member": "Werkruimtelid toevoegen",
-    "access_project_scope_description": "Toegang geldt per project. Werkruimte- en beheerdersrollen openen niet elk project.",
+    "access_project_scope_description": "Eigenaren en beheerders van de werkruimte hebben toegang tot alle projecten. Voeg hier alle andere personen toe.",
     "access_project_invite_existing_help": "Al lid van deze werkruimte?",
     "access_project_add_group": "Werkruimtegroep toevoegen",
     "access_project_member_placeholder": "Selecteer een werkruimtelid",

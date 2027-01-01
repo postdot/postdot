@@ -100,7 +100,12 @@ describe('project browser routes', () => {
             origin: sidecar.url.origin,
             token: 'browser-test-token-with-at-least-32-chars',
         })
-        const auth = createAuth(database, { baseURL, secret, access, allowAdditionalSignups: true })
+        const auth = createAuth(database, {
+            baseURL,
+            secret,
+            access,
+            allowAdditionalSignups: 'members',
+        })
         const app = createApp({
             auth,
             access,
@@ -293,7 +298,12 @@ describe('project browser routes', () => {
                 domain: 'postdot.project-browser-session',
             })
         )
-        const auth = createAuth(database, { baseURL, secret, access, allowAdditionalSignups: true })
+        const auth = createAuth(database, {
+            baseURL,
+            secret,
+            access,
+            allowAdditionalSignups: 'members',
+        })
         const cipher = createSecretCipher({
             domain: 'postdot.installation-assistant',
             keyId: 'test-v1',
@@ -481,7 +491,12 @@ describe('project browser routes', () => {
                 domain: 'postdot.project-browser-session',
             })
         )
-        const auth = createAuth(database, { baseURL, secret, access, allowAdditionalSignups: true })
+        const auth = createAuth(database, {
+            baseURL,
+            secret,
+            access,
+            allowAdditionalSignups: 'members',
+        })
         const app = createApp({
             auth,
             access,
