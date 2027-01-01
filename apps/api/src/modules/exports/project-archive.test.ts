@@ -841,35 +841,53 @@ describe('project archive', () => {
         }
     })
 
-    it('refuses a hand-made archive whose source points at a private address', async () => {
+    it('imports the posts and leaves out a hand-made source pointing at a private address', async () => {
         const { database, manualStore, workspaceId, clock } = await setup()
         try {
-            const before = await projectCount(database)
             const archive = await handBuiltArchive({
+                posts: [
+                    {
+                        id: 'post-1',
+                        title: 'Post 1',
+                        source_content: validContent('Post 1'),
+                        created_at: 10,
+                        updated_at: 10,
+                    },
+                ],
                 sources: [
                     { id: 'ok', kind: 'page', name: 'Garden', address: 'https://garden.example' },
                     {
                         id: 'bad',
                         kind: 'site',
-                        name: 'Metadata',
-                        address: 'http://169.254.169.254/latest/meta-data',
+                        name: 'Loopback',
+                        address: 'https://127.0.0.1/admin',
                     },
                 ],
             })
-            await expect(
-                importBytes(database, manualStore, workspaceId, archive, clock)
-            ).rejects.toThrow(ProjectArchiveImportError)
-            expect(await projectCount(database)).toBe(before)
+            const imported = await importBytes(database, manualStore, workspaceId, archive, clock)
+            expect(imported.counts.posts).toBe(1)
+            expect(imported.counts.sources).toBe(1)
+            expect(imported.skipped).toContain('sources')
+            const sources = await createProjectSourceStore(database).list(imported.projectId)
+            expect(sources.map(source => source.name)).toEqual(['Garden'])
         } finally {
             await closeTestDatabase(database)
         }
     })
 
-    it('refuses a hand-made archive with a note longer than a note may be', async () => {
+    it('imports the posts and leaves out a hand-made note longer than a note may be', async () => {
         const { database, manualStore, workspaceId, clock } = await setup()
         try {
-            const before = await projectCount(database)
             const archive = await handBuiltArchive({
+                posts: [
+                    {
+                        id: 'post-1',
+                        title: 'Post 1',
+                        source_content: validContent('Post 1'),
+                        created_at: 10,
+                        updated_at: 10,
+                    },
+                ],
                 sources: [
                     {
                         id: 'long-note',
@@ -879,20 +897,28 @@ describe('project archive', () => {
                     },
                 ],
             })
-            await expect(
-                importBytes(database, manualStore, workspaceId, archive, clock)
-            ).rejects.toThrow(ProjectArchiveImportError)
-            expect(await projectCount(database)).toBe(before)
+            const imported = await importBytes(database, manualStore, workspaceId, archive, clock)
+            expect(imported.counts.posts).toBe(1)
+            expect(imported.counts.sources).toBeUndefined()
+            expect(imported.skipped).toContain('sources')
         } finally {
             await closeTestDatabase(database)
         }
     })
 
-    it('refuses a hand-made archive naming a built-in method it does not know', async () => {
+    it('imports the posts and leaves out a hand-made archive naming a built-in method it does not know', async () => {
         const { database, manualStore, workspaceId, clock } = await setup()
         try {
-            const before = await projectCount(database)
             const archive = await handBuiltArchive({
+                posts: [
+                    {
+                        id: 'post-1',
+                        title: 'Post 1',
+                        source_content: validContent('Post 1'),
+                        created_at: 10,
+                        updated_at: 10,
+                    },
+                ],
                 methods: [
                     {
                         id: 'method-1',
@@ -906,20 +932,28 @@ describe('project archive', () => {
                     },
                 ],
             })
-            await expect(
-                importBytes(database, manualStore, workspaceId, archive, clock)
-            ).rejects.toThrow(ProjectArchiveImportError)
-            expect(await projectCount(database)).toBe(before)
+            const imported = await importBytes(database, manualStore, workspaceId, archive, clock)
+            expect(imported.counts.posts).toBe(1)
+            expect(imported.counts.methods).toBeUndefined()
+            expect(imported.skipped).toContain('methods')
         } finally {
             await closeTestDatabase(database)
         }
     })
 
-    it('refuses a hand-made archive carrying more sources than a project may hold', async () => {
+    it('keeps the first sources of a hand-made archive carrying more than a project may hold', async () => {
         const { database, manualStore, workspaceId, clock } = await setup()
         try {
-            const before = await projectCount(database)
             const archive = await handBuiltArchive({
+                posts: [
+                    {
+                        id: 'post-1',
+                        title: 'Post 1',
+                        source_content: validContent('Post 1'),
+                        created_at: 10,
+                        updated_at: 10,
+                    },
+                ],
                 sources: Array.from({ length: 26 }, (_, index) => ({
                     id: `site-${index}`,
                     kind: 'site',
@@ -927,10 +961,10 @@ describe('project archive', () => {
                     address: `https://site${index}.example`,
                 })),
             })
-            await expect(
-                importBytes(database, manualStore, workspaceId, archive, clock)
-            ).rejects.toThrow(ProjectArchiveImportError)
-            expect(await projectCount(database)).toBe(before)
+            const imported = await importBytes(database, manualStore, workspaceId, archive, clock)
+            expect(imported.counts.posts).toBe(1)
+            expect(imported.counts.sources).toBe(25)
+            expect(imported.skipped).toContain('sources')
         } finally {
             await closeTestDatabase(database)
         }

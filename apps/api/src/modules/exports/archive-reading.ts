@@ -1,6 +1,6 @@
+import { isLocalOrPrivateHost } from '@postdot/core/server-url'
 import {
     checkProjectGuidelineStatement,
-    isLocalOrPrivateHost,
     libraryMethodKeys,
     projectGuidelineTopics,
     projectMethodsMax,
