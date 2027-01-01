@@ -27,10 +27,6 @@ const allowlist: ReadonlyArray<{ readonly name: string; readonly reason: string 
         reason: 'a smiley face is round; Solar ships no bare smile icon',
     },
     {
-        name: 'MentionCircleIcon',
-        reason: 'the mention at-sign sits in its badge; Solar ships no bare mention icon',
-    },
-    {
         name: 'ChatRoundIcon',
         reason: 'a round speech bubble is the chat glyph; Solar ships no bare chat icon',
     },

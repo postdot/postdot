@@ -25,12 +25,12 @@ import { cn } from '@postdot/ui/lib/utils'
 import { m as motion, MotionConfig, MotionLazy, useReducedMotion } from '@postdot/ui/motion'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { ArrowUpIcon } from '@solar-icons/react/linear/arrow-up'
+import { AtSignIcon } from '@solar-icons/react/linear/at-sign'
 import { BotIcon } from '@solar-icons/react/linear/bot'
 import { CheckIcon } from '@solar-icons/react/linear/check'
 import { CopyIcon } from '@solar-icons/react/linear/copy'
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
 import { GlobalIcon } from '@solar-icons/react/linear/global'
-import { MentionCircleIcon } from '@solar-icons/react/linear/mention-circle'
 import { StopIcon } from '@solar-icons/react/linear/stop'
 import { UploadIcon } from '@solar-icons/react/linear/upload'
 import {
@@ -173,7 +173,7 @@ function AssistantAttachMenu({
                     </DropdownMenuItem>
                 ) : null}
                 <DropdownMenuItem className="rounded-[8px]" onClick={onInsertMention}>
-                    <MentionCircleIcon aria-hidden="true" />
+                    <AtSignIcon aria-hidden="true" />
                     {m.assistant_attach_mention()}
                 </DropdownMenuItem>
             </DropdownMenuContent>
