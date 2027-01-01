@@ -74,6 +74,9 @@ export function serviceNetwork(options: ServiceOptions) {
 
     return { now, request, json }
 }
+/** Connections already logged as unreadable in this process, so a wrong installation key logs once per connection. */
+const unreadableLogged = new Set<string>()
+
 export function createAccess(
     store: ProjectServiceStore,
     service: string,
@@ -91,7 +94,33 @@ export function createAccess(
                 await record.reconnect()
                 throw new ServiceError('reconnect')
             }
-            const current = JSON.parse(await record.read()) as Grant
+            let current: Grant
+            try {
+                const parsed = JSON.parse(await record.read()) as Grant
+                if (typeof parsed?.access !== 'string') throw new Error('Malformed grant')
+                current = parsed
+                unreadableLogged.delete(`${service}:${project}:${id}`)
+            } catch {
+                // The envelope cannot be read with this installation key (a restore under
+                // another key, a damaged row). Never erase it and never mark the connection
+                // lost on that evidence alone: postponing with the usual backoff lets a
+                // server that comes back with the right key resume. This connection's
+                // sources fail as unavailable meanwhile; nothing else is touched.
+                if (Number(row.poll_at) > now()) throw new ServiceError('unavailable')
+                const postponed = Math.min(
+                    15 * 60_000,
+                    Math.max(30_000, Number(row.interval_ms) * 2)
+                )
+                await record.wait(now() + postponed, postponed)
+                const logged = `${service}:${project}:${id}`
+                if (!unreadableLogged.has(logged)) {
+                    unreadableLogged.add(logged)
+                    console.warn(
+                        `[postdot-sources] ${service} connection ${id} of project ${project} cannot be read with this installation key; retrying later`
+                    )
+                }
+                throw new ServiceError('unavailable')
+            }
             const expires = row.expires_at === null ? Infinity : Number(row.expires_at)
             if (expires > now() + (current.refresh ? 60_000 : 0))
                 return { access: current.access, picked: current.picked, internal: !row?.client_id }
@@ -232,8 +261,9 @@ export function createAccess(
             for (const row of await store.due(service, now())) {
                 try {
                     await obtain(row.project_id, row.id)
-                } catch (error) {
-                    if (!(error instanceof ServiceError)) throw error
+                } catch {
+                    // One connection must never stop the maintenance of the others.
+                    // Unreadable envelopes already logged and postponed inside obtain.
                 }
             }
         },

@@ -7210,6 +7210,8 @@
     "drive_add_all_button": "Tümünü ekle",
     "drive_choose_button": "Başka dosyalar seç",
     "drive_other_person_message": "Dosyaları yalnızca Google Drive’ı bağlayan kişi seçebilir.",
+    "drive_file_gone_label": "Artık mevcut değil",
+    "drive_not_added_message": "Eklenmedi: {names}",
     "drive_address_message": "Google, Postdot için alan adı içeren bir https adresi gerektirir. Sizin adresiniz {address}.",
     "drive_application_button": "Google uygulaması",
     "drive_application_description": "Google, size ait bir uygulama ister. Tüm projeler için bunu yalnızca bir kez oluşturursunuz.",

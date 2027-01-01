@@ -7204,6 +7204,8 @@
     "drive_add_all_button": "เพิ่มทั้งหมด",
     "drive_choose_button": "เลือกไฟล์อื่น",
     "drive_other_person_message": "เฉพาะคนที่เชื่อมต่อ Google Drive เท่านั้นที่เลือกไฟล์ได้",
+    "drive_file_gone_label": "ไม่มีแล้ว",
+    "drive_not_added_message": "ไม่ได้เพิ่ม: {names}",
     "drive_address_message": "Google กำหนดว่า Postdot ต้องมีที่อยู่ https ที่มีชื่อโดเมน ที่อยู่ของคุณคือ {address}",
     "drive_application_button": "แอปพลิเคชัน Google",
     "drive_application_description": "Google กำหนดให้ใช้แอปพลิเคชันของคุณเอง สร้างครั้งเดียว ใช้ได้กับทุกโปรเจกต์",

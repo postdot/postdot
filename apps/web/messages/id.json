@@ -7204,6 +7204,8 @@
     "drive_add_all_button": "Tambahkan semua",
     "drive_choose_button": "Pilih file lain",
     "drive_other_person_message": "Hanya orang yang menghubungkan Google Drive yang bisa memilih file tersebut.",
+    "drive_file_gone_label": "Tidak ada lagi",
+    "drive_not_added_message": "Tidak ditambahkan: {names}",
     "drive_address_message": "Google mengharuskan Postdot menggunakan alamat https dengan nama domain. Alamat Postdot Anda adalah {address}.",
     "drive_application_button": "Aplikasi Google",
     "drive_application_description": "Google meminta aplikasi milik Anda. Anda cukup membuatnya satu kali untuk semua proyek.",

@@ -7204,6 +7204,8 @@
     "drive_add_all_button": "すべて追加",
     "drive_choose_button": "別のファイルを選択",
     "drive_other_person_message": "Google Driveを接続した人だけがファイルを選べます。",
+    "drive_file_gone_label": "なくなりました",
+    "drive_not_added_message": "追加されませんでした: {names}",
     "drive_address_message": "Googleでは、Postdotにドメイン名を含むhttpsアドレスが必要です。お使いのアドレスは{address}です。",
     "drive_application_button": "Googleアプリ",
     "drive_application_description": "Googleでは、独自のアプリが必要です。すべてのプロジェクト用に1回だけ作成します。",

@@ -222,6 +222,8 @@ export function createProjectServiceStore({ sql }: DatabaseHandle, cipher: Secre
                     expires: number | null
                 ) => Promise<boolean>
                 wait: (at: number, interval: number) => Promise<void>
+                /** Rewrites a pending row's envelope in place, keeping its state (a minted device grant awaiting enrichment). */
+                stash: (secret: string) => Promise<void>
                 replace: (grant: {
                     user: string
                     client: string | null
@@ -280,6 +282,14 @@ export function createProjectServiceStore({ sql }: DatabaseHandle, cipher: Secre
                                 'update project_services set poll_at=?2,interval_ms=?3 where id=?1 and project_id=?4 and service=?5'
                             )
                             .run(id, at, interval, project, service)
+                    },
+                    async stash(secret) {
+                        const box = await cipher.encrypt(aad, secret)
+                        await sql
+                            .statement(
+                                "update project_services set encryption_key_id=?2,nonce=?3,ciphertext=?4 where id=?1 and project_id=?5 and service=?6 and state='pending'"
+                            )
+                            .run(id, box.keyId, box.nonce, box.ciphertext, project, service)
                     },
                     async replace(grant) {
                         const box = await cipher.encrypt(

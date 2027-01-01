@@ -109,8 +109,11 @@ export function serviceAuthorization(
                     expired: Number(row.expires_at) <= now(),
                 }
             })
-            if (!(await allowed(project))) throw new ServiceError('forbidden')
             try {
+                // Session and person matched inside the lock above; losing the editor
+                // role since starting is this person's own refusal to report back in
+                // Studio, unlike a mismatch, which stays a bare forbidden.
+                if (!(await allowed(project))) throw new ServiceError('forbidden')
                 if (flow.expired) throw new ServiceError('expired')
                 let code
                 try {

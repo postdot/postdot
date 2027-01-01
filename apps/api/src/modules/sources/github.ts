@@ -198,27 +198,49 @@ export function createGitHubService(store: ProjectServiceStore, options: Service
                     return { state: 'pending', nextPollAt: Number(row.poll_at) }
                 let interval = Number(row.interval_ms)
                 await record.wait(now() + interval, interval)
-                const data = await exchange('oauth/access_token', {
-                    client_id: row.client_id,
-                    device_code: await record.read(),
-                    grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
-                })
-                if (data.error === 'authorization_pending' || data.error === 'slow_down') {
-                    if (data.error === 'slow_down')
-                        interval = Math.max(interval + 5000, seconds(data.interval) ?? 0)
-                    const nextPollAt = now() + interval
-                    await record.wait(nextPollAt, interval)
-                    return {
-                        state: data.error === 'slow_down' ? 'slow_down' : 'pending',
-                        nextPollAt,
-                    }
+                const stored = await record.read()
+                // A minted grant kept in the pending envelope (see stash below) resumes
+                // enrichment directly: the device code was already spent at GitHub and
+                // cannot be exchanged again.
+                let minted: ReturnType<typeof grant> | null = null
+                try {
+                    const kept = JSON.parse(stored) as ReturnType<typeof grant>
+                    if (typeof kept?.secret?.access === 'string') minted = kept
+                } catch {
+                    minted = null
                 }
-                if (data.error) {
-                    await record.remove()
-                    return { state: data.error === 'expired_token' ? 'expired' : 'refused' }
+                if (minted === null) {
+                    const data = await exchange('oauth/access_token', {
+                        client_id: row.client_id,
+                        device_code: stored,
+                        grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
+                    })
+                    if (data.error === 'authorization_pending' || data.error === 'slow_down') {
+                        if (data.error === 'slow_down')
+                            interval = Math.max(interval + 5000, seconds(data.interval) ?? 0)
+                        const nextPollAt = now() + interval
+                        await record.wait(nextPollAt, interval)
+                        return {
+                            state: data.error === 'slow_down' ? 'slow_down' : 'pending',
+                            nextPollAt,
+                        }
+                    }
+                    if (data.error) {
+                        await record.remove()
+                        return { state: data.error === 'expired_token' ? 'expired' : 'refused' }
+                    }
+                    try {
+                        minted = grant(data, now())
+                    } catch (error) {
+                        await record.remove()
+                        throw error
+                    }
+                    // Keep the minted grant before any further call: a passing failure
+                    // below must not throw away a grant that cannot be minted again.
+                    await record.stash(JSON.stringify(minted))
                 }
                 try {
-                    const { secret, expires } = grant(data, now())
+                    const { secret, expires } = minted
                     const { account } = await identity(secret.access)
                     const rights = await permissions(secret.access)
                     if (!(await allowed())) throw new ServiceError('forbidden')
@@ -241,7 +263,11 @@ export function createGitHubService(store: ProjectServiceStore, options: Service
                         return { state: 'expired' }
                     return { state: 'done', connectionId: id }
                 } catch (error) {
-                    await record.remove()
+                    // A passing failure (unavailable) keeps the pending row and its minted
+                    // grant, so the next poll resumes enrichment. A definite refusal
+                    // (bad grant, excess rights, editor role lost) ends the flow.
+                    if (!(error instanceof ServiceError) || error.code !== 'unavailable')
+                        await record.remove()
                     throw error
                 }
             })

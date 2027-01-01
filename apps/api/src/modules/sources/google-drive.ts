@@ -142,6 +142,11 @@ export function createDriveService(
         service,
         now,
         async (client, refresh, previousExpiry) => {
+            // Another client is configured now: this connection's grant was made for the
+            // previous one and can never renew, a definite loss. No application at all is
+            // only temporary: restoring the same one must let the connection resume.
+            const configured = await store.client(service)
+            if (configured !== null && configured !== client) return { error: 'invalid_grant' }
             const data = await exchange(client, {
                 grant_type: 'refresh_token',
                 refresh_token: refresh,

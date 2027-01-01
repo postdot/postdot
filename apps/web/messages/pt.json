@@ -7321,6 +7321,8 @@
     "drive_add_all_button": "Adicionar todos",
     "drive_choose_button": "Escolher outros arquivos",
     "drive_other_person_message": "Só a pessoa que conectou o Google Drive pode escolher os arquivos.",
+    "drive_file_gone_label": "Não está mais lá",
+    "drive_not_added_message": "Não adicionados: {names}",
     "drive_address_message": "O Google precisa que o Postdot tenha um endereço https com nome de domínio. O seu é {address}.",
     "drive_application_button": "Aplicativo do Google",
     "drive_application_description": "O Google pede um aplicativo seu. Crie-o uma única vez, para usar em todos os projetos.",

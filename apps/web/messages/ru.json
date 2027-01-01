@@ -7432,6 +7432,8 @@
     "drive_add_all_button": "Добавить все",
     "drive_choose_button": "Выбрать другие файлы",
     "drive_other_person_message": "Файлы может выбрать только тот, кто подключил Google Drive.",
+    "drive_file_gone_label": "Больше нет",
+    "drive_not_added_message": "Не добавлены: {names}",
     "drive_address_message": "Google требует, чтобы у Postdot был адрес HTTPS с доменным именем. Ваш адрес: {address}.",
     "drive_application_button": "Приложение Google",
     "drive_application_description": "Google требует ваше приложение. Создайте его один раз и используйте во всех проектах.",

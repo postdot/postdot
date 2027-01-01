@@ -7210,6 +7210,8 @@
     "drive_add_all_button": "سب شامل کریں",
     "drive_choose_button": "دوسری فائلیں منتخب کریں",
     "drive_other_person_message": "Google Drive منسلک کرنے والا شخص ہی فائلیں منتخب کر سکتا ہے۔",
+    "drive_file_gone_label": "اب موجود نہیں",
+    "drive_not_added_message": "شامل نہیں کیا گیا: {names}",
     "drive_address_message": "Google چاہتا ہے کہ Postdot کے پاس ڈومین نام والا https پتہ ہو۔ آپ کا پتہ {address} ہے۔",
     "drive_application_button": "Google ایپلیکیشن",
     "drive_application_description": "Google کو آپ کی اپنی ایپلیکیشن چاہیے۔ آپ اسے ایک بار بناتے ہیں، سب پروجیکٹس کے لیے۔",

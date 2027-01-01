@@ -7654,6 +7654,8 @@
     "drive_add_all_button": "إضافة الكل",
     "drive_choose_button": "اختيار ملفات أخرى",
     "drive_other_person_message": "لا يستطيع اختيار ملفاته إلا من ربط Google Drive.",
+    "drive_file_gone_label": "لم يعد موجودًا",
+    "drive_not_added_message": "لم يُضف: {names}",
     "drive_address_message": "يطلب Google أن يكون عنوان Postdot بصيغة https ومعه اسم نطاق. عنوانك هو {address}.",
     "drive_application_button": "تطبيق Google",
     "drive_application_description": "يطلب Google تطبيقًا خاصًا بك. تنشئه مرة واحدة لجميع المشاريع.",

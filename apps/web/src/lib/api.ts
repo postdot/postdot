@@ -1710,12 +1710,12 @@ export const api = {
         )
     },
 
-    async findNotionPages(projectId: string, connectionId: string, query: string) {
+    async findNotionPages(projectId: string, connectionId: string, query: string, cursor?: string) {
         return unwrap(
             await client.api
                 .projects({ projectId })
                 .services.notion({ connectionId })
-                .pages.get({ query: { query } })
+                .pages.get({ query: { query, ...(cursor === undefined ? {} : { cursor }) } })
         )
     },
 
