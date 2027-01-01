@@ -34,16 +34,28 @@ reschedule cancelled work. Review the project before publishing again.
 Open **Project settings** and find **Project archive**. Project owners and editors
 can choose **Download archive** to take the project out as one Postdot archive file:
 its posts, channels and settings. Sign-in details and feeds are not included. The
-download link expires after a while. If it has expired, download a new archive.
+reading copies of its sources are not included either: the archive carries the
+list of sources, never what was read of them. The download link expires after a
+while. If it has expired, download a new archive.
 
 Importing goes the other way. Workspace owners and administrators choose
-**Import archive** and pick a Postdot archive up to 12 MB. The archive becomes a new
+**Import archive** and pick a Postdot archive up to 128 MB. The archive becomes a new
 project in this workspace. Its posts arrive without channels or publications, so
 they read as drafts: channels, publications, comments and media in the archive are not
-recreated, and feeds are not imported. Studio reports how many posts, tags and
-signatures came in, and names anything it left out. A file that is not a Postdot
-archive, is damaged, is too large, or came from a newer Postdot is refused with the
-reason shown. Open the new project and attach channels before you schedule its posts.
+recreated, and feeds are not imported.
+
+What the project reads does come back. Public websites, pages and repositories
+are added again and read fresh. Notes and files return with their text. The
+methods in use and the guidelines return with them; a guideline written for one
+channel is left out, because channels are not recreated. Sources read through a
+connection to GitHub, Notion or Google Drive are not recreated. Studio names
+them as sources to connect again in the new project. See
+[What a project reads](/docs/sources).
+
+Studio reports how many posts, tags and signatures came in, and names anything
+it left out. A file that is not a Postdot archive, is damaged, is too large, or
+came from a newer Postdot is refused with the reason shown. Open the new project
+and attach channels before you schedule its posts.
 
 ## Permanently delete
 
@@ -128,6 +140,10 @@ Project owners and workspace owners/administrators can retire projects. Workspac
 owners/administrators can retire their own workspace and its projects. Editors
 and viewers cannot retire resources. Installation administration does not grant
 routine access to another workspace's content.
+
+Owners and administrators of a workspace open every project in it, with the
+rights of a project owner. Other members open only the projects they joined, by
+a direct grant or a team grant.
 
 Before retiring the default workspace, select an active replacement that you
 manage in the confirmation screen. Postdot updates the default pointer in the
