@@ -44,6 +44,7 @@ let clock: number
 let reachable: Set<string>
 let allowed: boolean
 let answer: (input: Input) => object[]
+let failing: 'down' | 'garbage' | null
 let calls: Input[]
 let store: ReturnType<typeof createDotStore>
 let memory: ReturnType<typeof createDotMemory>
@@ -57,6 +58,7 @@ beforeEach(async () => {
     clock = start
     reachable = new Set(['garden', 'choir'])
     answer = () => []
+    failing = null
     allowed = true
     calls = []
     said = 0
@@ -95,6 +97,12 @@ beforeEach(async () => {
     const complete: DotComplete = async call => {
         const input = JSON.parse(call.user) as Input
         calls.push(input)
+        if (failing === 'down') throw new Error('provider down')
+        if (failing === 'garbage')
+            return {
+                text: 'not an answer at all',
+                usage: { input: 100, output: 20, totalTokens: 120 },
+            }
         return {
             text: `Here it is: ${JSON.stringify({ changes: answer(input) })}`,
             usage: { input: 100, output: 20, totalTokens: 120 },
@@ -699,6 +707,42 @@ describe('reading the conversation once it is quiet', () => {
         clock += 700_000
         await pass()
         expect(await known()).toContain('No hashtags please')
+    })
+
+    test('a model that cannot be reached does not pass the messages, however often it is tried', async () => {
+        answer = add
+        await say('No hashtags please')
+        clock += 700_000
+        failing = 'down'
+        for (let i = 0; i < 4; i++) {
+            await pass()
+            clock += 700_000
+        }
+        const dot = await store.read(dotId)
+        expect(dot?.learnedMessageId).toBe(0)
+        expect(dot?.learningFailures).toBe(0)
+        failing = null
+        await pass()
+        expect(await known()).toContain('No hashtags please')
+    })
+
+    test('three unusable readings pass that batch only, and the next message is still read', async () => {
+        answer = add
+        await say('No hashtags please')
+        clock += 700_000
+        failing = 'garbage'
+        for (let i = 0; i < 3; i++) {
+            await pass()
+            clock += 700_000
+        }
+        expect((await store.read(dotId))?.learnedMessageId).toBeGreaterThan(0)
+        await say('Short posts, please')
+        failing = null
+        clock += 700_000
+        await pass()
+        const knownText = await known()
+        expect(knownText).not.toContain('No hashtags please')
+        expect(knownText).toContain('Short posts, please')
     })
 
     test('the dot asks to keep something: the same reading decides, and marks it private', async () => {
