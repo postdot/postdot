@@ -33,7 +33,6 @@ const toolSubjects = {
         'restore_channel',
         'get_channel_cadence',
         'set_channel_cadence',
-        'ask_connection',
         'check_channel_connection',
     ],
     project_settings: ['get_project_settings', 'update_project_settings'],
@@ -45,7 +44,6 @@ const toolSubjects = {
         'remove_source',
         'restore_source',
         'set_source_ours',
-        'ask_connection',
     ],
     inbox: ['list_inbox_comments', 'reply_to_comment'],
     channel_health: ['list_channel_health'],
@@ -58,35 +56,81 @@ type ToolSubject = keyof typeof toolSubjects
 
 export const waitingToolNames: ReadonlySet<string> = new Set(Object.values(toolSubjects).flat())
 
+/**
+ * Subjects a bot opens on demand, beyond the ones above. A bot's first ask is usually to read,
+ * write, or remember; these are the second ask. The Assistant keeps them at hand: it is asked
+ * for them directly, in the open. `ask_connection` waits for nobody: connecting is a first ask.
+ */
+const dotToolSubjects = {
+    ...toolSubjects,
+    methods: [...toolSubjects.methods, 'use_method'],
+    voice: [...toolSubjects.voice, 'keep_language'],
+    inbox: [...toolSubjects.inbox, 'list_post_comments'],
+    design: ['read_designs', 'edit_design', 'export_design', 'see_design'],
+    versions: ['propose_versions', 'take_version'],
+    results: [
+        'list_top_publications',
+        'show_performance',
+        'read_best_time_matrix',
+        'show_analytics',
+    ],
+    post_actions: [
+        'cancel_post',
+        'delete_post',
+        'duplicate_post',
+        'restore_post',
+        'cancel_publications',
+        'restore_publications',
+        'delete_draft',
+        'retry_failed',
+        'add_post_comment',
+        'attach_media',
+        'list_manual_due',
+    ],
+    ideas: ['capture_idea', 'list_ideas'],
+    shows: ['show_calendar', 'show_publications', 'show_post_preview', 'show_channels'],
+} as const satisfies Record<string, readonly string[]>
+
+export const dotWaitingToolNames: ReadonlySet<string> = new Set(
+    Object.values(dotToolSubjects).flat()
+)
+
 export const openToolsName = 'open_tools'
 
 /** A subject says more than its name only where the name is not enough. */
-const subjectNotes: Partial<Record<ToolSubject, string>> = {
+const subjectNotes: Partial<Record<ToolSubject | keyof typeof dotToolSubjects, string>> = {
     clients: 'of the workspace',
     client_review: '(links for people outside)',
     team_approval: '(send for approval, approve, reject, assign a post to a member)',
     repeat: '(publish again on a rhythm)',
-    feeds: '(followed sites / RSS and Atom feeds: list, add, remove, and read their articles)',
+    feeds: '(followed sites: list, follow, unfollow, read their articles)',
     channels:
-        '(create a manual or automatic channel, rename, archive/restore, posting rhythm and usual times, or connect an account: a card takes the key, never a message)',
-    project_settings:
-        '(read or change a project’s name, time zone, website, and icon taken from its website)',
+        '(set up a channel, rename, archive or restore it, its posting rhythm and usual times, connect an account)',
+    project_settings: '(a project’s name, time zone, website, icon)',
     sources:
-        '(project websites, pages, GitHub/GitLab repositories, library files and notes: list, add, connect GitHub for private repositories, Notion or Google Drive, rename, read again, remove, mark as ours; not social profiles)',
-    inbox: '(public comments under published posts, and replies)',
+        '(what you read: websites, GitHub, Notion, Drive, files: list, add, connect, rename, remove; not social profiles)',
+    inbox: '(comments people wrote under posts, and replies)',
     channel_health: '(whether the channels can still publish)',
-    voice: '(propose a sentence that says how a project speaks)',
-    methods:
-        '(read how accounts they admire communicate, or what worked for the project, and make a method of it)',
+    voice: '(how a project speaks, the language of its posts)',
+    methods: '(accounts they admire, what worked for the project, use or make a method)',
+    design: '(a picture design or poster: open, change, export it)',
+    versions: '(several versions to choose from, a post while the project has no channel yet)',
+    results: '(what worked: how posts did, the best time to post, the numbers)',
+    post_actions:
+        '(cancel, delete, copy, restore or retry a post; add a comment or a picture to one; posts waiting to go out by hand)',
+    ideas: '(save or list ideas for posts)',
+    shows: '(show the calendar, a post, or the channels)',
 }
 
-/** `offers` says which tools this kind of conversation may use: a subject without one is left out. */
-export function openToolsSpecFor(offers: (tool: string) => boolean) {
-    const subjects = (Object.keys(toolSubjects) as ToolSubject[]).filter(subject =>
-        toolSubjects[subject].some(offers)
-    )
+function openToolsSpecFrom(
+    subjectsMap: Record<string, readonly string[]>,
+    offers: (tool: string) => boolean
+) {
+    const subjects = Object.keys(subjectsMap).filter(subject => subjectsMap[subject]!.some(offers))
     const listed = subjects.map(subject =>
-        [subject, subjectNotes[subject]].filter(word => word !== undefined).join(' ')
+        [subject, subjectNotes[subject as keyof typeof subjectNotes]]
+            .filter(word => word !== undefined)
+            .join(' ')
     )
     return {
         name: openToolsName,
@@ -100,10 +144,21 @@ export function openToolsSpecFor(offers: (tool: string) => boolean) {
     }
 }
 
+/** `offers` says which tools this kind of conversation may use: a subject without one is left out. */
+export function openToolsSpecFor(offers: (tool: string) => boolean) {
+    return openToolsSpecFrom(toolSubjects, offers)
+}
+
+/** The same, with the subjects a bot opens on demand. */
+export function openToolsSpecForDot(offers: (tool: string) => boolean) {
+    return openToolsSpecFrom(dotToolSubjects, offers)
+}
+
 export const openToolsSpec = openToolsSpecFor(() => true)
 
-export function toolsOfSubject(subject: unknown): readonly string[] {
-    return typeof subject === 'string' && Object.hasOwn(toolSubjects, subject)
-        ? toolSubjects[subject as ToolSubject]
-        : []
+export function toolsOfSubject(subject: unknown, forDot = false): readonly string[] {
+    if (typeof subject !== 'string') return []
+    if (forDot && Object.hasOwn(dotToolSubjects, subject))
+        return dotToolSubjects[subject as keyof typeof dotToolSubjects]
+    return Object.hasOwn(toolSubjects, subject) ? toolSubjects[subject as ToolSubject] : []
 }

@@ -39,21 +39,19 @@ export const createBotToolName = 'create_bot'
 export const createBotTool: AssistantToolSpec = {
     name: createBotToolName,
     description:
-        'Propose a new bot: a companion with a name and a face that stays for months, in one conversation of its own, watches what it takes care of and writes first. Use it when they ask for one, or for somebody who takes care of something lasting. A card shows it and lets them change everything; it is created when they accept, never before. One proposal at a time.',
+        'Propose a new bot for a lasting job: its own conversation, it watches that subject and writes first. A card shows it and is created only when they accept. One at a time.',
     parameters: {
         type: 'object',
         properties: {
             name: {
                 type: 'string',
-                maxLength: botNameMax,
                 description:
-                    'A short first name, theirs when they gave one, else one you find. Never the name of somebody who comments or of the team, nor of another bot.',
+                    'A short first name, theirs or one you find. Never a commenter, the team, or another bot.',
             },
             purpose: {
                 type: 'string',
-                maxLength: botPurposeMax,
                 description:
-                    'What it takes care of, in a few words that go on from “It takes care of”, in their language: “the comments under our posts”. Leave it out when it carries the whole communication.',
+                    'What it takes care of, after “It takes care of”, in their language. Leave out when it carries everything.',
             },
             projects: {
                 type: 'array',

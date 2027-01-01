@@ -86,18 +86,16 @@ export const isCreatedProject = (value: unknown): value is CreatedProjectResult 
 export const createProjectTool: AssistantToolSpec<CreatedProjectResult> = {
     name: createProjectToolName,
     description:
-        'Open a new Postdot project for another activity of theirs. A project has its own channels, posts, sources and voice, so one activity with its own readers means one project. Call it as soon as they speak of another activity to communicate on, or bring something that belongs to another one: they need not know that projects exist. When they name a project that is not among yours, call it with that name too: if it exists, the card lets you work there instead of making another, so never say that it does not exist. A card shows it, and it is done when they accept. One call for each project.',
+        'Open a project for another activity of theirs, each with its own readers. Call it as soon as they speak of one, or name a project that is not among yours (it may exist: the card opens it instead, so never say it does not). A card waits for their yes. One call per project.',
     parameters: {
         type: 'object',
         properties: {
             project: { type: 'string', description: 'Leave it out.' },
-            name: { type: 'string', minLength: 1, maxLength: nameMax },
+            name: { type: 'string', minLength: 1 },
             sources: {
                 type: 'array',
                 items: { type: 'string' },
-                maxItems: addressesMax,
-                description:
-                    'Addresses they gave which are about this activity: its site, its repository.',
+                description: 'Addresses they gave for this activity.',
             },
         },
         required: ['name'],

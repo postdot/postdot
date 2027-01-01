@@ -1,12 +1,20 @@
 import { expect, test } from 'bun:test'
 
 import { assistantAllTools } from './assistant-tools'
-import { openToolsSpec, toolsOfSubject, waitingToolNames } from './tool-loading'
+import {
+    dotWaitingToolNames,
+    openToolsSpec,
+    openToolsSpecForDot,
+    toolsOfSubject,
+    waitingToolNames,
+} from './tool-loading'
 import { withoutEmptyOptions } from './tool-support'
 
 test('every waiting tool exists and one subject brings it', () => {
     const names = new Set(assistantAllTools.map(tool => tool.name))
-    const reachable = openToolsSpec.parameters.properties.subject.enum.flatMap(toolsOfSubject)
+    const reachable = openToolsSpec.parameters.properties.subject.enum.flatMap(subject =>
+        toolsOfSubject(subject)
+    )
     expect([...waitingToolNames].filter(name => !names.has(name))).toEqual([])
     expect(new Set(reachable)).toEqual(new Set(waitingToolNames))
     for (const subject of openToolsSpec.parameters.properties.subject.enum)
@@ -14,10 +22,30 @@ test('every waiting tool exists and one subject brings it', () => {
     expect(toolsOfSubject('constructor')).toEqual([])
 })
 
+test('every tool a bot waits for exists and its own subjects bring it, without taking the Assistant’s', () => {
+    const names = new Set(assistantAllTools.map(tool => tool.name))
+    const dotSpec = openToolsSpecForDot(() => true)
+    const reachable = dotSpec.parameters.properties.subject.enum.flatMap(subject =>
+        toolsOfSubject(subject, true)
+    )
+    expect([...dotWaitingToolNames].filter(name => !names.has(name))).toEqual([])
+    expect(new Set(reachable)).toEqual(new Set(dotWaitingToolNames))
+    for (const subject of dotSpec.parameters.properties.subject.enum)
+        expect(dotSpec.description).toContain(subject)
+    // The second ask stays at hand for the Assistant, and connecting is a first ask for both.
+    expect(dotWaitingToolNames.has('edit_design')).toBe(true)
+    expect(waitingToolNames.has('edit_design')).toBe(false)
+    expect(toolsOfSubject('design', true)).toContain('edit_design')
+    expect(toolsOfSubject('design')).toEqual([])
+    expect(waitingToolNames.has('ask_connection')).toBe(false)
+    expect(dotWaitingToolNames.has('ask_connection')).toBe(false)
+})
+
 test('a conversation starts well under the 64 tools some providers accept', () => {
     const offered = assistantAllTools.filter(tool => !waitingToolNames.has(tool.name))
     // Memory, guidelines, the web, pictures and the browser come on top.
-    expect(offered.length).toBeLessThanOrEqual(42)
+    // ask_connection is always among them: connecting is a first ask.
+    expect(offered.length).toBeLessThanOrEqual(43)
 })
 
 test('drops options filled with nothing and keeps what means something', () => {

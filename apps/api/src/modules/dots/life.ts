@@ -858,14 +858,12 @@ export function createDotLife(options: DotLifeOptions) {
             {
                 name: 'tell',
                 description:
-                    'Send them a message when they are not here. Only for something they would thank you for: a decision only they can take, something they can use, something that would cost them. Postdot looks again before it leaves and may refuse.',
+                    'Message them when they are not here, only for what they would thank you for. Postdot may refuse it.',
                 parameters: object(
                     {
-                        text: string(
-                            'What they read, in their language: short, complete on its own.'
-                        ),
+                        text: string('Short, complete on its own, in their language.'),
                         asked: string(
-                            'Only when they said they want to hear about this: the id between brackets of what you know that says so.'
+                            'Only when they asked to hear of this: the bracketed id that says so.'
                         ),
                     },
                     ['text']
@@ -881,7 +879,7 @@ export function createDotLife(options: DotLifeOptions) {
                         rhythm: { type: 'string', enum: ['once', 'daily', 'weekly'] },
                         at: string('YYYY-MM-DD HH:MM for once, HH:MM for daily and weekly.'),
                         weekday: { type: 'string', enum: [...weekdays] },
-                        why: string('What you will look at, in one sentence, in their language.'),
+                        why: string('What you will look at, in one sentence.'),
                         id: string('The wake-up to change.'),
                     },
                     ['rhythm', 'at', 'why']
@@ -902,12 +900,10 @@ export function createDotLife(options: DotLifeOptions) {
             {
                 name: 'remind',
                 description:
-                    'When they ask to be reminded of something: a promise Postdot keeps itself, at the minute, even if you are paused or they are away. Never set_wakeup for that, and never promise a reminder without this. With id, changes one they asked for, when they ask.',
+                    'When they ask to be reminded: Postdot keeps it itself, even if you are paused. Never set_wakeup for that, never promise without this.',
                 parameters: object(
                     {
-                        what: string(
-                            'What they will read then, in their language and with their words: “Approve the two closing posts”.'
-                        ),
+                        what: string('What they read then, in their words.'),
                         in_minutes: {
                             type: 'integer',
                             description: 'When they said in how long, from 1. Leave at out.',
@@ -933,7 +929,7 @@ export function createDotLife(options: DotLifeOptions) {
             {
                 name: 'watch',
                 description:
-                    'Be woken when something happens: a comment, a post that went out (published) or could not (failed), the results of each post some hours later, an article of a followed site.',
+                    'Be woken when: a comment arrives, a post is published or fails, results come in, or a followed site publishes.',
                 parameters: object(
                     {
                         for: { type: 'string', enum: [...watchKinds] },
@@ -945,7 +941,7 @@ export function createDotLife(options: DotLifeOptions) {
                         feed: string(
                             'For article: the site, by name or address; all when left out.'
                         ),
-                        why: string('Why it matters, in one sentence, in their language.'),
+                        why: string('Why it matters, in one sentence.'),
                     },
                     ['for', 'why']
                 ),
@@ -1070,7 +1066,7 @@ export function createDotLife(options: DotLifeOptions) {
             {
                 name: 'set_manner',
                 description:
-                    'When they ask you to be another way (briefer, more formal, warmer, funnier), write down how they want you to be, in one or two sentences, from what they said. It holds from now on, and they can read and change it. An empty text goes back to your usual way.',
+                    'When they ask you to be another way, write down how, in one or two sentences from their words. Empty goes back to your usual way.',
                 parameters: object({ manner: string('How they want you to be.') }, ['manner']),
                 async run(args) {
                     const dot = await memory.requireDot(dotId)
@@ -1090,7 +1086,7 @@ export function createDotLife(options: DotLifeOptions) {
             {
                 name: 'set_permissions',
                 description:
-                    'Change when you ask. each: before everything. essential: before publishing on your initiative. alone: act without asking. Copy their exact words, name one project or all. More freedom waits for their card.',
+                    'Change when you ask: each, essential, or alone. Copy their exact words, one project or all.',
                 parameters: object(
                     {
                         to: { type: 'string', enum: ['each', 'essential', 'alone'] },
@@ -1124,7 +1120,7 @@ export function createDotLife(options: DotLifeOptions) {
             {
                 name: 'set_initiative',
                 description:
-                    'How much you propose, from now on. less: they say that you propose, ask or write too much. more: they want ideas from you in general, or more of them; not one idea for one occasion. little, some, a_lot: they say themselves how much they want. Never for one post they refuse or criticize: that is about the post.',
+                    'How much you propose from now on, from their own words: less, more, or little/some/a_lot as they say. Never for one refused post.',
                 parameters: object(
                     {
                         to: { type: 'string', enum: ['less', 'more', 'little', 'some', 'a_lot'] },
