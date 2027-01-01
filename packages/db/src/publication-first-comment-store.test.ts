@@ -1062,6 +1062,34 @@ describe('publication first comment store', () => {
         }
     })
 
+    it('wakes the worker for a waiting comment whose parent was cancelled', async () => {
+        const fixture = await createFixture('waiting-cancelled')
+
+        try {
+            const store = createPublicationFirstCommentStore(fixture.database, {
+                policies: providerCommentPolicies,
+            })
+            await saveComment(fixture)
+            expect(await readRow(fixture)).toMatchObject({ state: 'waiting' })
+
+            await fixture.database.sql
+                .statement('update "publications" set "state" = ?1 where "id" = ?2')
+                .run('cancelled', fixture.publicationId)
+
+            // The parent will never publish, so no receipt can arm the
+            // comment: the worker must still wake to settle it as cancelled.
+            expect(await store.getNextEventAt(now)).toBe(now)
+            await store.reconcile(now + 1)
+            expect(await readRow(fixture)).toMatchObject({
+                state: 'cancelled',
+                lastError: 'The parent publication was cancelled',
+            })
+            expect(await store.getNextEventAt(now)).toBeNull()
+        } finally {
+            await closeTestDatabase(fixture.database)
+        }
+    })
+
     it('re-enables a suspended comment instead of swallowing the request', async () => {
         const fixture = await createFixture('suspended-enable')
 

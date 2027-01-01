@@ -466,6 +466,18 @@ export function createPublicationFirstCommentStore(
             where state = 'waiting'
               and not exists (select 1 from resource_lifecycles where kind = 'project' and resource_id = publication_first_comments.project_id and state <> 'active')
               and ${nativeReceiptProof}
+            union all
+            select ?1 as event_at
+            from publication_first_comments as comments
+            where comments.state in ('waiting', 'pending')
+              and not exists (select 1 from resource_lifecycles where kind = 'project' and resource_id = comments.project_id and state <> 'active')
+              and exists (
+                  select 1
+                  from publications
+                  where publications.project_id = comments.project_id
+                    and publications.id = comments.publication_id
+                    and publications.state = 'cancelled'
+              )
         ) as events
     `)
     const loadFirstCommentStatement = db.statement<
