@@ -72,7 +72,7 @@ const subjectNotes: Partial<Record<ToolSubject, string>> = {
     project_settings:
         '(read or change a project’s name, time zone, website, and icon taken from its website)',
     sources:
-        '(project websites, pages, GitHub/GitLab repositories, library files and notes: list, add, connect GitHub for private repositories or Notion, rename, read again, remove, mark as ours; not social profiles)',
+        '(project websites, pages, GitHub/GitLab repositories, library files and notes: list, add, connect GitHub for private repositories, Notion or Google Drive, rename, read again, remove, mark as ours; not social profiles)',
     inbox: '(public comments under published posts, and replies)',
     channel_health: '(whether the channels can still publish)',
     voice: '(propose a sentence that says how a project speaks)',
