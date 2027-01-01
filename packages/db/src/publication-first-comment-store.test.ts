@@ -1023,6 +1023,45 @@ describe('publication first comment store', () => {
         }
     })
 
+    it('lets an editor save again after a failed attempt', async () => {
+        const fixture = await createFixture('failed-resave')
+
+        try {
+            const store = createPublicationFirstCommentStore(fixture.database, {
+                policies: providerCommentPolicies,
+            })
+            await saveComment(fixture)
+            const publishedAt = now + 1_000
+            await publishNatively(fixture, { publishedAt })
+            await store.reconcile(publishedAt)
+            expect(await readRow(fixture)).toMatchObject({ state: 'pending' })
+
+            // A known dispatch failure (for example a rate limit) is recorded
+            // as failed: the comment definitely did not leave.
+            await fixture.database.sql
+                .statement(
+                    'update "publication_first_comments" set "state" = ?1, "last_error" = ?2 where "publication_id" = ?3'
+                )
+                .run('failed', 'Bluesky rate limited the comment', fixture.publicationId)
+
+            expect(await store.canConfigure(fixture.projectId, fixture.publicationId)).toBe(true)
+            const resent = await saveComment(fixture, {
+                expectedRevision: 1,
+                text: 'Thanks again',
+                at: publishedAt + 1_000,
+            })
+            expect(resent.kind).toBe('saved')
+            expect(await readRow(fixture)).toMatchObject({
+                state: 'pending',
+                text: 'Thanks again',
+                recordKey: 'comment1',
+                lastError: null,
+            })
+        } finally {
+            await closeTestDatabase(fixture.database)
+        }
+    })
+
     it('re-enables a suspended comment instead of swallowing the request', async () => {
         const fixture = await createFixture('suspended-enable')
 
