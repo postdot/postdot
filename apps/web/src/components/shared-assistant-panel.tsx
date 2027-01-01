@@ -26,7 +26,7 @@ import { Input } from '@postdot/ui/components/input'
 import { useSidebar } from '@postdot/ui/components/sidebar'
 import { Textarea } from '@postdot/ui/components/textarea'
 import { ArrowUpIcon } from '@solar-icons/react/linear/arrow-up'
-import { MentionCircleIcon } from '@solar-icons/react/linear/mention-circle'
+import { AtSignIcon } from '@solar-icons/react/linear/at-sign'
 import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
 import { UsersGroupRoundedIcon } from '@solar-icons/react/linear/users-group-rounded'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -875,7 +875,7 @@ export default function SharedAssistantPanel({
                                         disabled={busy}
                                         className="rounded-md text-muted-foreground hover:bg-surface-hover hover:text-foreground"
                                         onClick={() => setMentionPicker(!mentionPicker)}>
-                                        <MentionCircleIcon aria-hidden="true" className="size-4" />
+                                        <AtSignIcon aria-hidden="true" className="size-4" />
                                     </IconButton>
                                 ) : null}
                             </div>
