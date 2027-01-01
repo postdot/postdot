@@ -28,6 +28,13 @@ queues its existing sources again. A missing file fails independently. Renewal k
 the previous refresh token when Google omits a new one. Disconnect locally and revoke
 the app separately at Google. Revoking the app can affect other projects.
 
+The application is prepared where it is missed: an administrator finds the steps, the
+return address and the two fields in the panel of Google Drive, in the project or on
+the card of a conversation. A refusal at Google or Notion returns to that panel with a
+plain sentence, when the session and state are the person's own. The phone opens the
+panel of Studio in the browser, because Google returns to the browser that is signed
+in. The files are then chosen in the app.
+
 ## Google documentation read on 2027-01-01
 
 - [Picker redirect and selection](https://developers.google.com/workspace/drive/picker/guides/desktop-mobile-picker)

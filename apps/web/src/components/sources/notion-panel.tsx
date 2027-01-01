@@ -7,13 +7,14 @@ import { useDeferredValue, useState } from 'react'
 import {
     KeyForm,
     MakeKey,
-    Outside,
     Problem,
     ServicePanel,
     serviceRefusal,
+    useApproval,
     useServiceProject,
     useServices,
     type ServiceConnection,
+    type ServicePanelProps,
 } from '@/components/sources/service-parts'
 import { api } from '@/lib/api'
 import { useDashboardUserId } from '@/lib/dashboard-context'
@@ -36,16 +37,7 @@ export const NotionIcon = ({ className }: { readonly className?: string }) => (
 )
 
 /** Connects Notion to the project, then finds the pages that may be read. */
-export function NotionPanel({
-    sources,
-    onChanged,
-    ...panel
-}: {
-    readonly sources: readonly ProjectSourceRow[]
-    readonly reconnect: string | undefined
-    readonly onChanged: () => Promise<unknown>
-    readonly onClose: () => void
-}) {
+export function NotionPanel({ sources, onChanged, ...panel }: ServicePanelProps) {
     return (
         <ServicePanel
             {...panel}
@@ -76,33 +68,13 @@ export function NotionConnect({
 }) {
     const project = useServiceProject()
     const [withKey, setWithKey] = useState(false)
-    /** The address of Notion the person was sent to, once it is opened. */
-    const [address, setAddress] = useState<string | null>(null)
-    const [pending, setPending] = useState(false)
-    const [problem, setProblem] = useState<string | null>(null)
-    // Notion answers in the other tab: this one sees the connection appear.
-    const services = useServices(project.id, address !== null)
+    const approval = useApproval(
+        'notion',
+        () => api.startNotion(project.id, connectionId),
+        onConnected
+    )
+    const services = useServices(project.id)
     const hosted = services.data?.notion.oauthAvailable === true && !withKey
-    async function open() {
-        setPending(true)
-        setProblem(null)
-        // Opened by the press itself: a browser stops a tab that comes later.
-        const tab = window.open('', '_blank')
-        try {
-            const { authorizationUrl } = await api.startNotion(project.id, connectionId)
-            setAddress(authorizationUrl)
-            if (tab !== null) {
-                tab.opener = null
-                tab.location.href = authorizationUrl
-            }
-        } catch (error) {
-            tab?.close()
-            project.onRefused(error)
-            setProblem(serviceRefusal('notion', error))
-        } finally {
-            setPending(false)
-        }
-    }
     return (
         <div className="space-y-3">
             {connectionId === undefined ? null : (
@@ -110,24 +82,24 @@ export function NotionConnect({
             )}
             {hosted ? (
                 <>
-                    {problem === null ? null : <Problem>{problem}</Problem>}
+                    {approval.problem === null ? null : <Problem>{approval.problem}</Problem>}
                     <p role="status" className="text-sm">
                         {withFixedSpaces(
-                            address === null ? m.notion_access_note() : m.notion_waiting_message()
+                            approval.waiting ? m.notion_waiting_message() : m.notion_access_note()
                         )}
                     </p>
                     <div className="flex flex-wrap items-center gap-2">
-                        {address === null ? (
-                            <Button size="lg" disabled={pending} onClick={() => void open()}>
-                                {connectionId === undefined
-                                    ? m.provider_connect_title({ provider: 'Notion' })
-                                    : m.service_reconnect_button()}
-                            </Button>
-                        ) : (
-                            <Outside href={address}>
-                                {m.connect_open_again_button({ provider: 'Notion' })}
-                            </Outside>
-                        )}
+                        <Button
+                            size="lg"
+                            variant={approval.waiting ? 'secondary' : 'default'}
+                            disabled={approval.pending}
+                            onClick={() => void approval.open()}>
+                            {approval.waiting
+                                ? m.connect_open_again_button({ provider: 'Notion' })
+                                : connectionId === undefined
+                                  ? m.provider_connect_title({ provider: 'Notion' })
+                                  : m.service_reconnect_button()}
+                        </Button>
                         <Button size="lg" variant="ghost" onClick={() => setWithKey(true)}>
                             {m.notion_key_instead_button()}
                         </Button>

@@ -1734,6 +1734,50 @@ export const api = {
         )
     },
 
+    async startGoogleDrive(projectId: string, connectionId?: string) {
+        return unwrap(
+            await client.api.projects({ projectId }).services['google-drive'].authorize.post({
+                shareWithProject: true,
+                ...(connectionId === undefined ? {} : { connectionId }),
+            })
+        )
+    },
+
+    async listGoogleDriveFiles(projectId: string, connectionId: string) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .services['google-drive']({ connectionId })
+                .files.get()
+        )
+    },
+
+    async addGoogleDriveSource(projectId: string, connectionId: string, fileId: string) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .services['google-drive']({ connectionId })
+                .sources.post({ fileId })
+        )
+    },
+
+    async removeGoogleDriveConnection(projectId: string, connectionId: string) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .services['google-drive']({ connectionId })
+                .delete()
+        )
+    },
+
+    async readGoogleDriveApplication() {
+        return unwrap(await client.api.settings['google-drive'].get())
+    },
+
+    async saveGoogleDriveApplication(clientId: string, clientSecret: string) {
+        return unwrap(await client.api.settings['google-drive'].put({ clientId, clientSecret }))
+    },
+
     async createConnectionLink(
         projectId: string,
         channelId: string,

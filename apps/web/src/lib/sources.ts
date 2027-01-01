@@ -1,4 +1,9 @@
-import type { ProjectSourceProblem } from '@postdot/core'
+import {
+    projectServiceNames,
+    serviceOfSource,
+    type ProjectServiceId,
+    type ProjectSourceProblem,
+} from '@postdot/core'
 
 import { ApiError, type api } from '@/lib/api'
 import { createDateTimeFormatter } from '@/lib/format'
@@ -28,13 +33,13 @@ const problems: Readonly<Record<ProjectSourceProblem, () => string>> = {
 
 /** What a source waits for: a service to connect, or whose access ended. */
 export function needsService({ kind, address, state, problem, connectionId }: ProjectSourceRow): {
-    readonly service: 'github' | 'notion'
+    readonly service: ProjectServiceId
     readonly because: 'private' | 'expired'
 } | null {
     if (state !== 'failed') return null
     if (connectionId !== null)
         return problem === 'refused'
-            ? { service: kind === 'page' ? 'notion' : 'github', because: 'expired' }
+            ? { service: serviceOfSource({ kind, address }), because: 'expired' }
             : null
     return problem === 'repository_missing' && address?.startsWith('https://github.com/') === true
         ? { service: 'github', because: 'private' }
@@ -44,7 +49,7 @@ export function needsService({ kind, address, state, problem, connectionId }: Pr
 const problemOf = (source: ProjectSourceRow): string => {
     const needs = needsService(source)
     return needs?.because === 'expired'
-        ? m.service_expired_label({ service: needs.service === 'notion' ? 'Notion' : 'GitHub' })
+        ? m.service_expired_label({ service: projectServiceNames[needs.service] })
         : needs?.because === 'private'
           ? m.github_private_message()
           : source.connectionId !== null && source.problem === 'repository_missing'
@@ -109,6 +114,9 @@ export function sourcePlaceLabel({ kind, address }: ProjectSourceRow): string {
     if (kind === 'file') return m.source_file_label()
     if (kind === 'note' || address === null) return m.source_note_label()
     const url = new URL(address)
+    // Its address is a number: the name of the service says more.
+    if (kind === 'page' && serviceOfSource({ kind, address }) === 'google-drive')
+        return projectServiceNames['google-drive']
     return kind === 'page' ? `${url.host}${url.pathname}`.replace(/\/$/u, '') : url.host
 }
 

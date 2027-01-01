@@ -1,4 +1,4 @@
-import type { AssistantBlock, BlockPlace } from '@postdot/core'
+import { isProjectServiceId, type AssistantBlock, type BlockPlace } from '@postdot/core'
 import { Button, buttonVariants } from '@postdot/ui/components/button'
 import { Input } from '@postdot/ui/components/input'
 import { CheckIcon } from '@solar-icons/react/linear/check'
@@ -8,6 +8,11 @@ import { useEffect, useEffectEvent, useId, useMemo, useState, type ReactNode } f
 
 import { ChannelAvatar } from '@/components/identity-visuals'
 import { GitHubConnect, GitHubIcon, Repositories } from '@/components/sources/github-panel'
+import {
+    GoogleDriveConnect,
+    GoogleDriveFiles,
+    GoogleDriveIcon,
+} from '@/components/sources/google-drive-panel'
 import { NotionConnect, NotionIcon, NotionPages } from '@/components/sources/notion-panel'
 import {
     Outside,
@@ -62,7 +67,7 @@ export function ConnectCard({
         if (news !== null && hears) tell(news)
     }, [news, hears])
     const props = { block, place, onDone: setNews }
-    return block.what === 'github' || block.what === 'notion' ? (
+    return isProjectServiceId(block.what) ? (
         <ServiceCard {...props} service={block.what} />
     ) : (
         <AccountCard {...props} />
@@ -128,6 +133,8 @@ const Loading = () => (
         {m.common_loading()}
     </p>
 )
+
+const marks = { github: GitHubIcon, notion: NotionIcon, 'google-drive': GoogleDriveIcon } as const
 
 function ServiceCard({
     block: { projectId, projectName, about, askedAt },
@@ -211,16 +218,19 @@ function ServiceCard({
         const held = connections.find(row => row.service === service && row.state === 'active')
         if (about !== undefined && held !== undefined) await add(held.id)
     }
+    const Mark = marks[service]
     const choose = (held: ServiceConnection) =>
         service === 'github' ? (
             <Repositories connection={held} sources={rows} onChanged={refresh} />
+        ) : service === 'google-drive' ? (
+            <GoogleDriveFiles connection={held} sources={rows} onChanged={refresh} />
         ) : (
             <NotionPages connection={held} sources={rows} onChanged={refresh} />
         )
     return (
         <ServiceProjectProvider value={project}>
             <Frame
-                icon={service === 'github' ? <GitHubIcon /> : <NotionIcon />}
+                icon={<Mark />}
                 title={name}
                 about={about}
                 scope={<ServiceScope project={projectName} />}>
@@ -256,7 +266,9 @@ function ServiceCard({
                                 onClick={() => setChoosing(true)}>
                                 {service === 'github'
                                     ? m.github_find_label()
-                                    : m.notion_find_label()}
+                                    : service === 'notion'
+                                      ? m.notion_find_label()
+                                      : m.drive_choose_button()}
                             </Button>
                         ) : null}
                     </Done>
@@ -267,6 +279,8 @@ function ServiceCard({
                             connectionId={connection?.id}
                             onConnected={connected}
                         />
+                    ) : service === 'google-drive' ? (
+                        <GoogleDriveConnect connectionId={connection?.id} onConnected={connected} />
                     ) : (
                         <NotionConnect connectionId={connection?.id} onConnected={connected} />
                     )

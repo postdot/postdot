@@ -1,4 +1,5 @@
 // cspell:ignore lpignore
+import { projectServiceNames, type ProjectServiceId } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
 import {
     Dialog,
@@ -18,6 +19,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
     createContext,
     useContext,
+    useEffect,
+    useEffectEvent,
     useId,
     useMemo,
     useState,
@@ -34,14 +37,14 @@ import { withFixedSpaces } from '@/lib/typography'
 import * as m from '@/paraglide/messages.js'
 
 /**
- * What GitHub and Notion have in common, on the page of a project and on a card of a conversation:
+ * What the services have in common, on the page of a project and on a card of a conversation:
  * steps, a key that is typed once, and what the connection may read.
  */
 type Services = Awaited<ReturnType<(typeof api)['listProjectServices']>>
 export type ServiceConnection = Services['connections'][number]
 
-export const serviceNames = { github: 'GitHub', notion: 'Notion' } as const
-export type ServiceId = keyof typeof serviceNames
+export { projectServiceNames as serviceNames }
+export type ServiceId = ProjectServiceId
 
 interface ServiceProject {
     readonly id: string
@@ -58,17 +61,24 @@ export function useServiceProject(): ServiceProject {
     return project
 }
 
+/** Why the page of a service sent the person back without a connection. */
+export const approvalRefusal = (service: ServiceId, code: string): string =>
+    code === 'unavailable'
+        ? m.service_error_unreachable_message({ service: projectServiceNames[service] })
+        : m.service_refused_message({ service: projectServiceNames[service] })
+
 export const serviceRefusal = (service: ServiceId, error: unknown): string => {
-    const name = { service: serviceNames[service] }
+    const name = { service: projectServiceNames[service] }
     const said: Readonly<Record<string, () => string>> = {
         invalid_token: () => m.service_error_key_message(name),
         excess_permissions: m.service_error_rights_message,
         unavailable: () => m.service_error_unreachable_message(name),
         reconnect: () => m.service_expired_label(name),
-        forbidden: m.notion_other_person_message,
+        forbidden:
+            service === 'notion' ? m.notion_other_person_message : m.drive_other_person_message,
     }
     const known = error instanceof ApiError ? error.code : undefined
-    if (known === 'forbidden' && service !== 'notion') return sourceRefusal(error)
+    if (known === 'forbidden' && service === 'github') return sourceRefusal(error)
     return said[known ?? '']?.() ?? sourceRefusal(error)
 }
 
@@ -81,12 +91,71 @@ export function useServices(projectId: string, follow = false) {
     })
 }
 
+/**
+ * An approval given on the page of a service, in another tab. That tab ends on Studio, and this one
+ * sees the connection appear, or given again.
+ */
+export function useApproval(
+    service: ServiceId,
+    start: () => Promise<{ readonly authorizationUrl: string }>,
+    onApproved: () => Promise<unknown>
+) {
+    const project = useServiceProject()
+    /** What the connection was when the person left; null while nobody is waited for. */
+    const [left, setLeft] = useState<{ readonly grant: string | undefined } | null>(null)
+    const [pending, setPending] = useState(false)
+    const [problem, setProblem] = useState<string | null>(null)
+    const services = useServices(project.id, left !== null)
+    const held = services.data?.connections.find(row => row.service === service)
+    const grant = held?.state === 'active' ? `${held.id}:${held.expiresAt}` : undefined
+    const approved = left !== null && grant !== undefined && grant !== left.grant
+    const tell = useEffectEvent(() => {
+        setLeft(null)
+        void onApproved()
+    })
+    useEffect(() => {
+        if (approved) tell()
+    }, [approved])
+    async function open() {
+        setPending(true)
+        setProblem(null)
+        // Opened by the press itself: a browser stops a tab that comes later.
+        const tab = window.open('', '_blank')
+        try {
+            const { authorizationUrl } = await start()
+            setLeft({ grant })
+            if (tab !== null) {
+                tab.opener = null
+                tab.location.href = authorizationUrl
+            }
+        } catch (error) {
+            tab?.close()
+            project.onRefused(error)
+            setProblem(serviceRefusal(service, error))
+        } finally {
+            setPending(false)
+        }
+    }
+    return { open, waiting: left !== null, pending, problem }
+}
+
 /** Who will read it, and that nothing is written there. */
 export const ServiceScope = ({ project }: { readonly project: string }) => (
     <span className="block truncate text-[13px] font-normal text-muted-foreground">
         {m.service_scope_label({ project })}
     </span>
 )
+
+/** What the panel of every service is given by the page of the project. */
+export interface ServicePanelProps {
+    readonly sources: readonly ProjectSourceRow[]
+    /** The connection whose access ended and is given again. */
+    readonly reconnect: string | undefined
+    /** The person comes back from the page of the service without a connection: why. */
+    readonly refused?: string | undefined
+    readonly onChanged: () => Promise<unknown>
+    readonly onClose: () => void
+}
 
 /** One service on the page of the project, opened under what it reads. */
 export function ServicePanel({
@@ -95,19 +164,15 @@ export function ServicePanel({
     manageAddress,
     sources,
     reconnect,
+    refused,
     onChanged,
     onClose,
     connect,
     choose,
-}: {
+}: ServicePanelProps & {
     readonly service: ServiceId
     readonly icon: ReactNode
     readonly manageAddress: string
-    readonly sources: readonly ProjectSourceRow[]
-    /** The connection whose access ended and is given again. */
-    readonly reconnect: string | undefined
-    readonly onChanged: () => Promise<unknown>
-    readonly onClose: () => void
     readonly connect: (props: {
         readonly connectionId: string | undefined
         readonly onConnected: () => Promise<unknown>
@@ -118,9 +183,11 @@ export function ServicePanel({
     const client = useQueryClient()
     const services = useServices(project.id)
     const [again, setAgain] = useState(reconnect)
+    const [back, setBack] = useState(refused)
     const connection = services.data?.connections.find(row => row.service === service)
     const asked = again ?? (connection?.state === 'reconnect' ? connection.id : undefined)
     async function changed() {
+        setBack(undefined)
         await client.invalidateQueries({ queryKey: projectQueryKeys.services(project.id) })
         await onChanged()
     }
@@ -128,7 +195,7 @@ export function ServicePanel({
         () => ({ id: project.id, name: project.name, onRefused: access.reportRefusal }),
         [project.id, project.name, access.reportRefusal]
     )
-    const name = serviceNames[service]
+    const name = projectServiceNames[service]
     return (
         <ServiceProjectProvider value={about}>
             <SettingsCard>
@@ -137,7 +204,7 @@ export function ServicePanel({
                         {icon}
                         <h3 className="min-w-0 flex-1 truncate text-sm font-medium">
                             {name}
-                            {connection === undefined ? null : (
+                            {connection === undefined || connection.account === name ? null : (
                                 <span className="ms-2 font-normal text-muted-foreground">
                                     <bdi>{connection.account}</bdi>
                                 </span>
@@ -163,6 +230,9 @@ export function ServicePanel({
                             <CloseIcon aria-hidden="true" />
                         </IconButton>
                     </header>
+                    {back === undefined ? null : (
+                        <Problem>{approvalRefusal(service, back)}</Problem>
+                    )}
                     {services.isPending ? (
                         <p role="status" className="text-sm text-muted-foreground">
                             {m.common_loading()}
@@ -305,7 +375,7 @@ export function KeyForm({
                 <Button type="submit" size="lg" disabled={pending || key.trim() === ''}>
                     {reconnect
                         ? m.service_reconnect_button()
-                        : m.provider_connect_title({ provider: serviceNames[service] })}
+                        : m.provider_connect_title({ provider: projectServiceNames[service] })}
                 </Button>
             </div>
             {problem === null ? null : (
@@ -339,6 +409,14 @@ export const PrivateMark = () => (
     </>
 )
 
+const removals: Readonly<
+    Record<ServiceId, (projectId: string, connectionId: string) => Promise<unknown>>
+> = {
+    github: (...of) => api.removeGitHubConnection(...of),
+    notion: (...of) => api.removeNotionConnection(...of),
+    'google-drive': (...of) => api.removeGoogleDriveConnection(...of),
+}
+
 function Disconnect({
     service,
     manageAddress,
@@ -355,7 +433,7 @@ function Disconnect({
     readonly onReplace: () => void
 }) {
     const { id, onRefused } = useServiceProject()
-    const name = { service: serviceNames[service] }
+    const name = { service: projectServiceNames[service] }
     const [open, setOpen] = useState(false)
     const [pending, setPending] = useState(false)
     const [problem, setProblem] = useState<string | null>(null)
@@ -364,9 +442,7 @@ function Disconnect({
         setPending(true)
         setProblem(null)
         try {
-            await (service === 'github'
-                ? api.removeGitHubConnection(id, connection.id)
-                : api.removeNotionConnection(id, connection.id))
+            await removals[service](id, connection.id)
             setOpen(false)
             await onChanged()
         } catch (error) {
@@ -378,9 +454,14 @@ function Disconnect({
     }
     return (
         <>
-            <Button variant="ghost" size="sm" onClick={onReplace}>
-                {service === 'notion' ? m.service_reconnect_button() : m.service_other_key_button()}
-            </Button>
+            {/* Choosing other files at Google gives the access again. */}
+            {service === 'google-drive' ? null : (
+                <Button variant="ghost" size="sm" onClick={onReplace}>
+                    {service === 'notion'
+                        ? m.service_reconnect_button()
+                        : m.service_other_key_button()}
+                </Button>
+            )}
             <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
                 {m.service_disconnect_button()}
             </Button>

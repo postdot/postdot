@@ -640,7 +640,7 @@ function AddWords({
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12 }}>
                 {choice(icon('paperclip'), say('source_file_label'), () => void send())}
                 {choice(icon('note'), say('source_note_label'), () => setNote(''))}
-                {(['github', 'notion'] as const).map(service => (
+                {(Object.keys(serviceNames) as ServiceId[]).map(service => (
                     <Fragment key={service}>
                         {choice(
                             <ServiceMark service={service} color={theme.muted} />,
