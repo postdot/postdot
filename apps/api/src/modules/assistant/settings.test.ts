@@ -3,6 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import {
     createAssistantConnectionsStore,
     createAssistantConversationStore,
+    createAssistantUsageStore,
     createInstallationAssistantSettingsStore,
     createSecretCipher,
 } from '@postdot/db'
@@ -106,6 +107,29 @@ describe('assistant settings', () => {
 
             await service.save({ enabled: false, limits: defaultAssistantLimits })
             expect((await service.view()).source).toBe('database')
+            expect(service.current()).toBeUndefined()
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    test('a budget saved first does not turn off an Assistant set by the environment', async () => {
+        const initial = { provider: 'openrouter', model: 'gpt-5', apiKey: 'sk-or-env' } as const
+        const { database, connectionsStore, service } = await openService({ initial })
+        try {
+            await service.keepEffective()
+            await createAssistantUsageStore(database).updateBudgetSettings({
+                automationsPaused: true,
+            })
+            const restarted = await createAssistantSettingsService({ connectionsStore, initial })
+            expect(restarted.current()).toMatchObject({
+                defaultConnectionId: 'deployment',
+                defaultModel: 'gpt-5',
+            })
+            expect(restarted.current()?.connections[0]?.apiKey).toBe('sk-or-env')
+
+            await service.save({ enabled: false, limits: defaultAssistantLimits })
+            await service.keepEffective()
             expect(service.current()).toBeUndefined()
         } finally {
             await closeTestDatabase(database)
