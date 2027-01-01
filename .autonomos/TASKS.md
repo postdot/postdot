@@ -5,6 +5,7 @@
 > **Complexity:** [S] Small (1h), [M] Medium (4h), [L] Large (1-2 days), [XL] Huge (Planning req.)
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
+- [x] **[SERVICES-5]** Invited Slack channels for project sources ([ADR-128](decisions/ADR-128-slack-project-channels.md))
 - [x] **[SERVICES-4]** Google Drive files for project sources ([ADR-127](decisions/ADR-127-google-drive-project-files.md))
 - [x] **[SERVICES-3]** Connect GitHub, Notion and networks from a project or a conversation ([ADR-126](decisions/ADR-126-connections-in-a-conversation.md))
 

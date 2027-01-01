@@ -17,6 +17,7 @@ import type { NotionService } from './notion'
 import { readRepositorySource } from './repo-reader'
 import { ServiceError } from './service'
 import { readPageSource, readSiteSource, type ExistingDocumentValidator } from './site-reader'
+import type { SlackService } from './slack'
 import { SourceHttpError, type SourceHttpClient } from './source-http'
 import { ArchiveSecurityError } from './tar-stream'
 
@@ -35,6 +36,7 @@ export interface SourceRuntimeOptions {
     readonly store: ProjectSourceStore
     readonly github?: GitHubService
     readonly drive?: DriveService
+    readonly slack?: SlackService
     readonly notion?: NotionService
     readonly http: SourceHttpClient
     readonly mediaAssets?: Pick<MediaAssetStore, 'getAsset'>
@@ -214,7 +216,11 @@ export function createSourceRuntime(options: SourceRuntimeOptions) {
 
         if (source.kind === 'page' && source.credentialId !== null) {
             const reader =
-                serviceOfSource(source) === 'google-drive' ? options.drive : options.notion
+                serviceOfSource(source) === 'slack'
+                    ? options.slack
+                    : serviceOfSource(source) === 'google-drive'
+                      ? options.drive
+                      : options.notion
             if (!reader) throw new ServiceError('reconnect')
             const read = await reader.read(
                 source.projectId,

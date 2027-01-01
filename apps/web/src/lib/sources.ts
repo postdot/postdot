@@ -117,6 +117,8 @@ export function sourcePlaceLabel({ kind, address }: ProjectSourceRow): string {
     // Its address is a number: the name of the service says more.
     if (kind === 'page' && serviceOfSource({ kind, address }) === 'google-drive')
         return projectServiceNames['google-drive']
+    if (kind === 'page' && serviceOfSource({ kind, address }) === 'slack')
+        return projectServiceNames['slack']
     return kind === 'page' ? `${url.host}${url.pathname}`.replace(/\/$/u, '') : url.host
 }
 

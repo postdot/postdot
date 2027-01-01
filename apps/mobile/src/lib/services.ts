@@ -19,6 +19,7 @@ export interface ServiceConnection {
 }
 export interface ProjectServices {
     readonly deviceAvailable: boolean
+    readonly slack?: { readonly createUrl: string }
     readonly connections: readonly ServiceConnection[]
 }
 export interface DeviceCode {
@@ -161,6 +162,32 @@ export async function findDriveFiles(
     )
 }
 
+/** One page of the channels the bot was invited to; a cursor continues. */
+export async function findSlackPage(
+    connection: SharedConnection,
+    projectId: string,
+    held: ServiceConnection,
+    cursor?: string
+): Promise<{ readonly items: readonly Readable[]; readonly nextCursor: string | null }> {
+    const answer = (await read(
+        connection,
+        `${readableBase(projectId, held)}/channels` +
+            (cursor === undefined ? '' : `?cursor=${encodeURIComponent(cursor)}`)
+    )) as {
+        readonly channels: readonly { id: string; name: string; private: boolean }[]
+        readonly nextCursor: string | null
+    }
+    return {
+        items: answer.channels.map(({ id, name, private: closed }) => ({
+            id,
+            name: '#' + name,
+            address: `https://app.slack.com/client/${id}`,
+            private: closed,
+        })),
+        nextCursor: answer.nextCursor,
+    }
+}
+
 /** Adds it to what the project reads; the same one that failed as public gives its place. */
 export async function addReadable(
     connection: SharedConnection,
@@ -182,7 +209,9 @@ export async function addReadable(
                 ? { pageId: id }
                 : held.service === 'google-drive'
                   ? { fileId: id }
-                  : { repository: id }
+                  : held.service === 'slack'
+                    ? { channelId: id }
+                    : { repository: id }
         )
     } finally {
         queryCache.invalidate(queryKeys.projectSources(projectId))

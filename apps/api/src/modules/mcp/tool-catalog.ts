@@ -1621,6 +1621,9 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     { operationId: 'addGitHubSource', openWorld: true, confirm: true },
     { operationId: 'getGoogleDriveSettings' },
     { operationId: 'deleteGoogleDriveConnection', destructive: true, confirm: true },
+    { operationId: 'listSlackChannels', openWorld: true },
+    { operationId: 'addSlackSource', openWorld: true, confirm: true },
+    { operationId: 'deleteSlackConnection', destructive: true, confirm: true, openWorld: true },
     { operationId: 'deleteNotionConnection', destructive: true, confirm: true },
     { operationId: 'deleteGitHubConnection', destructive: true, confirm: true },
     // Project sources

@@ -178,6 +178,7 @@ import type { GitHubService } from '../sources/github'
 import type { DriveService } from '../sources/google-drive'
 import type { NotionService } from '../sources/notion'
 import { registerServiceRoutes } from '../sources/service-routes'
+import type { SlackService } from '../sources/slack'
 import { registerSourceRoutes } from '../sources/source-routes'
 import { registerUpdateNoticeRoutes } from '../updates/notice-routes'
 import type { UpdateStatusReader } from '../updates/release-check'
@@ -425,6 +426,7 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly feedResolveHostname?: CustomHttpEgressOptions['resolveHostname']
     readonly github?: GitHubService
     readonly drive?: DriveService
+    readonly slack?: SlackService
     readonly notion?: NotionService
     readonly sourceStore?: ProjectSourceStore
     readonly sourceResolveHostname?: CustomHttpEgressOptions['resolveHostname']
@@ -1238,6 +1240,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
         sources: sourceStore,
         github: options.github,
         drive: options.drive,
+        slack: options.slack,
         notion: options.notion,
         changed: options.onSourceChanged,
         now: options.now ?? Date.now,

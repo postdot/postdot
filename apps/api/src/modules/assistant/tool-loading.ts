@@ -106,7 +106,7 @@ const subjectNotes: Partial<Record<ToolSubject | keyof typeof dotToolSubjects, s
         '(set up a channel, rename, archive or restore it, its posting rhythm and usual times, connect an account)',
     project_settings: '(a project’s name, time zone, website, icon)',
     sources:
-        '(what you read: websites, GitHub, Notion, Drive, files: list, add, connect, rename, remove; not social profiles)',
+        '(what you read: websites, GitHub, Notion, Slack, Drive, files: list, add, connect, rename, remove; not social profiles)',
     inbox: '(comments people wrote under posts, and replies)',
     channel_health: '(whether the channels can still publish)',
     voice: '(propose a sentence that says how a project speaks)',

@@ -14,6 +14,7 @@ import {
     findDriveFiles,
     findGithubPage,
     findNotionPage,
+    findSlackPage,
     pollDevice,
     readServices,
     repositoryAddress,
@@ -179,6 +180,7 @@ export function ServicePanel({
                     about={about}
                     held={held}
                     device={service === 'github' && query.data.deviceAvailable}
+                    createUrl={query.data.slack?.createUrl}
                     busy={busy}
                     onKey={key =>
                         run(async () => {
@@ -324,6 +326,7 @@ function Connect({
     about,
     held,
     device,
+    createUrl,
     busy,
     onKey,
     onConnected,
@@ -334,6 +337,7 @@ function Connect({
     readonly about: string | undefined
     readonly held: ServiceConnection | undefined
     readonly device: boolean
+    readonly createUrl?: string
     readonly busy: boolean
     readonly onKey: (key: string) => Promise<boolean>
     readonly onConnected: () => void
@@ -342,6 +346,7 @@ function Connect({
     const [key, setKey] = useState('')
     const [withKey, setWithKey] = useState(false)
     const github = service === 'github'
+    const slack = service === 'slack'
     const open = (url: string) =>
         void Linking.openURL(url).catch(() => showToast(t('pub_action_failed')))
     return (
@@ -351,7 +356,9 @@ function Connect({
                     {say(
                         github
                             ? studioKey('github_reconnect_description')
-                            : studioKey('notion_reconnect_description')
+                            : slack
+                              ? studioKey('slack_reconnect_description')
+                              : studioKey('notion_reconnect_description')
                     )}
                 </Words>
             )}
@@ -366,7 +373,15 @@ function Connect({
                 <>
                     <Pressable
                         accessibilityRole="link"
-                        onPress={() => open(github ? newKeyAddress : integrationsAddress)}
+                        onPress={() =>
+                            open(
+                                github
+                                    ? newKeyAddress
+                                    : slack
+                                      ? (createUrl ?? 'https://api.slack.com/apps')
+                                      : integrationsAddress
+                            )
+                        }
                         style={({ pressed }) => ({
                             justifyContent: 'center',
                             minHeight: 48,
@@ -382,7 +397,9 @@ function Connect({
                             {say(
                                 github
                                     ? studioKey('github_key_create_button')
-                                    : studioKey('notion_key_create_button')
+                                    : slack
+                                      ? studioKey('slack_create_button')
+                                      : studioKey('notion_key_create_button')
                             )}
                         </Text>
                         <Words muted small>
@@ -390,7 +407,9 @@ function Connect({
                                 ? about === undefined
                                     ? say('github_key_create_message')
                                     : say('github_key_one_message', { repository: about })
-                                : say('notion_key_share_message')}
+                                : slack
+                                  ? say('slack_create_message')
+                                  : say('notion_key_share_message')}
                         </Words>
                     </Pressable>
                     <TextField
@@ -673,7 +692,8 @@ function Choose({
     const failedPage = useRef<number | null>(null)
     const github = service === 'github'
     const drive = service === 'google-drive'
-    const whole = github || drive
+    const slack = service === 'slack'
+    const whole = github || drive || slack
     // GitHub pages are asked as they are needed; Notion pages by title, once the typing pauses.
     const asked = whole ? '' : words.trim()
     const shown = (found ?? []).filter(
@@ -694,6 +714,12 @@ function Choose({
                 setFound(items)
                 setNextPage(null)
                 setNextCursor(null)
+            } else if (slack) {
+                const first = await findSlackPage(connection!, project.id, held)
+                if (!current()) return
+                setFound(first.items)
+                setNextPage(null)
+                setNextCursor(first.nextCursor)
             } else {
                 const first = await findNotionPage(connection!, project.id, held, asked)
                 if (!current()) return
@@ -725,6 +751,10 @@ function Choose({
                 failedPage.current = null
                 setFound(current => [...(current ?? []), ...page.items])
                 setNextPage(page.nextPage)
+            } else if (slack && nextCursor !== null) {
+                const page = await findSlackPage(connection!, project.id, held, nextCursor)
+                setFound(current => [...(current ?? []), ...page.items])
+                setNextCursor(page.nextCursor)
             } else if (!whole && nextCursor !== null) {
                 const page = await findNotionPage(connection!, project.id, held, asked, nextCursor)
                 setFound(current => [...(current ?? []), ...page.items])
@@ -739,6 +769,17 @@ function Choose({
         }
     }
     const loadNext = useEffectEvent(() => fetchNextPage())
+    async function fetchSlackFirst() {
+        try {
+            const first = await findSlackPage(connection!, project.id, held)
+            setFound(first.items)
+            setNextPage(null)
+            setNextCursor(first.nextCursor)
+            setProblem(null)
+        } catch (caught) {
+            setProblem(serviceRefusal(service, caught, say))
+        }
+    }
     // A typed name may be on a GitHub page that was not asked yet: ask on, without
     // retrying on its own a page that just failed (the button still retries it).
     useEffect(() => {
@@ -754,27 +795,33 @@ function Choose({
     }
     const label = say(github ? studioKey('github_find_label') : studioKey('notion_find_label'))
     const isHeld = (item: Readable) => {
-        const source = sources.find(({ address }) => same(address, item.address))
+        const source = sources.find(({ address }) =>
+            slack ? address?.endsWith('/' + item.id) === true : same(address, item.address)
+        )
         return source !== undefined && (source.connectionId != null || source.state !== 'failed')
     }
     const left = shown.filter(item => item.unreadable !== true && !isHeld(item))
     return (
         <View style={{ gap: 10 }}>
-            <Words muted small>
-                {github && found?.length === 0
-                    ? say('github_no_repositories_message')
-                    : say(
-                          github
-                              ? studioKey('github_repositories_description')
-                              : drive
-                                ? studioKey('drive_files_description')
-                                : studioKey('notion_pages_description'),
-                          {
-                              project: project.name,
-                          }
-                      )}
-            </Words>
-            {whole && (found?.length ?? 0) <= 8 ? null : (
+            {slack && found?.length === 0 ? null : (
+                <Words muted small>
+                    {github && found?.length === 0
+                        ? say('github_no_repositories_message')
+                        : say(
+                              github
+                                  ? studioKey('github_repositories_description')
+                                  : drive
+                                    ? studioKey('drive_files_description')
+                                    : slack
+                                      ? studioKey('slack_channels_description')
+                                      : studioKey('notion_pages_description'),
+                              {
+                                  project: project.name,
+                              }
+                          )}
+                </Words>
+            )}
+            {slack || (whole && (found?.length ?? 0) <= 8) ? null : (
                 <TextInput
                     accessibilityLabel={label}
                     placeholder={label}
@@ -819,6 +866,9 @@ function Choose({
                             }}>
                             {item.gone === true ? say('drive_file_gone_label') : item.name}
                         </Text>
+                        {slack && item.private === true ? (
+                            <SolarIcon name="lock" size={15} color={theme.muted} />
+                        ) : null}
                         {item.gone === true ? null : isRead || item.unreadable === true ? (
                             <Words muted small>
                                 {say(
@@ -852,6 +902,21 @@ function Choose({
                 <Words muted small>
                     {say('search_empty')}
                 </Words>
+            ) : null}
+            {slack ? (
+                <View style={{ gap: 8 }}>
+                    <Words>{say('slack_invite_message')}</Words>
+                    <ActionButton
+                        variant="ghost"
+                        label={say('slack_look_again_button')}
+                        loading={moreBusy}
+                        disabled={moreBusy}
+                        onPress={() => {
+                            setFound(null)
+                            void fetchSlackFirst()
+                        }}
+                    />
+                </View>
             ) : null}
             {drive && left.length > 1 ? (
                 <ActionButton

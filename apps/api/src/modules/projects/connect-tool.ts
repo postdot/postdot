@@ -1,3 +1,4 @@
+// cspell:words slackpost
 import {
     isProjectServiceId,
     looksLikeAssistantMemoryCredential,
@@ -60,7 +61,7 @@ const shown = (what: string) =>
 export const askConnectionTool: AssistantToolSpec<unknown> = {
     name: askConnectionToolName,
     description:
-        'Show a card where they connect GitHub, Notion, Google Drive or a posting account, and type the key there. Use it when they want to connect, or a private thing must be read.',
+        'Show a card where they connect GitHub, Notion, Slack, Google Drive or a posting account, and type the key there. Use it when they want to connect, or a private thing must be read.',
     parameters: {
         type: 'object',
         properties: {
@@ -68,7 +69,7 @@ export const askConnectionTool: AssistantToolSpec<unknown> = {
             what: {
                 type: 'string',
                 maxLength: 60,
-                description: `github, notion, google-drive, or the network (${networkExamples}, etc.).`,
+                description: `github, notion, google-drive, slack to read, slackpost to publish, or the network (${networkExamples}, etc.).`,
             },
             repository: {
                 type: 'string',
@@ -113,10 +114,10 @@ export const askConnectionTool: AssistantToolSpec<unknown> = {
             if (known !== undefined && known.state !== 'failed')
                 return `${about} is already among the sources of ${project.name} (id ${known.id}, ${known.state}). Nothing to connect.`
             return display(
-                `${shown(about === undefined ? projectServiceNames[service] : `GitHub and read ${about}`)}${service === 'google-drive' ? ' They choose the files at Google, then add them on this same card. Say that in a few words, and never that you will look for them.' : about === undefined ? ` You do not know which ${service === 'github' ? 'repository' : 'page'} it is: they choose it on this same card once connected. Say that in a few words, and never that you will look for it.` : ''}`,
+                `${shown(about === undefined ? projectServiceNames[service] : `GitHub and read ${about}`)}${service === 'slack' ? ' They invite the app to channels in Slack and choose which ones to share.' : service === 'google-drive' ? ' They choose the files at Google, then add them on this same card. Say that in a few words, and never that you will look for them.' : about === undefined ? ` You do not know which ${service === 'github' ? 'repository' : 'page'} it is: they choose it on this same card once connected. Say that in a few words, and never that you will look for it.` : ''}`,
                 {
                     ...card,
-                    what: service,
+                    what: service === 'slack' ? 'slack-read' : service,
                     ...(about === undefined ? {} : { about }),
                     askedAt: Date.now(),
                 }
@@ -132,10 +133,13 @@ export const askConnectionTool: AssistantToolSpec<unknown> = {
         const network =
             named?.executionMode === 'automatic' && named.providerId !== null
                 ? named.providerId
-                : resolveNetworkProfile(wanted, named?.profileId)
+                : resolveNetworkProfile(
+                      wanted.trim().toLowerCase() === 'slackpost' ? 'slack' : wanted,
+                      named?.profileId
+                  )
         if (!builtInProviderIds.has(network))
             throw new AssistantToolError(
-                `Say what to connect: github, notion, google-drive, or a network such as ${networkExamples}.`
+                `Say what to connect: github, notion, google-drive, slack to read, slackpost to publish, or a network such as ${networkExamples}.`
             )
         const label = platformLabel(network) ?? network
         const there = channels.filter(

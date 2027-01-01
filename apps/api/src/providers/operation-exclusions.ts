@@ -13,6 +13,7 @@ export const mcpExcludedOperationIds: Readonly<Record<string, string>> = {
     finishGoogleDriveAuthorization: 'Google returns to the connecting browser.',
     listGoogleDriveFiles: 'Only the connecting person sees unshared selections.',
     addGoogleDriveSource: 'Only the connecting person may share a file.',
+    connectSlackToken: 'A signed-in editor enters a private bot token.',
     connectNotionToken: 'A signed-in person enters a private integration secret.',
     startNotionAuthorization: 'A signed-in person authorizes their own workspace.',
     finishNotionAuthorization: 'Notion returns the person to their original browser session.',

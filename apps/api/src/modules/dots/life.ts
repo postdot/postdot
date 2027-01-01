@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 
 import {
+    serviceOfSource,
     ChannelProfileCompiler,
     extractTargetMediaReferences,
     formatAssistantLocalTime,
@@ -254,7 +255,7 @@ export interface DotLifeOptions {
 
 const plainly = ' Tell them plainly if they need to know.'
 
-/** What is private at GitHub, Notion or Google is connected on a card; its address alone opens nothing. */
+/** What is private at GitHub, Notion, Slack or Google is connected on a card; its address alone opens nothing. */
 function connectHint(address: string | null, problem: string | null): string {
     const host = address === null ? '' : new URL(address).hostname
     const what =
@@ -262,9 +263,11 @@ function connectHint(address: string | null, problem: string | null): string {
             ? `"github" and repository "${address!.slice('https://github.com/'.length)}"`
             : ['docs.google.com', 'drive.google.com'].includes(host)
               ? '"google-drive"'
-              : ['notion.so', 'www.notion.so'].includes(host)
-                ? '"notion"'
-                : undefined
+              : serviceOfSource({ kind: 'page', address }) === 'slack'
+                ? '"slack"'
+                : ['notion.so', 'www.notion.so'].includes(host)
+                  ? '"notion"'
+                  : undefined
     return what === undefined
         ? plainly
         : ` It is probably private: say so and call ask_connection with what ${what}, so they can connect it on a card.`

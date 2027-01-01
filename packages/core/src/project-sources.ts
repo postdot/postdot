@@ -13,12 +13,24 @@ export type ProjectSourceKind = (typeof projectSourceKinds)[number]
 export const projectServiceNames = {
     github: 'GitHub',
     notion: 'Notion',
+    slack: 'Slack',
     'google-drive': 'Google Drive',
 } as const
 export type ProjectServiceId = keyof typeof projectServiceNames
 
 export const isProjectServiceId = (value: unknown): value is ProjectServiceId =>
     typeof value === 'string' && Object.hasOwn(projectServiceNames, value)
+
+/**
+ * The service a card of a conversation connects, to read from it. Slack is also a network to
+ * publish on: its card to read has a name of its own, and "slack" alone is an account.
+ */
+export const serviceOfCard = (what: string): ProjectServiceId | undefined =>
+    what === 'slack-read'
+        ? 'slack'
+        : what !== 'slack' && isProjectServiceId(what)
+          ? what
+          : undefined
 
 /** The service a source is read through, once it has a connection. */
 export const serviceOfSource = ({
@@ -32,7 +44,10 @@ export const serviceOfSource = ({
         ? 'github'
         : address?.startsWith('https://drive.google.com/') === true
           ? 'google-drive'
-          : 'notion'
+          : address?.startsWith('https://app.slack.com/client/') ||
+              /^https:\/\/[a-z0-9-]+\.slack\.com\/archives\//iu.test(address ?? '')
+            ? 'slack'
+            : 'notion'
 
 export const projectSourceStates = ['reading', 'ready', 'partly_read', 'failed'] as const
 export type ProjectSourceState = (typeof projectSourceStates)[number]

@@ -171,6 +171,7 @@ import { createOidcSettingsService } from './modules/sign-in/oidc-settings'
 import { createGitHubService } from './modules/sources/github'
 import { createDriveService } from './modules/sources/google-drive'
 import { createNotionService } from './modules/sources/notion'
+import { createSlackService } from './modules/sources/slack'
 import { createSourceHttpClient } from './modules/sources/source-http'
 import { createSourceRuntime } from './modules/sources/source-runtime'
 import { createUsagePulseService } from './modules/usage-telemetry/pulse'
@@ -1497,6 +1498,7 @@ export async function assembleProductionApp(
         apiOrigin: config.auth.baseURL,
         webOrigin: config.web.origin,
     })
+    const slack = createSlackService(services, { ownOrigins: sourceOwnOrigins })
     const notion = createNotionService(services, {
         ownOrigins: sourceOwnOrigins,
         apiOrigin: config.auth.baseURL,
@@ -1505,6 +1507,7 @@ export async function assembleProductionApp(
     sourceRefreshRuntime = createSourceRuntime({
         github,
         drive,
+        slack,
         notion,
         store: createProjectSourceStore(database),
         http: createSourceHttpClient({ ownOrigins: sourceOwnOrigins }),
@@ -1525,6 +1528,7 @@ export async function assembleProductionApp(
     const baseApp = createApp({
         github,
         drive,
+        slack,
         notion,
         onSourceChanged: () => sourceRefreshRuntime?.nudge(),
         sourceOwnOrigins,

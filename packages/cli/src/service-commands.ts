@@ -102,14 +102,24 @@ export function registerServiceCommands(program: Command) {
             show(await result(api.put({ clientId, clientSecret })), options)
         })
     const notion = program.command('notion').description('Read selected Notion pages in a project.')
-    for (const provider of ['github', 'notion', 'google-drive'] as const) {
-        const group = provider === 'github' ? github : provider === 'notion' ? notion : drive
+    const slack = program.command('slack').description('Read channels shared with a Slack bot.')
+    for (const provider of ['slack', 'github', 'notion', 'google-drive'] as const) {
+        const group =
+            provider === 'slack'
+                ? slack
+                : provider === 'github'
+                  ? github
+                  : provider === 'notion'
+                    ? notion
+                    : drive
         const sharing =
-            provider === 'github'
-                ? githubSharing
-                : provider === 'google-drive'
-                  ? 'Google allows changes to chosen files. Postdot only reads them. Every project member and bot can read the files you add.'
-                  : 'Notion MCP may grant access to everything you see. Every project member and bot can read selected pages and child pages. Use a read-only internal integration for narrower access.'
+            provider === 'slack'
+                ? 'Editors can share any channel the bot belongs to with every project member and bot. Use a dedicated app.'
+                : provider === 'github'
+                  ? githubSharing
+                  : provider === 'google-drive'
+                    ? 'Google allows changes to chosen files. Postdot only reads them. Every project member and bot can read the files you add.'
+                    : 'Notion MCP may grant access to everything you see. Every project member and bot can read selected pages and child pages. Use a read-only internal integration for narrower access.'
         const project = (name: string) =>
             group.command(name).option('--project <id>', 'Project identifier')
         const human = (name: string) =>
@@ -148,6 +158,8 @@ export function registerServiceCommands(program: Command) {
                 )
                 return
             }
+            if (provider === 'slack')
+                throw new CliError('Use --token or --token-stdin.', 'invalid_input', 2)
             if (provider !== 'github') {
                 const start = await result(
                     api[provider].authorize.post({ shareWithProject: true, ...target })
@@ -186,6 +198,41 @@ export function registerServiceCommands(program: Command) {
                 )
             })
 
+        if (provider === 'slack') {
+            project('channels <connectionId>')
+                .option('--cursor <cursor>')
+                .action(async (connectionId: string, _local, command: Command) => {
+                    const options = command.optsWithGlobals<Args & { cursor?: string }>()
+                    const { client, projectId } = projectConnection(options)
+                    show(
+                        await result(
+                            client.api
+                                .projects({ projectId })
+                                .services.slack({ connectionId })
+                                .channels.get({
+                                    query: options.cursor ? { cursor: options.cursor } : {},
+                                })
+                        ),
+                        options
+                    )
+                })
+            project('add <connectionId> <channelId>').action(
+                async (connectionId: string, channelId: string, _local, command: Command) => {
+                    const options = command.optsWithGlobals<Args>()
+                    const { client, projectId } = projectConnection(options)
+                    show(
+                        await result(
+                            client.api
+                                .projects({ projectId })
+                                .services.slack({ connectionId })
+                                .sources.post({ channelId })
+                        ),
+                        options
+                    )
+                }
+            )
+            continue
+        }
         if (provider === 'google-drive') {
             human('files <connectionId>')
                 .description('Show file IDs from your last Google Picker visit.')

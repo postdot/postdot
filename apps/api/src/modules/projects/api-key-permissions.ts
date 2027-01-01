@@ -857,6 +857,16 @@ export function requiredApiKeyCapability(
         normalizedMethod === 'DELETE'
     )
         return 'project:manage'
+    if (resource === 'services' && detail[0] === 'slack') {
+        if (detail.length === 2 && normalizedMethod === 'DELETE') return 'project:manage'
+        if (
+            detail.length === 3 &&
+            ((detail[2] === 'channels' && normalizedMethod === 'GET') ||
+                (detail[2] === 'sources' && normalizedMethod === 'POST'))
+        )
+            return 'project:manage'
+        return null
+    }
     if (resource === 'services' && detail[0] === 'github') {
         if (detail.length === 1 && normalizedMethod === 'GET') return 'project:read'
         if (detail.length === 2 && normalizedMethod === 'DELETE') return 'project:manage'
