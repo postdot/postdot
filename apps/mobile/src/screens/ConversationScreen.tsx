@@ -2,7 +2,7 @@ import { displayAssistantReferences } from '@postdot/core'
 import { modelLabel, type AssistantPickerConnection } from '@postdot/core/assistant-models'
 import { useRouter } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { FlatList, Pressable, Text, View } from 'react-native'
+import { AppState, FlatList, Pressable, Text, View } from 'react-native'
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
@@ -57,12 +57,13 @@ import {
 import { parseAssistantBlocks } from '../lib/assistant-blocks'
 import { readChatStatus, type ModelChoice } from '../lib/assistant-chat'
 import { streamSharedEvents } from '../lib/assistant-stream'
+import { accountOf } from '../lib/connection'
 import { sameScope, scopeBody, scopeWords } from '../lib/conversation-scope'
 import { formatLocaleNumber } from '../lib/dates'
 import { replyRandomByte, replyRequestId } from '../lib/inbox'
 import { formatList } from '../lib/list-format'
 import { invalidateProjectQueries, queryCache, queryKeys } from '../lib/query-cache'
-import { useApp } from '../lib/state'
+import { messageDraftStore, useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
 import { fontFor, RADIUS } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
@@ -97,6 +98,36 @@ export function ConversationScreen({
     const [block, setBlock] = useState<AssistantBlockKind | null>(null)
     const [draft, setDraft] = useState('')
     const [sending, setSending] = useState(false)
+    // Unsent words kept on the device, text only, at the post composer's
+    // pace; sending clears them. Nothing is saved until the kept words had
+    // their chance to come back.
+    const draftReadyRef = useRef(false)
+    useEffect(() => {
+        if (connection === null) return
+        const scope = { account: accountOf(connection), conversation: `shared:${conversationId}` }
+        void messageDraftStore
+            .load(scope)
+            .then(text => {
+                draftReadyRef.current = true
+                if (text !== null) setDraft(current => (current === '' ? text : current))
+            })
+            .catch(() => {
+                draftReadyRef.current = true
+            })
+    }, [connection, conversationId])
+    useEffect(() => {
+        if (connection === null || !draftReadyRef.current) return
+        messageDraftStore.saveDebounced(
+            { account: accountOf(connection), conversation: `shared:${conversationId}` },
+            draft
+        )
+    }, [draft, connection, conversationId])
+    useEffect(() => {
+        const subscription = AppState.addEventListener('change', state => {
+            if (state !== 'active') void messageDraftStore.flush().catch(() => undefined)
+        })
+        return () => subscription.remove()
+    }, [])
     const [sendFailed, setSendFailed] = useState(false)
     const [stopping, setStopping] = useState(false)
     const [approvalBusy, setApprovalBusy] = useState<string | null>(null)
@@ -233,6 +264,13 @@ export function ConversationScreen({
         const content = applyMentionTokens(draft.trim(), mentionRefs)
         if (content.length === 0) return
         setDraft('')
+        if (connection !== null)
+            void messageDraftStore
+                .clear({
+                    account: accountOf(connection),
+                    conversation: `shared:${conversationId}`,
+                })
+                .catch(() => undefined)
         await sendText(content)
         setMentionRefs([])
     }

@@ -29,6 +29,7 @@ import { resolveProjectTimeZone } from './date-time'
 import { formatLocaleNumber } from './dates'
 import { isRtlLocale, resolveLocale, translate, type MessageKey, type MobileLocale } from './i18n'
 import { createIdeaOutbox } from './idea-outbox'
+import { createMessageDraftStore } from './message-draft'
 import { planningView, type PlanningView } from './planning-view'
 import { followProject } from './project-events'
 import {
@@ -69,6 +70,8 @@ export type { Connection } from './connection'
 
 const cacheStore = createCacheStore(queryCache, draftStorage)
 const ideaOutbox = createIdeaOutbox(draftStorage)
+/** Unsent words of bots and the Assistant, kept across a closed app. */
+export const messageDraftStore = createMessageDraftStore(draftStorage)
 
 interface AppState {
     readonly ready: boolean
@@ -568,6 +571,10 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
         }
         queryCache.clear()
         await cacheStore.erase()
+        // Unsent words go with the account they were typed for. A forced
+        // expiry keeps them (expireSession above does not erase), because
+        // the same person signs back in to finish them.
+        if (current !== null) await messageDraftStore.eraseAccount(accountOf(current))
         expiry.current.reset()
         setConnection(null)
         setProjectIdState(null)
