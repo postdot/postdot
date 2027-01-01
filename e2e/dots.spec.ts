@@ -531,7 +531,7 @@ test('one version is taken among several, replaced, planned, and still there aft
     }
 })
 
-test('a version taken without a channel is kept here, leads to the channels, then offers to plan', async ({
+test('a version taken without a channel is kept here, leads to the channels, then plans on a press', async ({
     page,
 }) => {
     test.setTimeout(90_000)
@@ -575,11 +575,32 @@ test('a version taken without a channel is kept here, leads to the channels, the
         await dialog.getByLabel(en.channel_name).fill('Bakery blog')
         await dialog.getByRole('button', { name: en.channel_create_button, exact: true }).click()
         await expect(dialog).toHaveCount(0)
+        // A second channel, archived before the press: it stays out of the placement.
+        const old = await page.request.post(`/api/projects/${projectId}/channels`, {
+            headers,
+            data: { name: 'Old blog', profile: 'manual-message' },
+        })
+        expect(old.status()).toBe(201)
+        const oldChannel = ((await old.json()) as { channel: { id: string; revision: number } })
+            .channel
+        const archived = await page.request.post(
+            `/api/projects/${projectId}/channels/${oldChannel.id}/archive`,
+            { headers, data: { expectedRevision: oldChannel.revision } }
+        )
+        expect(archived.status()).toBe(200)
         await page.goBack()
-        await expect(
-            versions.getByRole('button', { name: en.dot_card_schedule_button })
-        ).toBeVisible()
+        // Seen, not yet placed: the schedule press is what places it, on active channels only.
+        const schedule = versions.getByRole('button', { name: en.dot_card_schedule_button })
+        await expect(schedule).toBeVisible()
+        await expect(versions).toContainText(en.dot_card_unplanned_label)
         await expect(versions.getByRole('link', { name: en.channel_add })).toHaveCount(0)
+        await expect(versions).not.toContainText('Bakery blog')
+        await schedule.click()
+        await expect(versions).toContainText('Bakery blog')
+        await expect(versions).not.toContainText('Old blog')
+        await expect(schedule).toBeVisible()
+        await schedule.click()
+        await expect(versions).toHaveAttribute('data-post-versions', 'planned')
     } finally {
         await removeBots(page, headers)
         model.close()

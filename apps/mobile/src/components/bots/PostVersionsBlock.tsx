@@ -6,14 +6,14 @@ import {
     type PostVersions,
 } from '@postdot/core'
 import { useRouter } from 'expo-router'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Pressable, Text, View } from 'react-native'
 
 import { channelImageSource, CadenceConflictError, listChannels } from '../../lib/api'
 import { askBefore } from '../../lib/ask'
 import { formatScheduledDateTime } from '../../lib/dates'
 import { changePostVersions, placePostVersions, readPostVersions } from '../../lib/post-versions'
-import { queryCache, queryKeys } from '../../lib/query-cache'
+import { queryKeys } from '../../lib/query-cache'
 import { useApp } from '../../lib/state'
 import { contentTextStyle } from '../../lib/text-direction'
 import { fontFor, RADIUS } from '../../lib/theme'
@@ -35,7 +35,7 @@ function useVersions(projectId: string, id: string, moved: unknown) {
         connection => readPostVersions(connection, projectId, id),
         moved
     )
-    const { say, t, connection } = useApp()
+    const { say, t } = useApp()
     const set =
         live.value &&
         namedVersions(live.value, {
@@ -80,18 +80,9 @@ function useVersions(projectId: string, id: string, moved: unknown) {
     return {
         ...live,
         value: set,
-        /** Moves a channel-less set onto channels that exist now; silence when it cannot. */
-        place: async (channelIds: readonly string[]) => {
-            if (connection === null || set === undefined) return
-            try {
-                queryCache.set(
-                    queryKeys.postVersions(projectId, id),
-                    await placePostVersions(connection, set, channelIds)
-                )
-            } catch {
-                // Read-only here, or already placed: the card stays as it is.
-            }
-        },
+        /** Moves a channel-less set onto the given channels, as a press of the card asks. */
+        place: (channelIds: readonly string[]) =>
+            void live.change(connection => placePostVersions(connection, set!, channelIds)),
         plan: () => void plan(),
         take: (position: number) =>
             void live.change(connection =>
@@ -484,18 +475,29 @@ function Others({
 function Taken({
     set,
     pending,
+    activeChannelIds,
+    onPlace,
     onPlan,
     onLeave,
 }: {
     readonly set: PostVersions
     readonly pending: boolean
+    /** The project's active channels, while its list is known; undefined until it is. */
+    readonly activeChannelIds: readonly string[] | undefined
+    /** Places the taken text on the active channels, as the schedule press asks. */
+    readonly onPlace: () => void
     readonly onPlan: () => void
     readonly onLeave: () => void
 }) {
-    const { say, theme, openPublication } = useApp()
+    const { say, theme, openPublication, projectId, setProjectId } = useApp()
     const router = useRouter()
     const version = set.versions[set.chosen!]!
     const hasChannels = set.channels.length > 0
+    const canPlace =
+        set.state === 'taken' &&
+        !hasChannels &&
+        activeChannelIds !== undefined &&
+        activeChannelIds.length > 0
     const groups = new Map<string, PostVersionChannel[]>()
     if (hasChannels) {
         for (const channel of set.channels) {
@@ -536,7 +538,7 @@ function Taken({
             ))}
             <Quiet>
                 {waits
-                    ? hasChannels
+                    ? hasChannels || canPlace
                         ? say('dot_card_unplanned_label')
                         : say('versions_no_channel_label')
                     : set.state === 'planned'
@@ -545,11 +547,25 @@ function Taken({
             </Quiet>
             {set.state === 'published' ? null : (
                 <View style={actionRow}>
-                    {waits && !hasChannels ? (
+                    {canPlace ? (
+                        <ActionButton
+                            label={say('dot_card_schedule_button')}
+                            disabled={pending}
+                            style={actionKey}
+                            onPress={onPlace}
+                        />
+                    ) : waits && !hasChannels ? (
                         <ActionButton
                             label={say('channel_add')}
                             style={actionKey}
-                            onPress={() => router.push('/channels')}
+                            onPress={() => {
+                                void (async () => {
+                                    // The channels of the post's project, not of the open one.
+                                    if (set.projectId !== projectId)
+                                        await setProjectId(set.projectId)
+                                    router.push('/channels')
+                                })()
+                            }}
                         />
                     ) : null}
                     {waits && hasChannels ? (
@@ -596,23 +612,15 @@ export function PostVersionsBlock({
     const { say, t, theme, locale, client } = useApp()
     const live = useVersions(projectId, versionsId, place.moved)
     const set = live.value
-    // Taken while the project had no channel: once one exists, the taken text moves
-    // onto the project's channels so that planning is offered without a reload.
+    // Taken while the project had no channel: the press that follows places it on
+    // the project's active channels. Showing the card never writes.
     const channelsQuery = useCachedQuery(
         client === null ? null : queryKeys.channels(projectId),
         async () => listChannels(client!, projectId)
     )
-    const placed = useRef<string | null>(null)
-    const placeOnChannels = live.place
-    useEffect(() => {
-        if (!set || set.chosen === null || set.channels.length > 0) return
-        const ids = (channelsQuery.data ?? []).map(channel => channel.id)
-        if (ids.length === 0) return
-        const attempt = `${set.id}:${set.revision}:${ids.join(',')}`
-        if (placed.current === attempt) return
-        placed.current = attempt
-        void placeOnChannels(ids)
-    }, [set, channelsQuery.data, placeOnChannels])
+    const activeChannelIds = channelsQuery.data
+        ?.filter(channel => channel.state === 'active')
+        .map(channel => channel.id)
     if (live.missing) return <Quiet>{say('versions_missing_message')}</Quiet>
     if (set === undefined) return <Quiet>{t('common_loading')}</Quiet>
     const taken = set.chosen !== null
@@ -640,6 +648,10 @@ export function PostVersionsBlock({
                     <Taken
                         set={set}
                         pending={live.pending}
+                        activeChannelIds={activeChannelIds}
+                        onPlace={() => {
+                            if (activeChannelIds !== undefined) live.place(activeChannelIds)
+                        }}
                         onPlan={live.plan}
                         onLeave={live.leave}
                     />
