@@ -99,6 +99,7 @@ export function ServicePanel({
         setBusy(true)
         setProblem(null)
         const notAdded: string[] = []
+        let why = ''
         let addedAny = false
         for (const [index, item] of items.entries()) {
             try {
@@ -116,6 +117,7 @@ export function ServicePanel({
                     break
                 }
                 notAdded.push(item.name ?? item.id)
+                why = serviceRefusal(service, caught, say)
                 // The project limit ends the round; any other failure skips only this
                 // file and goes on with the next ones.
                 if (caught instanceof MobileApiError && caught.code === 'source_limit_reached') {
@@ -126,7 +128,11 @@ export function ServicePanel({
         }
         if (addedAny) onGiven?.()
         if (notAdded.length > 0)
-            setProblem(say('drive_not_added_message', { names: notAdded.join(', ') }))
+            setProblem(
+                items.length === 1
+                    ? why
+                    : `${why} ${say('drive_not_added_message', { names: notAdded.join(', ') })}`
+            )
         setBusy(false)
     }
     async function connected() {
@@ -552,7 +558,8 @@ function WithCode({
                             if (
                                 caught instanceof MobileApiError &&
                                 caught.status >= 400 &&
-                                caught.status < 500
+                                caught.status < 500 &&
+                                caught.status !== 429
                             ) {
                                 setCode(null)
                                 setProblem(

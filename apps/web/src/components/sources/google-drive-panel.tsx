@@ -160,12 +160,14 @@ export function GoogleDriveFiles({
         setAdding(true)
         setProblem(null)
         const notAdded: string[] = []
+        let why = ''
         for (const id of ids) {
             try {
                 await api.addGoogleDriveSource(project.id, connection.id, id)
             } catch (error) {
                 project.onRefused(error)
                 notAdded.push(nameOf(id))
+                why = serviceRefusal(service, error)
                 // The project limit ends the round: the rest cannot be added either.
                 // Any other failure skips only this file and goes on with the next.
                 if (error instanceof ApiError && error.code === 'source_limit_reached') {
@@ -175,7 +177,11 @@ export function GoogleDriveFiles({
             }
         }
         if (notAdded.length > 0)
-            setProblem(m.drive_not_added_message({ names: notAdded.join(', ') }))
+            setProblem(
+                ids.length === 1
+                    ? why
+                    : `${why} ${m.drive_not_added_message({ names: notAdded.join(', ') })}`
+            )
         await onChanged()
         setAdding(false)
     }

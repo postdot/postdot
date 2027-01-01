@@ -174,7 +174,12 @@ function WithCode({
                             // A flow the server no longer knows, or a definite refusal, ends
                             // the waiting. A network failure or an unavailable answer (5xx)
                             // retries: the code still stands.
-                            if (error instanceof ApiError && error.status < 500) {
+                            if (
+                                error instanceof ApiError &&
+                                error.status >= 400 &&
+                                error.status < 500 &&
+                                error.status !== 429
+                            ) {
                                 setProblem(
                                     error.code === 'not_found'
                                         ? m.github_code_refused_message()

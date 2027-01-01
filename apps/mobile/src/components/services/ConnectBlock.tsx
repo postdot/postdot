@@ -162,13 +162,11 @@ function ServiceCard({
     /** Something was added on this card: the news is told once it is read. */
     const here = useRef(false)
     const sources = query.data?.sources ?? []
-    const activeConnection = services.data?.connections.find(
-        row => row.service === service && row.state === 'active'
-    )
+    const held = services.data?.connections.find(row => row.service === service)
     const given = sources.filter(
         source =>
             source.connectionId != null &&
-            source.connectionId === activeConnection?.id &&
+            source.connectionId === held?.id &&
             (about === undefined
                 ? source.createdAt >= askedAt && serviceOfSource(source) === service
                 : same(source.address, repositoryAddress(about)))
@@ -199,7 +197,8 @@ function ServiceCard({
             title={serviceNames[service]}
             about={about}
             scope={say('service_scope_label', { project: projectName })}>
-            {query.data === undefined ? (
+            {query.data === undefined ||
+            (services.data === undefined && services.error === null) ? (
                 query.error === null ? (
                     <LoadingRow label={t('common_loading')} />
                 ) : (
