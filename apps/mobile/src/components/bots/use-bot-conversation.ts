@@ -1,9 +1,16 @@
 import { looksInSources, type ActivityView } from '@postdot/core/assistant-conversation'
-import { mergeNewest, mergeOlder, type DotConversation } from '@postdot/core/bot-conversation'
+import {
+    mergeAround,
+    mergeNewer,
+    mergeNewest,
+    mergeOlder,
+    type DotConversation,
+    type DotLine,
+} from '@postdot/core/bot-conversation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { followBots } from '../../lib/assistant-stream'
-import { readBotLines } from '../../lib/bots'
+import { readBotLines, readBotLinesAfter, readBotLinesAround } from '../../lib/bots'
 import { queryCache, queryKeys } from '../../lib/query-cache'
 import { useApp } from '../../lib/state'
 import { useCachedQuery } from '../../lib/use-query'
@@ -51,6 +58,49 @@ export function useBotConversation(botId: string, inFront: boolean) {
                 reading.current = null
             })
         return reading.current
+    }, [connection, botId, key])
+
+    const readingNewer = useRef<Promise<boolean> | null>(null)
+    /** Reads one more page towards the newest, after a jump to an old one. */
+    const readNewer = useCallback((): Promise<boolean> => {
+        readingNewer.current ??= (async () => {
+            const known = queryCache.peek<DotConversation>(key)
+            if (connection === null || known?.hasNewer !== true) return false
+            const page = await readBotLinesAfter(connection, botId, known.lines.at(-1)?.id ?? 0)
+            const now = queryCache.peek<DotConversation>(key)
+            // They jumped somewhere else meanwhile.
+            if (now?.lines.at(-1)?.id !== known.lines.at(-1)?.id) return false
+            queryCache.set(key, mergeNewer(now!, page))
+            return true
+        })()
+            .catch(() => false)
+            .finally(() => {
+                readingNewer.current = null
+            })
+        return readingNewer.current
+    }, [connection, botId, key])
+
+    const jumped = useRef(0)
+    /** Reads the page that holds a line, or a day; null when nobody answered or they went elsewhere. */
+    const jumpTo = useCallback(
+        async (to: number | { readonly at: number }): Promise<readonly DotLine[] | null> => {
+            if (connection === null) return null
+            const turn = ++jumped.current
+            const page = await readBotLinesAround(connection, botId, to).catch(() => null)
+            if (page === null || turn !== jumped.current) return null
+            queryCache.set(key, mergeAround(page))
+            return page.lines
+        },
+        [connection, botId, key]
+    )
+    /** Comes back to the newest page, letting the one that was read go. */
+    const goNewest = useCallback(async (): Promise<boolean> => {
+        if (connection === null) return false
+        const turn = ++jumped.current
+        const page = await readBotLines(connection, botId).catch(() => null)
+        if (page === null || turn !== jumped.current) return false
+        queryCache.set(key, mergeNewest(undefined, page))
+        return true
     }, [connection, botId, key])
 
     const [live, setLive] = useState(QUIET)
@@ -103,5 +153,5 @@ export function useBotConversation(botId: string, inFront: boolean) {
         }
     }, [connection, botId, inFront])
 
-    return { lines, readOlder, live, connected }
+    return { lines, readOlder, readNewer, jumpTo, goNewest, live, connected }
 }

@@ -1809,6 +1809,7 @@ describe('Postdot API', () => {
                 '/api/assistant/dots/{id}/pause',
                 '/api/assistant/dots/{id}/resume',
                 '/api/assistant/dots/{id}/lines',
+                '/api/assistant/dots/{id}/lines/search',
                 '/api/assistant/dots/{id}/messages',
                 '/api/assistant/dots/{id}/cards',
                 '/api/assistant/dots/{id}/cards/{card}',

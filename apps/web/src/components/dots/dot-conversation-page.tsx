@@ -24,7 +24,9 @@ import { DocumentTextIcon } from '@solar-icons/react/linear/document-text'
 import { GlobalIcon } from '@solar-icons/react/linear/global'
 import { GraphUpIcon } from '@solar-icons/react/linear/graph-up'
 import { LetterIcon } from '@solar-icons/react/linear/letter'
+import { MagnifierIcon } from '@solar-icons/react/linear/magnifier'
 import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
+import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
 import { useMutation } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import {
@@ -41,6 +43,7 @@ import {
 } from 'react'
 
 import { AssistantBlockView } from '@/components/assistant-block'
+import { CopyMessageButton } from '@/components/assistant-copy-button'
 import { AssistantMarkdown } from '@/components/assistant-markdown'
 import { AssistantUserMessage } from '@/components/assistant-message-parts'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
@@ -48,6 +51,7 @@ import { AssistantPaneControls } from '@/components/assistant-workspace-controls
 import { FaceOf } from '@/components/dot-face'
 import { DotCardView } from '@/components/dots/dot-card'
 import { DotComposer } from '@/components/dots/dot-composer'
+import { DotFindBar, type DotFind } from '@/components/dots/dot-find-bar'
 import {
     estimateLineHeight,
     lineGapPx,
@@ -57,6 +61,7 @@ import {
     type LineRange,
 } from '@/components/dots/dot-line-window'
 import { RemoveDot } from '@/components/dots/dot-remove'
+import { useFoundWords } from '@/components/dots/found-words'
 import { useDotConversation, useOnline } from '@/components/dots/use-dot-conversation'
 import { EmptyState } from '@/components/empty-state'
 import { VersionsLeftAnswers } from '@/components/post-versions'
@@ -64,7 +69,6 @@ import { SourcePagesLine } from '@/components/sources/source-pages'
 import { api } from '@/lib/api'
 import { assistantActionLabel } from '@/lib/assistant-action-labels'
 import { assistantProjectPath } from '@/lib/assistant-block-navigation'
-import { copyToClipboard } from '@/lib/clipboard'
 import { useDashboardGlobal, useIsLabsFeatureEnabled } from '@/lib/dashboard-context'
 import { readDashboardScope } from '@/lib/dashboard-scope'
 import { formatViewerDateTime, getBrowserTimeZone } from '@/lib/date-time'
@@ -92,6 +96,7 @@ import {
 } from '@/lib/dots'
 import { createDateTimeFormatter, formatList } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { getModifierKey } from '@/lib/shortcuts'
 import * as m from '@/paraglide/messages.js'
 
 /** The projects the dot takes care of, among those the person can open. */
@@ -228,6 +233,9 @@ function Cause({
     )
 }
 
+/** Given the focus, read on from the top of the screen, or only shown while they type elsewhere. */
+type Reach = 'focus' | 'top' | 'center'
+
 interface Place {
     readonly line: string
     readonly top: number
@@ -245,6 +253,8 @@ function placeIn(element: HTMLElement, fromEnd: number): Place {
     }
     return { line: '', top: 0, fromEnd }
 }
+
+const nothingFound: DotFind = { words: '', line: undefined }
 
 function Conversation({
     dot,
@@ -288,6 +298,12 @@ function Conversation({
     /** How far from the end the person reads; the end follows what arrives. */
     const fromEnd = useRef(target === undefined ? (readingPlaces.get(dot.id)?.fromEnd ?? 0) : 0)
     const [away, setAway] = useState(false)
+    const [finding, setFinding] = useState(false)
+    const [find, setFind] = useState<DotFind>(nothingFound)
+    const findField = useRef<HTMLInputElement>(null)
+    useFoundWords(scroller, find)
+    /** Where the unread lines started when they came in; it stays while they are here. */
+    const [unreadFrom] = useState(() => dot.unread?.lineId)
     const [erasing, setErasing] = useState<DotLine>()
     const [gone, setGone] = useState(false)
     const [removing, setRemoving] = useState(false)
@@ -296,6 +312,11 @@ function Conversation({
     const project = projects.find(item => item.id === remembered) ?? projects[0]
     const running = live.running || dot.working !== null
     const last = known?.lines.at(-1)
+    // Under what they had read; nothing to tell apart when all of it is new.
+    const unreadLine =
+        unreadFrom === undefined || (shown[0]?.id ?? Infinity) >= unreadFrom
+            ? undefined
+            : shown.find(line => line.id >= unreadFrom && line.author !== 'person')?.id
     const atNewest = known?.hasNewer !== true
 
     // Only the lines near the screen are drawn. The heights of drawn lines are
@@ -536,13 +557,15 @@ function Conversation({
         return () => document.removeEventListener('visibilitychange', read)
     }, [visible, unread, newest, address, client])
 
-    /** Once the line is drawn, center it and give it the focus. */
-    async function bringToView(id: number): Promise<boolean> {
+    /** Once the line is drawn, center it and give it the focus, or read on from it. */
+    async function bringToView(id: number, how: Reach = 'focus'): Promise<boolean> {
         for (let tries = 0; tries < 12; tries++) {
             const element = scroller.current?.querySelector<HTMLElement>(`[data-line="${id}"]`)
             if (element !== null && element !== undefined) {
-                element.scrollIntoView({ block: 'center' })
-                element.focus({ preventScroll: true })
+                element.scrollIntoView({ block: how === 'top' ? 'start' : 'center' })
+                // Its day, or the mark of what is new, stays visible over it.
+                if (how === 'top') scroller.current!.scrollTop -= 46
+                if (how === 'focus') element.focus({ preventScroll: true })
                 return true
             }
             await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 30)))
@@ -551,11 +574,11 @@ function Conversation({
     }
 
     /** Goes to a line already read, placing the window on it first. */
-    async function goToLine(id: number): Promise<boolean> {
+    async function goToLine(id: number, how: Reach = 'focus'): Promise<boolean> {
         jumping.current = true
         setAround(id)
         try {
-            return await bringToView(id)
+            return await bringToView(id, how)
         } finally {
             jumping.current = false
             setAround(undefined)
@@ -610,39 +633,29 @@ function Conversation({
     }
 
     /**
-     * A link to a line reads the page that holds it directly. From there the
-     * past and the newest are read page by page, as the person goes.
+     * Goes to a line wherever it is, reading the page that holds it directly. From there the
+     * past and the newest are read page by page, as the person goes. False when it was erased.
      */
+    async function reach(id: number, how: Reach): Promise<boolean> {
+        const current = client.getQueryData<DotConversation>(dotLinesKey(dot.id))
+        const isHere = current?.lines.some(line => line.id === id) === true
+        if (!isHere) jumping.current = true
+        const all = isHere ? current.lines : (await jumpToLine(id))?.lines
+        // A step nobody sees, or a line that was erased: its neighbor is shown.
+        const seen = shownLines(all ?? [])
+        const near =
+            seen.find(line => line.id === id) ?? seen.find(line => line.id > id) ?? seen.at(-1)
+        if (near === undefined) {
+            jumping.current = false
+            return all === undefined
+        }
+        await goToLine(near.id, how)
+        return all!.some(line => line.id === id)
+    }
+
     const reached = useRef<number | undefined>(undefined)
     const onTarget = useEffectEvent((id: number) => {
-        void (async () => {
-            const current = client.getQueryData<DotConversation>(dotLinesKey(dot.id))
-            if (current?.lines.some(line => line.id === id)) {
-                setGone(false)
-                await goToLine(id)
-                return
-            }
-            jumping.current = true
-            setAround(id)
-            const page = await jumpToLine(id)
-            if (page === null) {
-                jumping.current = false
-                setAround(undefined)
-                return
-            }
-            // The page asked for holds the line or its neighbors: it was erased.
-            const near =
-                page.lines.find(line => line.id === id) ??
-                page.lines.find(line => line.id > id) ??
-                page.lines.at(-1)
-            setGone(near?.id !== id)
-            if (near === undefined) {
-                jumping.current = false
-                setAround(undefined)
-                return
-            }
-            await goToLine(near.id)
-        })()
+        void reach(id, 'focus').then(isThere => setGone(!isThere))
     })
     const loaded = known !== undefined
     useEffect(() => {
@@ -650,6 +663,98 @@ function Conversation({
         reached.current = target
         onTarget(target)
     }, [target, loaded])
+
+    /** Goes to the first line said from the start of a day on. */
+    async function goToDay(at: number) {
+        const current = client.getQueryData<DotConversation>(dotLinesKey(dot.id))
+        const loaded = current?.lines ?? []
+        const from = (all: readonly DotLine[]) =>
+            shownLines(all).find(line => line.saidAt >= at) ?? shownLines(all).at(-1)
+        const read =
+            current !== undefined &&
+            ((loaded[0]?.saidAt ?? Infinity) < at || current.complete) &&
+            ((loaded.at(-1)?.saidAt ?? 0) >= at || current.hasNewer !== true)
+        let line = read ? from(loaded) : undefined
+        if (!read) {
+            jumping.current = true
+            const page = await jumpToLine({ at })
+            line = page === null ? undefined : from(page.lines)
+        }
+        if (line === undefined) {
+            jumping.current = false
+            return
+        }
+        // Nothing to say that a line is missing: a day without a word leads to the next one.
+        await goToLine(line.id, 'top')
+    }
+
+    // Coming back after a while, they read on from the first line they did not see. When all of it
+    // fits on the screen, the end shows too.
+    const resumed = useRef(target !== undefined || unreadFrom === undefined)
+    const onResume = useEffectEvent((id: number) => {
+        void (async () => {
+            if (!shown.some(line => line.id >= id && line.id !== shown[0]?.id)) return
+            if ((shown[0]?.id ?? Infinity) > id) {
+                jumping.current = true
+                if ((await jumpToLine(id)) === null) {
+                    jumping.current = false
+                    return
+                }
+            }
+            await goToLine(id, 'top')
+        })()
+    })
+    useEffect(() => {
+        if (resumed.current || !loaded || unreadFrom === undefined) return
+        resumed.current = true
+        onResume(unreadFrom)
+    }, [loaded, unreadFrom])
+
+    // Ctrl+F opens this bar: the browser only sees the lines that are drawn. Pressed again in the
+    // field, it is left to the browser.
+    const section = useRef<HTMLElement>(null)
+    const beforeFind = useRef<Element | null>(null)
+    function openFind() {
+        if (finding) {
+            findField.current?.focus()
+            findField.current?.select()
+            return
+        }
+        beforeFind.current = document.activeElement
+        setFinding(true)
+    }
+    function closeFind() {
+        setFinding(false)
+        setFind(nothingFound)
+        const before = beforeFind.current
+        if (before instanceof HTMLElement && before.isConnected && before !== document.body)
+            before.focus({ preventScroll: true })
+        else scroller.current?.focus({ preventScroll: true })
+    }
+    const onFindKey = useEffectEvent((event: KeyboardEvent) => {
+        // The letter stays under the same finger where the keyboard writes another script.
+        const isF =
+            event.key.toLowerCase() === 'f' ||
+            (event.code === 'KeyF' && !/^[a-z]$/iu.test(event.key))
+        if (!isF || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return
+        const at = document.activeElement
+        if (!visible || event.defaultPrevented || at === findField.current) return
+        // In a dialog, or in the page beside the conversation, it is about what is there.
+        if (at?.closest('[role="dialog"]')) return
+        if (
+            split &&
+            at?.closest('main, [data-slot="sidebar-inset"]') &&
+            !section.current?.contains(at)
+        )
+            return
+        event.preventDefault()
+        openFind()
+    })
+    useEffect(() => {
+        const onKey = (event: KeyboardEvent) => onFindKey(event)
+        window.addEventListener('keydown', onKey)
+        return () => window.removeEventListener('keydown', onKey)
+    }, [])
 
     /** Comes back to the newest page from a page that was jumped to. */
     async function goToNewest() {
@@ -938,6 +1043,7 @@ function Conversation({
 
     return (
         <section
+            ref={section}
             aria-label={dot.name}
             data-assistant-docked="true"
             className="group/panel flex h-full min-h-0 min-w-0 flex-col bg-surface-background">
@@ -963,13 +1069,23 @@ function Conversation({
                     </span>
                     <span className="sr-only">{m.dot_page_label({ name: dot.name })}</span>
                 </Link>
+                <IconButton
+                    label={m.dot_find_label()}
+                    shortcut={`${getModifierKey()} F`}
+                    variant="ghost"
+                    size="icon"
+                    aria-expanded={finding}
+                    className="ms-auto"
+                    onClick={openFind}>
+                    <MagnifierIcon aria-hidden="true" />
+                </IconButton>
                 {watches ? (
                     <IconButton
                         label={m.assistant_browser_title()}
                         variant={workspace.browserOpen ? 'secondary' : 'ghost'}
                         size="icon"
                         aria-pressed={workspace.browserOpen}
-                        className="relative ms-auto"
+                        className="relative"
                         onClick={() =>
                             workspace.browserOpen
                                 ? workspace.closeBrowser()
@@ -988,7 +1104,6 @@ function Conversation({
                     <DropdownMenuTrigger
                         render={
                             <IconButton
-                                className={watches ? undefined : 'ms-auto'}
                                 label={m.dot_menu_label({ name: dot.name })}
                                 variant="ghost"
                                 size="icon">
@@ -1022,6 +1137,27 @@ function Conversation({
                 </DropdownMenu>
                 {split ? <AssistantPaneControls onCollapse={() => {}} /> : null}
             </header>
+            {finding ? (
+                <div className="relative z-10">
+                    <DotFindBar
+                        dotId={dot.id}
+                        since={dot.createdAt}
+                        field={findField}
+                        readingAt={() => {
+                            const line = readingPlaces.get(dot.id)?.line
+                            return (
+                                shown.find(item => String(item.id) === line)?.saidAt ??
+                                last?.saidAt ??
+                                Date.now()
+                            )
+                        }}
+                        onFind={setFind}
+                        onGo={id => reach(id, 'center')}
+                        onDay={day => void goToDay(day)}
+                        onClose={closeFind}
+                    />
+                </div>
+            ) : null}
             <div
                 ref={scroller}
                 tabIndex={-1}
@@ -1129,6 +1265,13 @@ function Conversation({
                                                         <time dateTime={dayOf(line.saidAt)}>
                                                             {dayLabel(line.saidAt, locale)}
                                                         </time>
+                                                    </li>
+                                                ) : null}
+                                                {line.id === unreadLine ? (
+                                                    <li
+                                                        role="separator"
+                                                        className="flex items-center gap-3 text-[13px] font-medium text-primary before:h-px before:flex-1 before:bg-primary/40 after:h-px after:flex-1 after:bg-primary/40">
+                                                        {m.dot_unread_label()}
                                                     </li>
                                                 ) : null}
                                                 <LineRow
@@ -1485,10 +1628,7 @@ const LineRow = memo(function LineRow({
                 (mine ? 'items-end' : 'items-start')
             }>
             {cause === null ? null : <Cause cause={cause} saidAt={line.saidAt} />}
-            <div
-                className={
-                    'flex max-w-full items-start gap-1 ' + (mine ? 'flex-row-reverse ps-8' : 'pe-2')
-                }>
+            <div className={'flex max-w-full ' + (mine ? 'ps-8' : 'pe-2')}>
                 <span className="sr-only">{mine ? time : `${dot.name}, ${time}`}</span>
                 <div className="min-w-0 max-w-[34rem]">
                     {mine ? (
@@ -1497,28 +1637,6 @@ const LineRow = memo(function LineRow({
                         <AssistantMarkdown text={text} />
                     )}
                 </div>
-                <DropdownMenu>
-                    <DropdownMenuTrigger
-                        render={
-                            <IconButton
-                                label={m.dot_message_menu_label()}
-                                variant="ghost"
-                                size="icon-xs"
-                                className="shrink-0 text-muted-foreground opacity-0 transition-opacity group-focus-within/line:opacity-100 group-hover/line:opacity-100 data-[popup-open]:opacity-100 pointer-coarse:opacity-60">
-                                <MenuDotsIcon aria-hidden="true" />
-                            </IconButton>
-                        }
-                    />
-                    <DropdownMenuContent align={mine ? 'end' : 'start'}>
-                        <p className="px-2 py-1 text-xs text-muted-foreground">{time}</p>
-                        <DropdownMenuItem onClick={() => void copyToClipboard(text)}>
-                            {m.common_copy()}
-                        </DropdownMenuItem>
-                        <DropdownMenuItem variant="destructive" onClick={() => onErase(line)}>
-                            {m.common_clear()}
-                        </DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenu>
             </div>
             {line.pages === undefined ? null : <SourcePagesLine pages={line.pages} />}
             {silent && line.kept ? (
@@ -1533,6 +1651,25 @@ const LineRow = memo(function LineRow({
                     </span>
                 </Link>
             ) : null}
+            {/* Its place is kept: nothing moves when the pointer comes, or when a finger touches it. */}
+            <div
+                data-line-actions
+                className={
+                    '-mt-1.5 -mb-1 flex h-7 items-center text-muted-foreground opacity-0 transition-opacity group-focus-within/line:opacity-100 group-hover/line:opacity-100 pointer-coarse:not-group-focus-within/line:pointer-events-none ' +
+                    (mine ? '-me-1.5 flex-row-reverse' : '-ms-1.5')
+                }>
+                <CopyMessageButton text={text} />
+                <IconButton
+                    label={m.common_clear()}
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={() => onErase(line)}>
+                    <TrashBinMinimalisticIcon aria-hidden="true" />
+                </IconButton>
+                <span aria-hidden="true" className="px-1.5 text-xs">
+                    {time}
+                </span>
+            </div>
         </li>
     )
 })

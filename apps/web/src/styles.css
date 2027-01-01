@@ -541,3 +541,12 @@ img[data-dot-working] {
         animation: none;
     }
 }
+
+/* The words looked for in a conversation: where the person is stands out among the others. */
+::highlight(postdot-found) {
+    background-color: color-mix(in oklab, var(--highlight) 35%, transparent);
+}
+::highlight(postdot-found-here) {
+    color: var(--highlight-foreground);
+    background-color: var(--highlight);
+}

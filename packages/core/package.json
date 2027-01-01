@@ -28,6 +28,7 @@
         "./page-risk": "./src/page-risk.ts",
         "./project-archive-rules": "./src/project-archive-rules.ts",
         "./server-url": "./src/server-url.ts",
+        "./found-words": "./src/found-words.ts",
         "./settings-search": "./src/settings-search.ts",
         "./typed-text": "./src/typed-text.ts"
     },

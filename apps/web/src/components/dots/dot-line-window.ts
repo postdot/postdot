@@ -34,7 +34,7 @@ export function estimateLineHeight(line: DotLine, newDay: boolean): number {
         height = Math.ceil(Math.max(1, line.text.length) / 56) * 20 + 8
     } else {
         // Said lines wrap in a column of about 34rem: roughly 54 characters a row.
-        height = Math.ceil(Math.max(1, line.text.length) / 54) * 22 + 10
+        height = Math.ceil(Math.max(1, line.text.length) / 54) * 22 + 36
     }
     return height + lineGapPx + (newDay ? dayPx : 0)
 }

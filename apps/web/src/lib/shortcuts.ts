@@ -74,6 +74,14 @@ export function getAppShortcuts(): readonly AppShortcut[] {
             keywords: 'search palette command recherche commande chercher find palette',
         },
         {
+            id: 'dot_find',
+            category: 'general',
+            title: m.dot_find_label,
+            keys: [mod, 'F'],
+            keywords: 'bot conversation find search message date chercher trouver retrouver',
+            isAvailable: ({ pathname }) => pathname.startsWith('/dashboard/bots/'),
+        },
+        {
             id: 'new_publication',
             category: 'composer',
             title: m.shortcut_new_publication,

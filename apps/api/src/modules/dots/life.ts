@@ -100,6 +100,7 @@ import { acceptedBot, createBotTool, proposeBot, type BotAuthor } from './bots'
 import { asksAgain, asksForReminder, claimsDone, speaksOfInitiative } from './claims'
 import { seenMark, shortEntryId } from './context'
 import { asksForDashes, usesDashes, withoutDashes } from './dashes'
+import { findLines } from './find'
 import { guideText, guideTopics, openGuideDescription } from './guides'
 import {
     createDotHands,
@@ -3347,8 +3348,18 @@ export function createDotLife(options: DotLifeOptions) {
             return Promise.all((await life.waitingCards(dotId)).map(card => cardView(userId, card)))
         },
         /** The conversation, a page at a time: before a line backwards, or after one forwards. */
-        async lines(userId: string, dotId: string, before?: number, limit = 50, after?: number) {
+        async lines(
+            userId: string,
+            dotId: string,
+            asked?: number,
+            limit = 50,
+            after?: number,
+            /** Around the first line said from this moment on. */
+            at?: number
+        ) {
             await tidyCards(await memory.read(userId, dotId))
+            const from = at === undefined ? null : await life.lineFrom(dotId, at)
+            const before = from === null ? asked : from + Math.ceil(limit / 2)
             const lines =
                 after === undefined
                     ? await life.linesBefore(dotId, before ?? Number.MAX_SAFE_INTEGER, limit)
@@ -3363,6 +3374,18 @@ export function createDotLife(options: DotLifeOptions) {
                 pages,
                 cards: await Promise.all(cards.map(card => cardView(userId, card))),
             }
+        },
+        /** Where some words were said, the newest first. */
+        async findLines(
+            userId: string,
+            dotId: string,
+            words: string,
+            limit: number,
+            notice: (line: DotLineRecord) => string
+        ) {
+            const dot = await memory.read(userId, dotId)
+            const open = new Set((await memory.openProjects(dot)).keys())
+            return findLines(life, { dotId, words, limit, open, notice })
         },
         async waking(userId: string, dotId: string) {
             const dot = await memory.read(userId, dotId)

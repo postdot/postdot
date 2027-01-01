@@ -83,6 +83,7 @@ const results = {
     resumeBot: 'The active bot',
     removeBot: 'Removal confirmed',
     listBotLines: 'Lines in chronological order and the cards they refer to',
+    searchBotLines: 'The number of lines holding the words, and the newest of them',
     sendBotMessage: 'The lineId of the message, before the bot replies',
     listBotCards: 'Waiting cards with the drafts and their seen values',
     answerBotCard: 'The card and its new state',
@@ -702,6 +703,12 @@ export function createDotRoutes(app: AuthenticatedElysia, services?: DotRoutesOp
                 query: Type.Object({
                     before: Type.Optional(Type.String()),
                     after: Type.Optional(Type.String()),
+                    at: Type.Optional(
+                        Type.String({
+                            description:
+                                'A time in milliseconds: the page around the first line said from then on.',
+                        })
+                    ),
                     limit: Type.Optional(Type.String()),
                 }),
             },
@@ -719,7 +726,10 @@ export function createDotRoutes(app: AuthenticatedElysia, services?: DotRoutesOp
                         whole(Number(query.get('limit') ?? 50), 1, 100, 'a limit'),
                         after === null
                             ? undefined
-                            : whole(Number(after), 0, Number.MAX_SAFE_INTEGER, 'a line')
+                            : whole(Number(after), 0, Number.MAX_SAFE_INTEGER, 'a line'),
+                        query.get('at') === null
+                            ? undefined
+                            : whole(Number(query.get('at')), 0, Number.MAX_SAFE_INTEGER, 'a time')
                     )
                     const { name, language } = await options.memory.read(userId, ctx.params.id)
                     const locale = (await options.language?.(userId)) ?? language
@@ -728,6 +738,37 @@ export function createDotRoutes(app: AuthenticatedElysia, services?: DotRoutesOp
                         lines: lines.map(line => lineView(line, name, locale, taught, pages)),
                         cards: cards.map(cardView),
                     }
+                })
+        )
+        .get(
+            `${one}/lines/search`,
+            {
+                ...operation(
+                    'searchBotLines',
+                    'Search the conversation with a bot',
+                    'Finds words in messages and in the posts shown, whatever the case and accents. Read around a result with listBotLines and its at parameter.'
+                ),
+                query: Type.Object({
+                    q: Type.String({
+                        description: 'The words to find, as they were written.',
+                    }),
+                    limit: Type.Optional(Type.String()),
+                }),
+            },
+            ctx =>
+                guarded(ctx, async userId => {
+                    const query = new URL(ctx.request.url).searchParams
+                    const words = text(query.get('q'), 'words to find')
+                    const limit = whole(Number(query.get('limit') ?? 50), 1, 500, 'a limit')
+                    const { name, language } = await options.memory.read(userId, ctx.params.id)
+                    const locale = (await options.language?.(userId)) ?? language
+                    return options.life.findLines(
+                        userId,
+                        ctx.params.id,
+                        words.slice(0, 200),
+                        limit,
+                        line => dotNotice(line.text, name, locale)
+                    )
                 })
         )
         .post(

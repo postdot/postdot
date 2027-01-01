@@ -281,6 +281,15 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                       after,
                       limit
                   ),
+        /** The first line said from a moment on; null when nothing was. */
+        async lineFrom(dotId: string, at: number): Promise<number | null> {
+            const found = await one<{ id: number }>(
+                `select id from dot_lines where dot_id = ?1 and said_at >= ?2 order by id limit 1`,
+                dotId,
+                at
+            )
+            return found === null ? null : Number(found.id)
+        },
         /** What waits for the person: the first line they did not read, how many, and the cards. */
         async waitingForThem(dotId: string) {
             const unread = await all<DotLineRecord>(
@@ -1196,6 +1205,26 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                 at: Number(row.at),
                 text: summarizeSourceExcerpt(parseSourceContent(content), 600) || title,
             }))
+        },
+        /** The whole text of the posts behind some publications, without those in the trash. */
+        async postTexts(publicationIds: readonly string[]): Promise<ReadonlyMap<string, string>> {
+            const texts = new Map<string, string>()
+            for (let from = 0; from < publicationIds.length; from += 400) {
+                const ids = publicationIds.slice(from, from + 400)
+                const rows = await all<{ id: string; content: string }>(
+                    `select p.id, posts.source_content as content from publications p
+                     join posts on posts.project_id = p.project_id and posts.id = p.post_id
+                     where posts.deleted_at is null
+                        and p.id in (${ids.map((_, index) => `?${index + 1}`).join(', ')})`,
+                    ...ids
+                )
+                for (const { id, content } of rows)
+                    texts.set(
+                        id,
+                        summarizeSourceExcerpt(parseSourceContent(content), 100_000) ?? ''
+                    )
+            }
+            return texts
         },
         /** Whether the post of a publication waits in the trash. */
         inTrash: async (publicationId: string): Promise<boolean> =>

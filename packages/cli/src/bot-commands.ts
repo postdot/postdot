@@ -179,6 +179,14 @@ export function registerBotCommands(program: Command) {
             .dots({ id: options.id })
             .lines.get({ query: options.before ? { before: options.before } : {} })
     )
+    const search = one('search', 'Find words in the conversation.')
+        .requiredOption('--text <words>', 'Words to find')
+        .option('--limit <count>', 'Most results to show', positiveInteger, 50)
+    runOperation<Bot & { text: string; limit: number }>(search, 'instance', ({ client, options }) =>
+        client.api.assistant.dots({ id: options.id }).lines.search.get({
+            query: { q: options.text, limit: String(options.limit) },
+        })
+    )
     const answer = one('answer', 'Accept or refuse a card once.')
         .requiredOption('--card <id>', 'Card identifier')
         .addOption(

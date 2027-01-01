@@ -12,6 +12,7 @@ import {
     readLines,
     readLinesAfter,
     readLinesAround,
+    readLinesAt,
     trimConversation,
     useDotsClient,
     type DotConversation,
@@ -93,9 +94,11 @@ export function useDotConversation(dotId: string) {
      * a newer jump took its place while it was asked for.
      */
     const jumpToLine = useCallback(
-        async (line: number): Promise<DotLinesPage | null> => {
+        async (to: number | { readonly at: number }): Promise<DotLinesPage | null> => {
             const token = ++jumped.current
-            const page = await readLinesAround(dotId, line).catch(() => null)
+            const page = await (
+                typeof to === 'number' ? readLinesAround(dotId, to) : readLinesAt(dotId, to.at)
+            ).catch(() => null)
             if (page === null || token !== jumped.current) return null
             client.setQueryData<DotConversation>(key, () => mergeAround(page))
             return page

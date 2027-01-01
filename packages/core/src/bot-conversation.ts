@@ -32,6 +32,7 @@ export interface Dot {
     readonly seenLineId: number
     readonly unread: {
         readonly count: number
+        /** The first line they did not read. */
         readonly lineId: number
         readonly at: number
         readonly text: string

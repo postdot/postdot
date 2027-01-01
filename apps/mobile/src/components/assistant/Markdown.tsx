@@ -5,6 +5,7 @@ import { readDiscord, readMarkdown, type Inline, type MarkdownBlock } from '../.
 import { useApp } from '../../lib/state'
 import { contentTextStyle } from '../../lib/text-direction'
 import { circle, fontFor, RADIUS } from '../../lib/theme'
+import { FoundText } from '../bots/FoundText'
 
 const plain = (content: readonly Inline[]) => content.map(({ text }) => text).join('')
 
@@ -66,14 +67,14 @@ function Words({
             }}>
             {content.map((part, index) =>
                 part.kind === 'text' ? (
-                    part.text
+                    <FoundText key={index} text={part.text} />
                 ) : part.kind === 'link' ? (
                     <Text
                         key={index}
                         accessibilityRole="link"
                         onPress={() => open(part.href)}
                         style={{ color: theme.accent, textDecorationLine: 'underline' }}>
-                        {part.text}
+                        <FoundText text={part.text} />
                     </Text>
                 ) : (
                     <Text
@@ -95,7 +96,7 @@ function Words({
                                 },
                             }[part.kind]
                         }>
-                        {part.text}
+                        <FoundText text={part.text} />
                     </Text>
                 )
             )}

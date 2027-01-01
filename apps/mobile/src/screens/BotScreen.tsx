@@ -1,6 +1,11 @@
 import { LegendList, type LegendListRef } from '@legendapp/list/react-native'
 import { displayAssistantReferences, placesOf } from '@postdot/core'
-import type { Dot, DotCardAnswer, DotConversation } from '@postdot/core/bot-conversation'
+import {
+    shownLines,
+    type Dot,
+    type DotCardAnswer,
+    type DotConversation,
+} from '@postdot/core/bot-conversation'
 import { useRouter } from 'expo-router'
 import { useIsFocused } from 'expo-router/react-navigation'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -16,6 +21,8 @@ import { BotFace } from '../components/bots/BotFace'
 import { BotGone } from '../components/bots/BotGone'
 import { Quiet } from '../components/bots/BotPickers'
 import { Aside, ConversationLine, HeldMessage, OwnWords } from '../components/bots/ConversationLine'
+import { FindBar } from '../components/bots/FindBar'
+import { FoundWords } from '../components/bots/FoundText'
 import { VersionsLeftAnswers } from '../components/bots/PostVersionsBlock'
 import { askToRemove } from '../components/bots/remove-bot'
 import { useBotConversation } from '../components/bots/use-bot-conversation'
@@ -156,7 +163,10 @@ function Conversation({
     const router = useRouter()
     const inFront = useInFront()
     const reads = useIsFocused() && inFront
-    const { lines, readOlder, live, connected } = useBotConversation(bot.id, inFront)
+    const { lines, readOlder, readNewer, jumpTo, goNewest, live, connected } = useBotConversation(
+        bot.id,
+        inFront
+    )
     const unreachable = useUnreachable()
     const projects = useBotProjects(bot)
     const status = useCachedQuery(queryKeys.chatStatus(), () => readChatStatus(connection!), {
@@ -180,6 +190,12 @@ function Conversation({
     const lastVersions = placesOf(known?.lines ?? [], blockOfLine, known?.lines).last
     const last = known?.lines.at(-1)
     const running = live.running || bot.working !== null
+    /** Nothing was said after the last line here. */
+    const atNewest = known?.hasNewer !== true
+    const [finding, setFinding] = useState(false)
+    const [words, setWords] = useState('')
+    /** Where the unread lines started when they came in; it stays while they are here. */
+    const [unreadFrom] = useState(() => bot.unread?.lineId)
 
     useEffect(() => {
         if (isAuthenticationError(lines.error)) void expireSession()
@@ -207,16 +223,27 @@ function Conversation({
     const [gone, setGone] = useState(false)
     // Where the page opens: at the line that was asked for, where the person was, or at the end.
     const [begin] = useState(() =>
-        target === null ? (places.get(bot.id) ?? null) : String(target)
+        target === null
+            ? unreadFrom === undefined
+                ? (places.get(bot.id) ?? null)
+                : null
+            : String(target)
     )
-    const beginAt = begin === null ? -1 : rows.findIndex(({ key }) => key === begin)
+    // Under what they had read; nothing to tell apart when all of it is new.
+    const unreadAt =
+        unreadFrom === undefined || Number(rows[0]?.key ?? Infinity) >= unreadFrom
+            ? -1
+            : rows.findIndex(({ line }) => line.id >= unreadFrom && line.author !== 'person')
+    const beginAt =
+        begin === null
+            ? target === null
+                ? unreadAt
+                : -1
+            : rows.findIndex(({ key }) => key === begin)
 
     /** Goes to a line, reading the past until it is there; false when it no longer exists. */
     const goTo = useCallback(
-        async (
-            find: (conversation: DotConversation) => number | undefined,
-            over: (conversation: DotConversation) => boolean = () => false
-        ) => {
+        async (find: (conversation: DotConversation) => number | undefined) => {
             for (;;) {
                 const now = queryCache.peek<DotConversation>(queryKeys.botLines(bot.id))
                 if (now === undefined) return false
@@ -228,11 +255,47 @@ function Conversation({
                     setMarked(String(id))
                     return true
                 }
-                if (over(now) || !(await readOlder())) return false
+                if (!(await readOlder())) return false
             }
         },
         [bot.id, readOlder]
     )
+    /** Goes to a line directly, however far it is; false when it no longer exists. */
+    const reach = useCallback(
+        async (to: number | { readonly at: number }, mark = true) => {
+            const now = queryCache.peek<DotConversation>(queryKeys.botLines(bot.id))
+            const wanted = (line: { readonly id: number; readonly saidAt: number }) =>
+                typeof to === 'number' ? line.id >= to : line.saidAt >= to.at
+            const isHere =
+                now !== undefined &&
+                now.lines.some(wanted) &&
+                (now.complete || !wanted(now.lines[0]!))
+            const all = isHere ? now.lines : await jumpTo(to)
+            if (all === null) return true
+            const shown = shownLines(all)
+            const near = shown.find(wanted) ?? shown.at(-1)
+            if (near === undefined) return false
+            // Once the page that holds it is drawn.
+            await new Promise(resolve => setTimeout(resolve, isHere ? 60 : 120))
+            await list.current?.scrollToKey({
+                key: String(near.id),
+                viewPosition: mark ? 0.3 : 0,
+                animated: isHere,
+            })
+            if (mark) setMarked(String(near.id))
+            return typeof to !== 'number' || all.some(({ id }) => id === to)
+        },
+        [bot.id, jumpTo]
+    )
+    /** The end of what was said, reading it again when they are on an old page. */
+    const toNewest = useCallback(async () => {
+        const now = queryCache.peek<DotConversation>(queryKeys.botLines(bot.id))
+        if (now?.hasNewer === true) {
+            if (!(await goNewest())) return
+            await new Promise(resolve => setTimeout(resolve, 120))
+            await list.current?.scrollToEnd({ animated: false })
+        } else await list.current?.scrollToEnd({ animated: true })
+    }, [bot.id, goNewest])
     useEffect(() => {
         if (marked === null) return
         const timer = setTimeout(() => setMarked(null), 2_600)
@@ -249,17 +312,22 @@ function Conversation({
                 ?.lines.at(-1)
             // It was said since this phone last read: what is new comes first.
             if ((newest?.id ?? 0) < target && !(await refresh())) return
-            const found = await goTo(
-                ({ lines: all }) => all.find(({ id }) => id === target)?.id,
-                // Lines around it are here and it is not: it was erased.
-                ({ lines: all }) => (all[0]?.id ?? 0) < target
-            )
+            const found = await reach(target)
             if (live) setGone(!found)
         })()
         return () => {
             live = false
         }
-    }, [target, loaded, goTo, refresh, bot.id])
+    }, [target, loaded, reach, refresh, bot.id])
+
+    // More was said than the page that was read: it opens where the new messages start.
+    const resumed = useRef(target !== null || unreadFrom === undefined)
+    useEffect(() => {
+        if (resumed.current || !loaded || unreadFrom === undefined) return
+        resumed.current = true
+        const first = queryCache.peek<DotConversation>(queryKeys.botLines(bot.id))?.lines[0]?.id
+        if ((first ?? 0) > unreadFrom) void reach(unreadFrom, false)
+    }, [loaded, unreadFrom, reach, bot.id])
 
     const [problem, setProblem] = useState<string | null>(null)
     const fail = useCallback(
@@ -302,7 +370,7 @@ function Conversation({
         setProblem(null)
         setSending(true)
         setAsked({ text, after: last?.id ?? 0 })
-        void list.current?.scrollToEnd({ animated: true })
+        void toNewest()
         try {
             await writeToBot(connection, bot.id, { text, language: locale })
             await lines.refresh()
@@ -322,7 +390,7 @@ function Conversation({
         setProblem(null)
         setSending(true)
         setAsked({ text, after })
-        void list.current?.scrollToEnd({ animated: true })
+        void toNewest()
         try {
             await writeToBot(connection, bot.id, { text, language: locale })
             message.clear()
@@ -446,7 +514,11 @@ function Conversation({
               ? say('dot_working_alone_label', { name: bot.name })
               : say('dot_working_label', { name: bot.name })
     const seen =
-        !running && last?.author === 'person' && last.kind === 'said' && bot.seenLineId >= last.id
+        atNewest &&
+        !running &&
+        last?.author === 'person' &&
+        last.kind === 'said' &&
+        bot.seenLineId >= last.id
     const subtitle =
         bot.state === 'paused'
             ? say('dot_state_paused_label')
@@ -463,7 +535,7 @@ function Conversation({
                 paddingTop: 7, // The way back to a card floats over the end: it covers no line.
                 paddingBottom: buried ? 68 : 20,
             }}>
-            {lastVersions === null || running || (asked !== null && !heard) ? null : (
+            {lastVersions === null || running || !atNewest || (asked !== null && !heard) ? null : (
                 <VersionsLeftAnswers
                     projectId={lastVersions.projectId}
                     versionsId={lastVersions.versionsId}
@@ -508,7 +580,7 @@ function Conversation({
                     </Aside>
                 </View>
             ))}
-            {live.partial === '' ? null : (
+            {live.partial === '' || !atNewest ? null : (
                 <Markdown text={displayAssistantReferences(live.partial)} selectable={false} />
             )}
             {running && live.partial === '' && loaded ? (
@@ -554,7 +626,7 @@ function Conversation({
                     <Quiet>{say('dot_seen_label', { name: bot.name })}</Quiet>
                 </View>
             ) : null}
-            {last?.notice === 'failed' && !running && last.text !== '' ? (
+            {atNewest && last?.notice === 'failed' && !running && last.text !== '' ? (
                 <ActionButton
                     variant="secondary"
                     label={say('common_retry')}
@@ -565,103 +637,130 @@ function Conversation({
         </View>
     )
 
-    return (
-        <>
-            <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4 }}>
+    const header = (
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4 }}>
+            <HeaderKey
+                icon="arrowLeft"
+                mirrored={rtl}
+                label={t('common_close')}
+                onPress={onClose}
+            />
+            <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${say('dot_page_label', { name: bot.name })}, ${subtitle}`}
+                onPress={() => about()}
+                style={({ pressed }) => ({
+                    flex: 1,
+                    minHeight: 56,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 10,
+                    opacity: pressed ? 0.6 : 1,
+                })}>
+                <BotFace bot={bot} size={32} working={running} />
+                <View style={{ flex: 1 }}>
+                    <Text
+                        numberOfLines={1}
+                        style={{
+                            alignSelf: 'flex-start',
+                            color: theme.ink,
+                            fontFamily: fontFor(600, locale),
+                            fontSize: 16,
+                            lineHeight: 22,
+                            ...contentTextStyle(bot.name),
+                        }}>
+                        {bot.name}
+                    </Text>
+                    <Text
+                        numberOfLines={1}
+                        style={{
+                            alignSelf: 'flex-start',
+                            color: theme.muted,
+                            fontFamily: fontFor(400, locale),
+                            fontSize: 12,
+                            lineHeight: 17,
+                            ...contentTextStyle(subtitle),
+                        }}>
+                        {subtitle}
+                    </Text>
+                </View>
+            </Pressable>
+            <HeaderKey
+                icon="magnifier"
+                label={say('dot_find_label')}
+                onPress={() => setFinding(true)}
+            />
+            {watches ? (
                 <HeaderKey
-                    icon="arrowLeft"
-                    mirrored={rtl}
-                    label={t('common_close')}
-                    onPress={onClose}
+                    icon="globe"
+                    label={say('assistant_browser_title')}
+                    marked={browsing}
+                    onPress={openBrowser}
                 />
-                <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`${say('dot_page_label', { name: bot.name })}, ${subtitle}`}
-                    onPress={() => about()}
-                    style={({ pressed }) => ({
-                        flex: 1,
-                        minHeight: 56,
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: 10,
-                        opacity: pressed ? 0.6 : 1,
-                    })}>
-                    <BotFace bot={bot} size={32} working={running} />
-                    <View style={{ flex: 1 }}>
-                        <Text
-                            numberOfLines={1}
-                            style={{
-                                alignSelf: 'flex-start',
-                                color: theme.ink,
-                                fontFamily: fontFor(600, locale),
-                                fontSize: 16,
-                                lineHeight: 22,
-                                ...contentTextStyle(bot.name),
-                            }}>
-                            {bot.name}
-                        </Text>
-                        <Text
-                            numberOfLines={1}
-                            style={{
-                                alignSelf: 'flex-start',
-                                color: theme.muted,
-                                fontFamily: fontFor(400, locale),
-                                fontSize: 12,
-                                lineHeight: 17,
-                                ...contentTextStyle(subtitle),
-                            }}>
-                            {subtitle}
-                        </Text>
-                    </View>
-                </Pressable>
-                {watches ? (
-                    <HeaderKey
-                        icon="globe"
-                        label={say('assistant_browser_title')}
-                        marked={browsing}
-                        onPress={openBrowser}
-                    />
-                ) : null}
-                <Menu
-                    label={say('dot_menu_label', { name: bot.name })}
-                    style={{
-                        width: 48,
-                        height: 48,
-                        alignItems: 'center',
-                        justifyContent: 'center',
+            ) : null}
+            <Menu
+                label={say('dot_menu_label', { name: bot.name })}
+                style={{
+                    width: 48,
+                    height: 48,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                }}
+                groups={[
+                    [
+                        {
+                            id: 'about',
+                            icon: 'bot',
+                            label: say('dot_page_label', { name: bot.name }),
+                            onPress: () => about(),
+                        },
+                        {
+                            id: 'pause',
+                            icon: bot.state === 'paused' ? 'restart' : 'clock',
+                            label:
+                                bot.state === 'paused'
+                                    ? say('dot_resume_button')
+                                    : say('dot_pause_button'),
+                            onPress: () =>
+                                change('POST', bot.state === 'paused' ? '/resume' : '/pause'),
+                        },
+                    ],
+                    [
+                        {
+                            id: 'remove',
+                            icon: 'trash',
+                            destructive: true,
+                            label: say('dot_remove_button', { name: bot.name }),
+                            onPress: () => askToRemove(app, bot, onClose),
+                        },
+                    ],
+                ]}>
+                <SolarIcon name="dots" color={theme.ink} size={22} />
+            </Menu>
+        </View>
+    )
+
+    return (
+        <FoundWords value={words}>
+            {finding ? (
+                <FindBar
+                    botId={bot.id}
+                    since={bot.createdAt}
+                    readingAt={() => {
+                        const first = rows[list.current?.getState().start ?? -1]
+                        return first?.line.saidAt ?? last?.saidAt ?? Date.now()
                     }}
-                    groups={[
-                        [
-                            {
-                                id: 'about',
-                                icon: 'bot',
-                                label: say('dot_page_label', { name: bot.name }),
-                                onPress: () => about(),
-                            },
-                            {
-                                id: 'pause',
-                                icon: bot.state === 'paused' ? 'restart' : 'clock',
-                                label:
-                                    bot.state === 'paused'
-                                        ? say('dot_resume_button')
-                                        : say('dot_pause_button'),
-                                onPress: () =>
-                                    change('POST', bot.state === 'paused' ? '/resume' : '/pause'),
-                            },
-                        ],
-                        [
-                            {
-                                id: 'remove',
-                                icon: 'trash',
-                                destructive: true,
-                                label: say('dot_remove_button', { name: bot.name }),
-                                onPress: () => askToRemove(app, bot, onClose),
-                            },
-                        ],
-                    ]}>
-                    <SolarIcon name="dots" color={theme.ink} size={22} />
-                </Menu>
-            </View>
+                    onWords={setWords}
+                    onGo={line => void reach(line)}
+                    onDay={at => void reach({ at }, false)}
+                    onClose={() => {
+                        setFinding(false)
+                        setWords('')
+                    }}
+                />
+            ) : (
+                header
+            )}
 
             <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
                 <View style={{ flex: 1 }} onTouchStart={() => setTouchedAt(newest ?? 0)}>
@@ -677,12 +776,13 @@ function Conversation({
                                         row={item}
                                         bot={bot}
                                         marked={marked === item.key}
+                                        unread={item === rows[unreadAt]}
                                         card={cardOf(item)}
                                         onErase={erase}
                                     />
                                 </View>
                             )}
-                            extraData={marked}
+                            extraData={`${marked} ${unreadAt} ${words}`}
                             estimatedItemSize={96}
                             {...(beginAt < 0
                                 ? { initialScrollAtEnd: true }
@@ -695,18 +795,23 @@ function Conversation({
                             recycleItems={false}
                             alignItemsAtEnd
                             // What arrives is followed; what they open under their finger stays there.
-                            maintainScrollAtEnd={{
-                                animated: false,
-                                on: {
-                                    dataChange: true,
-                                    footerLayout: !touched,
-                                    itemLayout: !touched,
-                                    layout: true,
-                                },
-                            }}
+                            // On an old page, more lines under it are not followed.
+                            maintainScrollAtEnd={
+                                atNewest && {
+                                    animated: false,
+                                    on: {
+                                        dataChange: true,
+                                        footerLayout: !touched,
+                                        itemLayout: !touched,
+                                        layout: true,
+                                    },
+                                }
+                            }
                             maintainVisibleContentPosition={{ data: true, size: !touched }}
                             onStartReached={() => void readOlder()}
                             onStartReachedThreshold={2}
+                            onEndReached={() => void readNewer()}
+                            onEndReachedThreshold={2}
                             scrollEventThrottle={48}
                             onScroll={() => {
                                 const state = list.current?.getState()
@@ -749,7 +854,7 @@ function Conversation({
                             {footer}
                         </View>
                     )}
-                    {loaded && (away || buried) ? (
+                    {loaded && (away || buried || !atNewest) ? (
                         <View
                             pointerEvents="box-none"
                             style={{
@@ -781,14 +886,12 @@ function Conversation({
                                     }
                                 />
                             ) : null}
-                            {away ? (
+                            {away || !atNewest ? (
                                 <ActionButton
                                     variant="secondary"
                                     fontSize={14}
                                     label={say('dot_newest_button')}
-                                    onPress={() =>
-                                        void list.current?.scrollToEnd({ animated: true })
-                                    }
+                                    onPress={() => void toNewest()}
                                 />
                             ) : null}
                         </View>
@@ -826,7 +929,7 @@ function Conversation({
                 </View>
             </KeyboardAvoidingView>
             {message.sheet}
-        </>
+        </FoundWords>
     )
 }
 
