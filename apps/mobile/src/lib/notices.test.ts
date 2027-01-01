@@ -6,7 +6,7 @@ import {
     CLIENT_CHANGES_NOTIFICATION_TITLE,
 } from '@postdot/core'
 
-import { groupNotices, noticeWord } from './notices'
+import { appendNoticesPage, groupNotices, noticeWord } from './notices'
 
 const notice = (id: string, channel: string, change: Partial<Notification> = {}) =>
     ({
@@ -46,4 +46,12 @@ it('tells a decision of a client and a late confirmation from the rest', () => {
         'notification_reconciled_delivered_title'
     )
     expect(word('Something new', 'not_known_yet')).toBeNull()
+})
+
+it('appends an older page without showing a notice twice', () => {
+    const merged = appendNoticesPage(
+        [notice('a', 'Mastodon'), notice('b', 'Mastodon')],
+        [notice('b', 'Mastodon'), notice('c', 'Mastodon')]
+    )
+    expect(merged.map(({ id }) => id)).toEqual(['a', 'b', 'c'])
 })

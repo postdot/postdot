@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router'
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native'
 
 import { BotFace } from '../components/bots/BotFace'
@@ -10,14 +10,15 @@ import { SolarIcon } from '../components/Icon'
 import { Page } from '../components/PageState'
 import { useNotices } from '../components/tabs/use-notices'
 import { showToast } from '../components/Toast'
-import { EmptyState } from '../components/ui'
-import { isAuthenticationError } from '../lib/api'
+import { EmptyState, ErrorBanner, LoadingRow } from '../components/ui'
+import { isAuthenticationError, isTimeoutError, listUserNotifications } from '../lib/api'
 import { botCalls, yourBotsLabel } from '../lib/bots'
 import { formatDateTime } from '../lib/dates'
 import { formatList } from '../lib/list-format'
-import { groupNotices, noticeWord, type NoticeGroup } from '../lib/notices'
+import { appendNoticesPage, groupNotices, noticeWord, type NoticeGroup } from '../lib/notices'
 import { archiveNotices, markRead } from '../lib/project-care'
 import { queryCache, queryKeys } from '../lib/query-cache'
+import { refusalWord } from '../lib/refusals'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
 import { circle, fontFor } from '../lib/theme'
@@ -33,6 +34,32 @@ export function NoticesScreen({ onClose }: { readonly onClose: () => void }) {
     const unread = groups.flatMap(({ members }) =>
         members.filter(({ readAt }) => readAt === null).map(({ id }) => id)
     )
+
+    const [loadingMore, setLoadingMore] = useState(false)
+    const [moreError, setMoreError] = useState<unknown>(null)
+    const loadMore = useCallback(async () => {
+        const current = query.data
+        if (client === null || current == null || current.nextCursor === null || loadingMore) return
+        setLoadingMore(true)
+        setMoreError(null)
+        try {
+            const next = await listUserNotifications(client, {
+                limit: 50,
+                before: current.nextCursor,
+            })
+            if (queryCache.peek<NonNullable<typeof current>>(queryKeys.notices()) !== current)
+                return
+            query.mutate({
+                ...next,
+                notifications: appendNoticesPage(current.notifications, next.notifications),
+            })
+        } catch (caught) {
+            if (isAuthenticationError(caught)) void expireSession()
+            else setMoreError(caught)
+        } finally {
+            setLoadingMore(false)
+        }
+    }, [client, query.data, query.mutate, loadingMore, expireSession])
 
     async function change(work: () => Promise<unknown>) {
         if (client === null || busy) return
@@ -108,6 +135,26 @@ export function NoticesScreen({ onClose }: { readonly onClose: () => void }) {
                                 ))}
                             </View>
                         )
+                    }
+                    onEndReachedThreshold={0.6}
+                    onEndReached={() => {
+                        if (moreError === null && !loadingMore) void loadMore()
+                    }}
+                    ListFooterComponent={
+                        moreError !== null ? (
+                            <View style={{ padding: 16 }}>
+                                <ErrorBanner
+                                    message={
+                                        isTimeoutError(moreError)
+                                            ? t('request_timeout')
+                                            : say(refusalWord(moreError))
+                                    }
+                                    onRetry={() => void loadMore()}
+                                />
+                            </View>
+                        ) : loadingMore ? (
+                            <LoadingRow label={t('common_loading')} />
+                        ) : undefined
                     }
                     ListEmptyComponent={
                         calling.length > 0 ? (

@@ -58,6 +58,25 @@ function channelOf({ context }: Notification): readonly string[] {
 
 const TOGETHER = 10 * 60_000
 
+/**
+ * Append one older page to what is on screen, dropping notices already
+ * shown. Pages can overlap when a notice arrives between reads, and the
+ * list must never show a twin.
+ */
+export function appendNoticesPage(
+    current: readonly Notice[],
+    next: readonly Notice[]
+): readonly Notice[] {
+    const seen = new Set(current.map(({ id }) => id))
+    const merged = [...current]
+    for (const notice of next) {
+        if (seen.has(notice.id)) continue
+        seen.add(notice.id)
+        merged.push(notice)
+    }
+    return merged
+}
+
 export function groupNotices(notices: readonly Notice[]): readonly NoticeGroup[] {
     const groups: Notice[][] = []
     for (const notice of [...notices].sort((one, other) => other.createdAt - one.createdAt)) {
