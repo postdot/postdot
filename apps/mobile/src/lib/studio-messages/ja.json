@@ -1449,6 +1449,8 @@
     "dot_menu_label": "{name}の操作",
     "dot_message_menu_label": "このメッセージの操作",
     "dot_missing_title": "ここにはもう誰もいません",
+    "dot_model_changed_message": "このボットで選択されていたモデル（{model}）は利用できなくなりました。このボットは現在{used}を使用しています。",
+    "dot_model_missing_message": "このボットで選択されていたモデルは利用できなくなり、他のモデルも設定されていません。",
     "dot_monthly_free_label": "上限なし",
     "dot_monthly_label": "毎月、自分から行う量",
     "dot_monthly_little_label": "少なめ",

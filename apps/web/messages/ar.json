@@ -7161,6 +7161,8 @@
     "dot_initiative_some_note": "يقترح أيضًا الخطوة المفيدة التالية.",
     "dot_initiative_lot_note": "يأتيك بالأفكار دون أن تطلبها.",
     "dot_monthly_label": "ما يفعله من تلقاء نفسه كل شهر",
+    "dot_model_changed_message": "لم يعد النموذج المختار لهذا البوت ({model}) متاحًا. يستخدم هذا البوت {used} الآن.",
+    "dot_model_missing_message": "لم يعد النموذج المختار لهذا البوت متاحًا، ولم يُهيَّأ أي نموذج آخر.",
     "dot_monthly_little_label": "القليل",
     "dot_monthly_normal_label": "المعتاد",
     "dot_monthly_much_label": "الكثير",

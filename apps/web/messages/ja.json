@@ -6763,6 +6763,8 @@
     "dot_initiative_some_note": "次に役立つ一歩も提案します。",
     "dot_initiative_lot_note": "頼まれなくてもアイデアを出します。",
     "dot_monthly_label": "毎月、自分から行う量",
+    "dot_model_changed_message": "このボットで選択されていたモデル（{model}）は利用できなくなりました。このボットは現在{used}を使用しています。",
+    "dot_model_missing_message": "このボットで選択されていたモデルは利用できなくなり、他のモデルも設定されていません。",
     "dot_monthly_little_label": "少なめ",
     "dot_monthly_normal_label": "ふつう",
     "dot_monthly_much_label": "多め",

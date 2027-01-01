@@ -1449,6 +1449,8 @@
     "dot_menu_label": "การทำงานกับ {name}",
     "dot_message_menu_label": "การทำงานกับข้อความนี้",
     "dot_missing_title": "ไม่มีใครอยู่ที่นี่แล้ว",
+    "dot_model_changed_message": "โมเดล ({model}) ที่เลือกสำหรับบอตนี้ไม่มีให้ใช้แล้ว ตอนนี้บอตนี้ใช้ {used} แล้ว",
+    "dot_model_missing_message": "โมเดลที่เลือกสำหรับบอตนี้ไม่มีให้ใช้แล้ว และไม่ได้ตั้งค่าโมเดลอื่นไว้",
     "dot_monthly_free_label": "ไม่จำกัด",
     "dot_monthly_label": "สิ่งที่ทำเองในแต่ละเดือน",
     "dot_monthly_little_label": "เล็กน้อย",

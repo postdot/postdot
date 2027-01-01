@@ -6769,6 +6769,8 @@
     "dot_initiative_some_note": "Cũng đề xuất bước hữu ích tiếp theo.",
     "dot_initiative_lot_note": "Mang đến ý tưởng mà không cần hỏi.",
     "dot_monthly_label": "Việc tự làm mỗi tháng",
+    "dot_model_changed_message": "Mô hình đã chọn cho bot này ({model}) không còn khả dụng. Bot này hiện dùng {used}.",
+    "dot_model_missing_message": "Mô hình đã chọn cho bot này không còn khả dụng và chưa có mô hình nào khác được thiết lập.",
     "dot_monthly_little_label": "Ít",
     "dot_monthly_normal_label": "Bình thường",
     "dot_monthly_much_label": "Nhiều",

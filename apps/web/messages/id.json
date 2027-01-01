@@ -6763,6 +6763,8 @@
     "dot_initiative_some_note": "Juga mengusulkan langkah berguna berikutnya.",
     "dot_initiative_lot_note": "Membawakan ide tanpa diminta.",
     "dot_monthly_label": "Yang dilakukan sendiri tiap bulan",
+    "dot_model_changed_message": "Model yang dipilih untuk bot ini ({model}) tidak lagi tersedia. Bot ini sekarang menggunakan {used}.",
+    "dot_model_missing_message": "Model yang dipilih untuk bot ini tidak lagi tersedia, dan tidak ada model lain yang dikonfigurasi.",
     "dot_monthly_little_label": "Sedikit",
     "dot_monthly_normal_label": "Biasa",
     "dot_monthly_much_label": "Banyak",

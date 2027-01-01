@@ -1449,6 +1449,8 @@
     "dot_menu_label": "Thao tác với {name}",
     "dot_message_menu_label": "Thao tác với tin nhắn này",
     "dot_missing_title": "Ở đây không còn ai nữa",
+    "dot_model_changed_message": "Mô hình đã chọn cho bot này ({model}) không còn khả dụng. Bot này hiện dùng {used}.",
+    "dot_model_missing_message": "Mô hình đã chọn cho bot này không còn khả dụng và chưa có mô hình nào khác được thiết lập.",
     "dot_monthly_free_label": "Không giới hạn",
     "dot_monthly_label": "Việc tự làm mỗi tháng",
     "dot_monthly_little_label": "Ít",

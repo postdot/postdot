@@ -1460,6 +1460,8 @@
     "dot_menu_label": "Ações de {name}",
     "dot_message_menu_label": "Ações desta mensagem",
     "dot_missing_title": "Já não há ninguém aqui",
+    "dot_model_changed_message": "O modelo escolhido para este bot ({model}) já não está disponível. Este bot usa agora {used}.",
+    "dot_model_missing_message": "O modelo escolhido para este bot já não está disponível e não há outro modelo configurado.",
     "dot_monthly_free_label": "Sem limite",
     "dot_monthly_label": "O que faz sozinho em cada mês",
     "dot_monthly_little_label": "Pouco",

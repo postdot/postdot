@@ -6769,6 +6769,8 @@
     "dot_initiative_some_note": "अगला उपयोगी कदम भी सुझाता है।",
     "dot_initiative_lot_note": "बिना माँगे सुझाव लाता है।",
     "dot_monthly_label": "हर महीने अपने आप जो करता है",
+    "dot_model_changed_message": "इस बॉट के लिए चुना गया मॉडल ({model}) अब उपलब्ध नहीं है। यह बॉट अब {used} इस्तेमाल कर रहा है।",
+    "dot_model_missing_message": "इस बॉट के लिए चुना गया मॉडल अब उपलब्ध नहीं है और कोई दूसरा मॉडल सेट नहीं है।",
     "dot_monthly_little_label": "थोड़ा",
     "dot_monthly_normal_label": "सामान्य",
     "dot_monthly_much_label": "बहुत",

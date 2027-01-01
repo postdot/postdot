@@ -6965,6 +6965,8 @@
     "dot_initiative_some_note": "Предлагает и следующий полезный шаг.",
     "dot_initiative_lot_note": "Приносит идеи без просьбы.",
     "dot_monthly_label": "Что он делает сам за месяц",
+    "dot_model_changed_message": "Выбранная для этого бота модель ({model}) больше недоступна. Теперь бот использует {used}.",
+    "dot_model_missing_message": "Выбранная для этого бота модель больше недоступна, и ни одна другая модель не настроена.",
     "dot_monthly_little_label": "Немного",
     "dot_monthly_normal_label": "Как обычно",
     "dot_monthly_much_label": "Много",

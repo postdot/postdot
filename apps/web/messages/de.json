@@ -6771,6 +6771,8 @@
     "dot_initiative_some_note": "Schlägt auch den nächsten sinnvollen Schritt vor.",
     "dot_initiative_lot_note": "Bringt Ihnen ungefragt Ideen.",
     "dot_monthly_label": "Eigene Initiativen pro Monat",
+    "dot_model_changed_message": "Das für diesen Bot ausgewählte Modell ({model}) ist nicht mehr verfügbar. Dieser Bot verwendet jetzt {used}.",
+    "dot_model_missing_message": "Das für diesen Bot ausgewählte Modell ist nicht mehr verfügbar, und kein anderes Modell ist konfiguriert.",
     "dot_monthly_little_label": "Wenig",
     "dot_monthly_normal_label": "Normal",
     "dot_monthly_much_label": "Viel",

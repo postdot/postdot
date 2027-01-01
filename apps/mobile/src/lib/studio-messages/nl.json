@@ -1449,6 +1449,8 @@
     "dot_menu_label": "Acties voor {name}",
     "dot_message_menu_label": "Acties voor dit bericht",
     "dot_missing_title": "Hier is niemand meer",
+    "dot_model_changed_message": "Het gekozen model voor deze bot ({model}) is niet meer beschikbaar. Deze bot gebruikt nu {used}.",
+    "dot_model_missing_message": "Het gekozen model voor deze bot is niet meer beschikbaar en er is geen ander model ingesteld.",
     "dot_monthly_free_label": "Geen limiet",
     "dot_monthly_label": "Wat het elke maand zelf doet",
     "dot_monthly_little_label": "Weinig",

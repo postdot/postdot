@@ -6769,6 +6769,8 @@
     "dot_initiative_some_note": "Bir sonraki yararlı adımı da önerir.",
     "dot_initiative_lot_note": "Siz istemeden fikir getirir.",
     "dot_monthly_label": "Her ay kendiliğinden yaptıkları",
+    "dot_model_changed_message": "Bu bot için seçilen model ({model}) artık kullanılamıyor. Bu bot artık {used} modelini kullanıyor.",
+    "dot_model_missing_message": "Bu bot için seçilen model artık kullanılamıyor ve başka bir model yapılandırılmamış.",
     "dot_monthly_little_label": "Az",
     "dot_monthly_normal_label": "Normal",
     "dot_monthly_much_label": "Çok",

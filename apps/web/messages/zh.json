@@ -6763,6 +6763,8 @@
     "dot_initiative_some_note": "还会建议下一个有用的步骤。",
     "dot_initiative_lot_note": "不用你开口就会带来想法。",
     "dot_monthly_label": "每月主动做的事",
+    "dot_model_changed_message": "此机器人选择的模型（{model}）已不可用，现在改用 {used}。",
+    "dot_model_missing_message": "此机器人选择的模型已不可用，且未配置其他模型。",
     "dot_monthly_little_label": "少量",
     "dot_monthly_normal_label": "正常",
     "dot_monthly_much_label": "较多",

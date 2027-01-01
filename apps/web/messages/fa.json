@@ -6769,6 +6769,8 @@
     "dot_initiative_some_note": "قدم مفید بعدی را هم پیشنهاد می‌دهد.",
     "dot_initiative_lot_note": "بی‌آنکه بخواهید ایده می‌آورد.",
     "dot_monthly_label": "آنچه هر ماه خودش انجام می‌دهد",
+    "dot_model_changed_message": "مدل انتخاب‌شده برای این ربات ({model}) دیگر در دسترس نیست. این ربات اکنون از {used} استفاده می‌کند.",
+    "dot_model_missing_message": "مدل انتخاب‌شده برای این ربات دیگر در دسترس نیست و هیچ مدل دیگری تنظیم نشده است.",
     "dot_monthly_little_label": "کم",
     "dot_monthly_normal_label": "معمولی",
     "dot_monthly_much_label": "زیاد",

@@ -1449,6 +1449,8 @@
     "dot_menu_label": "{name} के विकल्प",
     "dot_message_menu_label": "इस संदेश के विकल्प",
     "dot_missing_title": "यहाँ अब कोई नहीं है",
+    "dot_model_changed_message": "इस बॉट के लिए चुना गया मॉडल ({model}) अब उपलब्ध नहीं है। यह बॉट अब {used} इस्तेमाल कर रहा है।",
+    "dot_model_missing_message": "इस बॉट के लिए चुना गया मॉडल अब उपलब्ध नहीं है और कोई दूसरा मॉडल सेट नहीं है।",
     "dot_monthly_free_label": "कोई सीमा नहीं",
     "dot_monthly_label": "हर महीने अपने आप जो करता है",
     "dot_monthly_little_label": "थोड़ा",
