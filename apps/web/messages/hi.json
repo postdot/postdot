@@ -7160,7 +7160,7 @@
             }
         }
     ],
-    "versions_no_channel_label": "अभी कोई चैनल नहीं",
+    "versions_no_channel_label": "यह वर्ज़न यहाँ रखा गया है। इसे शेड्यूल करने के लिए चैनल जोड़ें।",
     "assistant_action_create_channel_label": "चैनल बनाएं",
     "assistant_action_rename_channel_label": "चैनल का नाम बदलें",
     "assistant_action_archive_channel_label": "चैनल आर्काइव करें",

@@ -6,6 +6,7 @@ import {
     mergeOlder,
     type DotConversation,
     type DotLine,
+    type DotList,
 } from '@postdot/core/bot-conversation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
@@ -32,7 +33,7 @@ interface TurnFrame {
 
 /** The conversation of a bot: what was said, and what is being written now. */
 export function useBotConversation(botId: string, inFront: boolean) {
-    const { connection } = useApp()
+    const { connection, projects } = useApp()
     const key = queryKeys.botLines(botId)
     const lines = useCachedQuery<DotConversation>(connection === null ? null : key, async () =>
         mergeNewest(queryCache.peek<DotConversation>(key), await readBotLines(connection!, botId))
@@ -111,6 +112,18 @@ export function useBotConversation(botId: string, inFront: boolean) {
             queryCache.invalidate(queryKeys.botLines(botId))
             queryCache.invalidate(queryKeys.bots())
         }
+        // A finished turn may have added or removed a source: the open page's lists follow.
+        const refreshSources = () => {
+            const dot = queryCache
+                .peek<DotList>(queryKeys.bots())
+                ?.dots.find(item => item.id === botId)
+            if (dot === undefined) return
+            const ids = dot.projects === 'all' ? projects.map(project => project.id) : dot.projects
+            for (const projectId of ids) {
+                queryCache.invalidate(queryKeys.projectSources(projectId))
+                queryCache.invalidate(queryKeys.projectServices(projectId))
+            }
+        }
         const stop = followBots(connection, botId, {
             onOpen: () => {
                 setConnected(true)
@@ -125,7 +138,10 @@ export function useBotConversation(botId: string, inFront: boolean) {
                         for (const stale of ['botMemory', 'botWaking', 'botPermissions'] as const)
                             queryCache.invalidate(queryKeys[stale](botId))
                         queryCache.invalidate(queryKeys.bots())
-                    } else again()
+                    } else {
+                        again()
+                        if (change === 'turn') refreshSources()
+                    }
                 }
                 if (event !== 'frame') return
                 const { running, partial, activity } = data as TurnFrame
@@ -151,7 +167,7 @@ export function useBotConversation(botId: string, inFront: boolean) {
             stop()
             setLive(QUIET)
         }
-    }, [connection, botId, inFront])
+    }, [connection, botId, inFront, projects])
 
     return { lines, readOlder, readNewer, jumpTo, goNewest, live, connected }
 }

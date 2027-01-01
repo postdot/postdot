@@ -125,6 +125,14 @@ export function useDotConversation(dotId: string) {
             void client.invalidateQueries({ queryKey: dotLinesKey(dotId) })
             void client.invalidateQueries({ queryKey: dotsKey })
         }
+        // A finished turn may have added or removed a source: the open page's lists follow.
+        const refreshSources = () => {
+            void client.invalidateQueries({
+                predicate: query =>
+                    query.queryKey[0] === 'project' &&
+                    (query.queryKey.includes('sources') || query.queryKey.includes('services')),
+            })
+        }
         function connect() {
             const stream = new EventSource(
                 `/api/assistant/dots/${encodeURIComponent(dotId)}/stream`
@@ -142,7 +150,10 @@ export function useDotConversation(dotId: string) {
                     for (const name of ['dot-memory', 'dot-waking', 'dot-permissions'])
                         void client.invalidateQueries({ queryKey: [name, dotId] })
                     void client.invalidateQueries({ queryKey: dotsKey })
-                } else readAgain()
+                } else {
+                    readAgain()
+                    if (change === 'turn') refreshSources()
+                }
             })
             stream.addEventListener('frame', event => {
                 const frame = JSON.parse(event.data) as {

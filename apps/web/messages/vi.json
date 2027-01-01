@@ -7160,7 +7160,7 @@
             }
         }
     ],
-    "versions_no_channel_label": "Chưa có kênh",
+    "versions_no_channel_label": "Được giữ ở đây. Thêm kênh để lên lịch đăng.",
     "assistant_action_create_channel_label": "Tạo kênh",
     "assistant_action_rename_channel_label": "Đổi tên kênh",
     "assistant_action_archive_channel_label": "Lưu trữ kênh",

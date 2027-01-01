@@ -7154,7 +7154,7 @@
             }
         }
     ],
-    "versions_no_channel_label": "暂无频道",
+    "versions_no_channel_label": "保留在此处。添加渠道以安排发布。",
     "assistant_action_create_channel_label": "创建频道",
     "assistant_action_rename_channel_label": "重命名频道",
     "assistant_action_archive_channel_label": "归档频道",

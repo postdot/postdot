@@ -8,14 +8,17 @@ import {
 import { Button, buttonVariants } from '@postdot/ui/components/button'
 import { cn } from '@postdot/ui/lib/utils'
 import { AltArrowDownIcon } from '@solar-icons/react/linear/alt-arrow-down'
+import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 
 import { PostPictures } from '@/components/dots/post-pictures'
 import { ChannelAvatar } from '@/components/identity-visuals'
+import { api } from '@/lib/api'
 import { assistantProjectPath } from '@/lib/assistant-block-navigation'
 import { formatProjectDateTime } from '@/lib/date-time'
 import { usePostVersions } from '@/lib/post-versions'
+import { projectQueryKeys } from '@/lib/project-query-keys'
 import { withFixedSpaces } from '@/lib/typography'
 import * as m from '@/paraglide/messages.js'
 
@@ -311,16 +314,27 @@ function Others({
 function Taken({
     set,
     pending,
+    activeChannelIds,
+    onPlace,
     onPlan,
     onLeave,
 }: {
     readonly set: PostVersions
     readonly pending: boolean
+    /** The project's active channels, while its list is known; undefined until it is. */
+    readonly activeChannelIds: readonly string[] | undefined
+    /** Places the taken text on the active channels, as the schedule press asks. */
+    readonly onPlace: () => void
     readonly onPlan: () => void
     readonly onLeave: () => void
 }) {
     const version = set.versions[set.chosen!]!
     const hasChannels = set.channels.length > 0
+    const canPlace =
+        set.state === 'taken' &&
+        !hasChannels &&
+        activeChannelIds !== undefined &&
+        activeChannelIds.length > 0
     const groups = hasChannels
         ? Map.groupBy(set.channels, channel => textOf(version, channel.id))
         : new Map<string, PostVersionChannel[]>([
@@ -357,7 +371,7 @@ function Taken({
                     waits ? 'text-muted-foreground' : 'text-state-published'
                 )}>
                 {waits
-                    ? hasChannels
+                    ? hasChannels || canPlace
                         ? m.dot_card_unplanned_label()
                         : m.versions_no_channel_label()
                     : set.state === 'planned'
@@ -366,6 +380,26 @@ function Taken({
             </p>
             {set.state === 'published' ? null : (
                 <div className="flex flex-wrap items-center gap-2">
+                    {canPlace ? (
+                        <Button
+                            type="button"
+                            size="lg"
+                            className="flex-auto"
+                            disabled={pending}
+                            onClick={onPlace}>
+                            {m.dot_card_schedule_button()}
+                        </Button>
+                    ) : waits && !hasChannels ? (
+                        <Link
+                            to={assistantProjectPath(set.projectId, 'channels')}
+                            className={buttonVariants({
+                                variant: 'default',
+                                size: 'lg',
+                                className: 'flex-auto',
+                            })}>
+                            {m.channel_add()}
+                        </Link>
+                    ) : null}
                     {waits && hasChannels ? (
                         <Button
                             type="button"
@@ -425,6 +459,16 @@ export function PostVersionsBlock({
             without: m.method_without_label(),
             with: m.method_with_label(),
         })
+    // Taken while the project had no channel: the press that follows places it on
+    // the project's active channels. Showing the card never writes.
+    const channelsQuery = useQuery({
+        queryKey: projectQueryKeys.channels(projectId),
+        queryFn: () => api.listChannels(projectId),
+        refetchOnMount: 'always',
+    })
+    const activeChannelIds = channelsQuery.data?.channels
+        .filter(channel => channel.state === 'active')
+        .map(channel => channel.id)
     if (live.missing)
         return <p className="text-[13px] text-muted-foreground">{m.versions_missing_message()}</p>
     if (set === undefined)
@@ -468,6 +512,10 @@ export function PostVersionsBlock({
                     <Taken
                         set={set}
                         pending={live.pending}
+                        activeChannelIds={activeChannelIds}
+                        onPlace={() => {
+                            if (activeChannelIds !== undefined) void live.place(activeChannelIds)
+                        }}
                         onPlan={() => void live.plan()}
                         onLeave={() => void live.leave()}
                     />

@@ -7271,7 +7271,7 @@
             }
         }
     ],
-    "versions_no_channel_label": "Aucun canal pour le moment",
+    "versions_no_channel_label": "Conservé ici. Ajoutez un canal pour le planifier.",
     "assistant_action_create_channel_label": "Créer un canal",
     "assistant_action_rename_channel_label": "Renommer un canal",
     "assistant_action_archive_channel_label": "Archiver un canal",

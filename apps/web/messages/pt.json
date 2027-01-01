@@ -7271,7 +7271,7 @@
             }
         }
     ],
-    "versions_no_channel_label": "Nenhum canal ainda",
+    "versions_no_channel_label": "Fica salvo aqui. Adicione um canal para agendar.",
     "assistant_action_create_channel_label": "Criar um canal",
     "assistant_action_rename_channel_label": "Renomear um canal",
     "assistant_action_archive_channel_label": "Arquivar um canal",

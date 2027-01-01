@@ -111,7 +111,7 @@ export function GoogleDriveConnect({
                           ? m.provider_connect_title({ provider: name })
                           : m.service_reconnect_button()}
                 </Button>
-                {isInstanceAdmin && !approval.waiting ? (
+                {isInstanceAdmin ? (
                     <Button size="lg" variant="ghost" onClick={() => setChanging(true)}>
                         {m.drive_application_button()}
                     </Button>

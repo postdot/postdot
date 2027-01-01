@@ -96,7 +96,7 @@ async function keepPictures(
  * without a network, and what a notification needs to know them by.
  */
 export function BotsLive() {
-    const { connection, expireSession } = useApp()
+    const { connection, expireSession, projects } = useApp()
     const { data, error } = useBots()
     const front = useInFront()
     const has = data != null
@@ -106,11 +106,28 @@ export function BotsLive() {
     useEffect(() => {
         if (connection === null || !has || !front) return
         const again = () => queryCache.invalidate(queryKeys.bots())
+        // A bot finishing elsewhere may have changed a project's sources.
+        const refreshSources = () => {
+            const dots = queryCache.peek<DotList>(queryKeys.bots())?.dots ?? []
+            const ids = new Set<string>()
+            for (const dot of dots) {
+                if (dot.projects === 'all') for (const project of projects) ids.add(project.id)
+                else for (const projectId of dot.projects) ids.add(projectId)
+            }
+            for (const projectId of ids) {
+                queryCache.invalidate(queryKeys.projectSources(projectId))
+                queryCache.invalidate(queryKeys.projectServices(projectId))
+            }
+        }
         return followBots(connection, null, {
             onOpen: again,
-            onEvent: event => event === 'dots' && again(),
+            onEvent: event => {
+                if (event !== 'dots') return
+                again()
+                refreshSources()
+            },
         })
-    }, [connection, has, front])
+    }, [connection, has, front, projects])
 
     useEffect(() => {
         if (connection === null || !has) return

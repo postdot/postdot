@@ -7160,7 +7160,7 @@
             }
         }
     ],
-    "versions_no_channel_label": "ابھی کوئی چینل نہیں",
+    "versions_no_channel_label": "یہاں محفوظ ہے۔ اسے شیڈول کرنے کے لیے چینل شامل کریں۔",
     "assistant_action_create_channel_label": "چینل بنائیں",
     "assistant_action_rename_channel_label": "چینل کا نام بدلیں",
     "assistant_action_archive_channel_label": "چینل محفوظ کریں",
