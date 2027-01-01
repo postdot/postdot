@@ -11,6 +11,7 @@ import {
     createOAuthStore,
     createProjectArchiveStore,
     createProjectSourceStore,
+    createProjectServiceStore,
     createResourceLifecycleStore,
 } from '@postdot/db'
 import {
@@ -167,6 +168,7 @@ import {
 import type { ConnectionHealthRuntime } from './modules/publishers/connection-health-runtime'
 import { createPublisherRuntime } from './modules/publishers/runtime'
 import { createOidcSettingsService } from './modules/sign-in/oidc-settings'
+import { createGitHubService } from './modules/sources/github'
 import { createSourceHttpClient } from './modules/sources/source-http'
 import { createSourceRuntime } from './modules/sources/source-runtime'
 import { createUsagePulseService } from './modules/usage-telemetry/pulse'
@@ -1483,7 +1485,15 @@ export async function assembleProductionApp(
         config.web.origin,
         ...(config.assistant.internalUrl === undefined ? [] : [config.assistant.internalUrl]),
     ]
+    const github = createGitHubService(
+        createProjectServiceStore(
+            database,
+            createSecretCipher({ domain: 'postdot.project-service', ...secretKey })
+        ),
+        { ownOrigins: sourceOwnOrigins }
+    )
     sourceRefreshRuntime = createSourceRuntime({
+        github,
         store: createProjectSourceStore(database),
         http: createSourceHttpClient({ ownOrigins: sourceOwnOrigins }),
         mediaAssets: media,
@@ -1501,6 +1511,7 @@ export async function assembleProductionApp(
         },
     })
     const baseApp = createApp({
+        github,
         onSourceChanged: () => sourceRefreshRuntime?.nudge(),
         sourceOwnOrigins,
         onAnalyticsCollection: runtime => {

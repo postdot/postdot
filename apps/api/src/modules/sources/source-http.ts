@@ -145,6 +145,7 @@ export function createSourceHttpClient(options: SourceHttpOptions) {
             readonly accept?: string
             readonly etag?: string | null
             readonly lastModified?: string | null
+            readonly githubAccess?: string
             readonly mode?: 'page' | 'archive'
             readonly signal?: AbortSignal
         } = {}
@@ -168,6 +169,20 @@ export function createSourceHttpClient(options: SourceHttpOptions) {
                     'text/html,application/xhtml+xml,text/plain;q=0.9,text/markdown;q=0.9,application/xml;q=0.8',
                 'accept-encoding': 'identity',
                 'user-agent': userAgent,
+            }
+            if (init.githubAccess !== undefined) {
+                if (
+                    url.origin !==
+                        (redirects === 0
+                            ? 'https://api.github.com'
+                            : 'https://codeload.github.com') ||
+                    (redirects > 0 && init.mode !== 'archive')
+                )
+                    throw new SourceHttpError(
+                        'blocked',
+                        'GitHub redirected to an unsupported address.'
+                    )
+                if (redirects === 0) headers.authorization = 'Bearer ' + init.githubAccess
             }
             if (redirects === 0) {
                 if (init.etag !== undefined && init.etag !== null)
@@ -209,6 +224,11 @@ export function createSourceHttpClient(options: SourceHttpOptions) {
                         'too_many_redirects',
                         'The address redirects too many times.'
                     )
+                if (
+                    init.githubAccess !== undefined &&
+                    !location.startsWith('https://codeload.github.com/')
+                )
+                    throw new SourceHttpError('blocked', 'Unsupported GitHub redirect.')
                 url = normalizePublicSourceUrl(location, url)
                 continue
             }

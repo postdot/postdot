@@ -2206,6 +2206,22 @@ export function createDotLife(options: DotLifeOptions) {
     /** A source added by a bot finished its first reading, or failed: let the bot know once. */
     async function sourceReads(): Promise<void> {
         const toWake = new Set<string>()
+        for (const item of await life.disconnectedServices()) {
+            const dot = await store.read(item.dotId)
+            if (!dot || !(await memory.openProjects(dot)).has(item.projectId)) continue
+            if (
+                await life.happened(dot.id, {
+                    id: 'reconnect:' + item.connectionId + ':' + dot.id,
+                    kind: 'source',
+                    projectId: item.projectId,
+                    subject: 'GitHub',
+                    body: 'GitHub access ended. Ask a project editor to reconnect the existing connection. Its sources and copies stay in place. Do not retry or ask for a token.',
+                    outside: null,
+                    happenedAt: now(),
+                })
+            )
+                toWake.add(dot.id)
+        }
         for (const item of await life.addedSourcesFinished(now() - day)) {
             const dot = await store.read(item.dotId)
             if (dot === null) continue

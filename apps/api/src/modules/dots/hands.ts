@@ -10,6 +10,7 @@ import { defaultPermissions, type PermissionFamily } from '@postdot/core/assista
 import type { OutsideSight } from '@postdot/core/bot-conversation'
 import {
     createAssistantPermissionStore,
+    createProjectSourceStore,
     dotPermissionHolder,
     type AssistantPermissionStore,
     type DatabaseHandle,
@@ -228,7 +229,10 @@ export function createDotHands(options: {
     readonly placeNow: (
         projectId: string,
         sourceId: string
-    ) => Promise<{ readonly place: string; readonly ours: boolean } | null>
+    ) => Promise<{
+        readonly place: string
+        readonly ours: boolean
+    } | null>
     /** The publications of the drafts it made, in the whole conversation. */
     readonly drafted: (dotId: string) => Promise<string>
     readonly onCard: (dot: DotRecord, cardId: string) => Promise<void>
@@ -256,6 +260,7 @@ export function createDotHands(options: {
     readonly stopped: () => Promise<boolean>
 }) {
     const { life, memory, now } = options
+    const sources = createProjectSourceStore(options.database)
     /** What a turn was told once. */
     const told = new Set<string>()
     /** Whether this is the first time. */
@@ -270,6 +275,12 @@ export function createDotHands(options: {
 
     /** The first private word an action would let out. */
     async function leak(dotId: string, text: string): Promise<string | null> {
+        if (text.trim()) {
+            const open = await memory.openProjects(await memory.requireDot(dotId))
+            for (const projectId of open.keys())
+                if (await sources.containsPrivateText(projectId, text))
+                    return 'Not done: the text repeats private repository material. Leave it out.'
+        }
         const [found] = await memory.privateLeaks(dotId, text)
         return found === undefined
             ? null

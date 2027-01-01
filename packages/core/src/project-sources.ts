@@ -135,7 +135,7 @@ export interface ProjectSource {
     readonly address: string | null
     /** Media library asset id for `file` sources; null otherwise. */
     readonly mediaAssetId: string | null
-    /** Reserved for future OAuth/MCP credentials for private repositories and services. */
+    /** Project service connection for a private reading copy. */
     readonly credentialId: string | null
     readonly state: ProjectSourceState
     readonly failureReason: string | null
@@ -188,6 +188,7 @@ export interface ProjectSourceSearchHit {
     /** The passage and the page it was cut from, to find it again. */
     readonly length: number
     readonly contentHash: string
+    readonly private?: boolean
     readonly place: string
 }
 
@@ -204,11 +205,13 @@ export interface ProjectSourceReadResult {
     readonly totalChars: number
     readonly truncated: boolean
     readonly contentHash: string
+    readonly private?: boolean
     readonly place: string
 }
 
 /** Something a conversation read in a source, kept as a reference: the words stay in the source. */
 export interface SourceRead {
+    readonly private?: boolean
     readonly projectId: string
     readonly sourceId: string
     /** The place of the source when it was read; without it, nobody can say whose words they are. */

@@ -302,6 +302,10 @@ const unprovenWriteReasonPatterns: ReadonlyArray<{
         reason: 'Requires binary upload, external DNS/HTTPS fetch, or media store setup',
     },
     {
+        match: /\/services\/github\//,
+        reason: 'Requires an exchange with GitHub, covered by source-routes.test.ts',
+    },
+    {
         match: /\/review\/|\/share\/|\/demo\//,
         reason: 'Public token-bearing or demo-mode route covered by dedicated tests',
     },

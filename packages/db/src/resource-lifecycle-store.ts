@@ -776,6 +776,9 @@ export function createResourceLifecycleStore(
             const next = input.action === 'delete' ? 'deleting' : 'archiving'
             for (const project of current.projects) {
                 if ((await state('project', project.id)) === 'deleted') continue
+                if (database.sql.dialect === 'postgres')
+                    await rows('select id from projects where id=? for update', project.id)
+                await run('delete from project_services where project_id=?', project.id)
                 await cancel(project.id, Date.now())
                 if (input.action === 'delete' || (await state('project', project.id)) === 'active')
                     await writeState(

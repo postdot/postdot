@@ -9,6 +9,7 @@ import type { MediaAssetStore, ProjectSourceStore, UpsertSourceDocumentInput } f
 import type { MediaStore } from '@postdot/media'
 
 import { FileSourceError, readFileSource } from './file-reader'
+import { GitHubError, type GitHubService } from './github'
 import { readRepositorySource } from './repo-reader'
 import { readPageSource, readSiteSource, type ExistingDocumentValidator } from './site-reader'
 import { SourceHttpError, type SourceHttpClient } from './source-http'
@@ -27,6 +28,7 @@ import { ArchiveSecurityError } from './tar-stream'
 
 export interface SourceRuntimeOptions {
     readonly store: ProjectSourceStore
+    readonly github?: GitHubService
     readonly http: SourceHttpClient
     readonly mediaAssets?: Pick<MediaAssetStore, 'getAsset'>
     readonly mediaStore?: MediaStore
@@ -285,13 +287,25 @@ export function createSourceRuntime(options: SourceRuntimeOptions) {
         }
 
         // repository
-        const read = await readRepositorySource(options.http, source.address, {
-            etag: source.etag,
-            lastModified: source.lastModified,
-            limits,
-            newId,
-            signal,
-        })
+        const address = source.address
+        const readRepo = (client: SourceHttpClient) =>
+            readRepositorySource(client, address, {
+                etag: source.etag,
+                lastModified: source.lastModified,
+                limits,
+                newId,
+                signal,
+            })
+        if (source.credentialId !== null && !options.github) throw new GitHubError('reconnect')
+        const read =
+            source.credentialId === null
+                ? await readRepo(options.http)
+                : await options.github!.read(
+                      source.projectId,
+                      source.credentialId,
+                      options.http,
+                      readRepo
+                  )
         if (read.unchanged) {
             await options.store.recordUnchanged({
                 sourceId: source.id,
@@ -324,6 +338,7 @@ export function createSourceRuntime(options: SourceRuntimeOptions) {
 
     async function pollOnce(): Promise<SourceRefreshReport> {
         const at = now()
+        await options.github?.maintain()
         await options.store.eraseRemoved(at - sourceRemovalGraceMs)
         const claimed = await options.store.claimDue(at, batchSize, limits.readingLeaseMs)
         let updated = 0
@@ -340,6 +355,17 @@ export function createSourceRuntime(options: SourceRuntimeOptions) {
             } catch (error) {
                 if (stopped) break
                 failed += 1
+                if (error instanceof GitHubError && error.code === 'reconnect') {
+                    await options.store.recordFailure({
+                        sourceId: source.id,
+                        reason: 'Reconnect GitHub.',
+                        problem: 'refused',
+                        at: now(),
+                        nextRefreshAt: null,
+                        failures: source.consecutiveFailures + 1,
+                    })
+                    continue
+                }
                 const failures = source.consecutiveFailures + 1
                 const reason = plainFailureReason(error, limits.maxFailureReasonLength)
                 options.onError?.(error, { sourceId: source.id })

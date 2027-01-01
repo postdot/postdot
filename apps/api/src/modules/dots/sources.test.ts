@@ -2,7 +2,13 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 
 import { sourceIssuesPath } from '@postdot/core'
 import { choicesOfLevel } from '@postdot/core/assistant-permissions'
-import { createFeedStore, createProjectSourceStore, type ProjectSourceStore } from '@postdot/db'
+import {
+    createProjectServiceStore,
+    createSecretCipher,
+    createFeedStore,
+    createProjectSourceStore,
+    type ProjectSourceStore,
+} from '@postdot/db'
 
 import { openDotWorld, type DotWorld, type Reply } from './life-fixture'
 
@@ -38,7 +44,8 @@ const search = (more: object = {}): Reply => ({
 async function add(
     kind: 'site' | 'repository',
     address: string,
-    documents: readonly { readonly path: string; readonly body: string }[]
+    documents: readonly { readonly path: string; readonly body: string }[],
+    credentialId?: string
 ): Promise<string> {
     const id = `source-${++made}`
     await sources.create({
@@ -46,6 +53,7 @@ async function add(
         projectId: garden.id,
         kind,
         name: `Source ${made}`,
+        ...(credentialId ? { credentialId } : {}),
         address,
         createdByActorId: world.ada.id,
         now: world.clock,
@@ -77,6 +85,7 @@ const ours = (id: string, on = true) =>
     })
 
 beforeEach(async () => {
+    made = 0
     world = await openDotWorld()
     sources = createProjectSourceStore(world.database)
     garden = await world.project('Rainfall')
@@ -97,6 +106,71 @@ afterEach(async () => {
 })
 
 describe('a bot that may act alone', () => {
+    test('an autonomous bot discusses a private project but cannot send copied passages or credentials', async () => {
+        const services = createProjectServiceStore(
+            world.database,
+            createSecretCipher({
+                domain: 'postdot.project-service',
+                keyId: 'fixture',
+                key: new Uint8Array(32).fill(3),
+            })
+        )
+        const id = await services.create({
+            project: garden.id,
+            user: world.ada.id,
+            service: 'github',
+            client: null,
+            account: 'reader',
+            rights: null,
+            expires: null,
+            secret: crypto.randomUUID(),
+        })
+        const secret = Array.from({ length: 30 }, (_, at) => 'k7Qw2Zx9Lm4'[(at * 7) % 11]).join('')
+        const source = await add(
+            'repository',
+            'https://github.com/team/notes',
+            [
+                {
+                    path: 'README.md',
+                    body: `The wind sensor ships next winter in Paris with twelve new mounting clips. Rainfall 12.1.0 configuration accessibility you can now use. token=${secret}`,
+                },
+            ],
+            id
+        )
+        const schedule = (post: string): Reply => ({
+            call: 'schedule_publications',
+            args: { project: 'Rainfall', publications: [post], time: '2027-01-06 09:30' },
+        })
+        const copied = await world.post(
+            garden,
+            'The wind sensor ships next winter in Paris with twelve new mounting clips.'
+        )
+        await say(search(), schedule(copied))
+        expect(await state(copied)).toBe('draft')
+        expect((await all()).cards).toHaveLength(0)
+        const key = await world.post(garden, `Here is how to connect: token=${secret}`)
+        await say(schedule(key))
+        expect(await state(key)).toBe('draft')
+        expect((await all()).cards).toHaveLength(0)
+        const clean = await world.post(
+            garden,
+            'Rainfall v12.1.0-beta.3+build20261231 improves accessibility. You can now use the wind sensor configuration. #OpenSourceWeatherStations2026'
+        )
+        await say(search(), schedule(clean))
+        expect(await state(clean)).toBe('scheduled')
+        expect((await ours(source)).status).toBe(200)
+        await services.locked(garden.id, 'github', id, record => record.reconnect())
+        await world.server.life.sourceReads()
+        await settle()
+        await world.server.life.sourceReads()
+        await settle()
+        const notices = await world.database.sql
+            .statement<{ n: number }>(
+                "select count(*) as n from dot_happenings where dot_id=?1 and kind='source' and project_id=?2"
+            )
+            .get(dotId, garden.id)
+        expect(Number(notices?.n)).toBe(1)
+    })
     test('asks after reading a source, says which one, and stops asking once it is ours', async () => {
         const source = await site()
         const first = await world.post(garden, 'Wind sensor, today', 'planned')
@@ -106,7 +180,7 @@ describe('a bot that may act alone', () => {
         expect(card!.because).toEqual([
             {
                 sourceId: source,
-                name: 'Source 1',
+                name: (await sources.get(garden.id, source))!.name,
                 issues: false,
                 ours: false,
                 canSay: true,
