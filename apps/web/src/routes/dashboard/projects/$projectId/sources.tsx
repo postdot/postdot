@@ -12,7 +12,7 @@ export const Route = createFileRoute('/dashboard/projects/$projectId/sources')({
         ...(typeof search.source === 'string' && search.source !== ''
             ? { source: search.source }
             : {}),
-        ...(search.service !== 'slack' && isProjectServiceId(search.service)
+        ...(isProjectServiceId(search.service) && search.service !== 'slack'
             ? { service: search.service }
             : {}),
         ...(typeof search.refused === 'string' ? { refused: search.refused } : {}),

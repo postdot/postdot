@@ -1801,7 +1801,17 @@ test('Slack reads invited channels privately, keeps partial days and replaces a 
     })
     try {
         const project = ctx.p1.id
-        const root = '/api/projects/' + project + '/services/slack'
+        const services = '/api/projects/' + project + '/services'
+        const summary = (await (await ctx.call('GET', services, ctx.viewer.cookie)).json()) as {
+            slack: { createUrl: string }
+        }
+        const link = new URL(summary.slack.createUrl)
+        expect(link.origin + link.pathname).toBe('https://api.slack.com/apps')
+        expect(link.searchParams.get('new_app')).toBe('1')
+        expect(
+            JSON.parse(link.searchParams.get('manifest_json')!).oauth_config.scopes.bot.sort()
+        ).toEqual(['channels:history', 'channels:read', 'groups:history', 'groups:read'])
+        const root = services + '/slack'
         const post = (path: string, body: object) =>
             ctx.call('POST', root + path, ctx.editor.cookie, body)
         const connect = (connectionId?: string) =>

@@ -34,7 +34,7 @@ export const serviceOfSource = ({
         : address?.startsWith('https://drive.google.com/') === true
           ? 'google-drive'
           : address?.startsWith('https://app.slack.com/client/') ||
-              address?.includes('.slack.com/archives/')
+              /^https:\/\/[a-z0-9-]+\.slack\.com\/archives\//iu.test(address ?? '')
             ? 'slack'
             : 'notion'
 

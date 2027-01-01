@@ -57,7 +57,7 @@ function plain(text: string) {
         .replaceAll('&gt;', '>')
         .replaceAll('&amp;', '&')
         .replaceAll(/\b[\w.+-]+@[\w.-]+\.[a-z]+\b/giu, 'email')
-        .replaceAll(/[*_`~]+([^*_\n`~]+)[*_`~]+/gu, '$1')
+        .replaceAll(/(?<!\S)([*_`~])([^*_\n`~]+)\1(?!\w)/gu, '$2')
         .trim()
 }
 
@@ -217,7 +217,12 @@ export function createSlackService(store: ProjectServiceStore, options: ServiceO
         ) {
             try {
                 return await access.use(project, id, async token => {
-                    const channel = new URL(address).pathname.split('/').at(-1)!
+                    const [, , workspace, channel = ''] = new URL(address).pathname.split('/')
+                    if (
+                        !channel ||
+                        (await call(token, 'auth.test', {}, signal)).team_id !== workspace
+                    )
+                        throw new ServiceError('not_found')
                     await info(token, channel, signal)
                     const latest = now() / 1000
                     const oldest = latest - 90 * 86400
@@ -229,7 +234,8 @@ export function createSlackService(store: ProjectServiceStore, options: ServiceO
                         const seen = new Set<string>()
                         let cursor = ''
                         do {
-                            if (budget-- <= 0) {
+                            // Reserve room for recent threads even in busy channels.
+                            if ((!ts && threads.size && budget <= 20) || budget-- <= 0) {
                                 partial = true
                                 return
                             }
@@ -253,7 +259,11 @@ export function createSlackService(store: ProjectServiceStore, options: ServiceO
                                     !(Number(m.ts) >= oldest && Number(m.ts) <= latest)
                                 )
                                     continue
-                                if (!ts && Number(m.reply_count) > 0)
+                                if (
+                                    !ts &&
+                                    Number(m.reply_count) > 0 &&
+                                    (!m.thread_ts || m.thread_ts === m.ts)
+                                )
                                     threads.set(m.ts, Number(m.latest_reply) || Number(m.ts))
                                 if (
                                     m.type !== 'message' ||
