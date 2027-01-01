@@ -36,6 +36,8 @@ export interface Readable {
     readonly private?: boolean
     /** It holds no text. */
     readonly unreadable?: boolean
+    /** Chosen earlier, but missing or no longer shared: shown so its absence is said. */
+    gone?: boolean
 }
 
 const at = (projectId: string, path = '') =>
@@ -84,49 +86,79 @@ export const pollDevice = (
 
 export const repositoryAddress = (name: string) => `https://github.com/${name}`
 
-/** What the connection opens: every repository of a key, the files chosen, or the pages with these words. */
-export async function findReadable(
+const readableBase = (projectId: string, held: ServiceConnection) =>
+    at(projectId, `/${held.service}/${encodeURIComponent(held.id)}`)
+
+/** One page of the Notion pages with these words; a cursor continues where the provider allows. */
+export async function findNotionPage(
     connection: SharedConnection,
     projectId: string,
     held: ServiceConnection,
-    words: string
+    words: string,
+    cursor?: string
+): Promise<{ readonly items: readonly Readable[]; readonly nextCursor: string | null }> {
+    if (words === '') return { items: [], nextCursor: null }
+    const answer = (await read(
+        connection,
+        `${readableBase(projectId, held)}/pages?query=${encodeURIComponent(words)}` +
+            (cursor === undefined ? '' : `&cursor=${encodeURIComponent(cursor)}`)
+    )) as {
+        readonly pages: readonly { id: string; title: string; address: string }[]
+        readonly nextCursor: string | null
+    }
+    return {
+        items: answer.pages.map(({ id, title, address }) => ({ id, name: title, address })),
+        nextCursor: answer.nextCursor,
+    }
+}
+
+/** One page of the repositories a GitHub connection opens; pages are asked as they are needed. */
+export async function findGithubPage(
+    connection: SharedConnection,
+    projectId: string,
+    held: ServiceConnection,
+    page: number
+): Promise<{ readonly items: readonly Readable[]; readonly nextPage: number | null }> {
+    const answer = (await read(
+        connection,
+        `${readableBase(projectId, held)}/repositories?page=${page}`
+    )) as {
+        readonly repositories: readonly { readonly name: string; readonly private: boolean }[]
+        readonly nextPage: number | null
+    }
+    return {
+        // A private one is what a key was made for.
+        items: answer.repositories
+            .map(({ name, private: closed }) => ({
+                id: name,
+                name,
+                address: repositoryAddress(name),
+                private: closed,
+            }))
+            .sort((a, b) => Number(b.private === true) - Number(a.private === true)),
+        nextPage: answer.nextPage,
+    }
+}
+
+/** The files chosen at Google, including the ones that are no longer there. */
+export async function findDriveFiles(
+    connection: SharedConnection,
+    projectId: string,
+    held: ServiceConnection
 ): Promise<readonly Readable[]> {
-    const base = at(projectId, `/${held.service}/${encodeURIComponent(held.id)}`)
-    if (held.service === 'notion') {
-        if (words === '') return []
-        const { pages } = (await read(
-            connection,
-            `${base}/pages?query=${encodeURIComponent(words)}`
-        )) as { readonly pages: readonly { id: string; title: string; address: string }[] }
-        return pages.map(({ id, title, address }) => ({ id, name: title, address }))
+    const { files } = (await read(connection, `${readableBase(projectId, held)}/files`)) as {
+        readonly files: readonly {
+            readonly id: string
+            readonly title: string | null
+            readonly address: string | null
+            readonly problem: string | null
+        }[]
     }
-    if (held.service === 'google-drive') {
-        const { files } = (await read(connection, `${base}/files`)) as {
-            readonly files: readonly {
-                readonly id: string
-                readonly title: string | null
-                readonly address: string | null
-                readonly problem: string | null
-            }[]
-        }
-        return files.flatMap(({ id, title, address, problem }) =>
-            title === null || address === null
-                ? []
-                : [{ id, name: title, address, unreadable: problem !== null }]
-        )
-    }
-    const found: Readable[] = []
-    for (let page: number | null = 1; page !== null && page <= 10;) {
-        const answer = (await read(connection, `${base}/repositories?page=${page}`)) as {
-            readonly repositories: readonly { readonly name: string; readonly private: boolean }[]
-            readonly nextPage: number | null
-        }
-        for (const { name, private: closed } of answer.repositories)
-            found.push({ id: name, name, address: repositoryAddress(name), private: closed })
-        page = answer.nextPage
-    }
-    // A private one is what a key was made for.
-    return found.sort((a, b) => Number(b.private === true) - Number(a.private === true))
+    return files.map(({ id, title, address, problem }) =>
+        title === null || address === null
+            ? { id, name: '', address: '', unreadable: true, gone: true }
+            : { id, name: title, address, unreadable: problem !== null }
+    )
 }
 
 /** Adds it to what the project reads; the same one that failed as public gives its place. */

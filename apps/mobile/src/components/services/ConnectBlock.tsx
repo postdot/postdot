@@ -11,7 +11,7 @@ import { listChannels, listPublisherConnections } from '../../lib/api'
 import { accountKind, addChannel } from '../../lib/channel-connect'
 import { readSources, sourceState } from '../../lib/project-sources'
 import { queryKeys } from '../../lib/query-cache'
-import { repositoryAddress, serviceNames, type ServiceId } from '../../lib/services'
+import { readServices, repositoryAddress, serviceNames, type ServiceId } from '../../lib/services'
 import { useApp } from '../../lib/state'
 import { contentTextStyle } from '../../lib/text-direction'
 import { fontFor } from '../../lib/theme'
@@ -155,17 +155,26 @@ function ServiceCard({
             }
     )
     const { refresh } = query
+    const services = useCachedQuery(
+        connection === null ? null : queryKeys.projectServices(projectId),
+        async () => (connection === null ? null : readServices(connection, projectId))
+    )
     /** Something was added on this card: the news is told once it is read. */
     const here = useRef(false)
     const sources = query.data?.sources ?? []
+    const activeConnection = services.data?.connections.find(
+        row => row.service === service && row.state === 'active'
+    )
     const given = sources.filter(
         source =>
             source.connectionId != null &&
+            source.connectionId === activeConnection?.id &&
             (about === undefined
                 ? source.createdAt >= askedAt && serviceOfSource(source) === service
                 : same(source.address, repositoryAddress(about)))
     )
     const reading = given.some(({ state }) => state === 'reading')
+    const failed = given.some(({ state }) => state === 'failed')
     const names = given.map(({ name }) => name).join(', ')
     useEffect(() => {
         if (!reading) return
@@ -177,7 +186,9 @@ function ServiceCard({
         here.current = false
         onDone(say('connect_done_message', { name: `${serviceNames[service]} (${names})` }))
     })
-    const read = given.length > 0 && !reading
+    // A failed first read is not usable either, so it never earns the done message.
+    const read =
+        given.length > 0 && given.every(({ state }) => state === 'ready' || state === 'partly_read')
     useEffect(() => {
         if (read) tell()
     }, [read])
@@ -194,6 +205,22 @@ function ServiceCard({
                 ) : (
                     <Trouble onRetry={() => void refresh()}>{say('common_error_title')}</Trouble>
                 )
+            ) : given.length > 0 && failed ? (
+                <View style={{ gap: 2 }}>
+                    {given.map(source => {
+                        const { problem, text } = sourceState(
+                            source,
+                            say,
+                            locale,
+                            Intl.DateTimeFormat().resolvedOptions().timeZone
+                        )
+                        return (
+                            <Words key={source.id} muted small>
+                                {problem === null ? text : `${problem} ${text}`}
+                            </Words>
+                        )
+                    })}
+                </View>
             ) : given.length > 0 ? (
                 <Done name={names}>
                     {given.map(source => {
