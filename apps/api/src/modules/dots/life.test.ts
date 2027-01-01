@@ -752,11 +752,13 @@ describe('what it may do', () => {
         const publicationId = await world.post(garden, 'The frost alert is here')
         world.mind = ({ results }) =>
             results.length === 0
-                ? {
-                      call: 'delete_draft',
-                      args: { project: garden.id, publications: [publicationId] },
-                  }
-                : 'Shall I?'
+                ? { call: 'open_tools', args: { subject: 'post_actions' } }
+                : results.length === 1
+                  ? {
+                        call: 'delete_draft',
+                        args: { project: garden.id, publications: [publicationId] },
+                    }
+                  : 'Shall I?'
         await say('This one is not ours')
         const card = await answer(true)
         expect(card.state).toBe('done')

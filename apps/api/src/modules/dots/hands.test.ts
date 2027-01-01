@@ -65,7 +65,12 @@ describe('showing', () => {
     test('a post and a comment are drawn in the conversation, and stay there', async () => {
         const publication = await world.post(garden, 'The frost alert is here', 'published')
         const comment = await world.comment(garden, publication, 'Does it ring at night?')
-        world.mind = once('show_post_preview', () => ({ project: 'Rainfall', publication }))
+        world.mind = ({ results }) =>
+            results.length === 0
+                ? { call: 'open_tools', args: { subject: 'shows' } }
+                : results.length === 1
+                  ? { call: 'show_post_preview', args: { project: 'Rainfall', publication } }
+                  : 'Here.'
         await say('Show me the post')
         world.mind = once('show_comment', () => ({ project: 'Rainfall', publication, comment }))
         await say('And what she asks')
@@ -77,11 +82,16 @@ describe('showing', () => {
 
     test('nothing is shown to somebody who is not there', async () => {
         const publication = await world.post(garden, 'The frost alert is here', 'published')
-        world.mind = once('show_post_preview', () => ({ project: 'Rainfall', publication }))
+        world.mind = ({ results }) =>
+            results.length === 0
+                ? { call: 'open_tools', args: { subject: 'shows' } }
+                : results.length === 1
+                  ? { call: 'show_post_preview', args: { project: 'Rainfall', publication } }
+                  : 'Here.'
         await world.later(60_000)
         await world.comment(garden, publication, 'Does it ring at night?')
         await world.later(60_000)
-        expect(world.seen.at(-1)!.results[0]).toContain('not here to see it')
+        expect(world.seen.at(-1)!.results.at(-1)).toContain('not here to see it')
         expect(await blocks()).toEqual([])
     })
 
