@@ -7210,6 +7210,8 @@
     "drive_add_all_button": "Thêm tất cả",
     "drive_choose_button": "Chọn tệp khác",
     "drive_other_person_message": "Chỉ người đã kết nối Google Drive mới có thể chọn các tệp trong đó.",
+    "drive_file_gone_label": "Không còn ở đó",
+    "drive_not_added_message": "Chưa thêm: {names}",
     "drive_address_message": "Google yêu cầu Postdot có địa chỉ https kèm tên miền. Địa chỉ của bạn là {address}.",
     "drive_application_button": "Ứng dụng Google",
     "drive_application_description": "Google yêu cầu một ứng dụng của riêng bạn. Bạn chỉ tạo một lần, dùng cho mọi dự án.",

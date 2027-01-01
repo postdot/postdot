@@ -1,7 +1,7 @@
 import { Button } from '@postdot/ui/components/button'
 import { Input } from '@postdot/ui/components/input'
 import { cn } from '@postdot/ui/lib/utils'
-import { useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery } from '@tanstack/react-query'
 import { useDeferredValue, useState } from 'react'
 
 import {
@@ -140,16 +140,18 @@ export function NotionPages({
     const wanted = useDeferredValue(words.trim())
     const [adding, setAdding] = useState<string | null>(null)
     const [problem, setProblem] = useState<string | null>(null)
-    const found = useQuery({
+    const found = useInfiniteQuery({
         queryKey: [...projectQueryKeys.services(project.id), connection.id, 'pages', wanted],
+        initialPageParam: undefined as string | undefined,
         // Notion allows a few searches a second: what is being typed waits.
-        queryFn: async ({ signal }) => {
+        queryFn: async ({ signal, pageParam }) => {
             await new Promise(resolve => setTimeout(resolve, 300))
             signal.throwIfAborted()
-            return api.findNotionPages(project.id, connection.id, wanted)
+            return api.findNotionPages(project.id, connection.id, wanted, pageParam)
         },
         enabled: mine && wanted !== '',
         placeholderData: before => before,
+        getNextPageParam: page => page.nextCursor ?? undefined,
     })
     if (!mine)
         return (
@@ -170,7 +172,7 @@ export function NotionPages({
             setAdding(null)
         }
     }
-    const pages = wanted === '' ? [] : (found.data?.pages ?? [])
+    const pages = wanted === '' ? [] : (found.data?.pages.flatMap(page => page.pages) ?? [])
     return (
         <div className="space-y-2">
             <p className="text-[13px] text-muted-foreground">
@@ -214,7 +216,16 @@ export function NotionPages({
                     </li>
                 ))}
             </ul>
-            {wanted !== '' && found.data?.pages.length === 0 && !found.isFetching ? (
+            {found.hasNextPage ? (
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={found.isFetchingNextPage}
+                    onClick={() => void found.fetchNextPage()}>
+                    {m.service_more_button()}
+                </Button>
+            ) : null}
+            {wanted !== '' && pages.length === 0 && !found.isFetching ? (
                 <p role="status" className="text-sm text-muted-foreground">
                     {m.search_empty()}
                 </p>

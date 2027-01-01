@@ -7210,6 +7210,8 @@
     "drive_add_all_button": "افزودن همه",
     "drive_choose_button": "انتخاب فایل‌های دیگر",
     "drive_other_person_message": "فقط کسی که Google Drive را متصل کرده است می‌تواند فایل‌های آن را انتخاب کند.",
+    "drive_file_gone_label": "دیگر وجود ندارد",
+    "drive_not_added_message": "اضافه نشد: {names}",
     "drive_address_message": "Google می‌خواهد Postdot نشانی https با نام دامنه داشته باشد. نشانی شما {address} است.",
     "drive_application_button": "برنامهٔ Google",
     "drive_application_description": "Google برنامهٔ خودتان را می‌خواهد. آن را فقط یک بار می‌سازید، برای همهٔ پروژه‌ها.",

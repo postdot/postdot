@@ -7204,6 +7204,8 @@
     "drive_add_all_button": "全部添加",
     "drive_choose_button": "选择其他文件",
     "drive_other_person_message": "只有连接了 Google Drive 的人可以选择其中的文件。",
+    "drive_file_gone_label": "已不存在",
+    "drive_not_added_message": "未添加：{names}",
     "drive_address_message": "Google 要求 Postdot 使用带域名的 https 地址。你的地址是 {address}。",
     "drive_application_button": "Google 应用",
     "drive_application_description": "Google 要求你使用自己的应用。只需创建一次，即可用于所有项目。",

@@ -7210,6 +7210,8 @@
     "drive_add_all_button": "Alles toevoegen",
     "drive_choose_button": "Andere bestanden kiezen",
     "drive_other_person_message": "Alleen wie Google Drive heeft verbonden, kan de bestanden ervan kiezen.",
+    "drive_file_gone_label": "Niet meer daar",
+    "drive_not_added_message": "Niet toegevoegd: {names}",
     "drive_address_message": "Google vereist dat Postdot een https-adres met een domeinnaam heeft. Dat is bij jou {address}.",
     "drive_application_button": "Google-app",
     "drive_application_description": "Google vraagt om een eigen app. Je maakt die één keer aan, voor alle projecten.",

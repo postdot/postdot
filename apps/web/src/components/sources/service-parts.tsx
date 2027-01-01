@@ -97,12 +97,15 @@ export function useServices(projectId: string, follow = false) {
  */
 export function useApproval(
     service: ServiceId,
-    start: () => Promise<{ readonly authorizationUrl: string }>,
+    start: () => Promise<{ readonly authorizationUrl: string; readonly expiresAt: number }>,
     onApproved: () => Promise<unknown>
 ) {
     const project = useServiceProject()
     /** What the connection was when the person left; null while nobody is waited for. */
-    const [left, setLeft] = useState<{ readonly grant: string | undefined } | null>(null)
+    const [left, setLeft] = useState<{
+        readonly grant: string | undefined
+        readonly expiresAt: number
+    } | null>(null)
     const [pending, setPending] = useState(false)
     const [problem, setProblem] = useState<string | null>(null)
     const services = useServices(project.id, left !== null)
@@ -116,14 +119,30 @@ export function useApproval(
     useEffect(() => {
         if (approved) tell()
     }, [approved])
+    // A refusal or an expiry in the other tab changes nothing here: the waiting
+    // ends when the server-given expiry passes without an approval.
+    useEffect(() => {
+        if (left === null) return
+        const waited = left
+        const timer = setTimeout(
+            () => {
+                setLeft(current => (current === waited ? null : current))
+                setProblem(current =>
+                    current === null ? approvalRefusal(service, 'refused') : current
+                )
+            },
+            Math.max(0, left.expiresAt - Date.now())
+        )
+        return () => clearTimeout(timer)
+    }, [left, service])
     async function open() {
         setPending(true)
         setProblem(null)
         // Opened by the press itself: a browser stops a tab that comes later.
         const tab = window.open('', '_blank')
         try {
-            const { authorizationUrl } = await start()
-            setLeft({ grant })
+            const { authorizationUrl, expiresAt } = await start()
+            setLeft({ grant, expiresAt })
             if (tab !== null) {
                 tab.opener = null
                 tab.location.href = authorizationUrl
@@ -211,7 +230,7 @@ export function ServicePanel({
                             )}
                             <ServiceScope project={project.name} />
                         </h3>
-                        {connection === undefined || asked !== undefined ? null : (
+                        {connection === undefined ? null : (
                             <Disconnect
                                 service={service}
                                 manageAddress={manageAddress}
@@ -454,8 +473,9 @@ function Disconnect({
     }
     return (
         <>
-            {/* Choosing other files at Google gives the access again. */}
-            {service === 'google-drive' ? null : (
+            {/* Choosing other files at Google gives the access again. In reconnect state the
+                connect form below already is the way back; only removal stays offered. */}
+            {service === 'google-drive' || connection.state === 'reconnect' ? null : (
                 <Button variant="ghost" size="sm" onClick={onReplace}>
                     {service === 'notion'
                         ? m.service_reconnect_button()

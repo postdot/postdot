@@ -17,7 +17,7 @@ import {
     useServices,
     type ServiceConnection,
 } from '@/components/sources/service-parts'
-import { api } from '@/lib/api'
+import { api, ApiError } from '@/lib/api'
 import { copyToClipboard } from '@/lib/clipboard'
 import { projectQueryKeys } from '@/lib/project-query-keys'
 import type { ProjectSourceRow } from '@/lib/sources'
@@ -170,8 +170,26 @@ function WithCode({
             timer = setTimeout(
                 () =>
                     void check(flow)
-                        // The network blinked: the code still stands.
-                        .catch(() => (Date.now() < flow.expiresAt ? Date.now() + 5_000 : null))
+                        .catch((error: unknown) => {
+                            // A flow the server no longer knows, or a definite refusal, ends
+                            // the waiting. A network failure or an unavailable answer (5xx)
+                            // retries: the code still stands.
+                            if (error instanceof ApiError && error.status < 500) {
+                                setProblem(
+                                    error.code === 'not_found'
+                                        ? m.github_code_refused_message()
+                                        : refusal(error)
+                                )
+                                setFlow(null)
+                                return null
+                            }
+                            if (Date.now() >= flow.expiresAt) {
+                                setProblem(m.github_code_expired_message())
+                                setFlow(null)
+                                return null
+                            }
+                            return Date.now() + 5_000
+                        })
                         .then(next => {
                             if (!over && next !== null) wait(next)
                         }),
