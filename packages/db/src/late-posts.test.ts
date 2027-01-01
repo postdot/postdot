@@ -234,4 +234,57 @@ describe('a post that is late', () => {
                 .get(f.projectId)
         ).toEqual({ n: 2 })
     })
+
+    it('resumes an expired TikTok claim from its publish checkpoint', async () => {
+        const f = await setup()
+        const job = (await f.claim('tiktok-claim', f.planned))!
+        await f.workflow.startExternalEffect(job.id, 'tiktok-claim', f.planned)
+        await insertTikTokCheckpoint(f, job.id)
+
+        const recovery = await f.workflow.recoverExpiredClaims(f.planned + minute)
+        expect(recovery.requeuedJobIds).toContain(job.id)
+        expect(recovery.ambiguousJobIds).not.toContain(job.id)
+        expect(await f.claim('tiktok-again', f.planned + minute)).not.toBeNull()
+    })
+
+    it('does not tell a TikTok upload in progress as a late nothing-sent failure', async () => {
+        const f = await setup()
+        const job = (await f.claim('tiktok-first', f.planned))!
+        await f.workflow.startExternalEffect(job.id, 'tiktok-first', f.planned)
+        const retryAt = f.planned + minute
+        await f.workflow.completeExternalEffect({
+            jobId: job.id,
+            claimToken: 'tiktok-first',
+            completedAt: f.planned,
+            retryAt,
+            outcome: {
+                type: 'deferred',
+                effectOccurred: false,
+                errorMessage: 'Waiting for TikTok to finish the post',
+                resumeAfterMs: minute,
+            },
+        })
+        await insertTikTokCheckpoint(f, job.id)
+
+        expect(await f.claim('tiktok-late', retryAt + 7 * hour)).toBeNull()
+        const stopped = await f.read()
+        expect(stopped.state).toBe('ambiguous')
+        expect(isLatePost(stopped)).toBe(false)
+    })
 })
+
+async function insertTikTokCheckpoint(fixture: Fixture, jobId: string): Promise<void> {
+    const revision = await fixture.database.sql
+        .statement<{ id: string }, [string, string]>(
+            'select id from publication_execution_revisions where project_id = ?1 and job_id = ?2'
+        )
+        .get(fixture.projectId, jobId)
+    if (!revision) throw new Error('execution revision missing')
+    await fixture.database.sql
+        .statement(
+            `insert into tiktok_publish_checkpoints
+             (project_id, job_id, execution_revision_id, publish_id, state, uploaded_bytes, created_at)
+             values (?1, ?2, ?3, 'publish-1', 'processing', 0, ?4)`
+        )
+        .run(fixture.projectId, jobId, revision.id, fixture.planned)
+}
