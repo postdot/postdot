@@ -74,6 +74,21 @@
     ],
     "common_add": "Toevoegen",
     "common_loading": "Laden…",
+    "loading_slow_message": "Dit duurt langer dan normaal.",
+    "loading_many_tabs_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Postdot is open in {c} tabblad. Sluit er een paar om verbindingen vrij te maken.",
+                "countPlural=other": "Postdot is open in {c} tabbladen. Sluit er een paar om verbindingen vrij te maken."
+            }
+        }
+    ],
     "common_back": "Terug",
     "common_view_all": "Alles bekijken",
     "common_try_again": "Opnieuw proberen",
@@ -6847,10 +6862,12 @@
     "source_error_private_message": "Postdot leest alleen openbare adressen.",
     "source_error_file_message": "Dit bestand staat niet meer in de bibliotheek.",
     "source_error_unknown_message": "Postdot kon het niet lezen.",
+    "source_error_no_text_message": "Deze PDF bevat geen tekst om te lezen. Het is misschien een scan of bevat alleen afbeeldingen.",
     "source_error_address_message": "Dit is niet het adres van een site of een repository.",
     "source_error_exists_message": "Dit adres staat al in de lijst.",
     "source_error_limit_message": "Dit project heeft alle bronnen die het kan hebben.",
     "source_read_again_button": "Opnieuw lezen",
+    "source_read_in_postdot_button": "Lezen in Postdot",
     "source_open_site_button": "Site openen",
     "source_open_repository_button": "Repository openen",
     "source_removed_message": "{name} is verwijderd.",
@@ -7217,12 +7234,13 @@
     "drive_waiting_message": "Kies je bestanden bij Google, in het andere tabblad.",
     "drive_studio_message": "Google opent vanuit Studio, in je browser. Kom hier terug zodra je je bestanden hebt gekozen.",
     "drive_reconnect_description": "Google vraagt opnieuw om je toestemming. Je bestanden en de eerder gelezen inhoud blijven behouden.",
-    "drive_files_description": "Voeg de bestanden over {project} toe.",
+    "drive_files_description": "De bestanden die je via Google kiest, worden aan {project} toegevoegd wanneer je terugkomt.",
     "drive_add_all_button": "Alles toevoegen",
     "drive_choose_button": "Andere bestanden kiezen",
     "drive_other_person_message": "Alleen wie Google Drive heeft verbonden, kan de bestanden ervan kiezen.",
     "drive_file_gone_label": "Niet meer daar",
     "drive_not_added_message": "Niet toegevoegd: {names}",
+    "drive_file_large_message": "Te groot ({size}), met een limiet van {limit}.",
     "drive_address_message": "Google vereist dat Postdot een https-adres met een domeinnaam heeft. Dat is bij jou {address}.",
     "drive_application_button": "Google-app",
     "drive_application_description": "Google vraagt om een eigen app. Je maakt die één keer aan, voor alle projecten.",

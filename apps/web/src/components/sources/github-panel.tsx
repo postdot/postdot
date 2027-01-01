@@ -6,6 +6,7 @@ import { ArrowRightUpIcon } from '@solar-icons/react/linear/arrow-right-up'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useEffect, useEffectEvent, useState } from 'react'
 
+import { SlowLoading } from '@/components/slow-loading'
 import {
     KeyForm,
     MakeKey,
@@ -306,12 +307,7 @@ export function Repositories({
             setAdding(null)
         }
     }
-    if (list.isPending)
-        return (
-            <p role="status" className="text-sm text-muted-foreground">
-                {m.common_loading()}
-            </p>
-        )
+    if (list.isPending) return <SlowLoading />
     if (list.isError)
         return <Problem onRetry={() => void list.refetch()}>{refusal(list.error)}</Problem>
     return (

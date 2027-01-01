@@ -13,6 +13,7 @@ import { CliError, output, projectConnection, result, type Options } from './con
 type SourceOptions = Options & {
     project?: string
     source?: string
+    document?: string
     kind?: string
     name?: string
     address?: string
@@ -153,6 +154,25 @@ export function registerSourceCommands(program: Command) {
         })
 
     sources
+        .command('read')
+        .description('Read one document of a source, as it was last read.')
+        .option('--project <id>', 'Project identifier (or profile default)')
+        .requiredOption('--source <id>', 'Source identifier')
+        .requiredOption('--document <id>', 'Document identifier, from sources get')
+        .action(async (_local, command: Command) => {
+            const options = command.optsWithGlobals<SourceOptions>()
+            const { client, projectId } = projectConnection(options)
+            const body = (await result(
+                client.api
+                    .projects({ projectId })
+                    .sources({ sourceId: options.source! })
+                    .documents({ documentId: options.document! })
+                    .get()
+            )) as { readonly document: { readonly title: string; readonly body: string } }
+            output(body, `${body.document.title}\n\n${body.document.body}`, options)
+        })
+
+    sources
         .command('rename')
         .description('Rename a source, change its address or update the text of a note.')
         .option('--project <id>', 'Project identifier (or profile default)')
@@ -259,6 +279,7 @@ export const sourceCommandOperationIds = [
     'listProjectSources',
     'createProjectSource',
     'getProjectSource',
+    'getProjectSourceDocument',
     'updateProjectSource',
     'refreshProjectSource',
     'deleteProjectSource',

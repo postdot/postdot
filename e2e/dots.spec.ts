@@ -963,6 +963,24 @@ test('a bot opens in many tabs, and a tab seen again has what was said meanwhile
     }
 })
 
+test('a read that never answers says to close tabs when many are open', async ({
+    page,
+    context,
+}) => {
+    test.setTimeout(60_000)
+    const { projectId } = await createAuthenticatedProject(page)
+    const address = `/dashboard/projects/${projectId}/bots`
+    for (let index = 0; index < 3; index++) await (await context.newPage()).goto(address)
+    await page.route('**/api/settings/google-drive', () => {})
+    await page.goto(address)
+    await page.getByRole('button', { name: 'Google Drive', exact: true }).click()
+    const panel = page.getByRole('region', { name: 'Google Drive', exact: true })
+    await expect(panel.getByRole('status')).toHaveText(en.common_loading)
+    await expect(panel.getByRole('status')).toContainText('Postdot is open in 4 tabs', {
+        timeout: 15_000,
+    })
+})
+
 test('the selected project settings tab is in view on a narrow screen', async ({ page }) => {
     const { projectId } = await createAuthenticatedProject(page)
     await page.setViewportSize({ width: 390, height: 844 })
@@ -1191,6 +1209,33 @@ test('files are chosen at Google and added to what a project reads', async ({ pa
         added.push(route.request().postDataJSON())
         await route.fulfill({ json: { sourceId: 'one' } })
     })
+    // The server adds the chosen files on the return from Google: the list of
+    // sources it answers with already holds Opening hours, with no press here.
+    const openingSource = {
+        id: 'src-opening',
+        kind: 'page',
+        name: 'Opening hours',
+        address: 'https://drive.google.com/open?id=Opening hours',
+        mediaAssetId: null,
+        state: 'ready',
+        failureReason: null,
+        problem: null,
+        connectionId: 'held',
+        ours: false,
+        lastReadAt: 1_800_000_000_000,
+        nextRefreshAt: null,
+        consecutiveFailures: 0,
+        documentCount: 1,
+        totalBytes: 120,
+        createdAt: 1_800_000_000_000,
+        updatedAt: 1_800_000_000_000,
+    }
+    await page.route(`**/api/projects/${projectId}/sources`, async route => {
+        if (route.request().method() !== 'GET') return route.fallback()
+        const answer = await route.fetch()
+        const body = (await answer.json()) as { sources: unknown[] }
+        await route.fulfill({ json: { ...body, sources: [...body.sources, openingSource] } })
+    })
     try {
         await page.goto(`/dashboard/projects/${projectId}/bots`)
         await page.getByRole('button', { name: 'Google Drive', exact: true }).click()
@@ -1230,10 +1275,63 @@ test('files are chosen at Google and added to what a project reads', async ({ pa
         })
         await Promise.all([page.waitForEvent('popup'), way.click()])
         await expect(panel.getByText('Opening hours')).toBeVisible()
+        // Opening hours arrived already added; Prices is the one file a press can still add.
+        await expect(panel.getByText(en.service_added_label, { exact: true })).toBeVisible()
         await expect(panel.getByText(en.source_error_unsupported_message)).toBeVisible()
+        await expect(
+            panel.getByRole('button', { name: en.drive_add_all_button, exact: true })
+        ).toHaveCount(0)
         await audit(page, 'main')
-        await panel.getByRole('button', { name: en.drive_add_all_button, exact: true }).click()
-        await expect.poll(() => added).toEqual([{ fileId: 'Opening hours' }, { fileId: 'Prices' }])
+        await panel.getByRole('button', { name: `${en.common_add}, Prices` }).click()
+        await expect.poll(() => added).toEqual([{ fileId: 'Prices' }])
+
+        // The added file opens its reading copy inside Postdot, with no remote image.
+        await page.route(`**/api/projects/${projectId}/sources/src-opening`, route =>
+            route.fulfill({
+                json: {
+                    source: openingSource,
+                    text: null,
+                    documents: [
+                        {
+                            id: 'doc-opening',
+                            path: 'opening',
+                            address: openingSource.address,
+                            title: 'Opening hours',
+                            charCount: 96,
+                            byteSize: 96,
+                            updatedAt: 1_800_000_000_000,
+                        },
+                    ],
+                },
+            })
+        )
+        await page.route(
+            `**/api/projects/${projectId}/sources/src-opening/documents/doc-opening`,
+            route =>
+                route.fulfill({
+                    json: {
+                        document: {
+                            id: 'doc-opening',
+                            path: 'opening',
+                            address: openingSource.address,
+                            title: 'Opening hours',
+                            body: '# Opening hours\n\n![poster](https://evil.example/poster.png)\n\nUniqueBodyWord about winter hours.',
+                            charCount: 96,
+                            byteSize: 96,
+                            updatedAt: 1_800_000_000_000,
+                        },
+                    },
+                })
+        )
+        await page.goto(`/dashboard/projects/${projectId}/bots?source=src-opening`)
+        await page
+            .getByRole('button', {
+                name: `${en.source_read_in_postdot_button}, Opening hours, Opening hours`,
+            })
+            .click()
+        await expect(page.getByText('UniqueBodyWord about winter hours.')).toBeVisible()
+        await expect(page.locator('img[src*="evil.example"]')).toHaveCount(0)
+        await audit(page, 'main')
     } finally {
         await page.request.put(settings, { headers, data: { clientId: null, clientSecret: null } })
     }

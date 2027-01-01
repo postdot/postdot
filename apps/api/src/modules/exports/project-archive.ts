@@ -646,7 +646,12 @@ export async function importProjectArchive(
                 autoNamed: prepared.row.auto_named === true || prepared.row.auto_named === 1,
                 address: prepared.address,
                 ...(prepared.noteText === undefined ? {} : { noteText: prepared.noteText }),
-                ...(prepared.fileText === undefined ? {} : { fileText: prepared.fileText }),
+                ...(prepared.fileDocuments === undefined
+                    ? {}
+                    : {
+                          fileDocuments: prepared.fileDocuments,
+                          filePartial: prepared.filePartial ?? false,
+                      }),
                 createdByActorId: actorId,
                 now: input.now(),
             })

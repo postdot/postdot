@@ -895,6 +895,8 @@ export function requiredApiKeyCapability(
             normalizedMethod === 'POST'
         )
             return 'project:manage'
+        if (detail.length === 3 && detail[1] === 'documents' && normalizedMethod === 'GET')
+            return 'project:read'
         // It lets a bot publish without asking: the right of what acts by itself.
         if (detail.length === 2 && detail[1] === 'ours' && normalizedMethod === 'PUT')
             return 'automation:write'

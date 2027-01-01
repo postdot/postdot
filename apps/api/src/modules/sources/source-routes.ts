@@ -1,4 +1,5 @@
 import {
+    maxPastedFileBytes,
     projectSourceLimits,
     readSourceAddress,
     sourceRemovalGraceMs,
@@ -19,7 +20,7 @@ import { Type } from 'typebox'
 import { preserveAuthenticatedRoutes } from '../../plugins/auth'
 import { errorResponse } from '../projects/models'
 import type { AuthenticatedElysia } from '../projects/types'
-import { FileSourceError, readFileText } from './file-reader'
+import { FileSourceError, readFileDocuments, type FileDocumentPart } from './file-reader'
 import { parseRepositoryUrl } from './repo-reader'
 import { normalizePublicSourceUrl, SourceHttpError } from './source-http'
 
@@ -68,6 +69,7 @@ const sourceSchema = Type.Object({
         Type.Literal('file_missing'),
         Type.Literal('unreadable'),
         Type.Literal('empty'),
+        Type.Literal('no_text'),
         Type.Literal('partial'),
         Type.Literal('partial_project'),
         Type.Literal('unknown'),
@@ -321,7 +323,7 @@ export function registerSourceRoutes<const Routes extends Record<string, unknown
                             name: Type.String({ minLength: 1, maxLength: 255 }),
                             base64: Type.String({
                                 minLength: 1,
-                                maxLength: Math.ceil(projectSourceLimits.maxFileBytes / 3) * 4,
+                                maxLength: Math.ceil(maxPastedFileBytes / 3) * 4,
                                 description:
                                     'A text, Markdown, CSV or PDF file of up to 10 MB. Only its text is kept.',
                             }),
@@ -370,7 +372,8 @@ export function registerSourceRoutes<const Routes extends Record<string, unknown
                 let normalizedAddress: string | null = null
                 let mediaAssetId: string | null = null
                 let noteText: string | null = null
-                let fileText: string | null = null
+                let fileDocuments: FileDocumentPart[] | undefined
+                let filePartial = false
                 let fallbackName = 'Source'
 
                 if (kind === undefined && body.address === undefined)
@@ -405,12 +408,21 @@ export function registerSourceRoutes<const Routes extends Record<string, unknown
                 } else if (kind === 'file') {
                     if (body.file !== undefined) {
                         try {
-                            const text = await readFileText(
+                            const bytes = new Uint8Array(Buffer.from(body.file.base64, 'base64'))
+                            if (bytes.byteLength > maxPastedFileBytes)
+                                throw new FileSourceError(
+                                    'too_large',
+                                    'The file exceeds the maximum readable size for a source.'
+                                )
+                            const read = await readFileDocuments(
                                 body.file.name,
                                 '',
-                                new Uint8Array(Buffer.from(body.file.base64, 'base64'))
+                                bytes,
+                                limits,
+                                { path: 'file.md', title: body.file.name }
                             )
-                            fileText = text.slice(0, limits.maxCharsPerSource)
+                            fileDocuments = read.documents
+                            filePartial = read.partial
                         } catch (error) {
                             if (!(error instanceof FileSourceError)) throw error
                             return status(400, refuse(error.code, error.message))
@@ -486,7 +498,7 @@ export function registerSourceRoutes<const Routes extends Record<string, unknown
                     address: normalizedAddress,
                     mediaAssetId,
                     noteText,
-                    fileText,
+                    ...(fileDocuments === undefined ? {} : { fileDocuments, filePartial }),
                     createdByActorId: user.id,
                     now: now(),
                 })
@@ -542,6 +554,62 @@ export function registerSourceRoutes<const Routes extends Record<string, unknown
                         byteSize: doc.byteSize,
                         updatedAt: doc.updatedAt,
                     })),
+                }
+            }
+        )
+        .get(
+            '/api/projects/:projectId/sources/:sourceId/documents/:documentId',
+            {
+                auth: true,
+                params: Type.Object({ projectId: id, sourceId: id, documentId: id }),
+                response: {
+                    200: Type.Object({
+                        document: Type.Object({
+                            id,
+                            path: Type.String(),
+                            address: Type.String(),
+                            title: Type.String(),
+                            body: Type.String(),
+                            charCount: Type.Integer(),
+                            byteSize: Type.Integer(),
+                            updatedAt: Type.Integer(),
+                        }),
+                    }),
+                    ...errors,
+                },
+                detail: {
+                    operationId: 'getProjectSourceDocument',
+                    summary: 'Read one document copy of a project source',
+                    description:
+                        'Returns the words of one stored reading copy, so a person can read a private source inside Postdot instead of opening the place it came from.',
+                    tags: ['Projects'],
+                },
+            },
+            async ({ user, params, status }) => {
+                if (!(await options.access.canAccessProject(params.projectId, user.id, 'viewer')))
+                    return status(404, {
+                        error: { code: 'not_found', message: 'Project not found' },
+                    })
+                const doc = await options.store.document(
+                    params.projectId,
+                    params.sourceId,
+                    params.documentId
+                )
+                if (doc === null)
+                    return status(404, {
+                        error: { code: 'not_found', message: 'Document not found' },
+                    })
+                return {
+                    document: {
+                        id: doc.id,
+                        path: doc.path,
+                        address: doc.address,
+                        title: doc.title,
+                        body: doc.body,
+                        charCount: doc.charCount,
+                        byteSize: doc.byteSize,
+                        updatedAt: doc.updatedAt,
+                    },
                 }
             }
         )

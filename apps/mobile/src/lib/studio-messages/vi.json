@@ -1514,7 +1514,8 @@
     "drive_add_all_button": "Thêm tất cả",
     "drive_choose_button": "Chọn tệp khác",
     "drive_file_gone_label": "Không còn ở đó",
-    "drive_files_description": "Thêm các tệp liên quan đến {project}.",
+    "drive_file_large_message": "Dung lượng {size} quá lớn, vượt giới hạn {limit}.",
+    "drive_files_description": "Các tệp bạn chọn trên Google sẽ được thêm vào {project} khi bạn quay lại.",
     "drive_not_added_message": "Chưa thêm: {names}",
     "drive_other_person_message": "Chỉ người đã kết nối Google Drive mới có thể chọn các tệp trong đó.",
     "drive_reconnect_description": "Google xin bạn đồng ý lại. Các tệp và nội dung đã đọc vẫn được giữ.",
@@ -3612,6 +3613,7 @@
     "source_error_large_message": "Quá lớn để đọc.",
     "source_error_limit_message": "Các nguồn của dự án này đã đạt giới hạn.",
     "source_error_missing_message": "Không có trang nào ở địa chỉ này.",
+    "source_error_no_text_message": "PDF này không có văn bản để đọc. Có thể đây chỉ là bản quét hoặc hình ảnh.",
     "source_error_private_message": "Postdot chỉ đọc địa chỉ công khai.",
     "source_error_refused_message": "Trang web không cho Postdot đọc.",
     "source_error_repository_message": "Không tìm thấy hoặc riêng tư. Postdot chỉ đọc kho mã công khai.",
@@ -3661,6 +3663,7 @@
             "other": "Đã đọc {count} trang"
         }
     },
+    "source_read_in_postdot_button": "Đọc trong Postdot",
     "source_read_label": "Lần đọc gần nhất: {when}",
     "source_reading_message": "Đang đọc lại. Trong lúc đó, bản sao trước vẫn được dùng.",
     "source_releases_label": "Bản phát hành",

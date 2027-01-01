@@ -1134,7 +1134,7 @@ function EntryRow({
         ) : null
     return (
         <motion.li layout className="group/answer" data-assistant-message={entry.id} tabIndex={-1}>
-            <AssistantMarkdown text={displayAssistantReferences(entry.text)} />
+            <AssistantMarkdown text={displayAssistantReferences(entry.text)} pages={pages} />
             {pages === undefined ? null : (
                 <div className="mt-2">
                     <SourcePagesLine pages={pages} />

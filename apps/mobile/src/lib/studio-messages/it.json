@@ -1525,7 +1525,8 @@
     "drive_add_all_button": "Aggiungi tutti",
     "drive_choose_button": "Scegli altri file",
     "drive_file_gone_label": "Non più presente",
-    "drive_files_description": "Aggiungi i file che riguardano {project}.",
+    "drive_file_large_message": "Troppo grande: {size}, a fronte di un limite di {limit}.",
+    "drive_files_description": "I file che scegli su Google vengono aggiunti a {project} quando torni.",
     "drive_not_added_message": "Non aggiunti: {names}",
     "drive_other_person_message": "Solo chi ha collegato Google Drive può sceglierne i file.",
     "drive_reconnect_description": "Google chiede di nuovo la tua autorizzazione. I tuoi file e i contenuti già letti restano.",
@@ -3664,6 +3665,7 @@
     "source_error_large_message": "È troppo grande per essere letto.",
     "source_error_limit_message": "Questo progetto ha già tutte le fonti possibili.",
     "source_error_missing_message": "Non c’è nessuna pagina a questo indirizzo.",
+    "source_error_no_text_message": "Questo PDF non ha testo da leggere. Potrebbe essere una scansione o contenere solo immagini.",
     "source_error_private_message": "Postdot legge solo indirizzi pubblici.",
     "source_error_refused_message": "Il sito non permette a Postdot di leggerlo.",
     "source_error_repository_message": "Non trovato o privato. Postdot legge solo repository pubblici.",
@@ -3716,6 +3718,7 @@
             "other": "{count} pagine lette"
         }
     },
+    "source_read_in_postdot_button": "Leggi in Postdot",
     "source_read_label": "Ultima lettura: {when}",
     "source_reading_message": "Rilettura in corso. Intanto si usa la copia precedente.",
     "source_releases_label": "Versioni",

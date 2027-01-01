@@ -74,6 +74,21 @@
     ],
     "common_add": "Thêm",
     "common_loading": "Đang tải…",
+    "loading_slow_message": "Đang mất nhiều thời gian hơn bình thường.",
+    "loading_many_tabs_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Postdot đang mở trong {c} thẻ. Đóng thẻ này để giải phóng kết nối.",
+                "countPlural=other": "Postdot đang mở trong {c} thẻ. Đóng bớt một số thẻ để giải phóng kết nối."
+            }
+        }
+    ],
     "common_back": "Quay lại",
     "common_view_all": "Xem tất cả",
     "common_try_again": "Thử lại",
@@ -6847,10 +6862,12 @@
     "source_error_private_message": "Postdot chỉ đọc địa chỉ công khai.",
     "source_error_file_message": "Tệp này không còn trong thư viện.",
     "source_error_unknown_message": "Postdot không đọc được.",
+    "source_error_no_text_message": "PDF này không có văn bản để đọc. Có thể đây chỉ là bản quét hoặc hình ảnh.",
     "source_error_address_message": "Đây không phải địa chỉ của trang web hay kho mã.",
     "source_error_exists_message": "Địa chỉ này đã có trong danh sách.",
     "source_error_limit_message": "Các nguồn của dự án này đã đạt giới hạn.",
     "source_read_again_button": "Đọc lại",
+    "source_read_in_postdot_button": "Đọc trong Postdot",
     "source_open_site_button": "Mở trang web",
     "source_open_repository_button": "Mở kho mã",
     "source_removed_message": "Đã gỡ {name}.",
@@ -7217,12 +7234,13 @@
     "drive_waiting_message": "Chọn tệp của bạn trên Google, ở thẻ khác.",
     "drive_studio_message": "Google mở từ Studio trong trình duyệt của bạn. Quay lại đây sau khi chọn xong tệp.",
     "drive_reconnect_description": "Google xin bạn đồng ý lại. Các tệp và nội dung đã đọc vẫn được giữ.",
-    "drive_files_description": "Thêm các tệp liên quan đến {project}.",
+    "drive_files_description": "Các tệp bạn chọn trên Google sẽ được thêm vào {project} khi bạn quay lại.",
     "drive_add_all_button": "Thêm tất cả",
     "drive_choose_button": "Chọn tệp khác",
     "drive_other_person_message": "Chỉ người đã kết nối Google Drive mới có thể chọn các tệp trong đó.",
     "drive_file_gone_label": "Không còn ở đó",
     "drive_not_added_message": "Chưa thêm: {names}",
+    "drive_file_large_message": "Dung lượng {size} quá lớn, vượt giới hạn {limit}.",
     "drive_address_message": "Google yêu cầu Postdot có địa chỉ https kèm tên miền. Địa chỉ của bạn là {address}.",
     "drive_application_button": "Ứng dụng Google",
     "drive_application_description": "Google yêu cầu một ứng dụng của riêng bạn. Bạn chỉ tạo một lần, dùng cho mọi dự án.",

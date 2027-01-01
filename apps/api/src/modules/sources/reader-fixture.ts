@@ -110,28 +110,43 @@ export function fakeNetwork(
     }
 }
 
-export function makePdf() {
-    // Minimal valid 1-page PDF containing "Hello Postdot PDF"
-    const pdfParts = [
-        '%PDF-1.4\n',
-        '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n',
-        '2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n',
-        '3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >> endobj\n',
-        '4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n',
-        '5 0 obj << /Length 49 >> stream\nBT /F1 12 Tf 20 100 Td (Hello Postdot PDF) Tj ET\nendstream endobj\n',
+export function makePdf(texts: string[] = ['Hello Postdot PDF']): Uint8Array {
+    // Minimal valid PDF: one page per text, each drawn with the standard font.
+    const objects: string[] = [
+        '<< /Type /Catalog /Pages 2 0 R >>',
+        '',
+        '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
     ]
-    const pdfOffsets: number[] = []
-    let pdfPos = pdfParts[0]!.length
-    for (let i = 1; i < pdfParts.length; i += 1) {
-        pdfOffsets.push(pdfPos)
-        pdfPos += pdfParts[i]!.length
+    const pageIds: number[] = []
+    for (const text of texts) {
+        const lines = text
+            .split('\n')
+            .flatMap(line => {
+                const chunks: string[] = []
+                for (let at = 0; at < line.length || chunks.length === 0; at += 60)
+                    chunks.push(line.slice(at, at + 60))
+                return chunks
+            })
+            .map(line => `(${line.replace(/([()\\])/g, '\\$1')}) Tj T*`)
+        const stream = `BT /F1 12 Tf 20 720 Td 4 TL ${lines.join(' ')} ET`
+        const contentId = objects.length + 1
+        objects.push(`<< /Length ${stream.length} >> stream\n${stream}\nendstream`)
+        const pageId = objects.length + 1
+        objects.push(
+            `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents ${contentId} 0 R >>`
+        )
+        pageIds.push(pageId)
     }
-    return new TextEncoder().encode(
-        pdfParts.join('') +
-            'xref\n0 6\n0000000000 65535 f \n' +
-            pdfOffsets.map(o => `${String(o).padStart(10, '0')} 00000 n \n`).join('') +
-            `trailer << /Size 6 /Root 1 0 R >>` +
-            `\n` +
-            `startxref\n${pdfPos}\n%%EOF\n`
-    )
+    objects[1] = `<< /Type /Pages /Kids [${pageIds.map(id => `${id} 0 R`).join(' ')}] /Count ${pageIds.length} >>`
+    let pdf = '%PDF-1.4\n'
+    const offsets: number[] = []
+    for (const [index, object] of objects.entries()) {
+        offsets.push(pdf.length)
+        pdf += `${index + 1} 0 obj ${object} endobj\n`
+    }
+    const xref = pdf.length
+    pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`
+    pdf += offsets.map(offset => `${String(offset).padStart(10, '0')} 00000 n \n`).join('')
+    pdf += `trailer << /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`
+    return new TextEncoder().encode(pdf)
 }

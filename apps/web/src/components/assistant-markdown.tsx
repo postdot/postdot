@@ -1,4 +1,6 @@
-import Markdown, { type AllowElement, type ExtraProps } from 'react-markdown'
+import { pageOfLink, type SourcePage } from '@postdot/core'
+import { createContext, use, type ComponentProps } from 'react'
+import Markdown, { type AllowElement, type Components, type ExtraProps } from 'react-markdown'
 
 import { AssistantOpenButton } from '@/components/assistant-block'
 import {
@@ -6,6 +8,7 @@ import {
     assistantMarkdownOptions,
 } from '@/components/assistant-markdown-link'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
+import { sourcePageHref } from '@/lib/assistant-block-navigation'
 import { linkStudioPaths, studioAnswerLink } from '@/lib/assistant-layout'
 import { withFixedSpaces } from '@/lib/typography'
 import * as m from '@/paraglide/messages.js'
@@ -73,47 +76,75 @@ function fixSpaces(node: MarkdownElement | MarkdownRoot) {
     }
 }
 
-export function AssistantMarkdown({ text }: { readonly text: string }) {
+const PagesContext = createContext<readonly SourcePage[] | undefined>(undefined)
+
+function AnswerLink({ href, children, node }: ComponentProps<'a'> & ExtraProps) {
     const workspace = useAssistantWorkspace()
+    const page = pageOfLink(use(PagesContext), href)
+    if (href && node?.properties.dataAssistantAction) return <AssistantOpenButton href={href} />
+    if (page !== undefined)
+        return (
+            <button
+                type="button"
+                className="cursor-pointer text-start text-primary underline"
+                onClick={() => void workspace.openBeside(sourcePageHref(page))}>
+                {children}
+            </button>
+        )
     return (
-        <div
-            dir="auto"
-            className="min-w-0 break-words text-sm leading-6 [&_p+p]:mt-3 [&_ul]:list-disc [&_ol]:list-decimal [&_ol,&_ul]:ps-5 [&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-muted [&_pre]:p-3 [&_code]:font-mono [&_blockquote]:my-3 [&_blockquote]:rounded-md [&_blockquote]:bg-surface-inset/60 [&_blockquote]:px-4 [&_blockquote]:py-2.5 [&_li+li]:mt-1 [&_ol]:my-3 [&_ul]:my-3 [&_:is(h1,h2,h3,h4)]:mt-5 [&_:is(h1,h2,h3,h4)]:mb-2 [&_:is(h1,h2,h3,h4)]:font-semibold [&>:first-child]:mt-0">
-            <Markdown
-                {...assistantMarkdownOptions}
-                rehypePlugins={[
-                    [placeAssistantActions, window.location.origin],
-                    () => (tree: MarkdownRoot) => fixSpaces(tree),
-                ]}
-                components={{
-                    // A wide table scrolls on its own; the conversation never does.
-                    table: ({ children }) => (
-                        <div className="my-3 overflow-x-auto rounded-md bg-surface-raised">
-                            <table className="w-full text-start text-[13px] leading-5 [&_:is(td,th)]:px-3 [&_:is(td,th)]:py-2 [&_:is(td,th)]:text-start [&_:is(td,th)]:align-top [&_th]:font-medium [&_th]:text-muted-foreground [&_tbody_tr]:border-t [&_tbody_tr]:border-border/60">
-                                {children}
-                            </table>
-                        </div>
-                    ),
-                    a: ({ href, children, node }) => {
-                        if (href && node?.properties.dataAssistantAction)
-                            return <AssistantOpenButton href={href} />
-                        return (
-                            <AssistantMarkdownLink
-                                href={href}
-                                origin={window.location.origin}
-                                onOpenStudio={workspace.openBeside}
-                                openLabel={
-                                    workspace.mobile
-                                        ? m.assistant_open_page()
-                                        : m.assistant_open_beside()
-                                }>
-                                {children}
-                            </AssistantMarkdownLink>
-                        )
-                    },
-                }}>
-                {linkStudioPaths(text)}
-            </Markdown>
+        <AssistantMarkdownLink
+            href={href}
+            origin={window.location.origin}
+            onOpenStudio={workspace.openBeside}
+            openLabel={workspace.mobile ? m.assistant_open_page() : m.assistant_open_beside()}>
+            {children}
+        </AssistantMarkdownLink>
+    )
+}
+
+/** Kept out of the render: made again there, a link is replaced under the press and loses it. */
+const components: Components = {
+    // An answer or a reading copy sits under the page heading:
+    // its own headings go one level down, never back to the top.
+    h1: ({ children }) => <h2>{children}</h2>,
+    h2: ({ children }) => <h3>{children}</h3>,
+    h3: ({ children }) => <h4>{children}</h4>,
+    h4: ({ children }) => <h5>{children}</h5>,
+    h5: ({ children }) => <h6>{children}</h6>,
+    // A wide table scrolls on its own; the conversation never does.
+    table: ({ children }) => (
+        <div className="my-3 overflow-x-auto rounded-md bg-surface-raised">
+            <table className="w-full text-start text-[13px] leading-5 [&_:is(td,th)]:px-3 [&_:is(td,th)]:py-2 [&_:is(td,th)]:text-start [&_:is(td,th)]:align-top [&_th]:font-medium [&_th]:text-muted-foreground [&_tbody_tr]:border-t [&_tbody_tr]:border-border/60">
+                {children}
+            </table>
         </div>
+    ),
+    a: AnswerLink,
+}
+
+export function AssistantMarkdown({
+    text,
+    pages,
+}: {
+    readonly text: string
+    /** What the answer stands on: a link to a private one opens its copy in Postdot. */
+    readonly pages?: readonly SourcePage[] | undefined
+}) {
+    return (
+        <PagesContext value={pages}>
+            <div
+                dir="auto"
+                className="min-w-0 break-words text-sm leading-6 [&_p+p]:mt-3 [&_ul]:list-disc [&_ol]:list-decimal [&_ol,&_ul]:ps-5 [&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-muted [&_pre]:p-3 [&_code]:font-mono [&_blockquote]:my-3 [&_blockquote]:rounded-md [&_blockquote]:bg-surface-inset/60 [&_blockquote]:px-4 [&_blockquote]:py-2.5 [&_li+li]:mt-1 [&_ol]:my-3 [&_ul]:my-3 [&_:is(h1,h2,h3,h4)]:mt-5 [&_:is(h1,h2,h3,h4)]:mb-2 [&_:is(h1,h2,h3,h4)]:font-semibold [&>:first-child]:mt-0">
+                <Markdown
+                    {...assistantMarkdownOptions}
+                    rehypePlugins={[
+                        [placeAssistantActions, window.location.origin],
+                        () => (tree: MarkdownRoot) => fixSpaces(tree),
+                    ]}
+                    components={components}>
+                    {linkStudioPaths(text)}
+                </Markdown>
+            </div>
+        </PagesContext>
     )
 }

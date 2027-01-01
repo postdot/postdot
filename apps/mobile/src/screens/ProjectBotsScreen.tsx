@@ -1,5 +1,5 @@
 import type { Project } from '@postdot/client'
-import { projectSourceLimits, readSourceAddress } from '@postdot/core'
+import { maxPastedFileBytes, projectSourceLimits, readSourceAddress } from '@postdot/core'
 import { File } from 'expo-file-system'
 import { useRouter } from 'expo-router'
 import { Fragment, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
@@ -596,7 +596,7 @@ function AddWords({
         }).catch(() => null)
         if (picked === null || picked.canceled) return
         const file = picked.result
-        if (file.size > projectSourceLimits.maxFileBytes)
+        if (file.size > maxPastedFileBytes)
             return setProblem(studioKey('source_error_large_message'))
         await add({ file: { name: file.name, base64: await file.base64() } })
     }

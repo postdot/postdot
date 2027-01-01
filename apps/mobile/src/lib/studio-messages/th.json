@@ -1514,7 +1514,8 @@
     "drive_add_all_button": "เพิ่มทั้งหมด",
     "drive_choose_button": "เลือกไฟล์อื่น",
     "drive_file_gone_label": "ไม่มีแล้ว",
-    "drive_files_description": "เพิ่มไฟล์ที่เกี่ยวข้องกับ {project}",
+    "drive_file_large_message": "ไฟล์มีขนาด {size} ซึ่งเกินขีดจำกัด {limit}",
+    "drive_files_description": "ไฟล์ที่เลือกบน Google จะถูกเพิ่มใน {project} เมื่อกลับมา",
     "drive_not_added_message": "ไม่ได้เพิ่ม: {names}",
     "drive_other_person_message": "เฉพาะคนที่เชื่อมต่อ Google Drive เท่านั้นที่เลือกไฟล์ได้",
     "drive_reconnect_description": "Google ขออนุญาตจากคุณอีกครั้ง ไฟล์ของคุณและข้อมูลที่อ่านจากไฟล์เหล่านั้นยังคงอยู่",
@@ -3612,6 +3613,7 @@
     "source_error_large_message": "ใหญ่เกินกว่าจะอ่านได้",
     "source_error_limit_message": "แหล่งข้อมูลของโปรเจกต์นี้ถึงขีดจำกัดแล้ว",
     "source_error_missing_message": "ไม่มีหน้าเว็บที่ที่อยู่นี้",
+    "source_error_no_text_message": "PDF นี้ไม่มีข้อความให้อ่าน อาจเป็นไฟล์สแกนหรือมีแต่รูปภาพเท่านั้น",
     "source_error_private_message": "Postdot อ่านเฉพาะที่อยู่สาธารณะ",
     "source_error_refused_message": "เว็บไซต์ไม่อนุญาตให้ Postdot อ่าน",
     "source_error_repository_message": "ไม่พบหรือเป็นส่วนตัว Postdot อ่านเฉพาะที่เก็บโค้ดสาธารณะ",
@@ -3661,6 +3663,7 @@
             "other": "อ่านแล้ว {count} หน้า"
         }
     },
+    "source_read_in_postdot_button": "อ่านใน Postdot",
     "source_read_label": "อ่านล่าสุด: {when}",
     "source_reading_message": "กำลังอ่านซ้ำ ระหว่างนี้ใช้สำเนาก่อนหน้า",
     "source_releases_label": "รุ่นที่เผยแพร่",

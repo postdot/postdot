@@ -1514,7 +1514,8 @@
     "drive_add_all_button": "Alles toevoegen",
     "drive_choose_button": "Andere bestanden kiezen",
     "drive_file_gone_label": "Niet meer daar",
-    "drive_files_description": "Voeg de bestanden over {project} toe.",
+    "drive_file_large_message": "Te groot ({size}), met een limiet van {limit}.",
+    "drive_files_description": "De bestanden die je via Google kiest, worden aan {project} toegevoegd wanneer je terugkomt.",
     "drive_not_added_message": "Niet toegevoegd: {names}",
     "drive_other_person_message": "Alleen wie Google Drive heeft verbonden, kan de bestanden ervan kiezen.",
     "drive_reconnect_description": "Google vraagt opnieuw om je toestemming. Je bestanden en de eerder gelezen inhoud blijven behouden.",
@@ -3612,6 +3613,7 @@
     "source_error_large_message": "Te groot om te lezen.",
     "source_error_limit_message": "Dit project heeft alle bronnen die het kan hebben.",
     "source_error_missing_message": "Er is geen pagina op dit adres.",
+    "source_error_no_text_message": "Deze PDF bevat geen tekst om te lezen. Het is misschien een scan of bevat alleen afbeeldingen.",
     "source_error_private_message": "Postdot leest alleen openbare adressen.",
     "source_error_refused_message": "De site laat Postdot niet lezen.",
     "source_error_repository_message": "Niet gevonden of privé. Postdot leest alleen openbare repository’s.",
@@ -3661,6 +3663,7 @@
             "other": "{count} pagina’s gelezen"
         }
     },
+    "source_read_in_postdot_button": "Lezen in Postdot",
     "source_read_label": "Laatst gelezen: {when}",
     "source_reading_message": "Wordt opnieuw gelezen. Tot dan dient de vorige kopie.",
     "source_releases_label": "Versies",

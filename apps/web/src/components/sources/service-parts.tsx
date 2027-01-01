@@ -29,6 +29,7 @@ import {
 } from 'react'
 
 import { SettingsCard } from '@/components/settings-layout'
+import { SlowLoading } from '@/components/slow-loading'
 import { api, ApiError } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
 import { projectQueryKeys } from '@/lib/project-query-keys'
@@ -76,6 +77,7 @@ export const serviceRefusal = (service: ServiceId, error: unknown): string => {
         reconnect: () => m.service_expired_label(name),
         forbidden:
             service === 'notion' ? m.notion_other_person_message : m.drive_other_person_message,
+        too_large: () => m.source_error_large_message(),
     }
     const known = error instanceof ApiError ? error.code : undefined
     if (known === 'forbidden' && service === 'github') return sourceRefusal(error)
@@ -304,9 +306,7 @@ export function ServicePanel({
                         <Problem>{approvalRefusal(service, back)}</Problem>
                     )}
                     {services.isPending ? (
-                        <p role="status" className="text-sm text-muted-foreground">
-                            {m.common_loading()}
-                        </p>
+                        <SlowLoading />
                     ) : services.isError ? (
                         <Problem onRetry={() => void services.refetch()}>
                             {serviceRefusal(service, services.error)}

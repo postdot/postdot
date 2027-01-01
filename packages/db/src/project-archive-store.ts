@@ -68,6 +68,23 @@ function compositePagePlan(
     }
 }
 
+/**
+ * A sent file is kept as document parts; its archived words are the parts
+ * joined in path order (padded suffixes sort in reading order). The marker
+ * in the sources plan is exchanged for the dialect's joining aggregate.
+ */
+const sentFileTextSql = '__SENT_FILE_TEXT__'
+
+function sentFileText(dialect: string): string {
+    const where = `d."source_id" = "project_sources"."id"
+               and "project_sources"."credential_id" is null
+               and "project_sources"."media_asset_id" is null
+               and "project_sources"."kind" = 'file'`
+    return dialect === 'postgres'
+        ? `(select string_agg(d."body", chr(10) order by d."path" asc) from "project_source_documents" d where ${where})`
+        : `(select group_concat("body", char(10)) from (select d."body" from "project_source_documents" d where ${where} order by d."path" asc))`
+}
+
 const collections: Readonly<Record<ProjectArchiveCollection, CollectionPlan | null>> = {
     // The project's own categories are shared with the workspace, so the project
     // document names its primary category and the collection stays out.
@@ -428,11 +445,7 @@ const collections: Readonly<Record<ProjectArchiveCollection, CollectionPlan | nu
              where "source_id" = "project_sources"."id"
                and "project_sources"."credential_id" is null
                and "path" = 'note.md') as "note_text",
-            (select "body" from "project_source_documents"
-             where "source_id" = "project_sources"."id"
-               and "project_sources"."credential_id" is null
-               and "project_sources"."media_asset_id" is null
-               and "path" = 'file.md') as "file_text",
+            ${sentFileTextSql} as "file_text",
             "created_at", "updated_at"
             from "project_sources"
             where "project_id" = ?1 and "removed_at" is null and "id" > ?2
@@ -566,8 +579,12 @@ export function createProjectArchiveStore(database: DatabaseHandle) {
             const plan = collections[input.collection]
             if (plan === null) return []
             if (plan.kind === 'single') {
+                const sql =
+                    input.collection === 'sources'
+                        ? plan.sql.replace(sentFileTextSql, sentFileText(database.sql.dialect))
+                        : plan.sql
                 return database.sql
-                    .statement<Record<string, unknown>>(plan.sql)
+                    .statement<Record<string, unknown>>(sql)
                     .all(input.projectId, input.after, input.limit)
             }
             if (input.after === '') {

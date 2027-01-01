@@ -8,6 +8,8 @@ import {
 } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
+import { joinOpenTabs } from '@/lib/open-tabs'
+
 import { projectRefreshKeys, projectEventRefreshScope } from './project-query-invalidation'
 import { notificationQueryKeys, projectQueryKeys } from './project-query-keys'
 import { createRealtimeRefreshQueue } from './realtime-refresh'
@@ -311,6 +313,7 @@ export function ProjectRealtimeProvider({
             })
     )
 
+    useEffect(joinOpenTabs, [])
     useEffect(() => {
         return () => queryClient.clear()
     }, [queryClient])

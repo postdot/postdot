@@ -1514,7 +1514,8 @@
     "drive_add_all_button": "모두 추가",
     "drive_choose_button": "다른 파일 선택",
     "drive_file_gone_label": "더 이상 없음",
-    "drive_files_description": "{project}에 관한 파일을 추가하세요.",
+    "drive_file_large_message": "파일 크기가 {size}입니다. 한도 {limit}를 초과합니다.",
+    "drive_files_description": "Google에서 선택한 파일은 돌아오면 {project}에 추가됩니다.",
     "drive_not_added_message": "추가되지 않음: {names}",
     "drive_other_person_message": "Google Drive를 연결한 사람만 파일을 선택할 수 있습니다.",
     "drive_reconnect_description": "Google에서 다시 동의를 요청합니다. 파일과 파일에서 읽은 내용은 그대로 유지됩니다.",
@@ -3612,6 +3613,7 @@
     "source_error_large_message": "너무 커서 읽을 수 없습니다.",
     "source_error_limit_message": "이 프로젝트의 소스가 한도에 도달했습니다.",
     "source_error_missing_message": "이 주소에 페이지가 없습니다.",
+    "source_error_no_text_message": "이 PDF에는 읽을 텍스트가 없습니다. 스캔본이거나 이미지만 포함되어 있을 수 있습니다.",
     "source_error_private_message": "Postdot은 공개 주소만 읽습니다.",
     "source_error_refused_message": "사이트가 Postdot의 읽기를 허용하지 않습니다.",
     "source_error_repository_message": "찾을 수 없거나 비공개입니다. Postdot은 공개 저장소만 읽습니다.",
@@ -3661,6 +3663,7 @@
             "other": "페이지 {count}개 읽음"
         }
     },
+    "source_read_in_postdot_button": "Postdot에서 읽기",
     "source_read_label": "마지막으로 읽음: {when}",
     "source_reading_message": "다시 읽는 중입니다. 그동안 이전 사본을 사용합니다.",
     "source_releases_label": "릴리스",

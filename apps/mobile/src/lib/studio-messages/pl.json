@@ -1536,7 +1536,8 @@
     "drive_add_all_button": "Dodaj wszystko",
     "drive_choose_button": "Wybierz inne pliki",
     "drive_file_gone_label": "Już go nie ma",
-    "drive_files_description": "Dodaj pliki dotyczące projektu {project}.",
+    "drive_file_large_message": "Plik jest za duży: {size}, przy limicie {limit}.",
+    "drive_files_description": "Pliki wybrane w Google zostaną dodane do {project} po powrocie.",
     "drive_not_added_message": "Nie dodano: {names}",
     "drive_other_person_message": "Pliki może wybrać tylko osoba, która połączyła Google Drive.",
     "drive_reconnect_description": "Google ponownie prosi o Twoją zgodę. Twoje pliki i to, co z nich przeczytano, zostają.",
@@ -3716,6 +3717,7 @@
     "source_error_large_message": "Za duże, by przeczytać.",
     "source_error_limit_message": "Ten projekt ma już wszystkie możliwe źródła.",
     "source_error_missing_message": "Pod tym adresem nie ma strony.",
+    "source_error_no_text_message": "Ten plik PDF nie zawiera tekstu do odczytu. Może to być skan lub same obrazy.",
     "source_error_private_message": "Postdot czyta tylko publiczne adresy.",
     "source_error_refused_message": "Strona nie pozwala Postdot się czytać.",
     "source_error_repository_message": "Nie znaleziono lub prywatne. Postdot czyta tylko publiczne repozytoria.",
@@ -3771,6 +3773,7 @@
             "other": "Przeczytano {count} strony"
         }
     },
+    "source_read_in_postdot_button": "Czytaj w Postdot",
     "source_read_label": "Ostatnie czytanie: {when}",
     "source_reading_message": "Ponowne czytanie. Tymczasem służy wcześniejsza kopia.",
     "source_releases_label": "Wydania",

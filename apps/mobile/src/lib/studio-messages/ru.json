@@ -1536,7 +1536,8 @@
     "drive_add_all_button": "Добавить все",
     "drive_choose_button": "Выбрать другие файлы",
     "drive_file_gone_label": "Больше нет",
-    "drive_files_description": "Добавьте файлы о проекте {project}.",
+    "drive_file_large_message": "Размер файла {size} превышает лимит {limit}.",
+    "drive_files_description": "Выбранные в Google файлы добавятся в {project}, когда вы вернётесь.",
     "drive_not_added_message": "Не добавлены: {names}",
     "drive_other_person_message": "Файлы может выбрать только тот, кто подключил Google Drive.",
     "drive_reconnect_description": "Google снова запрашивает разрешение. Ваши файлы и прочитанные из них данные сохранятся.",
@@ -3716,6 +3717,7 @@
     "source_error_large_message": "Слишком большой объём для чтения.",
     "source_error_limit_message": "У проекта уже предельное число источников.",
     "source_error_missing_message": "По этому адресу нет страницы.",
+    "source_error_no_text_message": "В этом PDF нет текста для чтения. Возможно, это скан или файл только с изображениями.",
     "source_error_private_message": "Postdot читает только публичные адреса.",
     "source_error_refused_message": "Сайт не разрешает Postdot читать его.",
     "source_error_repository_message": "Не найден или закрыт. Postdot читает только публичные репозитории.",
@@ -3771,6 +3773,7 @@
             "other": "Прочитано {count} страницы"
         }
     },
+    "source_read_in_postdot_button": "Читать в Postdot",
     "source_read_label": "Последнее чтение: {when}",
     "source_reading_message": "Перечитывается. Пока используется прежняя копия.",
     "source_releases_label": "Релизы",

@@ -103,6 +103,14 @@ export interface CreateProjectSourceInput {
     readonly noteText?: string | null
     /** The words of a file that was sent: the file itself is not kept. */
     readonly fileText?: string | null
+    /** A sent file already cut into document parts, each within the per-document limit. */
+    readonly fileDocuments?: readonly {
+        readonly path: string
+        readonly title: string
+        readonly body: string
+    }[]
+    /** The sent file held more text than one source may keep. */
+    readonly filePartial?: boolean
     readonly createdByActorId: string
     readonly now: number
 }
@@ -376,14 +384,16 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
             string,
             number,
             number,
+            string | null,
+            string | null,
         ]
     >(
         `insert into "project_sources" (
             "id", "project_id", "kind", "name", "address", "media_asset_id", "credential_id",
             "state", "failure_reason", "etag", "last_modified", "last_read_at", "next_refresh_at",
             "consecutive_failures", "document_count", "total_bytes", "created_by_actor_id",
-            "created_at", "updated_at", "auto_named"
-        ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, null, null, null, ?9, ?10, 0, ?11, ?12, ?13, ?14, ?14, ?15)`
+            "created_at", "updated_at", "auto_named", "failure_code"
+        ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?16, null, null, ?9, ?10, 0, ?11, ?12, ?13, ?14, ?14, ?15, ?17)`
     )
     const renameStmt = sql.statement<never, [string, string, string, number]>(
         `update "project_sources" set "name" = ?3, "auto_named" = 0, "updated_at" = ?4
@@ -736,6 +746,22 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
             const isNote = given !== null
             const noteBody = cleanBody(given ?? '')
             const noteBytes = isNote ? Buffer.byteLength(noteBody, 'utf8') : 0
+            const parts =
+                input.kind === 'file' &&
+                input.fileDocuments !== undefined &&
+                input.fileDocuments.length > 0
+                    ? input.fileDocuments.map(part => ({
+                          path: part.path,
+                          title: part.title,
+                          body: cleanBody(part.body),
+                      }))
+                    : undefined
+            const instant = isNote || parts !== undefined
+            const partial = parts !== undefined && input.filePartial === true
+            const partsBytes =
+                parts === undefined
+                    ? 0
+                    : parts.reduce((sum, part) => sum + Buffer.byteLength(part.body, 'utf8'), 0)
             await sql.transaction(async () => {
                 if (input.credentialId != null) {
                     // Serialize connected adds per project across servers, then recheck
@@ -780,14 +806,16 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
                     input.address ?? null,
                     input.mediaAssetId ?? null,
                     input.credentialId ?? null,
-                    isNote ? 'ready' : 'reading',
-                    isNote ? input.now : null,
-                    isNote ? null : input.now,
-                    isNote ? 1 : 0,
-                    noteBytes,
+                    instant ? (partial ? 'partly_read' : 'ready') : 'reading',
+                    instant ? input.now : null,
+                    instant ? null : input.now,
+                    parts !== undefined ? parts.length : isNote ? 1 : 0,
+                    parts !== undefined ? partsBytes : noteBytes,
                     input.createdByActorId,
                     input.now,
-                    input.autoNamed === true ? 1 : 0
+                    input.autoNamed === true ? 1 : 0,
+                    partial ? 'Partly read: the source is too large to be read whole.' : null,
+                    partial ? 'partial' : null
                 )
                 if (isNote) {
                     const address = `${input.kind}://${input.id}`
@@ -810,6 +838,31 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
                         hashBody(title, address, noteBody),
                         input.now
                     )
+                }
+                if (parts !== undefined) {
+                    for (const [index, part] of parts.entries()) {
+                        const address =
+                            parts.length === 1
+                                ? `${input.kind}://${input.id}`
+                                : `${input.kind}://${input.id}#${index + 1}`
+                        const bytes = Buffer.byteLength(part.body, 'utf8')
+                        await upsertDocStmt.run(
+                            index === 0 ? `${input.id}-doc` : `${input.id}-doc-${index + 1}`,
+                            input.projectId,
+                            input.id,
+                            part.path,
+                            address,
+                            part.title,
+                            part.body,
+                            buildSearchTerms(part.title, part.path, part.body),
+                            part.body.length,
+                            bytes,
+                            null,
+                            null,
+                            hashBody(part.title, address, part.body),
+                            input.now
+                        )
+                    }
                 }
             }, 'immediate')
             const created = await getStmt.get(input.projectId, input.id)
@@ -962,6 +1015,7 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
                 const row = await readByIdStmt.get(read.projectId, read.documentId)
                 if (row === null || row.source_id !== read.sourceId) continue
                 const kind = row.source_kind as ProjectSourceKind
+                const unchanged = row.content_hash === read.hash
                 pages.push({
                     id: row.document_id,
                     projectId: read.projectId,
@@ -970,16 +1024,19 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
                     kind,
                     title: row.title,
                     address: kind === 'file' || kind === 'note' ? null : row.address,
-                    passage:
-                        row.content_hash === read.hash
-                            ? plainPassage(
-                                  row.body.slice(
-                                      read.offset,
-                                      read.offset + Math.min(read.length, passageMax)
-                                  )
+                    passage: unchanged
+                        ? plainPassage(
+                              row.body.slice(
+                                  read.offset,
+                                  read.offset + Math.min(read.length, passageMax)
                               )
-                            : '',
+                          )
+                        : '',
                     opened: read.opened,
+                    ...(row.credential_id !== null || kind === 'file' ? { private: true } : {}),
+                    ...(unchanged
+                        ? { offset: read.offset, length: Math.min(read.length, passageMax) }
+                        : {}),
                 })
             }
             return pages
@@ -1003,6 +1060,55 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
                 contentHash: row.content_hash,
                 updatedAt: Number(row.updated_at),
             }))
+        },
+
+        /** One document copy with its words, for reading inside Postdot. */
+        async document(
+            projectId: string,
+            sourceId: string,
+            documentId: string
+        ): Promise<ProjectSourceDocument | null> {
+            const row = await sql
+                .statement<
+                    {
+                        id: string
+                        source_id: string
+                        path: string
+                        address: string
+                        title: string
+                        body: string
+                        char_count: number | string
+                        byte_size: number | string
+                        etag: string | null
+                        last_modified: string | null
+                        content_hash: string
+                        updated_at: number | string
+                    },
+                    [string, string, string]
+                >(
+                    `select d."id", d."source_id", d."path", d."address", d."title", d."body",
+                d."char_count", d."byte_size", d."etag", d."last_modified", d."content_hash", d."updated_at"
+         from "project_source_documents" d
+         join "project_sources" s on s."id" = d."source_id" and s."removed_at" is null
+         where d."project_id" = ?1 and d."source_id" = ?2 and d."id" = ?3`
+                )
+                .get(projectId, sourceId, documentId)
+            if (!row) return null
+            return {
+                id: row.id,
+                projectId,
+                sourceId: row.source_id,
+                path: row.path,
+                address: row.address,
+                title: row.title,
+                body: row.body,
+                charCount: Number(row.char_count),
+                byteSize: Number(row.byte_size),
+                etag: row.etag,
+                lastModified: row.last_modified,
+                contentHash: row.content_hash,
+                updatedAt: Number(row.updated_at),
+            }
         },
 
         /** The words of a note, to write over them. */

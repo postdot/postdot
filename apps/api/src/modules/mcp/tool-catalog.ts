@@ -1635,6 +1635,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
             'Adds a public site, single page, public GitHub/GitLab repository, media library file (text, Markdown, CSV, PDF), or written note as a knowledge source for the project. Give only the address and Postdot tells what it is; a kind is needed for a file, a note, or a whole site from the address of one page. Public web addresses are checked against the outbound egress policy.',
     },
     { operationId: 'getProjectSource' },
+    { operationId: 'getProjectSourceDocument' },
     {
         operationId: 'updateProjectSource',
         guidance:

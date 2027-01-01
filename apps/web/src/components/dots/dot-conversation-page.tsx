@@ -1641,7 +1641,7 @@ const LineRow = memo(function LineRow({
                     {mine ? (
                         <AssistantUserMessage text={line.text} />
                     ) : (
-                        <AssistantMarkdown text={text} />
+                        <AssistantMarkdown text={text} pages={line.pages} />
                     )}
                 </div>
             </div>

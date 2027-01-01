@@ -74,6 +74,21 @@
     ],
     "common_add": "添加",
     "common_loading": "加载中…",
+    "loading_slow_message": "加载时间比平时长。",
+    "loading_many_tabs_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Postdot 已在 {c} 个标签页中打开。请关闭一些标签页以释放连接。",
+                "countPlural=other": "Postdot 已在 {c} 个标签页中打开。请关闭一些标签页以释放连接。"
+            }
+        }
+    ],
     "common_back": "返回",
     "common_view_all": "查看全部",
     "common_try_again": "重试",
@@ -6841,10 +6856,12 @@
     "source_error_private_message": "Postdot 只阅读公开地址。",
     "source_error_file_message": "此文件已不在媒体库中。",
     "source_error_unknown_message": "Postdot 无法阅读。",
+    "source_error_no_text_message": "此 PDF 没有可读取的文字，可能是扫描件或仅包含图片。",
     "source_error_address_message": "这不是网站或仓库的地址。",
     "source_error_exists_message": "此地址已在列表中。",
     "source_error_limit_message": "此项目的来源数量已达上限。",
     "source_read_again_button": "重新阅读",
+    "source_read_in_postdot_button": "在 Postdot 中阅读",
     "source_open_site_button": "打开网站",
     "source_open_repository_button": "打开仓库",
     "source_removed_message": "已移除{name}。",
@@ -7211,12 +7228,13 @@
     "drive_waiting_message": "请在另一个标签页中前往 Google，选择文件。",
     "drive_studio_message": "Google 会从 Studio 在你的浏览器中打开。选择完文件后，请返回这里。",
     "drive_reconnect_description": "Google 会再次请求你的授权。你的文件和已读取的内容都会保留。",
-    "drive_files_description": "添加与 {project} 相关的文件。",
+    "drive_files_description": "返回后，你在 Google 上选择的文件会添加到 {project}。",
     "drive_add_all_button": "全部添加",
     "drive_choose_button": "选择其他文件",
     "drive_other_person_message": "只有连接了 Google Drive 的人可以选择其中的文件。",
     "drive_file_gone_label": "已不存在",
     "drive_not_added_message": "未添加：{names}",
+    "drive_file_large_message": "文件大小为 {size}，超过 {limit} 的限制。",
     "drive_address_message": "Google 要求 Postdot 使用带域名的 https 地址。你的地址是 {address}。",
     "drive_application_button": "Google 应用",
     "drive_application_description": "Google 要求你使用自己的应用。只需创建一次，即可用于所有项目。",

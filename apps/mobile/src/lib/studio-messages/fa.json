@@ -1514,7 +1514,8 @@
     "drive_add_all_button": "افزودن همه",
     "drive_choose_button": "انتخاب فایل‌های دیگر",
     "drive_file_gone_label": "دیگر وجود ندارد",
-    "drive_files_description": "فایل‌هایی را اضافه کنید که دربارهٔ {project} هستند.",
+    "drive_file_large_message": "حجم آن {size} است، در حالی که حد مجاز {limit} است.",
+    "drive_files_description": "فایل‌هایی که در Google انتخاب می‌کنید، وقتی برمی‌گردید به {project} اضافه می‌شوند.",
     "drive_not_added_message": "اضافه نشد: {names}",
     "drive_other_person_message": "فقط کسی که Google Drive را متصل کرده است می‌تواند فایل‌های آن را انتخاب کند.",
     "drive_reconnect_description": "Google دوباره تأیید شما را می‌خواهد. فایل‌های شما و آنچه از آن‌ها خوانده شده است باقی می‌مانند.",
@@ -3612,6 +3613,7 @@
     "source_error_large_message": "برای خواندن بیش از حد بزرگ است.",
     "source_error_limit_message": "منبع‌های این پروژه به حد خود رسیده‌اند.",
     "source_error_missing_message": "در این نشانی صفحه‌ای نیست.",
+    "source_error_no_text_message": "این PDF متنی برای خواندن ندارد. شاید فقط اسکن یا تصویر باشد.",
     "source_error_private_message": "Postdot فقط نشانی‌های عمومی را می‌خواند.",
     "source_error_refused_message": "سایت اجازهٔ خواندن به Postdot نمی‌دهد.",
     "source_error_repository_message": "پیدا نشد یا خصوصی است. Postdot فقط مخزن‌های عمومی را می‌خواند.",
@@ -3661,6 +3663,7 @@
             "other": "{count} صفحه خوانده شد"
         }
     },
+    "source_read_in_postdot_button": "خواندن در Postdot",
     "source_read_label": "آخرین خواندن: {when}",
     "source_reading_message": "در حال بازخوانی. تا آن زمان از نسخهٔ پیشین استفاده می‌شود.",
     "source_releases_label": "نسخه‌ها",

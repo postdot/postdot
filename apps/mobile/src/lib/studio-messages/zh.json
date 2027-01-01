@@ -1514,7 +1514,8 @@
     "drive_add_all_button": "全部添加",
     "drive_choose_button": "选择其他文件",
     "drive_file_gone_label": "已不存在",
-    "drive_files_description": "添加与 {project} 相关的文件。",
+    "drive_file_large_message": "文件大小为 {size}，超过 {limit} 的限制。",
+    "drive_files_description": "返回后，你在 Google 上选择的文件会添加到 {project}。",
     "drive_not_added_message": "未添加：{names}",
     "drive_other_person_message": "只有连接了 Google Drive 的人可以选择其中的文件。",
     "drive_reconnect_description": "Google 会再次请求你的授权。你的文件和已读取的内容都会保留。",
@@ -3612,6 +3613,7 @@
     "source_error_large_message": "内容太大，无法阅读。",
     "source_error_limit_message": "此项目的来源数量已达上限。",
     "source_error_missing_message": "此地址没有页面。",
+    "source_error_no_text_message": "此 PDF 没有可读取的文字，可能是扫描件或仅包含图片。",
     "source_error_private_message": "Postdot 只阅读公开地址。",
     "source_error_refused_message": "该网站不允许 Postdot 阅读。",
     "source_error_repository_message": "未找到或为私有。Postdot 只阅读公开仓库。",
@@ -3661,6 +3663,7 @@
             "other": "已阅读 {count} 个页面"
         }
     },
+    "source_read_in_postdot_button": "在 Postdot 中阅读",
     "source_read_label": "上次阅读：{when}",
     "source_reading_message": "正在重新阅读。期间使用之前的副本。",
     "source_releases_label": "发布版本",

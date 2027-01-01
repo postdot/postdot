@@ -14,6 +14,12 @@ export interface SourcePage {
     readonly passage: string
     /** It was opened, and not only found by a search. */
     readonly opened: boolean
+    /** Read through a connection, or a library file: its copy opens inside Postdot. */
+    readonly private?: boolean
+    /** Character offset of the read passage in the document, while it is unchanged. */
+    readonly offset?: number
+    /** Length of the read passage in the document. */
+    readonly length?: number
 }
 
 /** The most pages named under one answer. */
@@ -98,4 +104,21 @@ export function quoteFor(answer: string, passage: string): string {
         }
     }
     return best.length <= quoteMax ? best : `${best.slice(0, quoteMax).replace(/\s+\S*$/u, '')}…`
+}
+
+/** A source whose copy is private, or kept here: it is read inside Postdot. */
+export const readInPostdot = (page: SourcePage): boolean =>
+    page.private === true || page.kind === 'file' || page.kind === 'note'
+
+/** The private page a link of an answer leads to: its parts share one address. */
+export function pageOfLink(
+    pages: readonly SourcePage[] | undefined,
+    href: string | undefined
+): SourcePage | undefined {
+    const whole = (address: string) => address.split('#')[0]
+    if (href === undefined) return undefined
+    const same = (pages ?? []).filter(
+        page => readInPostdot(page) && page.address !== null && whole(page.address) === whole(href)
+    )
+    return same.find(page => page.address === href) ?? same[0]
 }

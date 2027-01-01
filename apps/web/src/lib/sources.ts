@@ -22,6 +22,7 @@ const problems: Readonly<Record<ProjectSourceProblem, () => string>> = {
     refused: m.source_error_refused_message,
     unsupported: m.source_error_unsupported_message,
     empty: m.source_error_unsupported_message,
+    no_text: m.source_error_no_text_message,
     too_large: m.source_error_large_message,
     blocked: m.source_error_private_message,
     file_missing: m.source_error_file_message,
@@ -67,6 +68,7 @@ const refusals: Readonly<Record<string, () => string>> = {
     unreachable_address: m.source_not_added_message,
     unsupported: m.source_error_unsupported_message,
     empty: m.source_error_unsupported_message,
+    no_text: m.source_error_no_text_message,
     too_large: m.source_error_large_message,
     unreadable: m.source_error_unknown_message,
 }
@@ -101,9 +103,12 @@ export function nearMoment(at: number, timeZone: string, locale: string, now = D
     return `${day}${/^(?:ar|fa|ur)/u.test(locale) ? '،' : ','} ${time}`
 }
 
-/** How much of it was read: pages of a site, files of a repository. */
-export const sourceSize = ({ kind, documentCount }: ProjectSourceRow): string | null =>
-    documentCount === 0 || kind === 'file' || kind === 'note'
+/** How much of it was read: pages of a site, files of a repository. The parts of a file say nothing. */
+export const sourceSize = ({ kind, documentCount, address }: ProjectSourceRow): string | null =>
+    documentCount === 0 ||
+    kind === 'note' ||
+    kind === 'file' ||
+    serviceOfSource({ kind, address }) === 'google-drive'
         ? null
         : kind === 'repository'
           ? m.source_file_count({ count: documentCount })
