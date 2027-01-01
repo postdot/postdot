@@ -201,7 +201,7 @@ export function createMethodService(options: {
      */
     async function expireRecord(record: ProjectMethodRecord): Promise<ProjectMethodRecord> {
         if (record.state !== 'waiting' || now() - record.updatedAt < waitingKeptFor) return record
-        if ((await store.change(record, { state: 'refused' }, now())) === 0) return record
+        if (!(await store.change(record, { state: 'refused' }, now()))) return record
         await store.forgetReadings(record.id)
         return { ...record, state: 'refused', updatedAt: now(), revision: record.revision + 1 }
     }

@@ -1160,7 +1160,7 @@ function Settings({
                                     ? say('dot_model_missing_message')
                                     : say('dot_model_changed_message', {
                                           model: bot.model,
-                                          used: bot.modelUsed,
+                                          used: bot.modelUsed ?? '',
                                       })}
                             </Text>
                         )}

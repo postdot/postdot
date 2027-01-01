@@ -1307,7 +1307,7 @@ export function createDotLife(options: DotLifeOptions) {
                     ? undefined
                     : `Sources of ${plain(projects.get(projectId)!)}\n${sourceSection}`
             const mine = [guidelineText, voiceText, methodText, sourceText].filter(
-                part => part !== undefined && part !== ''
+                (part): part is string => part !== undefined && part !== ''
             )
             const size = mine.reduce((total, part) => total + part.length, 0)
             if (size > sectionsFit) {

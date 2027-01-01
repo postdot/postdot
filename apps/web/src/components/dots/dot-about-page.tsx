@@ -1101,7 +1101,7 @@ function Settings({ dot, change }: { readonly dot: Dot; readonly change: Change 
                               ? m.dot_model_missing_message()
                               : m.dot_model_changed_message({
                                     model: dot.model,
-                                    used: dot.modelUsed,
+                                    used: dot.modelUsed ?? '',
                                 })
                     }
                     control={
