@@ -1792,8 +1792,6 @@ test('Slack reads invited channels privately, keeps partial days and replaces a 
                             },
                         ],
                     })
-                case '/api/auth.revoke':
-                    return reply({ revoked: true })
                 default:
                     throw new Error('Unexpected request')
             }
@@ -1868,8 +1866,14 @@ test('Slack reads invited channels privately, keeps partial days and replaces a 
         expect((await runtime.pollOnce()).updated).toBe(1)
         expect(await (await ctx.call('DELETE', root + path, ctx.editor.cookie)).json()).toEqual({
             removed: true,
-            revokedAtSlack: true,
         })
+        // The token was not revoked at Slack (the fake refuses auth.revoke outright):
+        // the same key still connects, as it may serve another project of this person.
+        expect(await (await connect()).json()).toMatchObject({ connectionId: expect.any(String) })
+        const reconnected = (await ctx.slack.list(project))[0]!
+        expect(
+            await (await ctx.call('DELETE', root + '/' + reconnected.id, ctx.editor.cookie)).json()
+        ).toEqual({ removed: true })
         expect(await ctx.store.containsPrivateText(project, words)).toBe(false)
         expect(await ctx.store.list(project)).toHaveLength(0)
     } finally {

@@ -878,13 +878,10 @@ export function registerServiceRoutes<const Routes extends Record<string, unknow
                 auth: true,
                 params: connection,
                 response: {
-                    200: Type.Object({ removed: Type.Boolean(), revokedAtSlack: Type.Boolean() }),
+                    200: Type.Object({ removed: Type.Boolean() }),
                     ...errors,
                 },
-                detail: detail(
-                    'deleteSlackConnection',
-                    'Erase the copies and request revocation at Slack'
-                ),
+                detail: detail('deleteSlackConnection', 'Erase the connection and its copies'),
             },
             async ({ user, params, status }) => {
                 if (!(await editor(params.projectId, user.id))) return status(403, denied)

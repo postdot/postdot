@@ -12,11 +12,13 @@ The ordinary bot token is long-lived until revoked. Rotated access lasts twelve
 hours and requires a different flow. No relay, callback or client secret is needed.
 
 An editor enters the token in a signed-in session. The encrypted project grant
-is separate from every posting account. Use one app per project because
-[revoking the token](https://docs.slack.dev/reference/methods/auth.revoke/)
-deactivates the bot and removes its memberships. Local removal erases the grant
-and copies even when Slack is unreachable. Replacement preserves source IDs and
-queues fresh reads. A different workspace cannot supply the old channel.
+is separate from every posting account. Use one app per project. Disconnecting
+a project never revokes the token at Slack: the same app and token may serve
+another project of the same person, and revocation would cut that without a
+word, so the access keeps existing at Slack after local removal, as for the
+other services. Local removal erases the grant and copies even when Slack is
+unreachable. Replacement preserves source IDs and queues fresh reads. A
+different workspace cannot supply the old channel.
 
 Editors browse [memberships](https://docs.slack.dev/reference/methods/users.conversations/)
 and choose channels for the whole project. Verify membership again on attachment

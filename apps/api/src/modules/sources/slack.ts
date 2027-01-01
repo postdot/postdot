@@ -7,7 +7,6 @@ import {
     serviceNetwork,
     ServiceError,
     type Json,
-    type Grant,
     type ServiceOptions,
 } from './service'
 import { SourceHttpError } from './source-http'
@@ -72,7 +71,6 @@ export function createSlackService(store: ProjectServiceStore, options: ServiceO
         token: string,
         method:
             | 'auth.test'
-            | 'auth.revoke'
             | 'users.conversations'
             | 'conversations.info'
             | 'conversations.history'
@@ -117,8 +115,7 @@ export function createSlackService(store: ProjectServiceStore, options: ServiceO
             ?.split(',')
             .map(s => s.trim())
             .filter(Boolean)
-        if (method !== 'auth.revoke' && rights?.some(s => !scopes.includes(s)))
-            throw new ServiceError('excess_permissions')
+        if (rights?.some(s => !scopes.includes(s))) throw new ServiceError('excess_permissions')
         if (method === 'auth.test' && (!rights || scopes.some(s => !rights.includes(s))))
             throw new ServiceError('invalid_token')
         return data
@@ -186,26 +183,13 @@ export function createSlackService(store: ProjectServiceStore, options: ServiceO
             })
         },
         async remove(project: string, id: string) {
-            const token = await store.locked(project, 'slack', id, async record => {
+            // The token is deliberately not revoked at Slack: the same app and token may
+            // serve another project of the same person, which revocation would cut.
+            await store.locked(project, 'slack', id, async record => {
                 if (!record.row?.account) throw new ServiceError('not_found')
-                let secret: string | undefined
-                try {
-                    secret = (JSON.parse(await record.read()) as Grant).access
-                } catch {
-                    /* Local erasure still works. */
-                }
                 await record.remove()
-                return secret
             })
-            return {
-                removed: true,
-                revokedAtSlack: token
-                    ? await call(token, 'auth.revoke').then(
-                          data => data.revoked === true,
-                          () => false
-                      )
-                    : false,
-            }
+            return { removed: true }
         },
         async read(
             project: string,
