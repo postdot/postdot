@@ -1184,3 +1184,122 @@ test('files are chosen at Google and added to what a project reads', async ({ pa
         await page.request.put(settings, { headers, data: { clientId: null, clientSecret: null } })
     }
 })
+
+test('Slack channels are chosen and added to what a project reads', async ({ page }) => {
+    test.setTimeout(60_000)
+    const { projectId, projectName } = await createAuthenticatedProject(page)
+    const panel = page.getByRole('region', { name: 'Slack', exact: true })
+    const me = (await (await page.request.get('/api/auth/get-session')).json()) as {
+        user: { id: string }
+    }
+    // Slack itself is played here: the token answer, each page of channels and the
+    // addition are invented; nothing leaves for slack.com.
+    let connected = false
+    let fresh = false
+    const asked: string[] = []
+    await page.route(`**/api/projects/${projectId}/services`, async route => {
+        const answer = await route.fetch()
+        const body = (await answer.json()) as { slack: { createUrl: string } }
+        await route.fulfill({
+            json: {
+                ...body,
+                slack: {
+                    notice: '',
+                    createUrl: 'https://api.slack.com/apps/created-for-postdot',
+                },
+                connections: connected
+                    ? [
+                          {
+                              id: 'held',
+                              service: 'slack',
+                              connectedBy: me.user.id,
+                              method: 'token',
+                              account: 'Atelier',
+                              rights: null,
+                              state: 'active',
+                              expiresAt: null,
+                          },
+                      ]
+                    : [],
+            },
+        })
+    })
+    const tokens: unknown[] = []
+    await page.route('**/services/slack/token', async route => {
+        tokens.push(route.request().postDataJSON())
+        connected = true
+        await route.fulfill({ json: { connectionId: 'held' } })
+    })
+    await page.route('**/services/slack/held/channels*', async route => {
+        const cursor = new URL(route.request().url()).searchParams.get('cursor')
+        asked.push(cursor ?? '')
+        if (fresh)
+            return route.fulfill({
+                json: {
+                    channels: [{ id: 'C9', name: 'nouveau', private: false }],
+                    nextCursor: null,
+                },
+            })
+        if (cursor === null)
+            return route.fulfill({
+                json: {
+                    channels: [
+                        { id: 'C1', name: 'general', private: false },
+                        { id: 'C2', name: 'atelier', private: true },
+                    ],
+                    nextCursor: 'page-2',
+                },
+            })
+        return route.fulfill({
+            json: {
+                channels: [{ id: 'C3', name: 'planning', private: false }],
+                nextCursor: null,
+            },
+        })
+    })
+    const added: unknown[] = []
+    await page.route('**/services/slack/held/sources', async route => {
+        added.push(route.request().postDataJSON())
+        await route.fulfill({ json: { sourceId: 'one' } })
+    })
+    await page.goto(`/dashboard/projects/${projectId}/bots`)
+    await page.getByRole('button', { name: 'Slack', exact: true }).click()
+    // The application is created on Slack, filled in; then the key is pasted here.
+    await expect(
+        panel.getByRole('link', { name: en.slack_create_button, exact: true })
+    ).toHaveAttribute('href', 'https://api.slack.com/apps/created-for-postdot')
+    await expect(panel).toContainText(en.slack_create_message)
+    const field = panel.getByLabel(en.service_key_label)
+    await expect(field).toHaveAttribute('type', 'password')
+    await field.fill('xoxb-invented-for-the-test')
+    await panel
+        .getByRole('button', {
+            name: en.provider_connect_title.replace('{provider}', 'Slack'),
+            exact: true,
+        })
+        .click()
+    await expect
+        .poll(() => tokens)
+        .toEqual([{ shareWithProject: true, token: 'xoxb-invented-for-the-test' }])
+
+    // The channels the bot was invited to, page after page.
+    await expect(panel.getByText('#general')).toBeVisible()
+    await expect(panel.getByText('#atelier')).toBeVisible()
+    await expect(panel).toContainText(
+        en.slack_channels_description.replace('{project}', projectName)
+    )
+    await panel.getByRole('button', { name: en.service_more_button, exact: true }).click()
+    await expect(panel.getByText('#planning')).toBeVisible()
+    await expect.poll(() => asked).toEqual(['', 'page-2'])
+    await audit(page, 'main')
+
+    // A channel invited since is found by looking again; its list starts over.
+    await expect(panel).toContainText(en.slack_invite_message)
+    fresh = true
+    await panel.getByRole('button', { name: en.slack_look_again_button, exact: true }).click()
+    await expect(panel.getByText('#nouveau')).toBeVisible()
+    await expect.poll(() => asked).toEqual(['', 'page-2', ''])
+
+    await panel.getByRole('button', { name: `${en.common_add}, #nouveau` }).click()
+    await expect.poll(() => added).toEqual([{ channelId: 'C9' }])
+})

@@ -1,5 +1,6 @@
 import githubIcon from '@iconify-icons/simple-icons/github'
 import gitlabIcon from '@iconify-icons/simple-icons/gitlab'
+import slackIcon from '@iconify-icons/simple-icons/slack'
 import { Icon } from '@iconify/react'
 import type { ProjectSourceKind } from '@postdot/core'
 import { cn } from '@postdot/ui/lib/utils'
@@ -34,6 +35,8 @@ export function SourceIcon({
                 className={size}
             />
         )
+    if (address?.startsWith('https://app.slack.com/client/') === true)
+        return <Icon icon={slackIcon} aria-hidden="true" className={size} />
     const Drawn = icons[kind]
     return <Drawn aria-hidden="true" className={size} />
 }

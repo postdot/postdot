@@ -27,6 +27,7 @@ import {
     type ServiceConnection,
     type ServiceId,
 } from '@/components/sources/service-parts'
+import { SlackChannels, SlackConnect, SlackIcon } from '@/components/sources/slack-panel'
 import { api, ApiError, formatApiError } from '@/lib/api'
 import { copyToClipboard } from '@/lib/clipboard'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
@@ -67,8 +68,7 @@ export function ConnectCard({
         if (news !== null && hears) tell(news)
     }, [news, hears])
     const props = { block, place, onDone: setNews }
-    if (block.what === 'slack-read') return null
-    return isProjectServiceId(block.what) && block.what !== 'slack' ? (
+    return isProjectServiceId(block.what) ? (
         <ServiceCard {...props} service={block.what} />
     ) : (
         <AccountCard {...props} />
@@ -135,7 +135,12 @@ const Loading = () => (
     </p>
 )
 
-const marks = { github: GitHubIcon, notion: NotionIcon, 'google-drive': GoogleDriveIcon } as const
+const marks = {
+    github: GitHubIcon,
+    notion: NotionIcon,
+    'google-drive': GoogleDriveIcon,
+    slack: SlackIcon,
+} as const
 
 function ServiceCard({
     block: { projectId, projectName, about, askedAt },
@@ -228,6 +233,8 @@ function ServiceCard({
             <Repositories connection={held} sources={rows} onChanged={refresh} />
         ) : service === 'google-drive' ? (
             <GoogleDriveFiles connection={held} sources={rows} onChanged={refresh} />
+        ) : service === 'slack' ? (
+            <SlackChannels connection={held} sources={rows} onChanged={refresh} />
         ) : (
             <NotionPages connection={held} sources={rows} onChanged={refresh} />
         )
@@ -300,6 +307,8 @@ function ServiceCard({
                         />
                     ) : service === 'google-drive' ? (
                         <GoogleDriveConnect connectionId={connection?.id} onConnected={connected} />
+                    ) : service === 'slack' ? (
+                        <SlackConnect connectionId={connection?.id} onConnected={connected} />
                     ) : (
                         <NotionConnect connectionId={connection?.id} onConnected={connected} />
                     )

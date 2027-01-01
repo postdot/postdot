@@ -167,6 +167,8 @@ export function sourcePlace({ kind, address }: ProjectSource, say: Say): string 
     // Its address is a number: the name of the service says more.
     if (kind === 'page' && serviceOfSource({ kind, address }) === 'google-drive')
         return projectServiceNames['google-drive']
+    if (kind === 'page' && serviceOfSource({ kind, address }) === 'slack')
+        return projectServiceNames['slack']
     const [, host = address, path = ''] = /^https:\/\/([^/?#]+)([^?#]*)/iu.exec(address) ?? []
     return kind === 'page' ? `${host}${path}`.replace(/\/$/u, '') : host
 }

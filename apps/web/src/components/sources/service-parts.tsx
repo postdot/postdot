@@ -44,7 +44,7 @@ type Services = Awaited<ReturnType<(typeof api)['listProjectServices']>>
 export type ServiceConnection = Services['connections'][number]
 
 export { projectServiceNames as serviceNames }
-export type ServiceId = Exclude<ProjectServiceId, 'slack'>
+export type ServiceId = ProjectServiceId
 
 interface ServiceProject {
     readonly id: string
@@ -434,6 +434,7 @@ const removals: Readonly<
     github: (...of) => api.removeGitHubConnection(...of),
     notion: (...of) => api.removeNotionConnection(...of),
     'google-drive': (...of) => api.removeGoogleDriveConnection(...of),
+    slack: (...of) => api.removeSlackConnection(...of),
 }
 
 function Disconnect({

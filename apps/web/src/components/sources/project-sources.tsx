@@ -41,6 +41,7 @@ import { GitHubIcon, GitHubPanel } from '@/components/sources/github-panel'
 import { GoogleDriveIcon, GoogleDrivePanel } from '@/components/sources/google-drive-panel'
 import { NotionIcon, NotionPanel } from '@/components/sources/notion-panel'
 import { PrivateMark, serviceNames, type ServiceId } from '@/components/sources/service-parts'
+import { SlackIcon, SlackPanel } from '@/components/sources/slack-panel'
 import { SourceIcon } from '@/components/sources/source-icon'
 import { api, formatApiError } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
@@ -64,11 +65,13 @@ const panels = {
     github: GitHubPanel,
     notion: NotionPanel,
     'google-drive': GoogleDrivePanel,
+    slack: SlackPanel,
 } as const
 const serviceIcons: Readonly<Record<ServiceId, ComponentType<{ readonly className?: string }>>> = {
     github: GitHubIcon,
     notion: NotionIcon,
     'google-drive': GoogleDriveIcon,
+    slack: SlackIcon,
 }
 
 /** How long a removed source keeps its line, with the way to take it back. */

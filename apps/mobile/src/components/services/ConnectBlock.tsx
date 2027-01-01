@@ -57,8 +57,7 @@ export function ConnectBlock({
         if (news !== null && hears) tell(news)
     }, [news, hears])
     const props = { block, place, onDone: setNews }
-    if (block.what === 'slack-read') return null
-    return isProjectServiceId(block.what) && block.what !== 'slack' ? (
+    return isProjectServiceId(block.what) ? (
         <ServiceCard {...props} service={block.what} />
     ) : (
         <AccountCard {...props} />

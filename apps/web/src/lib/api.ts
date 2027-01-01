@@ -1770,6 +1770,40 @@ export const api = {
         )
     },
 
+    async connectSlackToken(projectId: string, token: string, connectionId?: string) {
+        return unwrap(
+            await client.api.projects({ projectId }).services.slack.token.post({
+                shareWithProject: true,
+                token,
+                ...(connectionId === undefined ? {} : { connectionId }),
+            })
+        )
+    },
+
+    async listSlackChannels(projectId: string, connectionId: string, cursor?: string) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .services.slack({ connectionId })
+                .channels.get({ query: cursor === undefined ? {} : { cursor } })
+        )
+    },
+
+    async addSlackSource(projectId: string, connectionId: string, channelId: string) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .services.slack({ connectionId })
+                .sources.post({ channelId })
+        )
+    },
+
+    async removeSlackConnection(projectId: string, connectionId: string) {
+        return unwrap(
+            await client.api.projects({ projectId }).services.slack({ connectionId }).delete()
+        )
+    },
+
     async readGoogleDriveApplication() {
         return unwrap(await client.api.settings['google-drive'].get())
     },
