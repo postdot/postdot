@@ -1,0 +1,228 @@
+import { createNetworkControlledFetcher } from '@postdot/custom-http'
+import type { ProjectServiceStore } from '@postdot/db'
+const requestTimeout = 15000
+export interface ServiceOptions {
+    now?: () => number
+    fetcher?: ReturnType<typeof createNetworkControlledFetcher>
+    ownOrigins?: readonly string[]
+}
+export type Json = Record<string, unknown>
+export type Grant = { access: string; refresh: string | null; refreshUntil: number | null }
+export class ServiceError extends Error {
+    constructor(
+        readonly code:
+            | 'unavailable'
+            | 'invalid_token'
+            | 'excess_permissions'
+            | 'not_found'
+            | 'reconnect'
+            | 'not_configured'
+            | 'expired'
+            | 'refused'
+            | 'forbidden'
+            | 'source_limit_reached'
+            | 'source_exists'
+    ) {
+        super(code)
+    }
+}
+export function seconds(value: unknown) {
+    return typeof value === 'number' &&
+        Number.isSafeInteger(value) &&
+        value > 0 &&
+        value <= 315360000
+        ? value * 1000
+        : null
+}
+
+export function serviceNetwork(options: ServiceOptions) {
+    const now = options.now ?? Date.now
+    const send =
+        options.fetcher ??
+        createNetworkControlledFetcher({ privateDestinations: [], maxResponseBytes: 2_000_000 })
+    const own = new Set(options.ownOrigins?.map(origin => new URL(origin).hostname))
+    async function request(url: string, init: RequestInit) {
+        try {
+            if (own.has(new URL(url).hostname)) throw new ServiceError('unavailable')
+            return await send(url, {
+                ...init,
+                redirect: 'error',
+                signal: AbortSignal.any([
+                    AbortSignal.timeout(requestTimeout),
+                    ...(init.signal ? [init.signal] : []),
+                ]),
+            })
+        } catch {
+            throw new ServiceError('unavailable')
+        }
+    }
+    async function json(response: Response) {
+        try {
+            return (await response.json()) as Json
+        } catch {
+            throw new ServiceError('unavailable')
+        }
+    }
+
+    return { now, request, json }
+}
+export function createAccess(
+    store: ProjectServiceStore,
+    service: string,
+    now: () => number,
+    refresh: (client: string, token: string) => Promise<Json>,
+    grant: (data: Json, now: number) => { secret: Grant; expires: number | null }
+) {
+    async function obtain(project: string, id: string, user?: string) {
+        return store.locked(project, service, id, async record => {
+            const { row } = record
+            if (!row?.account) throw new ServiceError('not_found')
+            if (user && row.connected_by !== user) throw new ServiceError('forbidden')
+            if (row.state === 'reconnect') throw new ServiceError('reconnect')
+            async function lost(): Promise<never> {
+                await record.reconnect()
+                throw new ServiceError('reconnect')
+            }
+            const current = JSON.parse(await record.read()) as Grant
+            const expires = row.expires_at === null ? Infinity : Number(row.expires_at)
+            if (expires > now() + (current.refresh ? 60_000 : 0))
+                return { access: current.access, internal: !row?.client_id }
+            if (
+                !current.refresh ||
+                !row.client_id ||
+                (current.refreshUntil !== null && current.refreshUntil <= now())
+            )
+                return lost()
+            function temporary() {
+                if (expires > now()) return { access: current.access, internal: !row?.client_id }
+                throw new ServiceError('unavailable')
+            }
+            if (Number(row.poll_at) > now()) return temporary()
+            // Reserve a retry time before sending. A crash or lost response leaves the old key intact.
+            const delay = Math.min(15 * 60_000, Math.max(30_000, Number(row.interval_ms) * 2))
+            await record.wait(now() + delay, delay)
+            let data: Json
+            try {
+                data = await refresh(row.client_id, current.refresh)
+            } catch {
+                return temporary()
+            }
+            if (
+                [
+                    'bad_refresh_token',
+                    'incorrect_client_credentials',
+                    'invalid_grant',
+                    'invalid_client',
+                    'access_denied',
+                    'revoked',
+                    'expired_token',
+                ].includes(String(data.error))
+            )
+                return lost()
+            if (
+                data.error ||
+                !data.access_token ||
+                !data.refresh_token ||
+                !seconds(data.expires_in)
+            )
+                return temporary()
+            const next = grant(data, now())
+            if (!next.secret.refresh) return temporary()
+            if (
+                !(await record.save(
+                    row.account,
+                    row.rights,
+                    JSON.stringify(next.secret),
+                    next.expires
+                ))
+            )
+                throw new ServiceError('not_found')
+            return { access: next.secret.access, internal: false }
+        })
+    }
+
+    async function use<T>(
+        project: string,
+        id: string,
+        run: (access: string, internal: boolean) => Promise<T>,
+        user?: string,
+        retry = true
+    ): Promise<T> {
+        const { access, internal } = await obtain(project, id, user)
+        try {
+            return await run(access, internal)
+        } catch (error) {
+            if (!(error instanceof ServiceError) || error.code !== 'invalid_token') throw error
+            const changed = await store.locked(project, service, id, async record => {
+                if (!record.row?.account) throw new ServiceError('not_found')
+                if (record.row.state === 'reconnect') throw new ServiceError('reconnect')
+                if ((JSON.parse(await record.read()) as Grant).access !== access) return true
+                await record.reconnect()
+                return false
+            })
+            if (!changed) throw new ServiceError('reconnect')
+            // The late refusal belongs to a previous grant. Retry once with the current one.
+            if (!retry) throw new ServiceError('unavailable')
+            return use(project, id, run, user, false)
+        }
+    }
+    return {
+        use,
+        async connect(
+            project: string,
+            user: string,
+            access: string,
+            account: string,
+            expires: number | null,
+            allowed: () => Promise<boolean>,
+            connectionId?: string,
+            client: string | null = null,
+            refresh: string | null = null
+        ) {
+            if (!(await allowed())) throw new ServiceError('forbidden')
+            const secret = JSON.stringify({ access, refresh, refreshUntil: null })
+            if (connectionId) {
+                const replaced = await store.locked(project, service, connectionId, record =>
+                    record.replace({
+                        user,
+                        account,
+                        expires,
+                        secret,
+                        rights: null,
+                        client,
+                        now: now(),
+                    })
+                )
+                if (!replaced) throw new ServiceError('not_found')
+                return connectionId
+            }
+            return store.create({
+                project,
+                user,
+                service,
+                client,
+                account,
+                expires,
+                rights: null,
+                secret,
+            })
+        },
+        list: (project: string) => store.list(project),
+        async maintain() {
+            await store.expire(now())
+            for (const row of await store.due(service, now())) {
+                try {
+                    await obtain(row.project_id, row.id)
+                } catch (error) {
+                    if (!(error instanceof ServiceError)) throw error
+                }
+            }
+        },
+        async remove(project: string, id: string) {
+            await store.locked(project, service, id, async record => {
+                if (!record.row?.account) throw new ServiceError('not_found')
+                await record.remove()
+            })
+        },
+    }
+}

@@ -848,6 +848,15 @@ export function requiredApiKeyCapability(
         return null
     }
 
+    if (resource === 'services' && detail.length === 0 && normalizedMethod === 'GET')
+        return 'project:read'
+    if (
+        resource === 'services' &&
+        detail[0] === 'notion' &&
+        detail.length === 2 &&
+        normalizedMethod === 'DELETE'
+    )
+        return 'project:manage'
     if (resource === 'services' && detail[0] === 'github') {
         if (detail.length === 1 && normalizedMethod === 'GET') return 'project:read'
         if (detail.length === 2 && normalizedMethod === 'DELETE') return 'project:manage'

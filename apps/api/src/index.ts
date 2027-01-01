@@ -169,6 +169,7 @@ import type { ConnectionHealthRuntime } from './modules/publishers/connection-he
 import { createPublisherRuntime } from './modules/publishers/runtime'
 import { createOidcSettingsService } from './modules/sign-in/oidc-settings'
 import { createGitHubService } from './modules/sources/github'
+import { createNotionService } from './modules/sources/notion'
 import { createSourceHttpClient } from './modules/sources/source-http'
 import { createSourceRuntime } from './modules/sources/source-runtime'
 import { createUsagePulseService } from './modules/usage-telemetry/pulse'
@@ -1485,15 +1486,19 @@ export async function assembleProductionApp(
         config.web.origin,
         ...(config.assistant.internalUrl === undefined ? [] : [config.assistant.internalUrl]),
     ]
-    const github = createGitHubService(
-        createProjectServiceStore(
-            database,
-            createSecretCipher({ domain: 'postdot.project-service', ...secretKey })
-        ),
-        { ownOrigins: sourceOwnOrigins }
+    const services = createProjectServiceStore(
+        database,
+        createSecretCipher({ domain: 'postdot.project-service', ...secretKey })
     )
+    const github = createGitHubService(services, { ownOrigins: sourceOwnOrigins })
+    const notion = createNotionService(services, {
+        ownOrigins: sourceOwnOrigins,
+        apiOrigin: config.auth.baseURL,
+        webOrigin: config.web.origin,
+    })
     sourceRefreshRuntime = createSourceRuntime({
         github,
+        notion,
         store: createProjectSourceStore(database),
         http: createSourceHttpClient({ ownOrigins: sourceOwnOrigins }),
         mediaAssets: media,
@@ -1512,6 +1517,7 @@ export async function assembleProductionApp(
     })
     const baseApp = createApp({
         github,
+        notion,
         onSourceChanged: () => sourceRefreshRuntime?.nudge(),
         sourceOwnOrigins,
         onAnalyticsCollection: runtime => {

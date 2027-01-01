@@ -51,6 +51,11 @@ export const cliCoveredOperationIds: readonly string[] = [
     'getGitHubSettings',
     'saveGitHubSettings',
     'listProjectServices',
+    'connectNotionToken',
+    'startNotionAuthorization',
+    'searchNotionPages',
+    'addNotionSource',
+    'deleteNotionConnection',
     'connectGitHubToken',
     'startGitHubDevice',
     'pollGitHubDevice',
@@ -540,6 +545,8 @@ export const cliCoveredOperationIds: readonly string[] = [
 
 /** Operations with no CLI command, each with the reason it stays out. */
 export const cliExcludedOperationIds: Readonly<Record<string, string>> = {
+    finishNotionAuthorization: 'The browser returns from Notion with the original session.',
+    listGitHubConnections: 'Compatibility alias for listProjectServices.',
     checkBackup:
         'session-only: checking a backup is the first step of a restore, which a signed-in person decides in Studio.',
     forgetBackupCheck: 'session-only: it ends the restore a signed-in person prepared in Studio.',

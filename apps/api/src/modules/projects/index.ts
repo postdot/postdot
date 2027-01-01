@@ -175,7 +175,8 @@ import { registerRecoveryRoutes } from '../recovery/routes'
 import { registerOidcSettingsRoutes } from '../sign-in/oidc-routes'
 import type { OidcSettingsService } from '../sign-in/oidc-settings'
 import type { GitHubService } from '../sources/github'
-import { registerGitHubRoutes } from '../sources/github-routes'
+import type { NotionService } from '../sources/notion'
+import { registerServiceRoutes } from '../sources/service-routes'
 import { registerSourceRoutes } from '../sources/source-routes'
 import { registerUpdateNoticeRoutes } from '../updates/notice-routes'
 import type { UpdateStatusReader } from '../updates/release-check'
@@ -422,6 +423,7 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     /** Resolution for the feed add-time egress check; real DNS when absent. */
     readonly feedResolveHostname?: CustomHttpEgressOptions['resolveHostname']
     readonly github?: GitHubService
+    readonly notion?: NotionService
     readonly sourceStore?: ProjectSourceStore
     readonly sourceResolveHostname?: CustomHttpEgressOptions['resolveHostname']
     readonly sourceOwnOrigins?: readonly string[]
@@ -1228,15 +1230,16 @@ export function createProjectModule(input: ProjectModuleOptions) {
             : { resolveHostname: options.feedResolveHostname }),
     })
     const sourceStore = options.sourceStore ?? createProjectSourceStore(options.database)
-    const githubRoutes = registerGitHubRoutes(widenAuthenticatedElysia(feedRoutes), {
+    const serviceRoutes = registerServiceRoutes(widenAuthenticatedElysia(feedRoutes), {
         access: options.access,
         sources: sourceStore,
         github: options.github,
+        notion: options.notion,
         changed: options.onSourceChanged,
         now: options.now ?? Date.now,
         demo: options.demoMode === true,
     })
-    const sourceRoutes = registerSourceRoutes(widenAuthenticatedElysia(githubRoutes), {
+    const sourceRoutes = registerSourceRoutes(widenAuthenticatedElysia(serviceRoutes), {
         store: sourceStore,
         access: options.access,
         mediaAssets: options.media,
@@ -1481,7 +1484,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
                 (typeof bestTimeRoutes)['~Routes'] &
                 (typeof insightRoutes)['~Routes'] &
                 (typeof feedRoutes)['~Routes'] &
-                (typeof githubRoutes)['~Routes'] &
+                (typeof serviceRoutes)['~Routes'] &
                 (typeof sourceRoutes)['~Routes'] &
                 (typeof exportRoutes)['~Routes'] &
                 (typeof providerAnalyticsRoutes)['~Routes'] &

@@ -19,7 +19,6 @@ import { registerDiscoveryCommands } from './discovery-commands'
 import { registerDoctorCommands } from './doctor-commands'
 import { registerExportCommands } from './export-commands'
 import { registerFeedCommands } from './feed-commands'
-import { registerGitHubCommands } from './github-commands'
 import { registerInboxCommands } from './inbox-commands'
 import { registerLinksPageCommands } from './links-page-commands'
 import { registerMarketingCommands } from './marketing-commands'
@@ -36,6 +35,7 @@ import { registerProjectSignatureCommands } from './project-signature-commands'
 import { registerProviderSetupCommands } from './provider-setup-commands'
 import { registerPublicationCommands } from './publication-commands'
 import { registerPublicationOperations } from './publication-operations'
+import { registerServiceCommands } from './service-commands'
 import { registerSourceCommands } from './source-commands'
 import { registerWebhookCommands } from './webhook-commands'
 import { registerWebhookOperations } from './webhook-operations'
@@ -92,7 +92,7 @@ export function createProgram({
     registerExportCommands(program)
     registerFeedCommands(program)
     registerSourceCommands(program)
-    registerGitHubCommands(program)
+    registerServiceCommands(program)
     registerDiscoveryCommands(program)
     registerPublicationCommands(program)
     registerInboxCommands(program)
