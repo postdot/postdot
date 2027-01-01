@@ -204,7 +204,9 @@ export function placesOf<Item>(
               ? block.noteId
               : block?.kind === 'method'
                 ? block.methodId
-                : null
+                : block?.kind === 'connect'
+                  ? `connect:${block.projectId}:${block.what}:${block.about ?? ''}`
+                  : null
     const spoke = list.map(item => item.theirs).lastIndexOf(true)
     const last = list
         .slice(spoke + 1)

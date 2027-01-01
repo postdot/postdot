@@ -311,30 +311,6 @@ export function isSourceToolResult(value: unknown): value is SourceToolResult {
     )
 }
 
-export interface ConnectionLinkToolMetadata {
-    readonly id: string
-    readonly channelId: string
-    readonly channelName: string
-    readonly providerId: string
-}
-
-export interface ConnectionLinkToolResult {
-    readonly text: string
-    readonly connectionLink: ConnectionLinkToolMetadata
-}
-
-export function isConnectionLinkToolResult(value: unknown): value is ConnectionLinkToolResult {
-    return (
-        isRecord(value) &&
-        typeof value.text === 'string' &&
-        isRecord(value.connectionLink) &&
-        typeof value.connectionLink.id === 'string' &&
-        typeof value.connectionLink.channelId === 'string' &&
-        typeof value.connectionLink.channelName === 'string' &&
-        typeof value.connectionLink.providerId === 'string'
-    )
-}
-
 export function display(text: string, value: AssistantBlock): DisplayResult {
     const block = readAssistantBlock(value)
     if (!block) throw new AssistantToolError('Postdot could not prepare this display.')

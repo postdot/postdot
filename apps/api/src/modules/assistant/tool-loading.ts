@@ -33,7 +33,7 @@ const toolSubjects = {
         'restore_channel',
         'get_channel_cadence',
         'set_channel_cadence',
-        'connect_channel',
+        'ask_connection',
         'check_channel_connection',
     ],
     project_settings: ['get_project_settings', 'update_project_settings'],
@@ -45,6 +45,7 @@ const toolSubjects = {
         'remove_source',
         'restore_source',
         'set_source_ours',
+        'ask_connection',
     ],
     inbox: ['list_inbox_comments', 'reply_to_comment'],
     channel_health: ['list_channel_health'],
@@ -67,11 +68,11 @@ const subjectNotes: Partial<Record<ToolSubject, string>> = {
     repeat: '(publish again on a rhythm)',
     feeds: '(followed sites / RSS and Atom feeds: list, add, remove, and read their articles)',
     channels:
-        '(create a manual or automatic channel, rename, archive/restore, posting rhythm and usual times, or get a link to connect an account; never passwords or keys)',
+        '(create a manual or automatic channel, rename, archive/restore, posting rhythm and usual times, or connect an account: a card takes the key, never a message)',
     project_settings:
         '(read or change a project’s name, time zone, website, and icon taken from its website)',
     sources:
-        '(project websites, pages, public GitHub/GitLab repositories, library files and notes: list, add, rename, read again, remove, mark as ours; not social profiles)',
+        '(project websites, pages, GitHub/GitLab repositories, library files and notes: list, add, connect GitHub for private repositories or Notion, rename, read again, remove, mark as ours; not social profiles)',
     inbox: '(public comments under published posts, and replies)',
     channel_health: '(whether the channels can still publish)',
     voice: '(propose a sentence that says how a project speaks)',

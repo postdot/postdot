@@ -12,7 +12,6 @@ import type {
     AssistantApi,
     AssistantProject,
     AssistantToolSpec,
-    ConnectionLinkToolMetadata,
     SourceToolMetadata,
 } from './tool-support'
 import type { AssistantTokenCounts } from './usage'
@@ -102,8 +101,7 @@ export interface Companion {
         snapshot: AssistantApprovalSnapshot | undefined,
         result: string,
         block?: AssistantBlock,
-        source?: SourceToolMetadata,
-        connectionLink?: ConnectionLinkToolMetadata
+        source?: SourceToolMetadata
     ): Promise<string | void>
 }
 
@@ -112,7 +110,6 @@ export interface CompanionOutcome {
     readonly text: string
     readonly block?: AssistantBlock
     readonly source?: SourceToolMetadata
-    readonly connectionLink?: ConnectionLinkToolMetadata
     readonly createdProjectId?: string
 }
 

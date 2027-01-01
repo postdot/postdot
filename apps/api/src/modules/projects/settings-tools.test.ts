@@ -2,12 +2,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 
 import type { PostVersions } from '@postdot/core'
-import {
-    createChannelConnectionLinkStore,
-    createFeedStore,
-    processIdentityImage,
-    type FeedStore,
-} from '@postdot/db'
+import { createFeedStore, processIdentityImage, type FeedStore } from '@postdot/db'
 
 import { openDotWorld, type DotWorld, type Reply } from '../dots/life-fixture'
 import type { IdentityImageResolver } from '../identity-images/resolver'
@@ -406,91 +401,6 @@ describe('channels by talking: create, rename, cadence/times, undo, duplicate, a
         expect(
             (await http('GET', `/api/projects/${solarProjectId}/channels`)).body.channels[0].state
         ).toBe('active')
-    })
-
-    test('connect_channel issues a 15-minute link, refuses secrets, points token networks to Studio, and wakes the bot when connected', async () => {
-        // First write & take a post without a channel so we verify the wakeup also points to it.
-        await say('Écris un post sur Solar Icons.', {
-            call: 'propose_versions',
-            args: {
-                project: 'Solar Icons',
-                subject: 'Plugins',
-                news: 'Nouveaux plugins Webflow et Framer.',
-                versions: threeVersions,
-            },
-        })
-        const vBlock = (await linesOf()).lines
-            .flatMap(line => (line.block === null ? [] : [JSON.parse(line.block)]))
-            .find(item => item.kind === 'versions') as { versionsId: string }
-        await http(
-            'POST',
-            `/api/projects/${solarProjectId}/post-versions/${vBlock.versionsId}/take`,
-            { versions: [1] }
-        )
-
-        // Token-based provider (Discord) -> never asks for a token, points to Studio page.
-        world.seen.length = 0
-        await say('Connecte mon Discord.', openChannels, {
-            call: 'connect_channel',
-            args: { project: 'Solar Icons', network: 'discord' },
-        })
-        const discordResult = world.seen.at(-1)!.results.at(-1)!
-        expect(discordResult).toContain('/dashboard/projects/')
-        expect(discordResult).toContain('/channels')
-        expect(discordResult).toContain('Never ask for a password')
-
-        // Rejects credential-like handle on Bluesky.
-        world.seen.length = 0
-        await say('Connecte Bluesky.', {
-            call: 'connect_channel',
-            args: {
-                project: 'Solar Icons',
-                network: 'bluesky',
-                handle: 'Bearer not-a-real-key-for-this-test',
-            },
-        })
-        expect(world.seen.at(-1)!.results.at(-1)!).toContain('Never pass a password')
-
-        // OAuth link provider (LinkedIn) -> creates automatic channel and returns /connect/ URL.
-        world.seen.length = 0
-        await say('Connecte mon compte LinkedIn.', {
-            call: 'connect_channel',
-            args: { project: 'Solar Icons', network: 'linkedin' },
-        })
-        const linkResult = world.seen.at(-1)!.results.at(-1)!
-        expect(linkResult).toContain('/connect/')
-        const linkIdMatch = /link id ([a-f0-9-]+)/i.exec(linkResult)
-        expect(linkIdMatch).not.toBeNull()
-        const linkId = linkIdMatch![1]!
-
-        // Simulate the person completing the OAuth link on the provider -> bot wakes up automatically!
-        const linkStore = createChannelConnectionLinkStore(world.database, {
-            now: () => world.clock,
-        })
-        await linkStore.settle(linkId, 'connected')
-
-        world.seen.length = 0
-        world.mind = ({ turn, results }) => {
-            if (turn.includes('just connected their account') && results.length === 0)
-                return 'Super, ton compte LinkedIn est connecté !'
-            return 'Super, ton compte LinkedIn est connecté !'
-        }
-        await world.server.life.connectedChannels()
-        await settle()
-
-        expect(world.seen.some(item => item.turn.includes('just connected their account'))).toBe(
-            true
-        )
-        expect(world.seen.some(item => item.turn.includes(vBlock.versionsId))).toBe(true)
-        const afterLines = (await linesOf()).lines
-        expect(
-            afterLines.some(
-                line =>
-                    line.author === 'dot' &&
-                    line.kind === 'said' &&
-                    line.text.includes('LinkedIn est connecté')
-            )
-        ).toBe(true)
     })
 })
 

@@ -1,19 +1,12 @@
 import {
     isValidProjectTimeZone,
-    looksLikeAssistantMemoryCredential,
     type AssistantApprovalSnapshot,
     type AssistantBlock,
 } from '@postdot/core'
 
-import { connectionLinkStart, connectsThroughLink } from '../../providers/connection-links'
 import { platformLabel } from '../../providers/diagnostic-hosts'
 // cspell:ignore dimanche lundi mardi mercredi jeudi vendredi samedi
-import {
-    connectionInputs,
-    connectionQuestions,
-    networkAliases,
-    networkExamples,
-} from '../../providers/network-words'
+import { networkAliases, networkExamples } from '../../providers/network-words'
 import { serverProviders } from '../../providers/registry'
 import {
     AssistantToolError,
@@ -31,7 +24,6 @@ import {
     studioProjectPath,
     type AssistantApi,
     type AssistantToolSpec,
-    type ConnectionLinkToolResult,
     type DisplayResult,
     type Json,
     type Project,
@@ -51,7 +43,6 @@ export const archiveChannelToolName = 'archive_channel'
 export const restoreChannelToolName = 'restore_channel'
 export const getChannelCadenceToolName = 'get_channel_cadence'
 export const setChannelCadenceToolName = 'set_channel_cadence'
-export const connectChannelToolName = 'connect_channel'
 export const checkChannelConnectionToolName = 'check_channel_connection'
 
 export const getProjectSettingsToolName = 'get_project_settings'
@@ -68,7 +59,6 @@ export const settingsManageToolNames: ReadonlySet<string> = new Set([
     restoreChannelToolName,
     getChannelCadenceToolName,
     setChannelCadenceToolName,
-    connectChannelToolName,
     checkChannelConnectionToolName,
     getProjectSettingsToolName,
     updateProjectSettingsToolName,
@@ -83,19 +73,18 @@ export const settingsWriteToolNames: ReadonlySet<string> = new Set([
     archiveChannelToolName,
     restoreChannelToolName,
     setChannelCadenceToolName,
-    connectChannelToolName,
     updateProjectSettingsToolName,
     addFeedToolName,
     removeFeedToolName,
 ])
 
-const builtInProviderIds: ReadonlySet<string> = new Set(
+export const builtInProviderIds: ReadonlySet<string> = new Set(
     serverProviders.map(provider => provider.id)
 )
 
 const genericNames: ReadonlySet<string> = new Set(['manual', 'generic', 'custom'])
 
-function resolveNetworkProfile(raw: unknown, fallbackName?: string): string {
+export function resolveNetworkProfile(raw: unknown, fallbackName?: string): string {
     const check = (value: string): string | undefined => {
         const cleaned = value.trim().toLowerCase().replace(/\s+/gu, '')
         if (cleaned === '') return undefined
@@ -132,7 +121,7 @@ interface ChannelSummary {
     readonly providerId: string | null
 }
 
-async function listAllChannels(
+export async function listAllChannels(
     api: AssistantApi,
     project: Project
 ): Promise<readonly ChannelSummary[]> {
@@ -157,7 +146,7 @@ async function listAllChannels(
     })
 }
 
-function findChannelByState(
+export function findChannelByState(
     channels: readonly ChannelSummary[],
     wanted: unknown,
     state: 'active' | 'archived' | 'any' = 'active'
@@ -584,37 +573,6 @@ export async function captureSettingsApprovalSnapshot(
         }
     }
 
-    if (name === connectChannelToolName) {
-        await checkEditorAccess(api, project, 'channels')
-        const channels = await listAllChannels(api, project)
-        const active = channels.filter(channel => channel.state === 'active')
-        let channel: ChannelSummary | undefined
-        if (typeof input.channel === 'string' && input.channel.trim() !== '') {
-            channel = active.find(
-                item =>
-                    item.id === input.channel ||
-                    item.name.toLowerCase() === String(input.channel).trim().toLowerCase()
-            )
-        }
-        const profile =
-            channel?.providerId ??
-            resolveNetworkProfile(
-                input.network ?? input.channel,
-                typeof input.name === 'string' ? input.name : undefined
-            )
-        const displayName =
-            channel?.name ??
-            (typeof input.name === 'string' && input.name.trim() !== ''
-                ? input.name.trim().slice(0, 120)
-                : defaultChannelName(profile))
-        return {
-            project,
-            ...cross,
-            targets: [channel ? channelTarget(channel) : newOrganizerTarget(displayName)],
-            summaryLines: [defaultChannelName(profile)],
-        }
-    }
-
     if (name === updateProjectSettingsToolName) {
         await checkEditorAccess(api, project, 'project settings')
         const current = await readProjectDetails(api, project)
@@ -718,13 +676,11 @@ export async function captureSettingsApprovalSnapshot(
     throw new AssistantToolError(`Unsupported settings action ${name}.`)
 }
 
-export const settingsManageTools: readonly AssistantToolSpec<
-    string | DisplayResult | ConnectionLinkToolResult
->[] = [
+export const settingsManageTools: readonly AssistantToolSpec<string | DisplayResult>[] = [
     {
         name: createChannelToolName,
         description:
-            'Create a channel in a project. Use manual: true (the default) when the person publishes by hand ("it is for X, I post myself"); it still gets that network’s rules and preview. Use manual: false when they want to connect an account to publish automatically, then call connect_channel. Never ask for a password or API key.',
+            'Create a channel in a project. Use manual: true (the default) when the person publishes by hand ("it is for X, I post myself"); it still gets that network’s rules and preview. Use manual: false when they want to connect an account to publish automatically, then call ask_connection. Never ask for a password or API key.',
         parameters: {
             type: 'object',
             properties: {
@@ -816,7 +772,7 @@ export const settingsManageTools: readonly AssistantToolSpec<
 
             const connectHint =
                 executionMode === 'automatic'
-                    ? ' No account is connected yet: call connect_channel to give the person the connection link or page.'
+                    ? ' No account is connected yet: call ask_connection so the person can connect it here.'
                     : ''
             const summary = `Created ${executionMode} channel "${channelName}" (id ${channelId}, ${profile}) in ${project.name}.${connectHint} To undo, call archive_channel.${placedNote}${manualNote} | ${studioProjectPath(project.id)}/channels`
             return placedBlock === undefined ? summary : display(summary, placedBlock)
@@ -1076,186 +1032,13 @@ export const settingsManageTools: readonly AssistantToolSpec<
         },
     },
     {
-        name: connectChannelToolName,
-        description:
-            'Give the person a one-time 15-minute link to connect their account to a channel, or point them to Studio’s channel page for networks that connect there. Creates an automatic channel first if none exists yet for that network. Connecting stays with the person: never ask for or accept a password, API key or token in chat.',
-        parameters: {
-            type: 'object',
-            properties: {
-                project: projectParameter,
-                channel: {
-                    type: 'string',
-                    description: 'Existing automatic channel name or id, if already created.',
-                },
-                network: {
-                    type: 'string',
-                    maxLength: 60,
-                    description: `Network to connect (${networkExamples}, etc.) when no automatic channel exists yet.`,
-                },
-                name: {
-                    type: 'string',
-                    minLength: 1,
-                    maxLength: 120,
-                    description: 'Optional channel name if a new automatic channel is created.',
-                },
-                handle: {
-                    type: 'string',
-                    maxLength: 253,
-                    description: connectionInputs.handle,
-                },
-                instanceUrl: {
-                    type: 'string',
-                    maxLength: 2_048,
-                    description: connectionInputs.instanceUrl,
-                },
-            },
-            required: ['project'],
-            additionalProperties: false,
-        },
-        approval: true,
-        write: true,
-        async run(input, api, snapshot) {
-            for (const field of ['handle', 'instanceUrl'] as const) {
-                const value = input[field]
-                if (typeof value === 'string' && looksLikeAssistantMemoryCredential(value))
-                    throw new AssistantToolError(
-                        'Never pass a password, API key or token here. Connecting an account happens on the connection page.'
-                    )
-            }
-            const project = await resolveWriteProject(input, api, snapshot)
-            const channels = await listAllChannels(api, project)
-            const active = channels.filter(channel => channel.state === 'active')
-
-            let target: ChannelSummary | undefined
-            if (snapshot && snapshot.targets[0] && snapshot.targets[0].id !== 'new') {
-                target = active.find(channel => channel.id === snapshot.targets[0]!.id)
-            } else if (typeof input.channel === 'string' && input.channel.trim() !== '') {
-                const wanted = input.channel.trim().toLowerCase()
-                target = active.find(
-                    channel => channel.id === input.channel || channel.name.toLowerCase() === wanted
-                )
-            }
-
-            if (target !== undefined && target.executionMode === 'manual') {
-                const wantedProfile = resolveNetworkProfile(input.network, target.profileId)
-                const autoMatch = active.find(
-                    channel =>
-                        channel.executionMode === 'automatic' &&
-                        channel.providerId === wantedProfile
-                )
-                if (autoMatch !== undefined) {
-                    target = autoMatch
-                } else if (wantedProfile === 'manual-message') {
-                    throw new AssistantToolError(
-                        `"${target.name}" is a generic manual channel and cannot connect an account. Name a network (for example ${networkExamples}) to create an automatic channel for it.`
-                    )
-                } else {
-                    target = undefined
-                }
-            }
-
-            if (target === undefined) {
-                const profile = resolveNetworkProfile(
-                    input.network ?? input.channel,
-                    typeof input.name === 'string' ? input.name : undefined
-                )
-                if (profile === 'manual-message' || !builtInProviderIds.has(profile))
-                    throw new AssistantToolError(
-                        `Name the network to connect (for example ${networkExamples}).`
-                    )
-                const existingAuto = active.find(
-                    channel =>
-                        channel.executionMode === 'automatic' && channel.providerId === profile
-                )
-                if (existingAuto !== undefined) {
-                    target = existingAuto
-                } else {
-                    let channelName =
-                        typeof input.name === 'string' && input.name.trim() !== ''
-                            ? input.name.trim().slice(0, 120)
-                            : defaultChannelName(profile)
-                    if (active.some(item => item.name.toLowerCase() === channelName.toLowerCase()))
-                        channelName = `${channelName} (${defaultChannelName(profile)})`
-                    const made = await ok(
-                        api,
-                        'POST',
-                        `/api/projects/${encode(project.id)}/channels`,
-                        { name: channelName, profile, executionMode: 'automatic' }
-                    )
-                    const row = isRecord(made.channel) ? made.channel : {}
-                    target = {
-                        id: requiredText(row.id, 'a channel id'),
-                        name: typeof row.name === 'string' ? row.name : channelName,
-                        state: 'active',
-                        profileId: profile,
-                        revision: typeof row.revision === 'number' ? row.revision : 1,
-                        updatedAt: typeof row.updatedAt === 'number' ? row.updatedAt : null,
-                        canManage: true,
-                        executionMode: 'automatic',
-                        defaultDeliveryMode: 'manual',
-                        providerId: profile,
-                    }
-                }
-            }
-
-            if (target.defaultDeliveryMode === 'automatic')
-                return `Channel "${target.name}" (id ${target.id}) already has a connected account. | ${studioProjectPath(project.id)}/channels`
-
-            const providerId = target.providerId
-            const label =
-                providerId === null ? target.name : (platformLabel(providerId) ?? providerId)
-            if (providerId === null || !connectsThroughLink(providerId)) {
-                return `"${target.name}" (${label}, id ${target.id}) connects on its Studio channel page rather than through a one-time link. Never ask for a password, token or API key in chat. Give the person this link so they can connect it themselves: ${studioProjectPath(project.id)}/channels`
-            }
-
-            const linkInput: Record<string, unknown> = {}
-            if (typeof input.handle === 'string' && input.handle.trim() !== '')
-                linkInput.handle = input.handle.trim()
-            if (typeof input.instanceUrl === 'string' && input.instanceUrl.trim() !== '')
-                linkInput.instanceUrl = normalizeHttpsUrl(input.instanceUrl, 'instanceUrl')
-            const check = connectionLinkStart(providerId, linkInput)
-            if (check === null || 'missing' in check) {
-                const question = connectionQuestions[providerId]
-                if (question !== undefined)
-                    return `Channel "${target.name}" (id ${target.id}) is ready. Ask the person for ${question}, then call connect_channel again to get the link. Never ask for a password.`
-                throw new AssistantToolError(
-                    `Connecting ${label} needs a valid ${check?.missing ?? 'input'}.`
-                )
-            }
-
-            const created = await ok(
-                api,
-                'POST',
-                `/api/projects/${encode(project.id)}/channels/${encode(target.id)}/connection-links`,
-                linkInput
-            )
-            const link = isRecord(created.link) ? created.link : {}
-            const linkId = requiredText(link.id, 'a connection link id')
-            const url = requiredText(created.url, 'a connection link url')
-            return {
-                text: `Connection link ready for "${target.name}" (${label}, channel id ${target.id}, link id ${linkId}, expires in 15 minutes): ${url}\nGive this exact link to the person so they can connect their ${label} account themselves (never ask for a password, token or key). Once they finish, you will be notified automatically and can continue.`,
-                connectionLink: {
-                    id: linkId,
-                    channelId: target.id,
-                    channelName: target.name,
-                    providerId,
-                },
-            }
-        },
-    },
-    {
         name: checkChannelConnectionToolName,
-        description:
-            'Check whether a channel’s account is now connected, or check the state of a connection link.',
+        description: 'Check whether a channel’s account is connected.',
         parameters: {
             type: 'object',
             properties: {
                 project: projectParameter,
                 channel: { type: 'string', description: 'Channel name or id.' },
-                linkId: {
-                    type: 'string',
-                    description: 'Optional connection link id returned by connect_channel.',
-                },
             },
             required: ['project', 'channel'],
             additionalProperties: false,
@@ -1265,20 +1048,6 @@ export const settingsManageTools: readonly AssistantToolSpec<
             const project = await resolveProject(api, input.project)
             const channels = await listAllChannels(api, project)
             const channel = findChannelByState(channels, input.channel, 'active')
-            if (typeof input.linkId === 'string' && input.linkId.trim() !== '') {
-                const body = await ok(
-                    api,
-                    'GET',
-                    `/api/projects/${encode(project.id)}/channels/${encode(channel.id)}/connection-links/${encode(input.linkId.trim())}`
-                )
-                const link = isRecord(body.link) ? body.link : {}
-                const state = String(link.state ?? 'waiting')
-                const outcome =
-                    typeof link.lastOutcome === 'string'
-                        ? ` (last outcome: ${link.lastOutcome})`
-                        : ''
-                return `Connection link for "${channel.name}" is ${state}${outcome}.`
-            }
             return channel.defaultDeliveryMode === 'automatic'
                 ? `"${channel.name}" (id ${channel.id}) is connected and ready for automatic publishing.`
                 : `"${channel.name}" (id ${channel.id}) is not connected yet (${channel.executionMode}).`
