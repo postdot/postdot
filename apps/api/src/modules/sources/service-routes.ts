@@ -39,7 +39,7 @@ const detail = (operationId: string, summary: string) => ({
 const notice =
     'Every project member and bot can read the repositories you add. Choose only the repositories you want to share and grant read access to Contents and Issues. GitHub Enterprise addresses are unsupported.'
 const slackNotice =
-    'Invite a dedicated Slack app only to channels you want to share. Editors can add any of those channels. Every project member and bot can read the last 90 days. Removing the connection revokes the bot token.'
+    'Invite a dedicated Slack app only to channels you want to share. Editors can add any of those channels. Every project member and bot can read the last 90 days. Removing the connection here does not remove the app at Slack: the access stays there until the app is removed there.'
 const driveNotice =
     'Choose files in Google Drive. Google allows changes to those files. Postdot only reads them. Every project member and bot can read the files you add.'
 const driveSettings = Type.Object({
