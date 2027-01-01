@@ -1289,3 +1289,30 @@ describe('stopping it', () => {
         expect(await world.rows.conversations()).not.toContain(conversationId)
     })
 })
+
+test('a bot in six projects is told the sixth project guidelines too', async () => {
+    const names = ['Aaa', 'Bbb', 'Ccc', 'Ddd', 'Eee', 'Zebra']
+    const places = []
+    for (const name of names) places.push(await world.project(name))
+    await world.server.request(
+        world.ada.cookie,
+        'POST',
+        `/api/projects/${places[5]!.id}/guidelines`,
+        {
+            topic: 'tone',
+            statement: 'Never mention the orchard gate.',
+        }
+    )
+    dotId = (
+        await world.server.life.create(world.ada.id, {
+            name: 'Mo',
+            face: 'fern',
+            projects: places.map(place => place.id),
+        })
+    ).id
+    await settle()
+    world.seen.length = 0
+    world.mind = () => 'Here.'
+    await say('Good morning')
+    expect(world.seen[0]!.system).toContain('Never mention the orchard gate.')
+})

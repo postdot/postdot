@@ -123,6 +123,7 @@ import { doubtInstructions, isQuiet, lookAgain, readVerdict } from './second-loo
 import { createShows } from './shows'
 import { spokenTimes } from './spoken'
 import {
+    containsTerm,
     likeness,
     namesSomebody,
     onlyAcknowledges,
@@ -1257,7 +1258,17 @@ export function createDotLife(options: DotLifeOptions) {
         const leaves: string[] = []
         const voices: string[] = []
         const sources: string[] = []
-        for (const projectId of [...projects.keys()].slice(0, 5)) {
+        const omitted: string[] = []
+        // Every project the dot is open to is read, the one this turn is about first. The
+        // leaves are short and always shown; the longer sections follow while they fit in
+        // the budget, and what does not fit is named rather than silently dropped.
+        const ordered = [...projects.keys()].sort((left, right) => {
+            const aboutLeft = containsTerm(subject, projects.get(left)!) ? 0 : 1
+            const aboutRight = containsTerm(subject, projects.get(right)!) ? 0 : 1
+            return aboutLeft - aboutRight
+        })
+        let sectionsFit = 12_000
+        for (const projectId of ordered) {
             const current = await permissions.read(dot.userId, projectId)
             const alone = permissionFamilies.filter(
                 family => (current[family]?.choice ?? defaultPermissions[family]) === 'alone'
@@ -1272,26 +1283,47 @@ export function createDotLife(options: DotLifeOptions) {
                           entries,
                           await options.guidelines!.channels(projectId)
                       )
-            if (section !== undefined)
-                guidelines.push(
-                    `Guidelines for what ${plain(projects.get(projectId)!)} publishes\n${section}`
-                )
+            const guidelineText =
+                section === undefined
+                    ? undefined
+                    : `Guidelines for what ${plain(projects.get(projectId)!)} publishes\n${section}`
             const voice = await options.voice?.voiceOf(projectId)
-            if (voice !== undefined)
-                voices.push(voiceLines(plain(projects.get(projectId)!), voice, plain))
-            if (options.methods !== undefined)
-                voices.push(
-                    methodLines(
-                        plain(projects.get(projectId)!),
-                        await options.methods.contextOf(projectId, await languageOf(dot)),
-                        plain
-                    )
-                )
+            const voiceText =
+                voice === undefined
+                    ? undefined
+                    : voiceLines(plain(projects.get(projectId)!), voice, plain)
+            const methodText =
+                options.methods === undefined
+                    ? undefined
+                    : methodLines(
+                          plain(projects.get(projectId)!),
+                          await options.methods.contextOf(projectId, await languageOf(dot)),
+                          plain
+                      )
             const projectSources = await sourceStore.list(projectId)
             const sourceSection = projectSourcesContextSection(projectId, projectSources)
-            if (sourceSection !== undefined)
-                sources.push(`Sources of ${plain(projects.get(projectId)!)}\n${sourceSection}`)
+            const sourceText =
+                sourceSection === undefined
+                    ? undefined
+                    : `Sources of ${plain(projects.get(projectId)!)}\n${sourceSection}`
+            const mine = [guidelineText, voiceText, methodText, sourceText].filter(
+                part => part !== undefined && part !== ''
+            )
+            const size = mine.reduce((total, part) => total + part.length, 0)
+            if (size > sectionsFit) {
+                if (mine.length > 0) omitted.push(plain(projects.get(projectId)!))
+                continue
+            }
+            sectionsFit -= size
+            if (guidelineText !== undefined) guidelines.push(guidelineText)
+            if (voiceText !== undefined && voiceText !== '') voices.push(voiceText)
+            if (methodText !== undefined && methodText !== '') voices.push(methodText)
+            if (sourceText !== undefined) sources.push(sourceText)
         }
+        if (omitted.length > 0)
+            sources.push(
+                `Not shown here for ${omitted.join(', ')}: their guidelines, voice and methods (Postdot still applies the guidelines when you write), and their sources. Read the sources with search_sources.`
+            )
         prompts.set(dot.id, {
             stable: context.stable,
             earlier: said.every(line => line === '')
