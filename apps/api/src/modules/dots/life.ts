@@ -881,7 +881,7 @@ export function createDotLife(options: DotLifeOptions) {
                         rhythm: { type: 'string', enum: ['once', 'daily', 'weekly'] },
                         at: string('YYYY-MM-DD HH:MM for once, HH:MM for daily and weekly.'),
                         weekday: { type: 'string', enum: [...weekdays] },
-                        why: string('What you will look at, in one sentence, in their language.'),
+                        why: string('What you will look at, in one sentence.'),
                         id: string('The wake-up to change.'),
                     },
                     ['rhythm', 'at', 'why']
@@ -905,9 +905,7 @@ export function createDotLife(options: DotLifeOptions) {
                     'When they ask to be reminded of something: a promise Postdot keeps itself, at the minute, even if you are paused or they are away. Never set_wakeup for that, and never promise a reminder without this. With id, changes one they asked for, when they ask.',
                 parameters: object(
                     {
-                        what: string(
-                            'What they will read then, in their language and with their words: “Approve the two closing posts”.'
-                        ),
+                        what: string('What they read then, in their words.'),
                         in_minutes: {
                             type: 'integer',
                             description: 'When they said in how long, from 1. Leave at out.',
@@ -915,8 +913,7 @@ export function createDotLife(options: DotLifeOptions) {
                         at: string('YYYY-MM-DD HH:MM for once, HH:MM for daily and weekly.'),
                         hour_named: {
                             type: 'boolean',
-                            description:
-                                'False when they named a day or a part of it and you chose the hour.',
+                            description: 'False when you chose the hour.',
                         },
                         rhythm: {
                             type: 'string',
@@ -933,19 +930,17 @@ export function createDotLife(options: DotLifeOptions) {
             {
                 name: 'watch',
                 description:
-                    'Be woken when something happens: a comment, a post that went out (published) or could not (failed), the results of each post some hours later, an article of a followed site.',
+                    'Be woken when: a comment arrives, a post is published or fails, results come in, or a followed site publishes.',
                 parameters: object(
                     {
                         for: { type: 'string', enum: [...watchKinds] },
-                        project: string('One project; all of yours when left out.'),
+                        project: string('One project, or all.'),
                         after_hours: {
                             type: 'integer',
                             description: 'For results. Defaults to 72.',
                         },
-                        feed: string(
-                            'For article: the site, by name or address; all when left out.'
-                        ),
-                        why: string('Why it matters, in one sentence, in their language.'),
+                        feed: string('For article: site name or address.'),
+                        why: string('Why it matters, in one sentence.'),
                     },
                     ['for', 'why']
                 ),

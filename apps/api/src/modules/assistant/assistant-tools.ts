@@ -93,7 +93,6 @@ export {
 const publicationsParameter = {
     type: 'array',
     items: { type: 'string' },
-    minItems: 1,
     maxItems: 50,
     description: 'Publication ids from list_publications.',
 }
@@ -563,10 +562,8 @@ function textOf(content: unknown, depth = 0): string[] {
 const mediaParameter = {
     type: 'array',
     items: { type: 'string' },
-    minItems: 1,
     maxItems: 20,
-    description:
-        'Media from the library: complete @[name](media:project:id) tokens from the message, or media ids.',
+    description: 'Media from the library: @[name](media:project:id) tokens, or ids.',
 }
 
 const mediaDescriptionsParameter = {
@@ -2327,8 +2324,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     },
     {
         name: 'list_publications',
-        description:
-            'List publications of a project: one per post and channel, with state and time. Use it to find publication ids.',
+        description: 'List a project publications, with state and time, to find their ids.',
         parameters: {
             type: 'object',
             properties: {
@@ -2431,7 +2427,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     {
         name: 'add_post_comment',
         description:
-            'Add a comment to a post’s team thread, optionally on one channel version (publication) and mentioning members by user id. Mentioned editors and owners get a notification. Use list_post_comments first when the conversation matters.',
+            'Add a comment to a post’s team thread, optionally on one channel version (publication) and mentioning members by user id. Mentioned editors and owners get a notification. Use list_post_comments first when the conversation matters (open_tools "inbox" if you do not have it).',
         parameters: {
             type: 'object',
             properties: {
@@ -2797,7 +2793,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     },
     {
         name: 'read_publication',
-        description: 'Read the text of a publication: the post and the version for its channel.',
+        description: 'Read a publication text: post and channel version.',
         parameters: {
             type: 'object',
             properties: {
@@ -3418,7 +3414,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     {
         name: 'create_draft',
         description:
-            'Create a new post as unscheduled drafts on some channels. To change a post that exists, use edit_draft. Nothing is published or scheduled. Use thread and firstComment for separate messages. Preserve intentional markers in single-post text. A quote from another account is a separate create_draft on that account’s channel.',
+            'Create a new post as drafts on some channels. Nothing is scheduled. To change an existing post, use edit_draft. thread and firstComment are for separate messages.',
         parameters: {
             type: 'object',
             properties: {
@@ -3427,27 +3423,24 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                     type: 'string',
                     minLength: 1,
                     maxLength: 20_000,
-                    description: 'The complete single post or the first message of a thread.',
+                    description: 'The complete post, or first message of a thread.',
                 },
                 thread: {
                     type: 'array',
                     items: { type: 'string', minLength: 1, maxLength: 20_000 },
                     maxItems: MAX_THREAD_MESSAGES - 1,
-                    description:
-                        'The messages that follow the first one, in order, on channels with threads.',
+                    description: 'Messages after the first, in order.',
                 },
                 firstComment: {
                     type: 'string',
                     minLength: 1,
-                    maxLength: 8_000,
                     description:
                         'A reply Postdot posts under the publication after it goes out, on channels published automatically that take one. Elsewhere it ends the thread.',
                 },
                 structureAcknowledgement: {
                     type: 'string',
                     pattern: '^[a-f0-9]{64}$',
-                    description:
-                        'Copy from a rejected create_draft call to retry with the same inputs once the person has made clear that the text should stay as one post. Otherwise omit.',
+                    description: 'Copy from a rejected call to retry as one post.',
                 },
                 title: { type: 'string', maxLength: 200, description: 'A short internal title.' },
                 channels: {
@@ -3480,8 +3473,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                     type: 'array',
                     items: { type: 'string', maxLength: 2048 },
                     maxItems: 10,
-                    description:
-                        'Addresses from web_search or web_fetch results this draft relies on. Studio shows them next to the draft with their retrieval date; they are never added to the post.',
+                    description: 'Web addresses this draft relies on. Never added to the post.',
                 },
             },
             required: ['project', 'text'],
@@ -3612,15 +3604,13 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                     type: 'string',
                     minLength: 1,
                     maxLength: 20_000,
-                    description:
-                        'The complete new text, with the parts that stay the same. In a thread, its first message.',
+                    description: 'The complete new text. In a thread, its first message.',
                 },
                 thread: {
                     type: 'array',
                     items: { type: 'string', minLength: 1, maxLength: 20_000 },
                     maxItems: MAX_THREAD_MESSAGES - 1,
-                    description:
-                        'All the messages after the first, when the thread changes. Omit it to keep them.',
+                    description: 'Messages after the first, when they change.',
                 },
                 channels: {
                     type: 'array',
@@ -3656,7 +3646,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     {
         name: 'attach_media',
         description:
-            'Add library media to an existing post, after its current media: to its shared content and to every channel version that is still a draft. A version already scheduled keeps what it has. Nothing is scheduled or published.',
+            'Add library media to an existing post and its draft channel versions. A scheduled version keeps what it has.',
         parameters: {
             type: 'object',
             properties: {
@@ -3767,13 +3757,12 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                 },
                 exceedCadence: {
                     type: 'boolean',
-                    description:
-                        'Only after the person agreed to go past a channel limit you reported.',
+                    description: 'Only after they agreed to pass a channel limit you reported.',
                 },
                 asked: {
                     type: 'string',
                     description:
-                        'Their exact words that ask to plan, move or publish this, copied from the message you answer. Leave out when it is your idea.',
+                        'Their exact words asking for this, copied. Leave out when it is your idea.',
                 },
             },
             required: ['project', 'publications', 'time'],

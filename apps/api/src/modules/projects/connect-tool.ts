@@ -60,7 +60,7 @@ const shown = (what: string) =>
 export const askConnectionTool: AssistantToolSpec<unknown> = {
     name: askConnectionToolName,
     description:
-        'Show a card in the conversation where the person connects something safely: GitHub (private repositories), Notion, Google Drive, or an account that posts on any network. Use it when they want to connect one, or when something private has to be read. The card explains how to get the key and takes it; never ask for a key in a message.',
+        'Show a card where they connect GitHub, Notion, Google Drive or a posting account, and type the key there. Use it when they want to connect, or a private thing must be read.',
     parameters: {
         type: 'object',
         properties: {
@@ -72,12 +72,11 @@ export const askConnectionTool: AssistantToolSpec<unknown> = {
             },
             repository: {
                 type: 'string',
-                maxLength: 300,
-                description: 'GitHub only: the repository to read, as owner/name or its address.',
+                description: 'GitHub only: owner/name or its address.',
             },
             channel: {
                 type: 'string',
-                description: 'Network only: the channel to connect, when it exists already.',
+                description: 'Network only: the channel, when it exists already.',
             },
             account: {
                 type: 'string',

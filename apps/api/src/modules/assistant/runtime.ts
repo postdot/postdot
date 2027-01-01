@@ -202,7 +202,13 @@ import {
     type AssistantProviderKind,
     type AssistantReasoningLevel,
 } from './settings'
-import { openToolsSpec, openToolsSpecFor, toolsOfSubject, waitingToolNames } from './tool-loading'
+import {
+    dotWaitingToolNames,
+    openToolsSpec,
+    openToolsSpecForDot,
+    toolsOfSubject,
+    waitingToolNames,
+} from './tool-loading'
 import { isSourceToolResult, listProjects, withoutEmptyOptions } from './tool-support'
 import { checkAssistantBudget, recordAssistantTurnUsage, usageFromModelResponse } from './usage'
 import {
@@ -1084,7 +1090,11 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 name: tool.name,
                 description: tool.description,
                 parameters: tool.parameters,
-                ...(waitingToolNames.has(tool.name) ? { deferred: true as const } : {}),
+                ...((companion !== undefined ? dotWaitingToolNames : waitingToolNames).has(
+                    tool.name
+                )
+                    ? { deferred: true as const }
+                    : {}),
                 prepareArguments: (args: unknown) => {
                     const given = withoutEmptyOptions(args, tool.parameters)
                     return (tool.prepare?.(given) ?? given) as Record<string, unknown>
@@ -2445,13 +2455,13 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 : resolveAssistantToolProject(api, wanted)
         }
         const openSpec =
-            companion === undefined ? openToolsSpec : openToolsSpecFor(companion.offers)
+            companion === undefined ? openToolsSpec : openToolsSpecForDot(companion.offers)
         const openTools = lib.durable.defineTool({
             name: openSpec.name,
             description: openSpec.description,
             parameters: openSpec.parameters,
             async execute(args: Record<string, unknown>): Promise<ToolExecutionResult> {
-                const opened = toolsOfSubject(args.subject).filter(
+                const opened = toolsOfSubject(args.subject, companion !== undefined).filter(
                     tool => companion?.offers(tool) !== false
                 )
                 return {

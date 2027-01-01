@@ -27,7 +27,19 @@ const state = async (id: string) => (await world.rows.publication(id))!.state
 
 /** The words of the person ask for nothing: only the leave of the bot can let it act. */
 async function say(...steps: readonly Reply[]) {
-    world.mind = ({ results }) => steps[results.length] ?? 'Here it is.'
+    // Cancelling waits behind open_tools for a bot: open it first, as a model must.
+    const at = steps.findIndex(
+        step => typeof step === 'object' && 'call' in step && step.call === 'cancel_publications'
+    )
+    const all =
+        at < 0
+            ? steps
+            : [
+                  ...steps.slice(0, at),
+                  { call: 'open_tools', args: { subject: 'post_actions' } } as Reply,
+                  ...steps.slice(at),
+              ]
+    world.mind = ({ results }) => all[results.length] ?? 'Here it is.'
     await world.server.life.write(world.ada.id, dotId, 'Good morning')
     await settle()
 }
@@ -368,7 +380,10 @@ describe('a site that its bot follows', () => {
             seenAt: world.clock,
         })
         await also()
-        world.mind = ({ results }) => [cancel(post)][results.length] ?? 'Here it is.'
+        world.mind = ({ results }) =>
+            [{ call: 'open_tools', args: { subject: 'post_actions' } }, cancel(post)][
+                results.length
+            ] ?? 'Here it is.'
         await world.later(minute)
         return post
     }

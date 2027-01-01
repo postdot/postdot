@@ -91,7 +91,7 @@ export const createProjectTool: AssistantToolSpec<CreatedProjectResult> = {
         type: 'object',
         properties: {
             project: { type: 'string', description: 'Leave it out.' },
-            name: { type: 'string', minLength: 1, maxLength: nameMax },
+            name: { type: 'string', minLength: 1 },
             sources: {
                 type: 'array',
                 items: { type: 'string' },
