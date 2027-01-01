@@ -18,6 +18,7 @@ const ovenVersions = [
 
 /** A model that says hello, keeps what it is told, then brings a finished post. */
 async function companion() {
+    let shownPost = false
     const server = createServer((request, response) => {
         const chunks: Buffer[] = []
         request.on('data', (chunk: Buffer) => chunks.push(chunk))
@@ -77,18 +78,24 @@ async function companion() {
                 const project = /(E2E project \w+)/u.exec(
                     messages.map(({ content }) => text(content)).join('\n')
                 )?.[1]
-                if (turn.includes('Show me the post'))
-                    return steps === 0
-                        ? { name: 'list_publications', arguments: { project, state: 'draft' } }
-                        : steps === 2
-                          ? {
-                                name: 'show_post_preview',
-                                arguments: {
-                                    project,
-                                    publication: /([\w-]{36}) \|/u.exec(last)?.[1],
-                                },
-                            }
-                          : 'Here it is.'
+                if (turn.includes('Show me the post')) {
+                    if (steps === 0)
+                        return { name: 'list_publications', arguments: { project, state: 'draft' } }
+                    if (steps === 2) return { name: 'open_tools', arguments: { subject: 'shows' } }
+                    if (steps > 2 && !shownPost) {
+                        shownPost = true
+                        return {
+                            name: 'show_post_preview',
+                            arguments: {
+                                project,
+                                publication: /([\w-]{36}) \|/u.exec(
+                                    messages.map(({ content }) => text(content)).join('\n')
+                                )?.[1],
+                            },
+                        }
+                    }
+                    return 'Here it is.'
+                }
                 if (turn.includes('Make me a bot'))
                     return steps === 0
                         ? {

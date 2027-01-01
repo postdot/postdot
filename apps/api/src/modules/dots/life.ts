@@ -913,8 +913,7 @@ export function createDotLife(options: DotLifeOptions) {
                         at: string('YYYY-MM-DD HH:MM for once, HH:MM for daily and weekly.'),
                         hour_named: {
                             type: 'boolean',
-                            description:
-                                'False when they named a day or a part of it and you chose the hour.',
+                            description: 'False when you chose the hour.',
                         },
                         rhythm: {
                             type: 'string',
@@ -935,14 +934,12 @@ export function createDotLife(options: DotLifeOptions) {
                 parameters: object(
                     {
                         for: { type: 'string', enum: [...watchKinds] },
-                        project: string('One project; all of yours when left out.'),
+                        project: string('One project, or all.'),
                         after_hours: {
                             type: 'integer',
                             description: 'For results. Defaults to 72.',
                         },
-                        feed: string(
-                            'For article: the site, by name or address; all when left out.'
-                        ),
+                        feed: string('For article: site name or address.'),
                         why: string('Why it matters, in one sentence.'),
                     },
                     ['for', 'why']

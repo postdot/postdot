@@ -39,6 +39,9 @@ test('every tool a bot waits for exists and its own subjects bring it, without t
     expect(toolsOfSubject('design')).toEqual([])
     expect(waitingToolNames.has('ask_connection')).toBe(false)
     expect(dotWaitingToolNames.has('ask_connection')).toBe(false)
+    // Named by the context of a turn, or said in passing: callable at once.
+    expect(dotWaitingToolNames.has('use_method')).toBe(false)
+    expect(dotWaitingToolNames.has('keep_language')).toBe(false)
 })
 
 test('a conversation starts well under the 64 tools some providers accept', () => {

@@ -60,7 +60,7 @@ export const isRecord = (value: unknown): value is Json =>
 // the system prompt.
 export const projectParameter = {
     type: 'string',
-    description: 'The project name or id.',
+    description: 'Project name or id.',
 }
 
 /**

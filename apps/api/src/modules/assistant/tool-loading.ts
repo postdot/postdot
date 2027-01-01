@@ -60,11 +60,11 @@ export const waitingToolNames: ReadonlySet<string> = new Set(Object.values(toolS
  * Subjects a bot opens on demand, beyond the ones above. A bot's first ask is usually to read,
  * write, or remember; these are the second ask. The Assistant keeps them at hand: it is asked
  * for them directly, in the open. `ask_connection` waits for nobody: connecting is a first ask.
+ * `use_method` and `keep_language` wait for nobody either: the methods a project uses are named
+ * in its context, and a language wish is said in passing.
  */
 const dotToolSubjects = {
     ...toolSubjects,
-    methods: [...toolSubjects.methods, 'use_method'],
-    voice: [...toolSubjects.voice, 'keep_language'],
     inbox: [...toolSubjects.inbox, 'list_post_comments'],
     design: ['read_designs', 'edit_design', 'export_design', 'see_design'],
     results: [
@@ -109,12 +109,11 @@ const subjectNotes: Partial<Record<ToolSubject | keyof typeof dotToolSubjects, s
         '(what you read: websites, GitHub, Notion, Drive, files: list, add, connect, rename, remove; not social profiles)',
     inbox: '(comments people wrote under posts, and replies)',
     channel_health: '(whether the channels can still publish)',
-    voice: '(how a project speaks, the language of its posts)',
-    methods: '(accounts they admire, what worked for the project, use or make a method)',
+    voice: '(propose a sentence that says how a project speaks)',
+    methods: '(accounts they admire, and make a method of what worked)',
     design: '(a picture design or poster: open, change, export it)',
-    results: '(what worked: how posts did, the best time to post, the numbers)',
-    post_actions:
-        '(cancel, delete, copy, restore or retry a post; add a comment to one; posts waiting to go out by hand)',
+    results: '(what worked, and the best time to post)',
+    post_actions: '(cancel, delete, copy, restore or retry a post)',
     ideas: '(save or list ideas for posts)',
     shows: '(show the calendar, a post, or the channels)',
 }

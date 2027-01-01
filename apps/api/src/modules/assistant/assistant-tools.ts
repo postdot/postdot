@@ -2324,8 +2324,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     },
     {
         name: 'list_publications',
-        description:
-            'List publications of a project: one per post and channel, with state and time. Use it to find publication ids.',
+        description: 'List a project publications, with state and time, to find their ids.',
         parameters: {
             type: 'object',
             properties: {
@@ -2428,7 +2427,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     {
         name: 'add_post_comment',
         description:
-            'Add a comment to a post’s team thread, optionally on one channel version (publication) and mentioning members by user id. Mentioned editors and owners get a notification. Use list_post_comments first when the conversation matters.',
+            'Add a comment to a post’s team thread, optionally on one channel version (publication) and mentioning members by user id. Mentioned editors and owners get a notification. Use list_post_comments first when the conversation matters (open_tools "inbox" if you do not have it).',
         parameters: {
             type: 'object',
             properties: {
@@ -2794,7 +2793,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     },
     {
         name: 'read_publication',
-        description: 'Read the text of a publication: the post and the version for its channel.',
+        description: 'Read a publication text: post and channel version.',
         parameters: {
             type: 'object',
             properties: {
@@ -3441,8 +3440,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                 structureAcknowledgement: {
                     type: 'string',
                     pattern: '^[a-f0-9]{64}$',
-                    description:
-                        'Copy from a rejected call to retry once they said the text stays as one post.',
+                    description: 'Copy from a rejected call to retry as one post.',
                 },
                 title: { type: 'string', maxLength: 200, description: 'A short internal title.' },
                 channels: {
@@ -3648,7 +3646,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     {
         name: 'attach_media',
         description:
-            'Add library media to an existing post, after its current media: to its shared content and to every channel version that is still a draft. A version already scheduled keeps what it has. Nothing is scheduled or published.',
+            'Add library media to an existing post and its draft channel versions. A scheduled version keeps what it has.',
         parameters: {
             type: 'object',
             properties: {

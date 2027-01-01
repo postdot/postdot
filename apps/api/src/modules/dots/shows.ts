@@ -73,7 +73,7 @@ export function createShows(
         {
             name: 'show_comment',
             description:
-                'Show one public comment in the conversation, with the way to it. Ids come from list_inbox_comments or from what woke you.',
+                'Show one public comment, with the way to it. Ids come from list_inbox_comments (open_tools "inbox" first) or from what woke you.',
             approval: false,
             parameters: {
                 type: 'object',
@@ -90,7 +90,7 @@ export function createShows(
                 const row = await inboxComment(api, project.id, input.publication, input.comment)
                 if (row === null)
                     throw new AssistantToolError(
-                        'No such comment. Use list_inbox_comments first, with unanswered false for the answered ones.'
+                        'No such comment. Open the inbox first (open_tools "inbox", then list_inbox_comments), with unanswered false for the answered ones.'
                     )
                 return display(
                     'They see the comment. Do not repeat it.',

@@ -949,6 +949,7 @@ describe('"It is ours" by talking, through the person session (bots and Assistan
                 call: 'search_sources',
                 args: { projectId: garden.id, query: 'sensor', issues: true },
             },
+            { call: 'open_tools', args: { subject: 'post_actions' } },
             {
                 call: 'cancel_publications',
                 args: { project: 'Rainfall', publications: [plannedId] },
