@@ -169,9 +169,11 @@ export function registerRealtimeRoutes<const Routes extends Record<string, unkno
 
             keepResponseAliveBeyondIdleTimeout(request)
 
+            const url = new URL(request.url)
+            const queryAfter = url.searchParams.get('after')
             let after: EventJournalCursor | null
             try {
-                after = parseLastEventId(request.headers.get('last-event-id'))
+                after = parseLastEventId(request.headers.get('last-event-id') ?? queryAfter)
             } catch {
                 return status(400, invalidCursorResponse)
             }
@@ -181,6 +183,19 @@ export function registerRealtimeRoutes<const Routes extends Record<string, unkno
                 after !== null &&
                 (latestCursor === null ||
                     eventJournalCursorSequence(after) > eventJournalCursorSequence(latestCursor))
+            ) {
+                return status(409, cursorAheadResponse)
+            }
+            // A query-parameter resume cursor (`?after=`) is bounded like a fresh
+            // connect: if more than one batch lies behind the current head, ask the
+            // client to resync instead of replaying an unbounded journal history.
+            if (
+                queryAfter !== null &&
+                request.headers.get('last-event-id') === null &&
+                after !== null &&
+                latestCursor !== null &&
+                eventJournalCursorSequence(latestCursor) - eventJournalCursorSequence(after) >
+                    defaultStreamOptions.batchSize * 5
             ) {
                 return status(409, cursorAheadResponse)
             }
@@ -194,9 +209,24 @@ export function registerRealtimeRoutes<const Routes extends Record<string, unkno
             // busy for tens of seconds on each Studio page load. A resume
             // cursor still replays everything after it.
             if (after === null) {
+                const sinceParam = url.searchParams.get('since')
+                let since = Date.now() - recentReplayWindowMs
+                if (sinceParam !== null) {
+                    if (!/^\d+$/.test(sinceParam)) {
+                        return status(400, invalidCursorResponse)
+                    }
+                    const parsedSince = Number(sinceParam)
+                    // Reject a future timestamp (>5s ahead of server clock) so clock
+                    // skew never silently skips missed events; the client falls back
+                    // to a clean resync.
+                    if (!Number.isFinite(parsedSince) || parsedSince > Date.now() + 5_000) {
+                        return status(400, invalidCursorResponse)
+                    }
+                    since = Math.max(parsedSince, Date.now() - recentReplayWindowMs)
+                }
                 after = await journal.recentReplayCursor({
                     projectId: params.projectId,
-                    since: Date.now() - recentReplayWindowMs,
+                    since,
                     limit: defaultStreamOptions.batchSize,
                 })
             }

@@ -217,10 +217,10 @@ export function shareEventsFor(userId: string) {
 
 export function openEventSource(
     url: string,
-    init: { readonly withCredentials: boolean }
+    init: { readonly withCredentials: boolean; readonly channelKey?: string }
 ): ProjectRealtimeEventSourceLike {
-    const connect = () => new EventSource(url, init)
+    const connect = () => new EventSource(url, { withCredentials: init.withCredentials })
     return owner === null || typeof BroadcastChannel === 'undefined'
         ? connect()
-        : new SharedEventSource(`postdot-events ${owner} ${url}`, connect)
+        : new SharedEventSource(`postdot-events ${owner} ${init.channelKey ?? url}`, connect)
 }
