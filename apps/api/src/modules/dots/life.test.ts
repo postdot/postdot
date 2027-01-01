@@ -265,6 +265,79 @@ describe('one conversation', () => {
         expect(notice?.text).toContain('fixture')
     })
 
+    test('whoever writes gets an attempt at once, inside the spacing of a failed own turn', async () => {
+        await world.rows.happened(dotId, {
+            id: 'wake:probe:3',
+            kind: 'wake',
+            projectId: null,
+            subject: 'look at the frost post',
+            body: 'The moment you chose came: "look at the frost post".',
+            outside: null,
+            happenedAt: world.clock,
+        })
+        world.mind = async () => {
+            throw new Error('provider down')
+        }
+        await world.server.life.pass()
+        await settle()
+        await world.later(11 * minute)
+        expect((await world.store.read(dotId))?.turnFailures).toBe(2)
+        // One minute later the person writes: no spacing applies to them.
+        world.clock += minute
+        world.mind = () => 'Yes, I am here.'
+        world.seen.length = 0
+        await say('Are you there?')
+        expect(world.seen.length).toBeGreaterThan(0)
+        expect(await said()).toContain('dot: Yes, I am here.')
+        // The turn that answered them ended the outage and took what waited with it.
+        expect((await world.store.read(dotId))?.turnFailures).toBe(0)
+        expect(await world.rows.waitingHappenings(dotId)).toEqual([])
+    }, 30_000)
+
+    test('after three days of failures in a row, what waited is ended and the spacing starts over', async () => {
+        await world.rows.happened(dotId, {
+            id: 'wake:probe:4',
+            kind: 'wake',
+            projectId: null,
+            subject: 'look at the frost post',
+            body: 'The moment you chose came: "look at the frost post".',
+            outside: null,
+            happenedAt: world.clock,
+        })
+        const notices = async () =>
+            (await lines()).filter(line => line.text === 'model_unreachable')
+        world.mind = async () => {
+            throw new Error('provider down')
+        }
+        await world.server.life.pass()
+        await settle()
+        expect(await world.rows.waitingHappenings(dotId)).toHaveLength(1)
+        // Six hours on, the next attempt fails too and the quiet notice has been written.
+        await world.later(6 * hour)
+        expect(await notices()).toHaveLength(1)
+        expect(await world.rows.waitingHappenings(dotId)).toHaveLength(1)
+        // Three days into the same run of failures, the waiting thing is ended.
+        await world.later(3 * day)
+        expect(await world.rows.waitingHappenings(dotId)).toEqual([])
+        expect((await world.store.read(dotId))?.turnFailures).toBe(0)
+        expect(await notices()).toHaveLength(1)
+        // What arrives afterwards starts a fresh spacing.
+        await world.rows.happened(dotId, {
+            id: 'wake:probe:5',
+            kind: 'wake',
+            projectId: null,
+            subject: 'water the seedlings',
+            body: 'The moment you chose came: "water the seedlings".',
+            outside: null,
+            happenedAt: world.clock,
+        })
+        world.clock += 11 * minute
+        await world.server.life.pass()
+        await settle()
+        expect((await world.store.read(dotId))?.turnFailures).toBe(1)
+        expect(await world.rows.waitingHappenings(dotId)).toHaveLength(1)
+    }, 60_000)
+
     test('a first message that did not come is written again as the first', async () => {
         world.mind = () => ''
         dotId = (

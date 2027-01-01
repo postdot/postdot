@@ -337,6 +337,31 @@ const lessWords: Readonly<Record<string, string>> = {
     fa: 'از این پس کمتر پیشنهاد می‌دهم. برای پیشنهادهای بیشتر، یک کلمه کافی است.',
     ur: 'اب سے تجاویز کم ہوں گی۔ دوبارہ زیادہ چاہییں تو بس ایک لفظ کافی ہے۔',
 }
+/** When a late reminder was due, said in the language of the person. `{when}` is its date. */
+const dueLabels: Readonly<Record<string, string>> = {
+    en: '(due {when})',
+    fr: '(prévu le {when})',
+    es: '(previsto para el {when})',
+    de: '(fällig am {when})',
+    it: '(previsto per il {when})',
+    pt: '(previsto para {when})',
+    'pt-pt': '(previsto para {when})',
+    nl: '(gepland voor {when})',
+    pl: '(termin: {when})',
+    ru: '(срок: {when})',
+    tr: '(vadesi: {when})',
+    ja: '（期限: {when}）',
+    zh: '（到期时间：{when}）',
+    ko: '(예정: {when})',
+    id: '(jatuh tempo {when})',
+    vi: '(hạn: {when})',
+    th: '(ครบกำหนด {when})',
+    hi: '(देय: {when})',
+    ar: '(الموعد: {when})',
+    fa: '(سررسید: {when})',
+    ur: '(مقررہ وقت: {when})',
+}
+
 /* cspell:enable */
 
 export const proposesLess = (locale: string | null): string =>
@@ -361,6 +386,9 @@ export function dotNotice(
 
 export const reminderText = (what: string, locale: string | null): string =>
     (reminders[locale ?? 'en'] ?? reminders.en!).replaceAll('{what}', () => what)
+
+export const dueReminder = (when: string, locale: string | null): string =>
+    (dueLabels[locale ?? 'en'] ?? dueLabels.en!).replaceAll('{when}', () => when)
 
 /** What the bot must call the screens of Postdot; empty when tools already say it. */
 export function screenWords(locale: string | null): string {

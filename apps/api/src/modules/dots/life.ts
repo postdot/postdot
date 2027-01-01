@@ -150,7 +150,7 @@ import {
     type WakeupInput,
     type WatchInput,
 } from './waking'
-import { proposesLess, screenWords } from './words'
+import { dueReminder, proposesLess, screenWords } from './words'
 import { dotModel, type DotWork } from './work'
 
 /**
@@ -173,6 +173,8 @@ const attemptsMax = 3
 const turnBackoff = [10 * minute, 30 * minute, hour, 3 * hour]
 /** Nothing could start for this long: one quiet notice says so, once per outage. */
 const outageNoticeAfter = 6 * hour
+/** Failures in a row for this long end what waited, instead of spacing it any further. */
+const outageMax = 3 * day
 /** What the model still reads of the conversation when its transcript is renewed. */
 const linesKept = 12
 /** The transcript is renewed after so many lines, or when a request grows past so many tokens. */
@@ -1705,12 +1707,6 @@ export function createDotLife(options: DotLifeOptions) {
             item => dot.state === 'active' || lines.length > 0 || answersCard(item)
         )
         if (lines.length === 0 && happenings.length === 0) return false
-        // A turn failed on the model not long ago: what waits, waits longer each time. The
-        // spacing is on the dot, so a server that stopped starts it again where it left off.
-        if (dot.turnRetryAt > now()) {
-            await outageNotice(dot)
-            return false
-        }
         const kind = happenings.some(item => item.kind === 'first')
             ? 'first'
             : // Whoever accepts a card is there, and waits to know why it could not be done.
@@ -1720,6 +1716,13 @@ export function createDotLife(options: DotLifeOptions) {
                 ? 'wake'
                 : 'event'
         if (isOwn({ kind })) {
+            // The spacing is only for turns nobody started: whoever writes gets an attempt at
+            // once, whatever a failed turn nobody started left behind. The spacing is on the
+            // dot, so a server that stopped starts it again where it left off.
+            if (dot.turnRetryAt > now()) {
+                await outageNotice(dot)
+                return false
+            }
             if (!(await mayWork(dot))) return false
             await noticeRefusals(dot)
         }
@@ -2005,17 +2008,25 @@ export function createDotLife(options: DotLifeOptions) {
                     callId: 'answer',
                 })
         }
-        if (failed && giveBack) {
-            // Nothing is consumed: the happenings wait again, the lines stay unheard, and the
-            // spacing is remembered on the dot itself, so it survives the server stopping.
-            await life.giveBackTurn(turn.dotId, turn.id, result?.usage.totalTokens ?? 0, now())
-            const failures = dot.turnFailures + 1
-            await store.turnFailed(
-                dot.id,
-                failures,
-                now() + turnBackoff[Math.min(failures - 1, turnBackoff.length - 1)]!,
-                dot.turnOutageAt ?? now()
-            )
+        if (failed && giveBack && isOwn(turn)) {
+            const outageAt = dot.turnOutageAt ?? now()
+            if (now() - outageAt >= outageMax) {
+                // Three days of failures: what waited is ended as turns ended before there
+                // was any spacing. The quiet notice has already told the person.
+                await life.endTurn(turn, 'failed', result?.usage.totalTokens ?? 0, now())
+                await store.turnRecovered(dot.id)
+            } else {
+                // Nothing is consumed: the happenings wait again, and the spacing is
+                // remembered on the dot itself, so it survives the server stopping.
+                await life.giveBackTurn(turn.dotId, turn.id, result?.usage.totalTokens ?? 0, now())
+                const failures = dot.turnFailures + 1
+                await store.turnFailed(
+                    dot.id,
+                    failures,
+                    now() + turnBackoff[Math.min(failures - 1, turnBackoff.length - 1)]!,
+                    outageAt
+                )
+            }
         } else {
             await life.endTurn(
                 turn,
@@ -2076,10 +2087,11 @@ export function createDotLife(options: DotLifeOptions) {
             if (dot === null) continue
             const timeZone = await zoneOf(dot)
             const next = item.rhythm === 'once' ? null : nextTime(item, now(), timeZone)
-            // A reminder that arrives over an hour late says when it was due.
+            // A reminder that arrives over an hour late says when it was due, in their language
+            // and dated as the conversation dates its lines.
             const text =
                 now() - item.nextAt > hour
-                    ? `${item.why} (due ${formatAssistantLocalTime(item.nextAt, timeZone)})`
+                    ? `${item.why} ${dueReminder(formatAssistantLocalTime(item.nextAt, timeZone), await languageOf(dot))}`
                     : item.why
             const line = await store.change(dot.id, async () =>
                 (await life.passWakeup(item.id, item.nextAt, next))
@@ -3660,8 +3672,6 @@ export function createDotLife(options: DotLifeOptions) {
                 return false
             const turn = last.turnId === null ? null : await life.turn(last.turnId)
             if (!(await life.reopen(dotId, last))) return false
-            // They asked again themselves: the spacing left by the failure no longer applies.
-            await store.turnRecovered(dotId)
             if (turn?.kind === 'first')
                 await life.happened(dotId, {
                     id: `first:${now()}`,

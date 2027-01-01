@@ -1,4 +1,4 @@
-// cspell:ignore Léa Rappelle dans appeler d’appeler Réglages
+// cspell:ignore Léa Rappelle dans appeler d’appeler Réglages Approuver les deux derniers posts prévu
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 
 import { openDotWorld, type DotWorld, type Reply, type Seen } from './life-fixture'
@@ -516,4 +516,32 @@ describe('the bots of a person', () => {
         expect((await create('B')).status).toBe(201)
         await world.server.life.settled()
     })
+})
+
+test('a late reminder says when it was due, in the language of the person', async () => {
+    const frId = (
+        await world.server.life.create(
+            world.ada.id,
+            { name: 'Mo', face: 'fern', projects: [garden.id] },
+            { language: 'fr' }
+        )
+    ).id
+    await world.server.life.settled()
+    await world.rows.saveWakeup(frId, {
+        id: 'reminder-fr',
+        rhythm: 'once',
+        minute: 0,
+        weekday: null,
+        why: 'Approuver les deux derniers posts',
+        nextAt: world.clock - 2 * hour,
+        createdAt: world.clock - 3 * hour,
+        asked: true,
+        exact: true,
+    })
+    await world.server.life.reminders()
+    const { lines } = await world.server.life.lines(world.ada.id, frId)
+    const line = lines.at(-1)
+    expect(line?.text).toContain('Approuver les deux derniers posts')
+    expect(line?.text).toContain('(prévu le ')
+    expect(line?.text).not.toContain('(due ')
 })

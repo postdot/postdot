@@ -1,4 +1,4 @@
--- What a bot remembers across a failed turn and a missing model (G-REPORT findings 1 and 5).
+-- What a bot remembers across a failed turn and a missing model.
 --
 -- `turn_retry_at` and `turn_failures` space out retries after failed turns, so an outage of
 -- the model costs a few calls instead of one per pass; `turn_outage_at` says when the current
