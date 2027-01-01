@@ -7181,7 +7181,7 @@
     "slack_create_message": "すでに入力されています。インストールして、「Bot User OAuth Token」をコピーしてください。",
     "slack_reconnect_description": "Slackはこのキーを受け付けなくなりました。Slackアプリから新しいキーを入力してください。",
     "slack_channels_description": "{project}に関するチャンネルを追加してください。",
-    "slack_invite_message": "ボットを招待すると、そのチャンネルを読み取れます。招待してから、もう一度確認してください。",
+    "slack_invite_message": "別のチャンネルを読むには、そのチャンネルで /invite @Postdot Reader と入力してください。",
     "slack_look_again_button": "もう一度確認",
     "service_other_key_button": "キーを変更",
     "service_disconnect_button": "接続を解除",

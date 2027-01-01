@@ -3651,7 +3651,7 @@
     "slack_create_button": "Utwórz aplikację na Slacku",
     "slack_create_message": "Jest już wypełniona. Zainstaluj ją, a następnie skopiuj jej „Bot User OAuth Token”.",
     "slack_field_unfurl_links_label": "Podgląd linków",
-    "slack_invite_message": "Kanał jest czytany po zaproszeniu do niego bota. Zaproś go tam, a następnie sprawdź ponownie.",
+    "slack_invite_message": "Aby czytać inny kanał, wpisz w nim /invite @Postdot Reader.",
     "slack_look_again_button": "Sprawdź ponownie",
     "slack_reconnect_description": "Slack nie akceptuje już tego klucza. Podaj nowy klucz ze swojej aplikacji Slack.",
     "slots_add_time_short": "Dodaj godzinę",

@@ -7187,7 +7187,7 @@
     "slack_create_message": "Dit is al ingevuld. Installeer de app en kopieer daarna de bijbehorende “Bot User OAuth Token”.",
     "slack_reconnect_description": "Slack accepteert deze sleutel niet meer. Gebruik een nieuwe sleutel uit je Slack-app.",
     "slack_channels_description": "Voeg de kanalen toe die over {project} gaan.",
-    "slack_invite_message": "Een kanaal wordt pas gelezen als de bot ervoor is uitgenodigd. Nodig de bot in dat kanaal uit en kijk daarna opnieuw.",
+    "slack_invite_message": "Om een ander kanaal te lezen, typ je /invite @Postdot Reader in dat kanaal.",
     "slack_look_again_button": "Opnieuw kijken",
     "service_other_key_button": "Sleutel wijzigen",
     "service_disconnect_button": "Verbinding verbreken",

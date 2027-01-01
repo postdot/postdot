@@ -1,4 +1,4 @@
-import { isProjectServiceId, type AssistantBlock, type BlockPlace } from '@postdot/core'
+import { serviceOfCard, type AssistantBlock, type BlockPlace } from '@postdot/core'
 import { Button, buttonVariants } from '@postdot/ui/components/button'
 import { Input } from '@postdot/ui/components/input'
 import { CheckIcon } from '@solar-icons/react/linear/check'
@@ -68,8 +68,9 @@ export function ConnectCard({
         if (news !== null && hears) tell(news)
     }, [news, hears])
     const props = { block, place, onDone: setNews }
-    return isProjectServiceId(block.what) ? (
-        <ServiceCard {...props} service={block.what} />
+    const service = serviceOfCard(block.what)
+    return service !== undefined ? (
+        <ServiceCard {...props} service={service} />
     ) : (
         <AccountCard {...props} />
     )

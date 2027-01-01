@@ -7181,7 +7181,7 @@
     "slack_create_message": "信息已填好。请安装该应用，然后复制它的“Bot User OAuth Token”。",
     "slack_reconnect_description": "Slack 不再接受此密钥。请从你的 Slack 应用中获取一个新密钥。",
     "slack_channels_description": "添加与 {project} 相关的频道。",
-    "slack_invite_message": "机器人受邀加入频道后，系统才会读取该频道。请将机器人邀请至该频道，然后重新检查。",
+    "slack_invite_message": "要读取另一个频道，请在其中输入 /invite @Postdot Reader。",
     "slack_look_again_button": "重新检查",
     "service_other_key_button": "更改密钥",
     "service_disconnect_button": "断开连接",

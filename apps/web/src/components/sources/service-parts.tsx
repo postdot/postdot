@@ -219,7 +219,7 @@ export function ServicePanel({
         <ServiceProjectProvider value={about}>
             <SettingsCard>
                 <section aria-label={name} className="space-y-3 px-4 py-3">
-                    <header className="flex items-center gap-3">
+                    <header className="flex flex-wrap items-center gap-x-3 gap-y-1">
                         {icon}
                         <h3 className="min-w-0 flex-1 truncate text-sm font-medium">
                             {name}
@@ -231,14 +231,17 @@ export function ServicePanel({
                             <ServiceScope project={project.name} />
                         </h3>
                         {connection === undefined ? null : (
-                            <Disconnect
-                                service={service}
-                                manageAddress={manageAddress}
-                                connection={connection}
-                                sources={sources}
-                                onChanged={changed}
-                                onReplace={() => setAgain(connection.id)}
-                            />
+                            // On a narrow page the name keeps its place, and these go under it.
+                            <div className="flex items-center max-sm:order-last max-sm:-ms-3 max-sm:basis-full">
+                                <Disconnect
+                                    service={service}
+                                    manageAddress={manageAddress}
+                                    connection={connection}
+                                    sources={sources}
+                                    onChanged={changed}
+                                    onReplace={() => setAgain(connection.id)}
+                                />
+                            </div>
                         )}
                         <IconButton
                             label={m.common_close()}

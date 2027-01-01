@@ -7187,7 +7187,7 @@
     "slack_create_message": "یہ پہلے ہی پُر ہے۔ اسے انسٹال کریں، پھر اس کا “Bot User OAuth Token” کاپی کریں۔",
     "slack_reconnect_description": "Slack اب یہ کلید قبول نہیں کرتا۔ اپنی Slack ایپلیکیشن سے ایک نئی کلید دیں۔",
     "slack_channels_description": "{project} سے متعلق چینلز شامل کریں۔",
-    "slack_invite_message": "چینل تب پڑھا جاتا ہے جب بوٹ کو اس میں مدعو کیا جاتا ہے۔ وہاں بوٹ کو مدعو کریں، پھر دوبارہ دیکھیں۔",
+    "slack_invite_message": "ایک اور چینل پڑھنے کے لیے، اس میں /invite @Postdot Reader ٹائپ کریں۔",
     "slack_look_again_button": "دوبارہ دیکھیں",
     "service_other_key_button": "کلید بدلیں",
     "service_disconnect_button": "منقطع کریں",

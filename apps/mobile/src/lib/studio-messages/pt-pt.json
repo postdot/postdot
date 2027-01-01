@@ -3600,7 +3600,7 @@
     "slack_create_button": "Criar a aplicação no Slack",
     "slack_create_message": "Já está preenchida. Instale-a e copie o respetivo «Bot User OAuth Token».",
     "slack_field_unfurl_links_label": "Pré-visualizar ligações",
-    "slack_invite_message": "Um canal só é lido depois de o bot ser convidado. Convide-o para o canal e procure novamente.",
+    "slack_invite_message": "Para ler outro canal, escreva /invite @Postdot Reader nesse canal.",
     "slack_look_again_button": "Procurar novamente",
     "slack_reconnect_description": "O Slack já não aceita esta chave. Indique uma nova na sua aplicação Slack.",
     "slots_add_time_short": "Adicionar hora",

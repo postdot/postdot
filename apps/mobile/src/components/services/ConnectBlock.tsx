@@ -1,9 +1,4 @@
-import {
-    isProjectServiceId,
-    serviceOfSource,
-    type AssistantBlock,
-    type BlockPlace,
-} from '@postdot/core'
+import { serviceOfCard, serviceOfSource, type AssistantBlock, type BlockPlace } from '@postdot/core'
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 import { Text, View } from 'react-native'
 
@@ -57,8 +52,9 @@ export function ConnectBlock({
         if (news !== null && hears) tell(news)
     }, [news, hears])
     const props = { block, place, onDone: setNews }
-    return isProjectServiceId(block.what) ? (
-        <ServiceCard {...props} service={block.what} />
+    const service = serviceOfCard(block.what)
+    return service !== undefined ? (
+        <ServiceCard {...props} service={service} />
     ) : (
         <AccountCard {...props} />
     )

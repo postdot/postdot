@@ -209,7 +209,9 @@ export async function addReadable(
                 ? { pageId: id }
                 : held.service === 'google-drive'
                   ? { fileId: id }
-                  : { repository: id }
+                  : held.service === 'slack'
+                    ? { channelId: id }
+                    : { repository: id }
         )
     } finally {
         queryCache.invalidate(queryKeys.projectSources(projectId))

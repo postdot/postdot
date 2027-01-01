@@ -7181,7 +7181,7 @@
     "slack_create_message": "กรอกข้อมูลไว้ให้แล้ว ติดตั้งแอปพลิเคชัน แล้วคัดลอก “Bot User OAuth Token”",
     "slack_reconnect_description": "Slack ไม่ยอมรับคีย์นี้แล้ว ใส่คีย์ใหม่จากแอปพลิเคชัน Slack ของคุณ",
     "slack_channels_description": "เพิ่มช่องทางที่เกี่ยวข้องกับ {project}",
-    "slack_invite_message": "เชิญบอตเข้าช่องทางเพื่อให้ระบบอ่านได้ แล้วดูอีกครั้ง",
+    "slack_invite_message": "หากต้องการอ่านช่องทางอื่น พิมพ์ /invite @Postdot Reader ในช่องทางนั้น",
     "slack_look_again_button": "ดูอีกครั้ง",
     "service_other_key_button": "เปลี่ยนคีย์",
     "service_disconnect_button": "ยกเลิกการเชื่อมต่อ",

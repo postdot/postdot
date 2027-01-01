@@ -7298,7 +7298,7 @@
     "slack_create_message": "Já está tudo preenchido. Instale o aplicativo e copie o “Bot User OAuth Token”.",
     "slack_reconnect_description": "O Slack não aceita mais esta chave. Informe uma nova chave do seu aplicativo do Slack.",
     "slack_channels_description": "Adicione os canais sobre {project}.",
-    "slack_invite_message": "Um canal só é lido depois que você convida o bot. Convide o bot para o canal e verifique de novo.",
+    "slack_invite_message": "Para ler outro canal, digite /invite @Postdot Reader nele.",
     "slack_look_again_button": "Verificar de novo",
     "service_other_key_button": "Trocar chave",
     "service_disconnect_button": "Desconectar",

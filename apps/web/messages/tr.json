@@ -7187,7 +7187,7 @@
     "slack_create_message": "Zaten dolduruldu. Uygulamayı yükleyin, ardından “Bot User OAuth Token” değerini kopyalayın.",
     "slack_reconnect_description": "Slack artık bu anahtarı kabul etmiyor. Slack uygulamanızdan yeni bir anahtar girin.",
     "slack_channels_description": "{project} ile ilgili kanalları ekleyin.",
-    "slack_invite_message": "Bir kanal, bot kanala davet edildikten sonra okunur. Botu kanala davet edin, ardından yeniden kontrol edin.",
+    "slack_invite_message": "Başka bir kanalı okumak için o kanala /invite @Postdot Reader yazın.",
     "slack_look_again_button": "Yeniden kontrol et",
     "service_other_key_button": "Anahtarı değiştir",
     "service_disconnect_button": "Bağlantıyı kes",

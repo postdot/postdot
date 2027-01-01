@@ -21,6 +21,17 @@ export type ProjectServiceId = keyof typeof projectServiceNames
 export const isProjectServiceId = (value: unknown): value is ProjectServiceId =>
     typeof value === 'string' && Object.hasOwn(projectServiceNames, value)
 
+/**
+ * The service a card of a conversation connects, to read from it. Slack is also a network to
+ * publish on: its card to read has a name of its own, and "slack" alone is an account.
+ */
+export const serviceOfCard = (what: string): ProjectServiceId | undefined =>
+    what === 'slack-read'
+        ? 'slack'
+        : what !== 'slack' && isProjectServiceId(what)
+          ? what
+          : undefined
+
 /** The service a source is read through, once it has a connection. */
 export const serviceOfSource = ({
     kind,

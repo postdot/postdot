@@ -23,8 +23,8 @@ import * as m from '@/paraglide/messages.js'
 
 const refusal = (error: unknown) => serviceRefusal('slack', error)
 
-export const SlackIcon = () => (
-    <Icon icon={slackIcon} aria-hidden="true" className="size-[18px] shrink-0" />
+export const SlackIcon = ({ className = 'size-[18px]' }: { readonly className?: string }) => (
+    <Icon icon={slackIcon} aria-hidden="true" className={`shrink-0 ${className}`} />
 )
 
 /** Connects Slack to the project, then shows the channels that may be read. */

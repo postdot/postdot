@@ -3549,7 +3549,7 @@
     "slack_create_button": "App auf Slack erstellen",
     "slack_create_message": "Die Angaben sind bereits eingetragen. Installieren Sie die App und kopieren Sie anschließend das zugehörige „Bot User OAuth Token“.",
     "slack_field_unfurl_links_label": "Linkvorschau",
-    "slack_invite_message": "Ein Kanal wird gelesen, sobald der Bot dorthin eingeladen wurde. Laden Sie ihn dorthin ein und prüfen Sie dann erneut.",
+    "slack_invite_message": "Um einen anderen Kanal zu lesen, geben Sie /invite @Postdot Reader dort ein.",
     "slack_look_again_button": "Erneut prüfen",
     "slack_reconnect_description": "Slack akzeptiert diesen Schlüssel nicht mehr. Hinterlegen Sie einen neuen aus Ihrer Slack-App.",
     "slots_add_time_short": "Zeit hinzufügen",

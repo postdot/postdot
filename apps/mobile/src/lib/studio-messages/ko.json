@@ -3549,7 +3549,7 @@
     "slack_create_button": "Slack에서 앱 만들기",
     "slack_create_message": "이미 입력되어 있습니다. 앱을 설치한 다음 “Bot User OAuth Token”을 복사하세요.",
     "slack_field_unfurl_links_label": "링크 펼치기",
-    "slack_invite_message": "봇을 초대해야 채널을 읽습니다. 채널에 봇을 초대한 다음 다시 확인하세요.",
+    "slack_invite_message": "다른 채널을 읽으려면 해당 채널에 /invite @Postdot Reader를 입력하세요.",
     "slack_look_again_button": "다시 확인",
     "slack_reconnect_description": "이제 Slack에서 이 키를 사용할 수 없습니다. Slack 앱에서 새 키를 입력하세요.",
     "slots_add_time_short": "시간 추가",

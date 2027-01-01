@@ -3549,7 +3549,7 @@
     "slack_create_button": "Uygulamayı Slack’te oluştur",
     "slack_create_message": "Zaten dolduruldu. Uygulamayı yükleyin, ardından “Bot User OAuth Token” değerini kopyalayın.",
     "slack_field_unfurl_links_label": "Bağlantıları aç",
-    "slack_invite_message": "Bir kanal, bot kanala davet edildikten sonra okunur. Botu kanala davet edin, ardından yeniden kontrol edin.",
+    "slack_invite_message": "Başka bir kanalı okumak için o kanala /invite @Postdot Reader yazın.",
     "slack_look_again_button": "Yeniden kontrol et",
     "slack_reconnect_description": "Slack artık bu anahtarı kabul etmiyor. Slack uygulamanızdan yeni bir anahtar girin.",
     "slots_add_time_short": "Saat ekle",

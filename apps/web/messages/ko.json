@@ -7181,7 +7181,7 @@
     "slack_create_message": "이미 입력되어 있습니다. 앱을 설치한 다음 “Bot User OAuth Token”을 복사하세요.",
     "slack_reconnect_description": "이제 Slack에서 이 키를 사용할 수 없습니다. Slack 앱에서 새 키를 입력하세요.",
     "slack_channels_description": "{project} 관련 채널을 추가하세요.",
-    "slack_invite_message": "봇을 초대해야 채널을 읽습니다. 채널에 봇을 초대한 다음 다시 확인하세요.",
+    "slack_invite_message": "다른 채널을 읽으려면 해당 채널에 /invite @Postdot Reader를 입력하세요.",
     "slack_look_again_button": "다시 확인",
     "service_other_key_button": "키 변경",
     "service_disconnect_button": "연결 해제",

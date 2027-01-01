@@ -7181,7 +7181,7 @@
     "slack_create_message": "Formulirnya sudah terisi. Instal aplikasinya, lalu salin “Bot User OAuth Token” dari aplikasi tersebut.",
     "slack_reconnect_description": "Slack tidak lagi menerima kunci ini. Gunakan kunci baru dari aplikasi Slack Anda.",
     "slack_channels_description": "Tambahkan kanal yang membahas {project}.",
-    "slack_invite_message": "Kanal dibaca setelah bot diundang. Undang bot ke kanal itu, lalu periksa lagi.",
+    "slack_invite_message": "Untuk membaca kanal lain, ketik /invite @Postdot Reader di kanal itu.",
     "slack_look_again_button": "Periksa lagi",
     "service_other_key_button": "Ganti kunci",
     "service_disconnect_button": "Putuskan koneksi",

@@ -3549,7 +3549,7 @@
     "slack_create_button": "Tạo ứng dụng trên Slack",
     "slack_create_message": "Đã điền sẵn. Cài đặt ứng dụng, rồi sao chép “Bot User OAuth Token” của ứng dụng.",
     "slack_field_unfurl_links_label": "Mở rộng liên kết",
-    "slack_invite_message": "Kênh được đọc khi bot được mời vào. Mời bot vào kênh đó, rồi kiểm tra lại.",
+    "slack_invite_message": "Để đọc kênh khác, hãy nhập /invite @Postdot Reader trong kênh đó.",
     "slack_look_again_button": "Kiểm tra lại",
     "slack_reconnect_description": "Slack không còn chấp nhận khóa này. Nhập khóa mới từ ứng dụng Slack của bạn.",
     "slots_add_time_short": "Thêm giờ",
