@@ -22,7 +22,7 @@
         "@postdot/core": "workspace:*",
         "@postdot/ui": "workspace:*",
         "@postdot/web": "workspace:*",
-        "@solar-icons/react": "2.8.0",
+        "@solar-icons/react": "2.9.0",
         "react": "19.3.1",
         "react-dom": "19.3.1"
     },

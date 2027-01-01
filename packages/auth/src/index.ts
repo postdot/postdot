@@ -97,7 +97,11 @@ export interface PostdotAuthRuntimeOptions
      * must leave this disabled so the first account remains the sole bootstrap
      * path and later users arrive through invitations.
      */
-    readonly allowAdditionalSignups?: boolean
+    /**
+     * Test runtimes only. Each account owns the workspace, or with `members` is a plain member of
+     * the first one's: what a person gets on a real installation when they are invited.
+     */
+    readonly allowAdditionalSignups?: boolean | 'members'
     /** Single sign-on provider, when the installation configured one. */
     readonly oidc?: PostdotOidcProvider
 }
@@ -658,7 +662,7 @@ export function createAuth(
                 requireEmailVerificationOnInvitation,
                 sendOrganizationInvitationEmail,
             },
-            allowAdditionalSignups,
+            allowAdditionalSignups !== false,
             resolvePasskeyOptions(betterAuthOptions.baseURL, betterAuthOptions.trustedOrigins),
             oidc
         ),
@@ -766,6 +770,7 @@ export function createAuth(
                             }
                             await access.ensureTestAdminMembershipInCurrentTransaction({
                                 userId: account.userId,
+                                asMember: allowAdditionalSignups === 'members',
                             })
                             return allowed
                         }

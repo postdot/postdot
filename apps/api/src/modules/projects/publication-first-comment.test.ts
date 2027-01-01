@@ -104,14 +104,14 @@ async function fixture(provider: 'bluesky' | 'mastodon' = 'bluesky', production 
     const auth = createAuth(database, {
         baseURL,
         secret: 'first-comment-fixture-secret-long-enough',
-        allowAdditionalSignups: true,
+        allowAdditionalSignups: 'members',
     })
     const app = createApp({
         auth,
         database,
         publisher,
         publicationFirstComments: service,
-        allowAdditionalSignups: true,
+        allowAdditionalSignups: 'members',
     })
     async function request(path: string, cookie: string, method = 'GET', body?: unknown) {
         return app.handle(

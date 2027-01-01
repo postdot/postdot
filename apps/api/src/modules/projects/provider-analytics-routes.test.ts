@@ -481,7 +481,7 @@ describe('provider analytics routes', () => {
 
 it('reads paginated publication history for each native provider without collecting and masks foreign projects', async () => {
     const database = (await openTestDatabase()).database
-    const auth = createAuth(database, { baseURL, secret, allowAdditionalSignups: true })
+    const auth = createAuth(database, { baseURL, secret, allowAdditionalSignups: 'members' })
     const app = createApp({
         database,
         auth,

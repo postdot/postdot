@@ -75,7 +75,12 @@ describe('browser tab routes', () => {
             tab: BrowserTabRecord
             actorUserId: string
         }[] = []
-        const auth = createAuth(database, { baseURL, secret, access, allowAdditionalSignups: true })
+        const auth = createAuth(database, {
+            baseURL,
+            secret,
+            access,
+            allowAdditionalSignups: 'members',
+        })
         const app = createApp({
             auth,
             access,

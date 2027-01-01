@@ -2144,7 +2144,7 @@
     "access_project_effective_empty": "Không ai khác có quyền truy cập dự án này",
     "access_project_groups_title": "Quyền truy cập nhóm",
     "access_project_add_member": "Thêm thành viên không gian làm việc",
-    "access_project_scope_description": "Quyền truy cập được cấp theo từng dự án. Vai trò không gian làm việc và quản trị không mở mọi dự án.",
+    "access_project_scope_description": "Chủ sở hữu và quản trị viên không gian làm việc truy cập được tất cả dự án. Thêm những người khác tại đây.",
     "access_project_invite_existing_help": "Đã có trong không gian làm việc này?",
     "access_project_add_group": "Thêm nhóm không gian làm việc",
     "access_project_member_placeholder": "Chọn thành viên không gian làm việc",

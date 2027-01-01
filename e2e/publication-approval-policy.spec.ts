@@ -5,7 +5,7 @@ import { expect, test, type Browser, type BrowserContext, type Page } from '@pla
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import { openLanguageMenu } from './locale'
 import AxeBuilder from './support/accessibility'
-import { createAuthenticatedProject } from './support/session'
+import { createAuthenticatedProject, joinProject } from './support/session'
 
 // One project-wide approval pool, and nobody decides their own request. The owner
 // says in People who may approve and whether a member's publications need
@@ -20,7 +20,13 @@ test('keeps an author waiting and lets another member approve', async ({ browser
     const { projectId } = await createAuthenticatedProject(page, {
         name: `Approval policy ${suffix}`,
     })
-    const reviewer = await signUpInNewContext(browser, `approval-reviewer-${suffix}@postdot.local`)
+    // Invited, they are a plain member of the workspace: who runs it waits for nobody.
+    const reviewer = await joinInNewContext(
+        browser,
+        page,
+        projectId,
+        `approval-reviewer-${suffix}@postdot.local`
+    )
     try {
         const channelResponse = await page.request.post(`/api/projects/${projectId}/channels`, {
             data: { name: `Approval destination ${suffix}` },
@@ -203,18 +209,20 @@ test('keeps an author waiting and lets another member approve', async ({ browser
 })
 
 /** A second person with their own session, as a real second member has. */
-async function signUpInNewContext(
+async function joinInNewContext(
     browser: Browser,
+    owner: Page,
+    projectId: string,
     email: string
 ): Promise<{ context: BrowserContext; page: Page; userId: string; name: string; email: string }> {
     const context = await browser.newContext()
-    const name = email.split('@', 1)[0]!
-    const response = await context.request.post('/api/auth/sign-up/email', {
-        data: { name, email, password: 'approval-policy-browser-password' },
-    })
-    expect(response.status()).toBe(200)
-    const body = (await response.json()) as { user: { id: string } }
     const page = await context.newPage()
+    const name = email.split('@', 1)[0]!
+    const { userId } = await joinProject(page, owner.request, projectId, {
+        email,
+        name,
+        password: 'approval-policy-browser-password',
+    })
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    return { context, page, userId: body.user.id, name, email }
+    return { context, page, userId, name, email }
 }

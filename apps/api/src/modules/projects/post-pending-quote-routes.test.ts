@@ -14,7 +14,12 @@ const now = 1_800_000_000_000
 async function createFixture() {
     const database = (await openTestDatabase()).database
     const access = createAccessStore(database, { now: () => now })
-    const auth = createAuth(database, { baseURL, secret, access, allowAdditionalSignups: true })
+    const auth = createAuth(database, {
+        baseURL,
+        secret,
+        access,
+        allowAdditionalSignups: 'members',
+    })
     const publisher = createPublisherRuntime(database, {
         apiOrigin: baseURL,
         webOrigin: 'http://localhost:5173',

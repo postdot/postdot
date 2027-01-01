@@ -28,7 +28,7 @@ async function setup() {
         baseURL: origin,
         secret: 'composition-test-secret-over-thirty-two-characters',
         access,
-        allowAdditionalSignups: true,
+        allowAdditionalSignups: 'members',
     })
     const publisher = createPublisherRuntime(database, {
         apiOrigin: origin,

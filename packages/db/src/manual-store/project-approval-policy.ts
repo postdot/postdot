@@ -1,6 +1,7 @@
 import { requireNonBlank } from '@postdot/core'
 
 import type { DatabaseHandle } from '../client'
+import { managesWorkspace } from '../live-project-grant'
 
 /**
  * The approval switches one project member holds on their own direct grant.
@@ -46,6 +47,20 @@ export function createProjectMemberApprovalPolicyReader(database: DatabaseHandle
         where project_id = ?1
           and user_id = ?2
     `)
+    /** Who runs the workspace runs its projects, whatever an older grant says. */
+    const loadManagerStatement = database.sql.statement<
+        { readonly id: string },
+        [projectId: string, userId: string]
+    >(`
+        select member.id
+        from projects
+        inner join workspaces on workspaces.id = projects.workspace_id
+        inner join member
+            on member.organization_id = workspaces.organization_id
+           and member.user_id = ?2
+           and ${managesWorkspace('member')}
+        where projects.id = ?1
+    `)
 
     return async function loadProjectMemberApprovalPolicy(
         projectId: string,
@@ -55,6 +70,11 @@ export function createProjectMemberApprovalPolicyReader(database: DatabaseHandle
             requireNonBlank(projectId, 'projectId'),
             requireNonBlank(userId, 'userId')
         )
+        if (
+            (row === null || row.role !== 'owner') &&
+            (await loadManagerStatement.get(projectId, userId)) !== null
+        )
+            return { role: row?.role ?? null, canApprove: true, requiresApproval: false }
         if (row === null) return defaultProjectMemberApprovalPolicy
         // A project owner is the project's manager: they decide other people's
         // requests and never wait for approval on their own.

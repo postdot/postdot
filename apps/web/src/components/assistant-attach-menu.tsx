@@ -6,8 +6,8 @@ import {
 } from '@postdot/ui/components/dropdown-menu'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { AddIcon } from '@solar-icons/react/linear/add'
+import { AtSignIcon } from '@solar-icons/react/linear/at-sign'
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
-import { MentionCircleIcon } from '@solar-icons/react/linear/mention-circle'
 import { UploadIcon } from '@solar-icons/react/linear/upload'
 
 import * as m from '@/paraglide/messages.js'
@@ -53,7 +53,7 @@ export function AssistantAttachMenu({
                     </DropdownMenuItem>
                 ) : null}
                 <DropdownMenuItem className="rounded-[8px]" onClick={onInsertMention}>
-                    <MentionCircleIcon aria-hidden="true" />
+                    <AtSignIcon aria-hidden="true" />
                     {m.assistant_attach_mention()}
                 </DropdownMenuItem>
             </DropdownMenuContent>

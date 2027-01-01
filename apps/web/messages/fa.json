@@ -2144,7 +2144,7 @@
     "access_project_effective_empty": "شخص دیگری به این پروژه دسترسی ندارد",
     "access_project_groups_title": "دسترسی گروه",
     "access_project_add_member": "افزودن عضو فضای کاری",
-    "access_project_scope_description": "دسترسی برای هر پروژه جداگانه داده می‌شود. نقش‌های فضای کاری و مدیر همه پروژه‌ها را باز نمی‌کنند.",
+    "access_project_scope_description": "مالکان و مدیران فضای کاری به همه پروژه‌های آن دسترسی دارند. افراد دیگر را اینجا اضافه کنید.",
     "access_project_invite_existing_help": "از قبل در این فضای کاری عضو است؟",
     "access_project_add_group": "افزودن گروه فضای کاری",
     "access_project_member_placeholder": "یک عضو فضای کاری انتخاب کنید",

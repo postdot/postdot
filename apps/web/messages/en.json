@@ -2146,7 +2146,7 @@
     "access_project_effective_empty": "No one else has access to this project",
     "access_project_groups_title": "Group access",
     "access_project_add_member": "Add a workspace member",
-    "access_project_scope_description": "Access is granted per project. Workspace and administrator roles do not open every project.",
+    "access_project_scope_description": "Owners and administrators of the workspace open all its projects. Add anyone else here.",
     "access_project_invite_existing_help": "Already in this workspace?",
     "access_project_add_group": "Add a workspace group",
     "access_project_member_placeholder": "Select a workspace member",

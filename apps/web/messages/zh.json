@@ -2143,7 +2143,7 @@
     "access_project_effective_empty": "没有其他成员可以访问此项目",
     "access_project_groups_title": "用户组权限",
     "access_project_add_member": "添加工作区成员",
-    "access_project_scope_description": "访问权限按项目授予。工作区和管理员角色不会自动打开所有项目。",
+    "access_project_scope_description": "工作区所有者和管理员可访问所有项目。请在此添加其他成员。",
     "access_project_invite_existing_help": "已经在这个工作区中？",
     "access_project_add_group": "添加工作区用户组",
     "access_project_member_placeholder": "选择工作区成员",

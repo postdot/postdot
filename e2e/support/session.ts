@@ -220,6 +220,25 @@ export async function signUpAndAcceptInvitation(
     return created
 }
 
+/**
+ * A second person of a project, invited as people are: a plain member of the workspace. An account
+ * that signs up by itself here owns the workspace, and nothing can close its projects to it.
+ */
+export async function joinProject(
+    page: Page,
+    inviter: Page['request'],
+    projectId: string,
+    account: { readonly email: string; readonly name: string; readonly password: string }
+): Promise<E2ESessionAccount> {
+    const invited = await inviter.post(`/api/projects/${projectId}/invitations`, {
+        headers: fromStudio,
+        data: { email: account.email, role: 'editor' },
+    })
+    expect(invited.status()).toBe(201)
+    const { invitation } = (await invited.json()) as { invitation: { id: string } }
+    return signUpAndAcceptInvitation(page, invitation.id, account)
+}
+
 /** Opens the plan as a list: one sidebar entry, two views. */
 export async function openPlanningList(page: Page) {
     await page.getByRole('link', { name: 'Planning', exact: true }).first().click()

@@ -43,7 +43,7 @@ async function createFixture(
         baseURL,
         secret: authSecret,
         access,
-        allowAdditionalSignups: true,
+        allowAdditionalSignups: 'members',
     })
     const resolveHostname =
         options.resolveHostname ??

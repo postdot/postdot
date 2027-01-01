@@ -27,7 +27,7 @@ async function setup() {
         baseURL: origin,
         secret: 'csv-export-test-secret-over-thirty-two-chars',
         access,
-        allowAdditionalSignups: true,
+        allowAdditionalSignups: 'members',
     })
     const publisher = createPublisherRuntime(database, {
         apiOrigin: origin,

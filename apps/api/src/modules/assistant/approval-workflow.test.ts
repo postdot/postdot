@@ -54,7 +54,7 @@ async function createHarness() {
         baseURL,
         secret,
         access,
-        allowAdditionalSignups: true,
+        allowAdditionalSignups: 'members',
     })
     const app = createApp({ auth, access, database, publisher, manualStore: { now: () => now } })
     const store = createManualStore(database, { now: () => now })

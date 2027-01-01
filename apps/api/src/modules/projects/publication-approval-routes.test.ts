@@ -34,7 +34,7 @@ async function fixture() {
         baseURL: origin,
         secret: 'approval-policy-test-secret-over-thirty-two',
         access,
-        allowAdditionalSignups: true,
+        allowAdditionalSignups: 'members',
     })
     const publisher = createPublisherRuntime(database, {
         apiOrigin: origin,

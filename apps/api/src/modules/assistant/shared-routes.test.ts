@@ -31,7 +31,12 @@ async function fixture(withRealtime = false) {
     const { database, close } = opened
     const now = 1_800_000_000_000
     const access = createAccessStore(database, { now: () => now })
-    const auth = createAuth(database, { baseURL, secret, access, allowAdditionalSignups: true })
+    const auth = createAuth(database, {
+        baseURL,
+        secret,
+        access,
+        allowAdditionalSignups: 'members',
+    })
     const publisher = createPublisherRuntime(database, {
         apiOrigin: baseURL,
         webOrigin: 'http://localhost:5173',
@@ -1113,7 +1118,7 @@ it('wakes the shared worker when an approval is allowed or declined', async () =
             baseURL,
             secret,
             access: createAccessStore(opened.database),
-            allowAdditionalSignups: true,
+            allowAdditionalSignups: 'members',
         })
         let wakes = 0
         const decisions: boolean[] = []

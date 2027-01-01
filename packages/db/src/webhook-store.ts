@@ -1633,7 +1633,7 @@ export function createWebhookStore(database: DatabaseHandle, options: WebhookSto
             occurredAt: timestamp,
         })
 
-        const memberships = await access.listProjectMemberships(projectId)
+        const memberships = await access.listProjectMemberships(projectId, { joined: true })
         const ownerRecipients = new Map<
             string,
             { readonly userId: string; readonly actorId: string }
