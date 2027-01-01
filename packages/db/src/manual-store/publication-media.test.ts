@@ -8,7 +8,12 @@ import { assessPinnedTargetMedia, resolveTargetMedia } from './publication-media
 // below is 600 bytes, so either one fits alone and the pair does not.
 const profile = {
     fieldBindings: [
-        { id: 'media', semantic: 'ordered_media', path: '/media', item: { assetIdPath: '/assetId' } },
+        {
+            id: 'media',
+            semantic: 'ordered_media',
+            path: '/media',
+            item: { assetIdPath: '/assetId' },
+        },
     ],
     capabilities: {
         mediaFields: [
@@ -83,8 +88,8 @@ describe('the total size of one message media field', () => {
             false
         )
         expect(issues.map(issue => issue.code)).toContain('profile.media_total_size_exceeded')
-        await expect(resolveTargetMedia(profile, content, 'p', 'actor', media, false)).rejects.toThrow(
-            'exceeds its total byte limit'
-        )
+        await expect(
+            resolveTargetMedia(profile, content, 'p', 'actor', media, false)
+        ).rejects.toThrow('exceeds its total byte limit')
     })
 })
