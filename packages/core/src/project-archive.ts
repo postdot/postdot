@@ -277,13 +277,14 @@ export const projectArchiveMethodRowSchema = Type.Object({
 /**
  * One project guideline as the archive carries it: the rule itself, its
  * topic and source, the words it came from, and the posts it comes from.
- * References to conversations and channels of the exporting installation are
- * not carried: they mean nothing in the new project.
+ * The conversation it was said in is not carried. Channels are named so that a
+ * rule meant for one of them is left out on import, never widened to all.
  */
 export const projectArchiveGuidelineRowSchema = Type.Object({
     id: Type.String({ minLength: 1, maxLength: 255 }),
     topic: Type.String({ minLength: 1, maxLength: 100 }),
     statement: Type.String({ minLength: 1, maxLength: 10_000 }),
+    channel_ids: Type.Optional(Type.Union([Type.String(), Type.Null()])),
     source: Type.Union([Type.Literal('assistant'), Type.Literal('studio'), Type.Literal('api')]),
     basis: Type.Optional(Type.Union([Type.String({ maxLength: 300 }), Type.Null()])),
     origins: Type.Optional(Type.Union([Type.String({ maxLength: 1_000_000 }), Type.Null()])),

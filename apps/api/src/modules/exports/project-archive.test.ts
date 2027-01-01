@@ -245,6 +245,13 @@ describe('project archive', () => {
                         },
                     ])
                 )
+            // A rule for one channel: with no channels in the new project, it would hold for all.
+            await database.sql
+                .statement(
+                    `insert into project_guidelines (id, project_id, topic, statement, channel_ids, source, origins, revision, created_at, updated_at)
+                 values ('scoped', ?1, 'tone', 'Write in English', '["channel"]', 'studio', '[]', 1, 9, 9)`
+                )
+                .run(project.id)
             for (let index = 0; index < 3; index += 1) {
                 await database.sql
                     .statement(
@@ -296,7 +303,7 @@ describe('project archive', () => {
             expect(manifest.counts.postTags).toBe(3)
             expect(manifest.counts.sources).toBe(4)
             expect(manifest.counts.methods).toBe(2)
-            expect(manifest.counts.guidelines).toBe(1)
+            expect(manifest.counts.guidelines).toBe(2)
             expect(manifest.counts.mediaAssets).toBe(1)
             expect([...manifest.skipped].sort()).toEqual(['categories', 'feedItems', 'feeds'])
 
@@ -332,6 +339,7 @@ describe('project archive', () => {
             })
             expect(imported.projectId).not.toBe(project.id)
             expect(imported.skipped).toContain('sourcesPrivate')
+            expect(imported.skipped).toContain('guidelines')
             expect(imported.skipped).not.toContain('sources')
             const entries = await readZipEntries([archive])
             const contents = entries.map(entry => new TextDecoder().decode(entry.bytes)).join('')
@@ -406,7 +414,7 @@ describe('project archive', () => {
                     )
                     .all(imported.projectId)
             ).map(row => row.id)
-            expect(importedPostIds).toContain(origin?.postId)
+            expect(importedPostIds).toContain(origin?.postId ?? 'none')
 
             const posts = await database.sql
                 .statement<{ readonly count: number }, [string]>(

@@ -1,4 +1,3 @@
-import { isLocalOrPrivateHost } from '@postdot/core/server-url'
 import {
     checkProjectGuidelineStatement,
     libraryMethodKeys,
@@ -20,6 +19,7 @@ import {
     type ProjectMethodOrigin,
     type ValidationIssue,
 } from '@postdot/core'
+import { isLocalOrPrivateHost } from '@postdot/core/server-url'
 
 import { checkMethodText } from '../methods/methods'
 import { readFileText } from '../sources/file-reader'
@@ -156,6 +156,12 @@ function preparedOrigins(row: ProjectArchiveGuidelineRow): ProjectGuidelineOrigi
 
 const portraitTextMax = 400
 
+/** Shown as a link later: nothing but a web address may come from a file. */
+const webAddress = (value: unknown): boolean =>
+    value === null ||
+    value === undefined ||
+    (typeof value === 'string' && value.length <= 2_000 && /^https?:\/\//iu.test(value))
+
 function figuresRead(value: unknown): boolean {
     if (!isRecord(value) || !intAtLeast(value.posts, 0)) return false
     for (const key of ['from', 'to', 'silentSince'] as const) {
@@ -215,9 +221,7 @@ function preparedPortraits(row: ProjectArchiveMethodRow): {
                         isRecord(moment) &&
                         boundedText(moment.shows, 1_000) !== null &&
                         boundedText(moment.excerpt, 1_000) !== null &&
-                        (moment.url === null ||
-                            moment.url === undefined ||
-                            boundedText(moment.url, 2_000) !== null) &&
+                        webAddress(moment.url) &&
                         (moment.at === null || moment.at === undefined || intAtLeast(moment.at, 0))
                 ))
         if (
@@ -233,7 +237,7 @@ function preparedPortraits(row: ProjectArchiveMethodRow): {
             (item.place !== null &&
                 item.place !== undefined &&
                 boundedText(item.place, 2_000) === null) ||
-            (item.url !== null && item.url !== undefined && boundedText(item.url, 2_000) === null)
+            !webAddress(item.url)
         )
             return { portraits: [], dropped: true }
     }
@@ -491,7 +495,8 @@ export async function prepareArchiveReading(input: {
             continue
         }
         const checked = checkProjectGuidelineStatement(row.statement)
-        if (!checked.ok) {
+        // Channels are not recreated: a rule for one of them would hold for all.
+        if (!checked.ok || (row.channel_ids ?? null) !== null) {
             skippedGuidelines = true
             continue
         }

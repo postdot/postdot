@@ -464,8 +464,9 @@ const collections: Readonly<Record<ProjectArchiveCollection, CollectionPlan | nu
         '"id"'
     ),
     // The rule travels with the words it came from and the posts behind it.
-    // Channels, the conversation it was said in and who keeps it stay behind:
-    // they belong to the exporting installation.
+    // The conversation it was said in and who keeps it stay behind: they belong to
+    // the exporting installation. Its channels are named so that a rule meant for
+    // one of them is never applied to all of them on import.
     guidelines: pagePlan(
         'id',
         [
@@ -473,6 +474,7 @@ const collections: Readonly<Record<ProjectArchiveCollection, CollectionPlan | nu
             'project_id',
             'topic',
             'statement',
+            'channel_ids',
             'source',
             'basis',
             'origins',
