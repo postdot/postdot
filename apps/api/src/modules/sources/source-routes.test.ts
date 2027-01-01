@@ -278,7 +278,8 @@ describe('project source routes', () => {
             expect(sourcesEntry).toBeDefined()
             const exportedText = new TextDecoder().decode(sourcesEntry!.bytes)
             expect(exportedText).toContain('Official park site')
-            expect(exportedText).not.toContain('Child bicycles are welcome')
+            // A note is the source itself: its words travel with the project.
+            expect(exportedText).toContain('Child bicycles are welcome')
 
             // Delete removes source and its reading copies.
             const delRes = await ctx.call(
@@ -1446,6 +1447,257 @@ test('Drive shares only selected files, renews offline access once and erases pr
         expect(
             (await call('PUT', settings, { clientId: null, clientSecret: null })).data
         ).toMatchObject({ oauthAvailable: false, clientId: null })
+    } finally {
+        await closeTestDatabase(ctx.database)
+    }
+})
+
+test('an unreadable connection envelope postpones renewal and resumes under the right key', async () => {
+    let clock = now
+    let exchanges = 0
+    const ctx = await setup({
+        now: () => clock,
+        fetcher: async input => {
+            const url = new URL(String(input))
+            if (url.pathname === '/login/device/code')
+                return Response.json({
+                    device_code: crypto.randomUUID(),
+                    user_code: 'TEST-CODE',
+                    verification_uri: 'https://github.com/login/device',
+                    expires_in: 900,
+                    interval: 5,
+                })
+            if (url.pathname === '/login/oauth/access_token') {
+                exchanges++
+                return Response.json({
+                    access_token: 'ghu_' + crypto.randomUUID(),
+                    refresh_token: crypto.randomUUID(),
+                    expires_in: 120,
+                })
+            }
+            if (url.pathname === '/user') return Response.json({ login: 'reader' })
+            if (url.pathname === '/user/installations') return Response.json({ installations: [] })
+            throw new Error('Unexpected request ' + url)
+        },
+    })
+    try {
+        await ctx.github.configure('Iv1.test')
+        const { flowId } = await ctx.github.start(ctx.p1.id, ctx.editor.userId)
+        clock += 5_000
+        const done = await ctx.github.poll(
+            ctx.p1.id,
+            ctx.editor.userId,
+            flowId,
+            false,
+            async () => true
+        )
+        expect(done.state).toBe('done')
+        const id = done.connectionId!
+        clock += 121_000
+        const wrong = createGitHubService(
+            createProjectServiceStore(
+                ctx.database,
+                createSecretCipher({
+                    domain: 'postdot.project-service',
+                    keyId: 'wrong',
+                    key: new Uint8Array(32).fill(9),
+                })
+            ),
+            { now: () => clock }
+        )
+        await wrong.maintain()
+        await expect(wrong.repositories(ctx.p1.id, id, 1)).rejects.toMatchObject({
+            code: 'unavailable',
+        })
+        expect(exchanges).toBe(1)
+        expect((await ctx.github.list(ctx.p1.id))[0]).toMatchObject({ state: 'active' })
+        const row = await ctx.database.sql
+            .statement<{ state: string; poll_at: number | string; ciphertext: unknown }>(
+                'select state,poll_at,ciphertext from project_services where id=?1'
+            )
+            .get(id)
+        expect(row?.state).toBe('active')
+        expect(row?.ciphertext).not.toBeNull()
+        expect(Number(row?.poll_at)).toBeGreaterThan(clock)
+        clock = Number(row!.poll_at)
+        await ctx.github.maintain()
+        expect((await ctx.github.list(ctx.p1.id))[0]?.state).toBe('active')
+        expect((await ctx.github.list(ctx.p1.id))[0]?.expiresAt).toBeGreaterThan(clock)
+        expect(exchanges).toBe(2)
+    } finally {
+        await closeTestDatabase(ctx.database)
+    }
+})
+
+test('a passing failure after device approval keeps the minted grant for the next poll', async () => {
+    let clock = now
+    let exchanges = 0
+    let installations = 0
+    const ctx = await setup({
+        now: () => clock,
+        fetcher: async input => {
+            const url = new URL(String(input))
+            if (url.pathname === '/login/device/code')
+                return Response.json({
+                    device_code: crypto.randomUUID(),
+                    user_code: 'TEST-CODE',
+                    verification_uri: 'https://github.com/login/device',
+                    expires_in: 900,
+                    interval: 5,
+                })
+            if (url.pathname === '/login/oauth/access_token') {
+                exchanges++
+                return Response.json({
+                    access_token: 'ghu_' + crypto.randomUUID(),
+                    refresh_token: crypto.randomUUID(),
+                    expires_in: 120,
+                })
+            }
+            if (url.pathname === '/user') return Response.json({ login: 'reader' })
+            if (url.pathname === '/user/installations') {
+                installations++
+                return installations === 1
+                    ? new Response('bad gateway', { status: 503 })
+                    : Response.json({ installations: [] })
+            }
+            throw new Error('Unexpected request ' + url)
+        },
+    })
+    try {
+        await ctx.github.configure('Iv1.test')
+        const { flowId } = await ctx.github.start(ctx.p1.id, ctx.editor.userId)
+        clock += 5_000
+        await expect(
+            ctx.github.poll(ctx.p1.id, ctx.editor.userId, flowId, false, async () => true)
+        ).rejects.toMatchObject({ code: 'unavailable' })
+        expect(await ctx.github.list(ctx.p1.id)).toEqual([])
+        clock += 5_000
+        const done = await ctx.github.poll(
+            ctx.p1.id,
+            ctx.editor.userId,
+            flowId,
+            false,
+            async () => true
+        )
+        expect(done).toMatchObject({ state: 'done' })
+        expect(exchanges).toBe(1)
+        expect((await ctx.github.list(ctx.p1.id))[0]?.state).toBe('active')
+    } finally {
+        await closeTestDatabase(ctx.database)
+    }
+})
+
+test('rotating the Google client is a definite loss, a missing application only postpones', async () => {
+    let clock = now
+    const secrets: Record<string, string> = { clientA: 'secret-a', clientB: 'secret-b' }
+    const scope = 'https://www.googleapis.com/auth/drive.file'
+    const ctx = await setup({
+        now: () => clock,
+        fetcher: async (input, init) => {
+            const url = new URL(String(input))
+            if (url.href !== 'https://oauth2.googleapis.com/token')
+                throw new Error('Unexpected request ' + url)
+            const form = new URLSearchParams(String(init?.body))
+            const clientId = form.get('client_id') ?? ''
+            if (secrets[clientId] !== form.get('client_secret')) throw new Error('Wrong client')
+            if (form.get('grant_type') === 'refresh_token')
+                return Response.json({
+                    access_token: 'access-' + crypto.randomUUID(),
+                    expires_in: 3600,
+                })
+            return Response.json({
+                access_token: 'access-' + crypto.randomUUID(),
+                refresh_token: crypto.randomUUID(),
+                expires_in: 3600,
+                scope,
+            })
+        },
+    })
+    try {
+        const project = ctx.p1.id
+        const root = '/api/projects/' + project + '/services/google-drive'
+        const settings = '/api/settings/google-drive'
+        const put = (body: unknown) => ctx.call('PUT', settings, ctx.editor.cookie, body)
+        expect((await put({ clientId: 'clientA', clientSecret: secrets.clientA })).status).toBe(200)
+        async function connect(connectionId?: string): Promise<string> {
+            const started = await ctx.call('POST', root + '/authorize', ctx.editor.cookie, {
+                shareWithProject: true,
+                connectionId,
+            })
+            expect(started.status).toBe(200)
+            const state = new URL(
+                String(((await started.json()) as { authorizationUrl: string }).authorizationUrl)
+            ).searchParams.get('state')!
+            const back = await ctx.call(
+                'GET',
+                '/api/services/google-drive/callback?state=' +
+                    state +
+                    '&code=ok&picked_file_ids=doc',
+                ctx.editor.cookie
+            )
+            expect(back.status).toBe(303)
+            return new URL(back.headers.get('location')!).searchParams.get('connection')!
+        }
+        const id = await connect()
+        clock += 3_600_001
+        expect((await put({ clientId: 'clientB', clientSecret: secrets.clientB })).status).toBe(200)
+        await ctx.drive.maintain()
+        expect((await ctx.drive.list(project))[0]?.state).toBe('reconnect')
+        expect(await connect(id)).toBe(id)
+        expect((await ctx.drive.list(project))[0]?.state).toBe('active')
+        clock += 3_600_001
+        expect((await put({ clientId: null, clientSecret: null })).status).toBe(200)
+        await ctx.drive.maintain()
+        expect((await ctx.drive.list(project))[0]?.state).toBe('active')
+        const row = await ctx.database.sql
+            .statement<{ poll_at: number | string }>(
+                'select poll_at from project_services where id=?1'
+            )
+            .get(id)
+        expect(Number(row?.poll_at)).toBeGreaterThan(clock)
+        expect((await put({ clientId: 'clientB', clientSecret: secrets.clientB })).status).toBe(200)
+        clock = Number(row!.poll_at)
+        await ctx.drive.maintain()
+        expect((await ctx.drive.list(project))[0]).toMatchObject({ state: 'active' })
+        expect((await ctx.drive.list(project))[0]?.expiresAt).toBeGreaterThan(clock)
+    } finally {
+        await closeTestDatabase(ctx.database)
+    }
+})
+
+test('a Notion return after losing the editor role is stamped with its project', async () => {
+    const ctx = await setup({
+        fetcher: async input => {
+            const url = new URL(String(input))
+            if (url.href === 'https://mcp.notion.com/register')
+                return Response.json({ client_id: 'public-client' })
+            if (url.href === 'https://mcp.notion.com/token')
+                return Response.json({
+                    access_token: 'ntn_' + crypto.randomUUID(),
+                    refresh_token: crypto.randomUUID(),
+                    expires_in: 3600,
+                    workspace_name: 'Workspace',
+                })
+            throw new Error('Unexpected request ' + url)
+        },
+    })
+    try {
+        const project = ctx.p1.id
+        async function attempt(session: string, finishSession: string, allowed: boolean) {
+            const started = await ctx.notion.start(project, ctx.editor.userId, session)
+            const state = new URL(started.authorizationUrl).searchParams.get('state')!
+            const url = new URL(
+                origin + '/api/services/notion/callback?state=' + state + '&code=ok'
+            )
+            return ctx.notion
+                .finish(url, ctx.editor.userId, finishSession, async () => allowed)
+                .catch((error: unknown) => error)
+        }
+        const refused = await attempt('session-1', 'session-1', false)
+        expect(refused).toMatchObject({ code: 'forbidden', project })
+        const mismatch = await attempt('session-2', 'another-session', true)
+        expect(mismatch).toMatchObject({ code: 'forbidden' })
+        expect((mismatch as { project?: string }).project).toBeUndefined()
     } finally {
         await closeTestDatabase(ctx.database)
     }

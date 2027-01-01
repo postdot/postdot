@@ -11,7 +11,11 @@ import type {
     SourcePage,
     SourceRead,
 } from '@postdot/core'
-import { looksLikeAssistantMemoryCredential, serviceOfSource } from '@postdot/core'
+import {
+    looksLikeAssistantMemoryCredential,
+    projectSourceLimits,
+    serviceOfSource,
+} from '@postdot/core'
 
 import { foldSearchText, searchTextTerms } from './assistant-search-text'
 import type { DatabaseHandle } from './client'
@@ -734,6 +738,13 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
             const noteBytes = isNote ? Buffer.byteLength(noteBody, 'utf8') : 0
             await sql.transaction(async () => {
                 if (input.credentialId != null) {
+                    // Serialize connected adds per project across servers, then recheck
+                    // the count and the address inside the transaction: the check in the
+                    // route ran earlier, outside any lock, so two tabs could both pass it.
+                    if (sql.dialect === 'postgres')
+                        await sql
+                            .statement('select id from projects where id=?1 for update')
+                            .get(input.projectId)
                     const held = await sql
                         .statement(
                             "update project_services set state=state where id=?1 and project_id=?2 and state='active' and service=?3 and (service='github' or connected_by=?4)"
@@ -745,6 +756,21 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
                             input.createdByActorId
                         )
                     if (!held.changes) throw new Error('Connection unavailable')
+                    const existing = await sql
+                        .statement<{ address: string | null }>(
+                            'select "address" from "project_sources" where "project_id"=?1 and "removed_at" is null'
+                        )
+                        .all(input.projectId)
+                    if (existing.length >= projectSourceLimits.maxSourcesPerProject)
+                        throw new Error('source_limit_reached')
+                    if (input.address != null) {
+                        const drive = serviceOfSource(input) === 'google-drive'
+                        const wanted = drive ? input.address : input.address.toLowerCase()
+                        const duplicate = existing.some(row =>
+                            drive ? row.address === wanted : row.address?.toLowerCase() === wanted
+                        )
+                        if (duplicate) throw new Error('source_exists')
+                    }
                 }
                 await insertSourceStmt.run(
                     input.id,

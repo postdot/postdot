@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
 import { createProjectSourceStore } from './project-source-store'
-import { openTestDatabase, seedTestProject } from './testing'
+import { insertRow, openTestDatabase, seedTestProject } from './testing'
 
 describe('createProjectSourceStore', () => {
     test('creates, searches with excerpts and places, reads slices, and isolates projects', async () => {
@@ -386,5 +386,92 @@ describe('createProjectSourceStore', () => {
                 await close()
             }
         })
+    })
+
+    test('connected creates recheck the limit and the address inside the transaction', async () => {
+        const opened = await openTestDatabase()
+        try {
+            const { project, actor } = await seedTestProject(opened.database, {
+                name: 'Park',
+                subjectId: 'u-create',
+                displayName: 'Alice',
+            })
+            const store = createProjectSourceStore(opened.database)
+            await insertRow(opened.database, 'user', {
+                id: actor.id,
+                name: 'Alice',
+                email: 'alice-create@example.com',
+                emailVerified: true,
+                createdAt: 1,
+                updatedAt: 1,
+            })
+            await insertRow(opened.database, 'project_services', [
+                {
+                    id: 'svc-github',
+                    projectId: project.id,
+                    service: 'github',
+                    connectedBy: actor.id,
+                    account: 'alice',
+                    state: 'active',
+                    encryptionKeyId: 'k',
+                },
+                {
+                    id: 'svc-drive',
+                    projectId: project.id,
+                    service: 'google-drive',
+                    connectedBy: actor.id,
+                    account: 'Google Drive',
+                    state: 'active',
+                    encryptionKeyId: 'k',
+                },
+            ])
+            const repo = (id: string, address: string) =>
+                store.create({
+                    id,
+                    projectId: project.id,
+                    kind: 'repository',
+                    name: 'acme/studio',
+                    address,
+                    credentialId: 'svc-github',
+                    createdByActorId: actor.id,
+                    now: 1_000,
+                })
+            await repo('repo-1', 'https://github.com/Acme/Studio')
+            await expect(repo('repo-2', 'https://github.com/acme/studio')).rejects.toThrow(
+                'source_exists'
+            )
+            const file = (id: string, address: string) =>
+                store.create({
+                    id,
+                    projectId: project.id,
+                    kind: 'page',
+                    name: 'File',
+                    address,
+                    credentialId: 'svc-drive',
+                    createdByActorId: actor.id,
+                    now: 1_000,
+                })
+            await file('file-1', 'https://drive.google.com/open?id=AbC')
+            // Drive addresses compare exactly, as add() does: a differently cased id is another file.
+            await file('file-2', 'https://drive.google.com/open?id=abc')
+            await expect(file('file-3', 'https://drive.google.com/open?id=AbC')).rejects.toThrow(
+                'source_exists'
+            )
+            for (let index = 0; index < 22; index++)
+                await store.create({
+                    id: `note-${index}`,
+                    projectId: project.id,
+                    kind: 'note',
+                    name: `Note ${index}`,
+                    noteText: 'x',
+                    createdByActorId: actor.id,
+                    now: 1_000,
+                })
+            await expect(repo('repo-3', 'https://github.com/acme/other')).rejects.toThrow(
+                'source_limit_reached'
+            )
+        } finally {
+            await opened.close()
+        }
     })
 })

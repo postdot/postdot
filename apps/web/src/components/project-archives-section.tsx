@@ -272,9 +272,19 @@ export function ProjectArchiveImportDialogBody({
                             {m.project_archive_skipped_media_message()}
                         </p>
                     ) : null}
-                    {skipped.sources ? (
+                    {skipped.sourcesPrivate ? (
+                        <p className="text-muted-foreground">
+                            {m.project_archive_skipped_sources_private_message()}
+                        </p>
+                    ) : null}
+                    {skipped.sources && !skipped.sourcesPrivate ? (
                         <p className="text-muted-foreground">
                             {m.project_archive_skipped_sources_message()}
+                        </p>
+                    ) : null}
+                    {skipped.guidelines ? (
+                        <p className="text-muted-foreground">
+                            {m.project_archive_skipped_guidelines_message()}
                         </p>
                     ) : null}
                     {skipped.feeds ? (

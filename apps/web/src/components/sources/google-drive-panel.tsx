@@ -21,7 +21,7 @@ import {
     type ServiceConnection,
     type ServicePanelProps,
 } from '@/components/sources/service-parts'
-import { api } from '@/lib/api'
+import { api, ApiError } from '@/lib/api'
 import { useDashboardGlobal, useDashboardUserId } from '@/lib/dashboard-context'
 import { projectQueryKeys } from '@/lib/project-query-keys'
 import type { ProjectSourceRow } from '@/lib/sources'
@@ -151,21 +151,39 @@ export function GoogleDriveFiles({
                 {withFixedSpaces(m.drive_other_person_message())}
             </p>
         )
-    const files = (found.data?.files ?? []).filter(({ title }) => title !== null)
+    const files = found.data?.files ?? []
     const held = (address: string | null) => sources.some(source => source.address === address)
     const left = files.filter(({ address, problem }) => problem === null && !held(address))
+    const nameOf = (id: string) =>
+        files.find(file => file.id === id)?.title ?? m.drive_file_gone_label()
     async function add(ids: readonly string[]) {
         setAdding(true)
         setProblem(null)
-        try {
-            for (const id of ids) await api.addGoogleDriveSource(project.id, connection.id, id)
-        } catch (error) {
-            project.onRefused(error)
-            setProblem(serviceRefusal(service, error))
-        } finally {
-            await onChanged()
-            setAdding(false)
+        const notAdded: string[] = []
+        let why = ''
+        for (const id of ids) {
+            try {
+                await api.addGoogleDriveSource(project.id, connection.id, id)
+            } catch (error) {
+                project.onRefused(error)
+                notAdded.push(nameOf(id))
+                why = serviceRefusal(service, error)
+                // The project limit ends the round: the rest cannot be added either.
+                // Any other failure skips only this file and goes on with the next.
+                if (error instanceof ApiError && error.code === 'source_limit_reached') {
+                    for (const rest of ids.slice(ids.indexOf(id) + 1)) notAdded.push(nameOf(rest))
+                    break
+                }
+            }
         }
+        if (notAdded.length > 0)
+            setProblem(
+                ids.length === 1
+                    ? why
+                    : `${why} ${m.drive_not_added_message({ names: notAdded.join(', ') })}`
+            )
+        await onChanged()
+        setAdding(false)
     }
     const trouble = problem ?? approval.problem
     return (
@@ -188,7 +206,7 @@ export function GoogleDriveFiles({
                         {files.map(({ id, title, address, problem }) => (
                             <li key={id} className="flex min-h-11 items-center gap-2 px-4 py-1">
                                 <span className="min-w-0 truncate text-sm">
-                                    <bdi>{title}</bdi>
+                                    <bdi>{title ?? m.drive_file_gone_label()}</bdi>
                                 </span>
                                 <span className="ms-auto shrink-0">
                                     {problem === null && !held(address) ? (
@@ -200,7 +218,7 @@ export function GoogleDriveFiles({
                                             onClick={() => void add([id])}>
                                             {m.common_add()}
                                         </Button>
-                                    ) : (
+                                    ) : problem === 'not_found' ? null : (
                                         <span className="px-3 text-[13px] text-muted-foreground">
                                             {problem === null
                                                 ? m.service_added_label()

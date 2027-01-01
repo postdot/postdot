@@ -46,6 +46,8 @@ export const projectArchiveCollections = [
     'feeds',
     'feedItems',
     'sources',
+    'methods',
+    'guidelines',
     'mediaAssets',
 ] as const
 
@@ -57,6 +59,9 @@ export const projectArchiveImportedCollections: readonly ProjectArchiveCollectio
     'signatures',
     'posts',
     'postTags',
+    'sources',
+    'methods',
+    'guidelines',
 ]
 
 /**
@@ -200,11 +205,102 @@ export const projectArchiveMediaAssetRowSchema = Type.Object({
     updated_at: optionalTimestamp,
 })
 
+const optionalFlag = Type.Optional(Type.Union([Type.Boolean(), Type.Literal(0), Type.Literal(1)]))
+
+/**
+ * One project source as the archive carries it. A source read through a
+ * connection is `private`: it has a name and nothing else, because its address
+ * and words belong to that connection, not to the project file. `note_text`
+ * holds a note's words and `file_text` a sent file's words; a library file is
+ * carried by `media_asset_id` alone, pointing at the exported media entry.
+ * Reading copies of address sources never appear here: they are read again.
+ * The text ceilings here are generous on purpose: they bound a hostile file's
+ * memory, while the reader decides per row what may come back and what is left
+ * out and named, so one over-long note never refuses a whole honest archive.
+ */
+export const projectArchiveSourceRowSchema = Type.Object({
+    id: Type.String({ minLength: 1, maxLength: 255 }),
+    kind: Type.Union([
+        Type.Literal('site'),
+        Type.Literal('page'),
+        Type.Literal('repository'),
+        Type.Literal('file'),
+        Type.Literal('note'),
+    ]),
+    name: Type.String({ minLength: 1, maxLength: 100_000 }),
+    address: Type.Optional(Type.Union([Type.String({ maxLength: 100_000 }), Type.Null()])),
+    media_asset_id: Type.Optional(
+        Type.Union([Type.String({ minLength: 1, maxLength: 255 }), Type.Null()])
+    ),
+    auto_named: optionalFlag,
+    ours_at: nullableTimestamp,
+    private: optionalFlag,
+    note_text: Type.Optional(Type.Union([Type.String({ maxLength: 10_000_000 }), Type.Null()])),
+    file_text: Type.Optional(Type.Union([Type.String({ maxLength: 10_000_000 }), Type.Null()])),
+    created_at: optionalTimestamp,
+    updated_at: optionalTimestamp,
+})
+
+/**
+ * One method the project uses, as the archive carries it. A built-in method is
+ * its `key` alone: its words stay in the code, in each language. An own method
+ * is whole, portraits and trial included. `lines`, `portraits` and `trial` are
+ * the JSON texts the exporting installation stored.
+ */
+export const projectArchiveMethodRowSchema = Type.Object({
+    id: Type.String({ minLength: 1, maxLength: 255 }),
+    key: Type.Optional(Type.Union([Type.String({ minLength: 1, maxLength: 100 }), Type.Null()])),
+    origin: Type.Union([
+        Type.Literal('postdot'),
+        Type.Literal('accounts'),
+        Type.Literal('project'),
+        Type.Literal('person'),
+    ]),
+    name: Type.String({ maxLength: 100_000 }),
+    serves: Type.String({ maxLength: 100_000 }),
+    lines: Type.String({ maxLength: 1_000_000 }),
+    state: Type.Optional(
+        Type.Union([
+            Type.Literal('waiting'),
+            Type.Literal('kept'),
+            Type.Literal('refused'),
+            Type.Literal('removed'),
+        ])
+    ),
+    portraits: Type.Optional(Type.String({ maxLength: 10_000_000 })),
+    trial: Type.Optional(Type.Union([Type.String({ maxLength: 1_000_000 }), Type.Null()])),
+    revision: Type.Optional(Type.Integer({ minimum: 1 })),
+    created_at: optionalTimestamp,
+    updated_at: optionalTimestamp,
+})
+
+/**
+ * One project guideline as the archive carries it: the rule itself, its
+ * topic and source, the words it came from, and the posts it comes from.
+ * The conversation it was said in is not carried. Channels are named so that a
+ * rule meant for one of them is left out on import, never widened to all.
+ */
+export const projectArchiveGuidelineRowSchema = Type.Object({
+    id: Type.String({ minLength: 1, maxLength: 255 }),
+    topic: Type.String({ minLength: 1, maxLength: 100 }),
+    statement: Type.String({ minLength: 1, maxLength: 10_000 }),
+    channel_ids: Type.Optional(Type.Union([Type.String(), Type.Null()])),
+    source: Type.Union([Type.Literal('assistant'), Type.Literal('studio'), Type.Literal('api')]),
+    basis: Type.Optional(Type.Union([Type.String({ maxLength: 300 }), Type.Null()])),
+    origins: Type.Optional(Type.Union([Type.String({ maxLength: 1_000_000 }), Type.Null()])),
+    revision: Type.Optional(Type.Integer({ minimum: 1 })),
+    created_at: optionalTimestamp,
+    updated_at: optionalTimestamp,
+})
+
 export type ProjectArchiveTagRow = Static<typeof projectArchiveTagRowSchema>
 export type ProjectArchiveSignatureRow = Static<typeof projectArchiveSignatureRowSchema>
 export type ProjectArchivePostRow = Static<typeof projectArchivePostRowSchema>
 export type ProjectArchivePostTagRow = Static<typeof projectArchivePostTagRowSchema>
 export type ProjectArchiveMediaAssetRow = Static<typeof projectArchiveMediaAssetRowSchema>
+export type ProjectArchiveSourceRow = Static<typeof projectArchiveSourceRowSchema>
+export type ProjectArchiveMethodRow = Static<typeof projectArchiveMethodRowSchema>
+export type ProjectArchiveGuidelineRow = Static<typeof projectArchiveGuidelineRowSchema>
 
 function schemaIssuesOf(
     validator: {
@@ -231,6 +327,9 @@ const signatureValidator = Schema.Compile(projectArchiveSignatureRowSchema)
 const postValidator = Schema.Compile(projectArchivePostRowSchema)
 const postTagValidator = Schema.Compile(projectArchivePostTagRowSchema)
 const mediaAssetValidator = Schema.Compile(projectArchiveMediaAssetRowSchema)
+const sourceValidator = Schema.Compile(projectArchiveSourceRowSchema)
+const methodValidator = Schema.Compile(projectArchiveMethodRowSchema)
+const guidelineValidator = Schema.Compile(projectArchiveGuidelineRowSchema)
 
 export function validateProjectArchiveManifest(
     value: unknown
@@ -301,6 +400,24 @@ export function validateProjectArchiveMediaAssetRows(
     value: unknown
 ): ValidationResult<ProjectArchiveMediaAssetRow[]> {
     return validateRows(value, mediaAssetValidator, 'mediaAssets')
+}
+
+export function validateProjectArchiveSourceRows(
+    value: unknown
+): ValidationResult<ProjectArchiveSourceRow[]> {
+    return validateRows(value, sourceValidator, 'sources')
+}
+
+export function validateProjectArchiveMethodRows(
+    value: unknown
+): ValidationResult<ProjectArchiveMethodRow[]> {
+    return validateRows(value, methodValidator, 'methods')
+}
+
+export function validateProjectArchiveGuidelineRows(
+    value: unknown
+): ValidationResult<ProjectArchiveGuidelineRow[]> {
+    return validateRows(value, guidelineValidator, 'guidelines')
 }
 
 /** The slice of `project.json` an import reads: a name and a time zone. */

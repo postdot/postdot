@@ -1,8 +1,8 @@
 import * as Clipboard from 'expo-clipboard'
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { ActivityIndicator, Linking, Pressable, Text, TextInput, View } from 'react-native'
 
-import { isAuthenticationError } from '../../lib/api'
+import { isAuthenticationError, MobileApiError } from '../../lib/api'
 import { askBefore } from '../../lib/ask'
 import { readSignInWays } from '../../lib/browser-sign-in'
 import type { ProjectSource } from '../../lib/project-sources'
@@ -11,7 +11,9 @@ import {
     addReadable,
     connectWithKey,
     disconnect,
-    findReadable,
+    findDriveFiles,
+    findGithubPage,
+    findNotionPage,
     pollDevice,
     readServices,
     repositoryAddress,
@@ -90,12 +92,17 @@ export function ServicePanel({
             setBusy(false)
         }
     }
-    const add = (
+    const add = async (
         to: Pick<ServiceConnection, 'id' | 'service'>,
-        ...items: readonly Pick<Readable, 'id' | 'address'>[]
-    ) =>
-        run(async () => {
-            for (const item of items)
+        ...items: readonly (Pick<Readable, 'id' | 'address'> & { readonly name?: string })[]
+    ) => {
+        setBusy(true)
+        setProblem(null)
+        const notAdded: string[] = []
+        let why = ''
+        let addedAny = false
+        for (const [index, item] of items.entries()) {
+            try {
                 await addReadable(
                     connection!,
                     project.id,
@@ -103,8 +110,31 @@ export function ServicePanel({
                     item.id,
                     sources.find(({ address }) => same(address, item.address))
                 )
-            onGiven?.()
-        })
+                addedAny = true
+            } catch (caught) {
+                if (isAuthenticationError(caught)) {
+                    void expireSession()
+                    break
+                }
+                notAdded.push(item.name ?? item.id)
+                why = serviceRefusal(service, caught, say)
+                // The project limit ends the round; any other failure skips only this
+                // file and goes on with the next ones.
+                if (caught instanceof MobileApiError && caught.code === 'source_limit_reached') {
+                    for (const rest of items.slice(index + 1)) notAdded.push(rest.name ?? rest.id)
+                    break
+                }
+            }
+        }
+        if (addedAny) onGiven?.()
+        if (notAdded.length > 0)
+            setProblem(
+                items.length === 1
+                    ? why
+                    : `${why} ${say('drive_not_added_message', { names: notAdded.join(', ') })}`
+            )
+        setBusy(false)
+    }
     async function connected() {
         const now = await readServices(connection!, project.id)
         setAgain(false)
@@ -187,15 +217,15 @@ export function ServicePanel({
                     onLook={() => void query.refresh()}
                 />
             )}
-            {active && about === undefined ? (
+            {held !== undefined && about === undefined ? (
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                    {service === 'google-drive' ? null : (
+                    {active && service !== 'google-drive' ? (
                         <ActionButton
                             variant="ghost"
                             label={say('service_other_key_button')}
                             onPress={() => setAgain(true)}
                         />
-                    )}
+                    ) : null}
                     <ActionButton
                         variant="ghost"
                         label={say('service_disconnect_button')}
@@ -413,9 +443,10 @@ function InStudio({
     const { say, t, connection } = useApp()
     const grant = held?.state === 'active' ? `${held.id}:${held.expiresAt}` : null
     /** What the connection was when the person left; undefined while nobody is waited for. */
-    const [left, setLeft] = useState<string | null | undefined>(undefined)
+    const [left, setLeft] = useState<{ readonly grant: string | null } | undefined>(undefined)
+    const [problem, setProblem] = useState<string | null>(null)
     const waiting = left !== undefined
-    const approved = waiting && grant !== null && grant !== left
+    const approved = waiting && grant !== null && grant !== left.grant
     const look = useEffectEvent(onLook)
     const tell = useEffectEvent(() => {
         setLeft(undefined)
@@ -429,6 +460,20 @@ function InStudio({
     useEffect(() => {
         if (approved) tell()
     }, [approved])
+    // The phone gets no expiry from the server here: waiting ends after fifteen
+    // minutes, when an approval in Studio would have completed or been refused.
+    const refuse = useEffectEvent(() =>
+        say('service_refused_message', { service: serviceNames['google-drive'] })
+    )
+    useEffect(() => {
+        if (left === undefined) return
+        const waited = left
+        const timer = setTimeout(() => {
+            setLeft(current => (current === waited ? undefined : current))
+            setProblem(current => (current === null ? refuse() : current))
+        }, 15 * 60_000)
+        return () => clearTimeout(timer)
+    }, [left])
     async function open() {
         try {
             const studio =
@@ -436,13 +481,15 @@ function InStudio({
             await Linking.openURL(
                 `${studio}/dashboard/projects/${encodeURIComponent(project.id)}/bots?service=google-drive`
             )
-            setLeft(grant)
+            setProblem(null)
+            setLeft({ grant })
         } catch {
             showToast(t('pub_action_failed'))
         }
     }
     return (
         <View style={{ gap: 12 }}>
+            {problem === null ? null : <Trouble>{problem}</Trouble>}
             {waiting ? (
                 <Words>{say('drive_studio_message')}</Words>
             ) : children === undefined ? null : (
@@ -504,8 +551,31 @@ function WithCode({
             timer = setTimeout(
                 () =>
                     void check(code)
-                        // The network blinked: the code still stands.
-                        .catch(() => (Date.now() < code.expiresAt ? Date.now() + 5_000 : null))
+                        .catch((caught: unknown) => {
+                            // A flow the server no longer knows, or a definite refusal, ends
+                            // the waiting. A network failure (no answer, timeout) or an
+                            // unavailable answer (5xx) retries: the code still stands.
+                            if (
+                                caught instanceof MobileApiError &&
+                                caught.status >= 400 &&
+                                caught.status < 500 &&
+                                caught.status !== 429
+                            ) {
+                                setCode(null)
+                                setProblem(
+                                    caught.code === 'not_found'
+                                        ? say(studioKey('github_code_refused_message'))
+                                        : serviceRefusal('github', caught, say)
+                                )
+                                return null
+                            }
+                            if (Date.now() >= code.expiresAt) {
+                                setCode(null)
+                                setProblem(say(studioKey('github_code_expired_message')))
+                                return null
+                            }
+                            return Date.now() + 5_000
+                        })
                         .then(next => {
                             if (!over && next !== null) wait(next)
                         }),
@@ -595,17 +665,43 @@ function Choose({
     const { say, t, theme, locale, connection } = useApp()
     const [words, setWords] = useState('')
     const [found, setFound] = useState<readonly Readable[] | null>(null)
+    const [nextPage, setNextPage] = useState<number | null>(null)
+    const [nextCursor, setNextCursor] = useState<string | null>(null)
+    const [shownCount, setShownCount] = useState(40)
+    const [moreBusy, setMoreBusy] = useState(false)
     const [problem, setProblem] = useState<string | null>(null)
+    const failedPage = useRef<number | null>(null)
     const github = service === 'github'
     const drive = service === 'google-drive'
     const whole = github || drive
-    // GitHub and Google Drive give their whole list; Notion is asked for a title, once the typing pauses.
+    // GitHub pages are asked as they are needed; Notion pages by title, once the typing pauses.
     const asked = whole ? '' : words.trim()
+    const shown = (found ?? []).filter(
+        ({ name }) => !whole || name.toLowerCase().includes(words.trim().toLowerCase())
+    )
     const look = useEffectEvent(async (current: () => boolean) => {
         try {
-            const items = await findReadable(connection!, project.id, held, asked)
-            if (!current()) return
-            setFound(items)
+            if (github) {
+                const first = await findGithubPage(connection!, project.id, held, 1)
+                if (!current()) return
+                failedPage.current = null
+                setFound(first.items)
+                setNextPage(first.nextPage)
+                setNextCursor(null)
+            } else if (drive) {
+                const items = await findDriveFiles(connection!, project.id, held)
+                if (!current()) return
+                setFound(items)
+                setNextPage(null)
+                setNextCursor(null)
+            } else {
+                const first = await findNotionPage(connection!, project.id, held, asked)
+                if (!current()) return
+                setFound(first.items)
+                setNextPage(null)
+                setNextCursor(first.nextCursor)
+            }
+            setShownCount(40)
             setProblem(null)
         } catch (caught) {
             if (current()) setProblem(serviceRefusal(service, caught, say))
@@ -613,15 +709,49 @@ function Choose({
     })
     useEffect(() => {
         let over = false
+        failedPage.current = null
         const timer = setTimeout(() => void look(() => !over), whole ? 0 : 400)
         return () => {
             over = true
             clearTimeout(timer)
         }
     }, [asked, held.id, held.expiresAt, whole])
-    const shown = (found ?? []).filter(
-        ({ name }) => !whole || name.toLowerCase().includes(words.trim().toLowerCase())
-    )
+    async function fetchNextPage() {
+        if (moreBusy) return
+        setMoreBusy(true)
+        try {
+            if (github && nextPage !== null) {
+                const page = await findGithubPage(connection!, project.id, held, nextPage)
+                failedPage.current = null
+                setFound(current => [...(current ?? []), ...page.items])
+                setNextPage(page.nextPage)
+            } else if (!whole && nextCursor !== null) {
+                const page = await findNotionPage(connection!, project.id, held, asked, nextCursor)
+                setFound(current => [...(current ?? []), ...page.items])
+                setNextCursor(page.nextCursor)
+            }
+            setProblem(null)
+        } catch (caught) {
+            if (github) failedPage.current = nextPage
+            setProblem(serviceRefusal(service, caught, say))
+        } finally {
+            setMoreBusy(false)
+        }
+    }
+    const loadNext = useEffectEvent(() => fetchNextPage())
+    // A typed name may be on a GitHub page that was not asked yet: ask on, without
+    // retrying on its own a page that just failed (the button still retries it).
+    useEffect(() => {
+        if (!github || words.trim() === '' || nextPage === null || found === null || moreBusy)
+            return
+        if (failedPage.current === nextPage || shown.length > 0) return
+        void loadNext()
+    }, [github, words, nextPage, found, moreBusy, shown.length])
+    const hasMore = shown.length > shownCount || nextPage !== null || nextCursor !== null
+    function more() {
+        setShownCount(count => count + 40)
+        if (shown.length <= shownCount) void fetchNextPage()
+    }
     const label = say(github ? studioKey('github_find_label') : studioKey('notion_find_label'))
     const isHeld = (item: Readable) => {
         const source = sources.find(({ address }) => same(address, item.address))
@@ -667,7 +797,7 @@ function Choose({
             )}
             {problem === null ? null : <Trouble>{problem}</Trouble>}
             {found === null && problem === null ? <LoadingRow label={t('common_loading')} /> : null}
-            {shown.slice(0, 40).map(item => {
+            {shown.slice(0, shownCount).map(item => {
                 const isRead = isHeld(item)
                 return (
                     <View
@@ -687,9 +817,9 @@ function Choose({
                                 fontSize: 16,
                                 ...contentTextStyle(item.name),
                             }}>
-                            {item.name}
+                            {item.gone === true ? say('drive_file_gone_label') : item.name}
                         </Text>
-                        {isRead || item.unreadable === true ? (
+                        {item.gone === true ? null : isRead || item.unreadable === true ? (
                             <Words muted small>
                                 {say(
                                     isRead
@@ -709,7 +839,16 @@ function Choose({
                     </View>
                 )
             })}
-            {found !== null && shown.length === 0 && words.trim() !== '' ? (
+            {hasMore ? (
+                <ActionButton
+                    variant="ghost"
+                    label={say('service_more_button')}
+                    loading={moreBusy}
+                    disabled={moreBusy}
+                    onPress={more}
+                />
+            ) : null}
+            {found !== null && shown.length === 0 && words.trim() !== '' && !hasMore ? (
                 <Words muted small>
                     {say('search_empty')}
                 </Words>

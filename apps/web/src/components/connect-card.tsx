@@ -169,7 +169,10 @@ function ServiceCard({
             (about === undefined ? row.createdAt >= askedAt : row === before)
     )
     // It answers once it is read: before that, the conversation could not use it.
-    const read = given.length > 0 && given.every(({ state }) => state !== 'reading')
+    // A failed first read is not usable either, so it never earns the done message.
+    const read =
+        given.length > 0 && given.every(({ state }) => state === 'ready' || state === 'partly_read')
+    const failed = given.some(({ state }) => state === 'failed')
     const names = given.map(source => source.name).join(', ')
     const tell = useEffectEvent(() => {
         setHere(false)
@@ -244,6 +247,21 @@ function ServiceCard({
                     </Problem>
                 ) : services.data === undefined || sources.data === undefined ? (
                     <Loading />
+                ) : given.length > 0 && failed && !choosing ? (
+                    <div className="space-y-1">
+                        {given.map(source => {
+                            const { problem, text } = sourceState(
+                                source,
+                                Intl.DateTimeFormat().resolvedOptions().timeZone,
+                                locale
+                            )
+                            return (
+                                <p key={source.id} className="text-sm text-muted-foreground">
+                                    {problem === null ? text : `${problem} ${text}`}
+                                </p>
+                            )
+                        })}
+                    </div>
                 ) : given.length > 0 && !choosing ? (
                     <Done name={names}>
                         {given.map(source => {
