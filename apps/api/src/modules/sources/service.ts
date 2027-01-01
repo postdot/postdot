@@ -29,6 +29,7 @@ export class ServiceError extends Error {
             | 'source_limit_reached'
             | 'source_exists'
             | 'too_large'
+            | 'access_denied'
     ) {
         super(code)
     }

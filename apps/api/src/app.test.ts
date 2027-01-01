@@ -2158,6 +2158,8 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/media/uploads/{intentId}',
                 '/api/projects/{projectId}/media/uploads/{intentId}/finalize',
                 '/api/projects/{projectId}/media/imports/url',
+                '/api/projects/{projectId}/media/imports/google-drive/authorize',
+                '/api/projects/{projectId}/media/imports/google-drive/{importId}',
                 '/api/settings/media',
                 '/api/projects/{projectId}/media/retention',
                 '/api/projects/{projectId}/media/{assetId}/retention',

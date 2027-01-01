@@ -30,6 +30,8 @@ export const everydayOperationIds: ReadonlySet<string> = new Set([
     'createIdea',
     'listProjectMedia',
     'importMediaFromUrl',
+    'startGoogleDriveMediaImport',
+    'getGoogleDriveMediaImport',
     'listImageDesigns',
     'composeImageDesign',
     'changeImageDesign',

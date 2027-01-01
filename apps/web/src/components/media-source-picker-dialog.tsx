@@ -1,6 +1,6 @@
 import type { MediaImportSource } from '@postdot/client'
 import { Alert, AlertDescription } from '@postdot/ui/components/alert'
-import { Button } from '@postdot/ui/components/button'
+import { Button, buttonVariants } from '@postdot/ui/components/button'
 import {
     Dialog,
     DialogContent,
@@ -15,9 +15,18 @@ import { FolderOpenIcon } from '@solar-icons/react/linear/folder-open'
 import { GalleryAddIcon } from '@solar-icons/react/linear/gallery-add'
 import { LinkIcon } from '@solar-icons/react/linear/link'
 import { UploadIcon } from '@solar-icons/react/linear/upload'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 
+import { GoogleDriveIcon } from '@/components/sources/google-drive-panel'
 import * as m from '@/paraglide/messages.js'
+
+export interface MediaDriveImportFileView {
+    readonly id: string
+    readonly title: string | null
+    readonly state: 'waiting' | 'copying' | 'ready' | 'failed'
+    /** A finished sentence for a refused file, resolved by the caller. */
+    readonly problem: string | null
+}
 
 export interface MediaSourcePickerDialogProps {
     readonly open: boolean
@@ -31,6 +40,14 @@ export interface MediaSourcePickerDialogProps {
     readonly onWebcam: () => void
     readonly onImportUrl: (url: string) => Promise<void>
     readonly onBlankMeme?: () => void
+    readonly onGoogleDrive?: () => void
+    readonly googleDrivePending?: boolean
+    readonly googleDriveWaiting?: boolean
+    readonly googleDriveBlockedUrl?: string | null
+    readonly onGoogleDriveBlockedFollowed?: () => void
+    readonly googleDriveError?: string | null
+    readonly googleDriveFiles?: readonly MediaDriveImportFileView[]
+    readonly googleDriveSetup?: ReactNode
 }
 
 export function MediaSourcePickerDialog({
@@ -45,6 +62,14 @@ export function MediaSourcePickerDialog({
     onWebcam,
     onImportUrl,
     onBlankMeme,
+    onGoogleDrive,
+    googleDrivePending = false,
+    googleDriveWaiting = false,
+    googleDriveBlockedUrl = null,
+    onGoogleDriveBlockedFollowed,
+    googleDriveError = null,
+    googleDriveFiles = [],
+    googleDriveSetup,
 }: MediaSourcePickerDialogProps) {
     const [selectedSource, setSelectedSource] = useState<MediaImportSource['id'] | null>(null)
     const [url, setUrl] = useState('')
@@ -59,6 +84,9 @@ export function MediaSourcePickerDialog({
     const hasDeviceSource = sources.some(source => source.id === 'device')
     const hasWebcamSource = sources.some(source => source.id === 'webcam')
     const hasUrlSource = sources.some(source => source.id === 'url')
+    const hasDriveSource =
+        onGoogleDrive !== undefined && sources.some(source => source.id === 'google-drive')
+    const driveBusy = googleDrivePending || googleDriveWaiting
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -139,6 +167,28 @@ export function MediaSourcePickerDialog({
                             </span>
                         </Button>
                     ) : null}
+                    {hasDriveSource ? (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            disabled={disabled || driveBusy}
+                            data-media-source="google-drive"
+                            aria-pressed={googleDriveWaiting}
+                            className="h-auto min-w-0 w-full justify-start gap-3 px-3 py-3 text-start"
+                            onClick={onGoogleDrive}>
+                            <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
+                                <GoogleDriveIcon />
+                            </span>
+                            <span className="min-w-0 whitespace-normal break-words">
+                                <span className="block text-sm font-medium">
+                                    {m.media_source_google_drive_label()}
+                                </span>
+                                <span className="block text-xs text-muted-foreground">
+                                    {m.media_source_google_drive_description()}
+                                </span>
+                            </span>
+                        </Button>
+                    ) : null}
                     {onBlankMeme !== undefined ? (
                         <Button
                             type="button"
@@ -171,6 +221,61 @@ export function MediaSourcePickerDialog({
                         urlImportError={urlImportError}
                         urlImportPending={urlImportPending}
                     />
+                ) : null}
+
+                {googleDriveSetup !== undefined ? googleDriveSetup : null}
+                {googleDriveSetup === undefined &&
+                (googleDriveWaiting ||
+                    googleDriveFiles.length > 0 ||
+                    googleDriveError !== null ||
+                    googleDriveBlockedUrl !== null) ? (
+                    <div className="grid gap-3">
+                        {googleDriveWaiting && googleDriveFiles.length === 0 ? (
+                            <p role="status" className="text-sm text-muted-foreground">
+                                {m.media_drive_waiting_message()}
+                            </p>
+                        ) : null}
+                        {googleDriveBlockedUrl !== null ? (
+                            <div>
+                                <a
+                                    href={googleDriveBlockedUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className={buttonVariants({ size: 'lg' })}
+                                    onClick={() =>
+                                        setTimeout(() => onGoogleDriveBlockedFollowed?.())
+                                    }>
+                                    {m.service_open_keys_button({ service: 'Google' })}
+                                </a>
+                            </div>
+                        ) : null}
+                        {googleDriveFiles.length > 0 ? (
+                            <ul
+                                className="grid gap-1"
+                                aria-label={m.media_source_google_drive_label()}>
+                                {googleDriveFiles.map(file => (
+                                    <li
+                                        key={file.id}
+                                        className="flex min-h-9 items-center gap-3 px-1 py-1"
+                                        data-drive-import-file={file.id}>
+                                        <span className="min-w-0 truncate text-sm">
+                                            <bdi>{file.title ?? m.drive_file_gone_label()}</bdi>
+                                        </span>
+                                        <span className="ms-auto shrink-0 text-xs text-muted-foreground">
+                                            {file.state === 'copying'
+                                                ? m.media_drive_copying_label()
+                                                : file.problem}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : null}
+                        {googleDriveError !== null ? (
+                            <Alert variant="destructive">
+                                <AlertDescription>{googleDriveError}</AlertDescription>
+                            </Alert>
+                        ) : null}
+                    </div>
                 ) : null}
             </DialogContent>
         </Dialog>

@@ -1,3 +1,4 @@
+// cspell:words onglet fichiers copiés réessayer répondu terminé Vous pouvez fermer sont dans
 import { projectSourceLimits, serviceOfSource, type ProjectServiceId } from '@postdot/core'
 import type { AccessStore, ProjectSourceStore } from '@postdot/db'
 import { Type } from 'typebox'
@@ -8,6 +9,7 @@ import {
     widenAuthenticatedElysia,
 } from '../../plugins/auth'
 import { studioProjectPath } from '../assistant/tool-support'
+import type { DriveMediaImporter } from '../media/drive-import'
 import { errorResponse } from '../projects/models'
 import type { AuthenticatedElysia } from '../projects/types'
 import { repositoryPattern, type GitHubService } from './github'
@@ -68,6 +70,52 @@ const consent = Type.Literal(true, { description: notice })
 const path = '/api/projects/:projectId/services/github'
 const device = '/api/projects/:projectId/services/github/device'
 const item = '/api/projects/:projectId/services/github/:connectionId'
+/**
+ * The page a media import return ends on, in the tab Google came back to:
+ * it says the tab can close, and tries to close it. Fixed words only.
+ */
+function driveMediaReturnPage(accepted: boolean, language: string): string {
+    const french = language.toLowerCase().startsWith('fr')
+    const heading = french
+        ? accepted
+            ? 'Google a répondu.'
+            : 'Cet import ne s’est pas terminé.'
+        : accepted
+          ? 'Google answered.'
+          : 'This import did not finish.'
+    const text = french
+        ? accepted
+            ? 'Vous pouvez fermer cet onglet. Vos fichiers sont copiés dans Postdot.'
+            : 'Vous pouvez fermer cet onglet et réessayer dans Postdot.'
+        : accepted
+          ? 'You can close this tab. Your files are being copied into Postdot.'
+          : 'You can close this tab and try again in Postdot.'
+    return `<!doctype html>
+<html lang="${french ? 'fr' : 'en'}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Postdot</title>
+<style>
+body { font-family: system-ui, sans-serif; margin: 0; min-height: 100dvh; display: grid; place-items: center; background: #f4f4f4; color: #1c1c1c; }
+main { max-width: 26rem; padding: 1.5rem; text-align: center; }
+h1 { font-size: 1.125rem; font-weight: 600; margin: 0 0 0.5rem; }
+p { font-size: 0.875rem; line-height: 1.5; margin: 0; }
+@media (prefers-color-scheme: dark) {
+body { background: #171717; color: #f4f4f4; }
+}
+</style>
+</head>
+<body>
+<main>
+<h1>${heading}</h1>
+<p>${text}</p>
+</main>
+<script>window.close()</script>
+</body>
+</html>`
+}
+
 const denied = { error: { code: 'forbidden', message: 'Permission required.' } }
 const unavailable = { error: { code: 'unavailable', message: 'The service is unavailable.' } }
 
@@ -76,6 +124,7 @@ export function registerServiceRoutes<const Routes extends Record<string, unknow
     options: {
         github: GitHubService | undefined
         drive: DriveService | undefined
+        driveImporter?: DriveMediaImporter
         slack: SlackService | undefined
         notion: NotionService | undefined
         access: AccessStore
@@ -778,12 +827,43 @@ export function registerServiceRoutes<const Routes extends Record<string, unknow
                 set.headers['cache-control'] = 'no-store'
                 set.headers['referrer-policy'] = 'no-referrer'
                 if (!session) return status(403, denied)
+                const url = new URL(request.url)
+                const mediaImport = options.drive
+                    ? await options.drive.importId(url).catch(() => null)
+                    : null
+                if (mediaImport !== null) {
+                    let accepted = false
+                    try {
+                        if (options.driveImporter !== undefined) {
+                            await options.driveImporter.finish(url, user.id, session.id, project =>
+                                editor(project, user.id)
+                            )
+                            accepted = true
+                        } else if (options.drive !== undefined) {
+                            await options.drive.finishMedia(url, user.id, session.id, project =>
+                                editor(project, user.id)
+                            )
+                        }
+                    } catch {
+                        accepted = false
+                    }
+                    return new Response(
+                        driveMediaReturnPage(
+                            accepted,
+                            request.headers.get('accept-language') ?? ''
+                        ),
+                        {
+                            headers: {
+                                'content-type': 'text/html; charset=utf-8',
+                                'cache-control': 'no-store',
+                                'referrer-policy': 'no-referrer',
+                            },
+                        }
+                    )
+                }
                 const result = await drive(async service => {
-                    const finished = await service.finish(
-                        new URL(request.url),
-                        user.id,
-                        session.id,
-                        project => editor(project, user.id)
+                    const finished = await service.finish(url, user.id, session.id, project =>
+                        editor(project, user.id)
                     )
                     await addDrivePicked(service, finished, user.id)
                     return finished

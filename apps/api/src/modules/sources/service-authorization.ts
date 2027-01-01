@@ -13,13 +13,16 @@ const digest = async (state: string) =>
     Buffer.from(await digestAuthorizationState(state)).toString('hex')
 
 interface Flow {
-    readonly session: string
+    /** Null when an agent or the phone started the flow: the browser session that finishes it is checked by person instead. */
+    readonly session: string | null
     readonly clientId: string
     readonly state: string
     readonly callbackUri: string
     readonly verifier: string
     /** The connection that is given again. */
     readonly connectionId?: string | undefined
+    /** A media import waiting for its picks, never a connection: see the Google Drive media import. */
+    readonly importId?: string | undefined
 }
 
 export function serviceAuthorization(
@@ -45,11 +48,12 @@ export function serviceAuthorization(
         async start(
             project: string,
             user: string,
-            session: string,
+            session: string | null,
             connectionId: string | undefined,
             clientId: string,
             scopes: string[],
-            additionalParameters: Record<string, string>
+            additionalParameters: Record<string, string>,
+            importId?: string
         ) {
             const flow = await createAuthorizationRequest({
                 authorizationServer,
@@ -74,9 +78,26 @@ export function serviceAuthorization(
                     state: flow.state,
                     callbackUri: flow.callbackUri,
                     verifier: flow.codeVerifier,
+                    ...(importId === undefined ? {} : { importId }),
                 }),
             })
             return { authorizationUrl: flow.url.href, expiresAt }
+        },
+        /** The media import a return belongs to, without consuming it: the return ends on its own page, not in Studio. */
+        async importId(url: URL): Promise<string | null> {
+            const state = url.searchParams.get('state')
+            if (!state) return null
+            const pending = await store.pending(service, await digest(state))
+            if (!pending) return null
+            try {
+                return await store.locked(pending.project_id, service, pending.id, async record => {
+                    if (record.row?.state !== 'pending') return null
+                    const data = JSON.parse(await record.read()) as Flow
+                    return data.state === state ? (data.importId ?? null) : null
+                })
+            } catch {
+                return null
+            }
         },
         async finish(
             url: URL,
@@ -97,7 +118,7 @@ export function serviceAuthorization(
                 const data = JSON.parse(await record.read()) as Flow
                 if (
                     row.connected_by !== user ||
-                    data.session !== session ||
+                    (data.session !== null && data.session !== session) ||
                     data.callbackUri !== callback.href ||
                     data.state !== state
                 )

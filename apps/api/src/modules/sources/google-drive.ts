@@ -24,6 +24,14 @@ const server = {
     authorizationEndpoint: 'https://accounts.google.com/o/oauth2/v2/auth',
     tokenEndpoint: 'https://oauth2.googleapis.com/token',
 }
+/** A grant made only for one media import: held in memory until its copies finish, then dropped. */
+export interface DriveMediaGrant {
+    access: string
+    refresh: string | null
+    refreshUntil: number | null
+    expires: number
+}
+
 export const driveCallback = '/api/services/google-drive/callback'
 export const filePattern = '^[a-zA-Z0-9_-]{1,256}$'
 const validId = new RegExp(filePattern, 'u')
@@ -85,6 +93,7 @@ export function createDriveService(
     options: ServiceOptions & { apiOrigin: string; webOrigin: string }
 ) {
     const { now, request, json } = serviceNetwork(options)
+    const injectedFetcher = options.fetcher
     const auth = serviceAuthorization(store, service, server, driveCallback, options, now)
     const host = auth.callback.hostname
     /** Google sends nobody back to an address without a domain name and https, save on one's own machine. */
@@ -210,6 +219,91 @@ export function createDriveService(
         if (file.tooLarge) throw new ServiceError('too_large')
         return file
     }
+    /** Renews the one-import grant in place when it is spent, so a long copy keeps its access. */
+    async function freshMediaAccess(held: DriveMediaGrant, force = false) {
+        if (!force && held.expires > now() + 60_000) return held.access
+        if (!held.refresh || (held.refreshUntil !== null && held.refreshUntil <= now()))
+            throw new ServiceError('reconnect')
+        const clientId = await store.client(service)
+        if (!clientId) throw new ServiceError('reconnect')
+        const data = await exchange(clientId, {
+            grant_type: 'refresh_token',
+            refresh_token: held.refresh,
+        })
+        if (
+            [
+                'bad_refresh_token',
+                'incorrect_client_credentials',
+                'invalid_grant',
+                'invalid_client',
+                'access_denied',
+                'revoked',
+                'expired_token',
+            ].includes(String(data.error))
+        )
+            throw new ServiceError('reconnect')
+        const renewed = grant(
+            {
+                ...data,
+                refresh_token: data.refresh_token ?? held.refresh,
+                scope: data.scope ?? scope,
+                previousExpiry: held.refreshUntil ?? undefined,
+            } as Json,
+            now()
+        )
+        held.access = renewed.secret.access
+        held.refresh = renewed.secret.refresh
+        held.refreshUntil = renewed.secret.refreshUntil
+        held.expires = renewed.expires ?? held.expires
+        return held.access
+    }
+    async function mediaSend(
+        grant: DriveMediaGrant,
+        url: string,
+        signal: AbortSignal | undefined,
+        stream: boolean
+    ) {
+        for (let attempt = 0; ; attempt += 1) {
+            const access = await freshMediaAccess(grant, attempt > 0)
+            let response: Response
+            try {
+                if (!stream) {
+                    response = await request(url, {
+                        headers: { authorization: 'Bearer ' + access },
+                        ...(signal ? { signal } : {}),
+                    })
+                } else if (injectedFetcher) {
+                    response = await injectedFetcher(url, {
+                        headers: { authorization: 'Bearer ' + access },
+                        redirect: 'error',
+                        ...(signal ? { signal } : {}),
+                    })
+                } else {
+                    // A download can be far larger than the JSON limit the controlled
+                    // fetcher buffers: stream it from the fixed Google host instead.
+                    // The import bounds it by size and by time without progress.
+                    response = await fetch(url, {
+                        headers: { authorization: 'Bearer ' + access },
+                        ...(signal ? { signal } : {}),
+                    })
+                }
+            } catch (error) {
+                if (error instanceof ServiceError) throw error
+                throw new ServiceError('unavailable')
+            }
+            if (response.status === 401) {
+                if (attempt === 0) continue
+                throw new ServiceError('invalid_token')
+            }
+            return response
+        }
+    }
+    async function mediaStatus(response: Response) {
+        if (response.status === 404) throw new ServiceError('not_found')
+        if (response.status === 403) throw new ServiceError('access_denied')
+        if (!response.ok) throw new ServiceError('unavailable')
+        return response
+    }
     async function selection(access: string, id: string) {
         try {
             const file = await metadata(access, id)
@@ -291,6 +385,115 @@ export function createDriveService(
                 }
             )
             return { ...result, picked }
+        },
+        /** The media import a return belongs to, when it is one: its tab ends on a closing page. */
+        importId(url: URL) {
+            return auth.importId(url)
+        },
+        async startMedia(
+            project: string,
+            user: string,
+            session: string | null,
+            importId: string,
+            contentTypes: readonly string[]
+        ) {
+            const { clientId } = await settings()
+            if (!addressAccepted || !clientId) throw new ServiceError('not_configured')
+            return auth.start(
+                project,
+                user,
+                session,
+                undefined,
+                clientId,
+                [scope],
+                {
+                    access_type: 'offline',
+                    prompt: 'consent',
+                    trigger_onepick: 'true',
+                    allow_multiple: 'true',
+                    mimetypes: contentTypes.join(','),
+                },
+                importId
+            )
+        },
+        async finishMedia(
+            url: URL,
+            user: string,
+            session: string,
+            allowed: (project: string) => Promise<boolean>
+        ) {
+            let picked: string[] = []
+            let held: DriveMediaGrant | null = null
+            let importId = ''
+            const result = await auth.finish(
+                url,
+                user,
+                session,
+                allowed,
+                async (project, flow, code) => {
+                    picked = [...new Set(url.searchParams.get('picked_file_ids')?.split(',') ?? [])]
+                    if (
+                        !flow.importId ||
+                        !picked.length ||
+                        picked.length > projectSourceLimits.maxSourcesPerProject ||
+                        picked.some(id => !validId.test(id))
+                    )
+                        throw new ServiceError('refused')
+                    const data = await exchange(flow.clientId, {
+                        grant_type: 'authorization_code',
+                        code,
+                        code_verifier: flow.verifier,
+                        redirect_uri: auth.callback.href,
+                    })
+                    if (data.error) throw new ServiceError('refused')
+                    const { secret, expires } = grant(data, now())
+                    held = {
+                        access: secret.access,
+                        refresh: secret.refresh,
+                        refreshUntil: secret.refreshUntil,
+                        expires: expires ?? now(),
+                    }
+                    importId = flow.importId
+                    return flow.importId
+                }
+            )
+            return { project: result.project, importId, picked, grant: held! }
+        },
+        async mediaMetadata(grant: DriveMediaGrant, id: string, signal?: AbortSignal) {
+            if (!validId.test(id)) throw new ServiceError('not_found')
+            const response = await mediaStatus(
+                await mediaSend(
+                    grant,
+                    files + id + '?supportsAllDrives=true&fields=id,name,mimeType,trashed,size',
+                    signal,
+                    false
+                )
+            )
+            const data = await json(response)
+            if (data.id !== id || data.trashed) throw new ServiceError('not_found')
+            const title =
+                typeof data.name === 'string' && !data.name.includes(grant.access)
+                    ? data.name.trim().slice(0, 160)
+                    : ''
+            const size = Number(data.size)
+            return {
+                title: title || 'Google Drive',
+                mime: String(data.mimeType),
+                size: Number.isFinite(size) && size > 0 ? size : null,
+            }
+        },
+        async mediaOpen(grant: DriveMediaGrant, id: string, signal: AbortSignal) {
+            if (!validId.test(id)) throw new ServiceError('not_found')
+            const response = await mediaStatus(
+                await mediaSend(
+                    grant,
+                    files + id + '?alt=media&supportsAllDrives=true',
+                    signal,
+                    true
+                )
+            )
+            if (response.body === null) throw new ServiceError('unavailable')
+            return response.body
         },
         files(project: string, id: string, user: string) {
             return use(

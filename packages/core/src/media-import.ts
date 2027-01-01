@@ -1,4 +1,4 @@
-export const mediaImportSourceIds = ['device', 'webcam', 'url'] as const
+export const mediaImportSourceIds = ['device', 'webcam', 'url', 'google-drive'] as const
 
 export type MediaImportSourceId = (typeof mediaImportSourceIds)[number]
 
@@ -27,5 +27,10 @@ export const mediaImportSourceDefinitions: Readonly<
         id: 'url',
         transfer: 'server',
         requiresAuthentication: false,
+    },
+    'google-drive': {
+        id: 'google-drive',
+        transfer: 'server',
+        requiresAuthentication: true,
     },
 }

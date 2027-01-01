@@ -1513,6 +1513,17 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     { operationId: 'getProjectMedia' },
     { operationId: 'getProjectMediaUsage' },
     { operationId: 'importMediaFromUrl', openWorld: true },
+    {
+        operationId: 'startGoogleDriveMediaImport',
+        openWorld: true,
+        guidance:
+            'Starts a Google Drive media import. Give the person the authorizationUrl to open in a browser signed in to Postdot as the same person: they choose pictures and videos there, nothing is shared with the project. Then follow it with getGoogleDriveMediaImport.',
+    },
+    {
+        operationId: 'getGoogleDriveMediaImport',
+        guidance:
+            'Follows a Google Drive media import started earlier. Ready files carry their media; failed files carry why.',
+    },
     { operationId: 'requestMediaDeletion', destructive: true },
     { operationId: 'requestMediaDeletions', destructive: true },
     { operationId: 'restoreProjectMedia' },
