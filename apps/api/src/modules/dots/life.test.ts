@@ -163,6 +163,76 @@ describe('one conversation', () => {
         expect(await world.server.life.retry(world.ada.id, dotId)).toBe(false)
     })
 
+    test('a wake-up whose turn the model would not carry waits, is spaced out, and is taken at recovery', async () => {
+        await world.rows.happened(dotId, {
+            id: 'wake:probe:1',
+            kind: 'wake',
+            projectId: null,
+            subject: 'look at the frost post',
+            body: 'The moment you chose came: "look at the frost post".',
+            outside: null,
+            happenedAt: world.clock,
+        })
+        world.mind = async () => {
+            throw new Error('provider down')
+        }
+        world.seen.length = 0
+        await world.server.life.pass()
+        await settle()
+        // Given back, not spent: the happening waits again and no line was written.
+        expect(await world.rows.waitingHappenings(dotId)).toHaveLength(1)
+        expect(await said()).toEqual(['dot: Hello, I am Jo. Who is Rainfall for?'])
+        const callsAfterFailure = world.seen.length
+        expect(callsAfterFailure).toBeGreaterThan(0)
+        // Within the first spacing, passes make no new call.
+        await world.later(5 * minute)
+        await world.later(4 * minute)
+        expect(world.seen.length).toBe(callsAfterFailure)
+        // After it, one more attempt; it fails again and the spacing grows.
+        await world.later(2 * minute)
+        expect(world.seen.length).toBeGreaterThan(callsAfterFailure)
+        expect(await world.rows.waitingHappenings(dotId)).toHaveLength(1)
+        const dot = await world.store.read(dotId)
+        expect(dot?.turnFailures).toBe(2)
+        expect(dot?.turnRetryAt).toBeGreaterThan(world.clock + 20 * minute)
+        // Recovery: one turn takes the waiting happening.
+        world.clock = dot!.turnRetryAt
+        world.mind = ({ turn }) => (turn.includes('look at the frost post') ? 'I looked.' : 'Here.')
+        const before = world.seen.length
+        await world.server.life.pass()
+        await settle()
+        expect(world.seen.length).toBeGreaterThan(before)
+        expect(await world.rows.waitingHappenings(dotId)).toEqual([])
+        expect((await world.store.read(dotId))?.turnFailures).toBe(0)
+    }, 30_000)
+
+    test('six hours of failures write one quiet notice, and no more', async () => {
+        await world.rows.happened(dotId, {
+            id: 'wake:probe:2',
+            kind: 'wake',
+            projectId: null,
+            subject: 'look at the frost post',
+            body: 'The moment you chose came: "look at the frost post".',
+            outside: null,
+            happenedAt: world.clock,
+        })
+        const notices = async () =>
+            (await lines()).filter(line => line.text === 'model_unreachable')
+        world.mind = async () => {
+            throw new Error('provider down')
+        }
+        await world.server.life.pass()
+        await settle()
+        expect(await notices()).toHaveLength(0)
+        // The spacing is covered by the test above; here the clock simply passes six hours
+        // of outage, the next attempt fails too, and the spaced-out begin says so, once.
+        await world.later(7 * hour)
+        expect(await notices()).toHaveLength(1)
+        await world.server.life.pass()
+        await settle()
+        expect(await notices()).toHaveLength(1)
+    }, 30_000)
+
     test('a first message that did not come is written again as the first', async () => {
         world.mind = () => ''
         dotId = (

@@ -166,7 +166,13 @@ export async function openDotWorld(
             }
             world.seen.push(seen)
             world.asked.resolve()
-            const reply = await world.mind(seen)
+            // A mind that throws is a provider that fails: answer 500, as one would.
+            let reply: Awaited<ReturnType<Mind>>
+            try {
+                reply = await world.mind(seen)
+            } catch {
+                return new Response('provider down', { status: 500 })
+            }
             const chunk = (delta: object, reason: string | null) =>
                 `data: ${JSON.stringify({
                     id: 'dot-fixture',

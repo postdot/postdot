@@ -168,6 +168,10 @@ export const ownTurnsGap = 10 * minute
 /** A turn is held this long at a time: a server that stops lets go of it by itself. */
 const hold = 90_000
 const attemptsMax = 3
+/** After a turn fails on the model, the next attempt waits this long, then longer. Durable. */
+const turnBackoff = [10 * minute, 30 * minute, hour, 3 * hour]
+/** Nothing could start for this long: one quiet notice says so, once per outage. */
+const outageNoticeAfter = 6 * hour
 /** What the model still reads of the conversation when its transcript is renewed. */
 const linesKept = 12
 /** The transcript is renewed after so many lines, or when a request grows past so many tokens. */
@@ -1599,6 +1603,22 @@ export function createDotLife(options: DotLifeOptions) {
         }
     }
 
+    /**
+     * Six hours of failures and still nothing could start: one quiet notice in the
+     * conversation, written by Postdot, once per outage. Claimed in the same commit as the
+     * line, so two servers (or two passes) cannot both write it.
+     */
+    async function outageNotice(dot: DotRecord): Promise<void> {
+        if (dot.turnOutageAt === null || dot.turnOutageNoticeAt !== null) return
+        if (now() - dot.turnOutageAt < outageNoticeAfter) return
+        const told = await store.change(dot.id, async () => {
+            if (!(await store.outageNoticed(dot.id, now()))) return false
+            await addLine(dot, { kind: 'notice', author: 'postdot', text: 'model_unreachable' })
+            return true
+        })
+        if (told) changed(dot, 'lines')
+    }
+
     /** Starts a turn on everything that waits; false when there is nothing to do now. */
     async function begin(dotId: string): Promise<boolean> {
         if (running.has(dotId) || options.runtime()?.enabled() !== true) return false
@@ -1610,6 +1630,12 @@ export function createDotLife(options: DotLifeOptions) {
             item => dot.state === 'active' || lines.length > 0 || answersCard(item)
         )
         if (lines.length === 0 && happenings.length === 0) return false
+        // A turn failed on the model not long ago: what waits, waits longer each time. The
+        // spacing is on the dot, so a server that stopped starts it again where it left off.
+        if (dot.turnRetryAt > now()) {
+            await outageNotice(dot)
+            return false
+        }
         const kind = happenings.some(item => item.kind === 'first')
             ? 'first'
             : // Whoever accepts a card is there, and waits to know why it could not be done.
@@ -1729,7 +1755,7 @@ export function createDotLife(options: DotLifeOptions) {
                 return false
             }
             if (error instanceof AssistantBusyError) {
-                await life.endTurn(turn, 'failed', 0, now(), true)
+                await life.giveBackTurn(turn.dotId, turn.id, 0, now())
                 return false
             }
             if (!(error instanceof AssistantBudgetError)) report(error)
@@ -1737,7 +1763,10 @@ export function createDotLife(options: DotLifeOptions) {
             clearInterval(beat)
             if (browsing.delete(dot.id)) changed(dot, 'browser')
         }
-        await finish(turn, result, asked)
+        // A turn the model would not carry gives its happenings back and waits longer each
+        // time: an outage of two days costs a few calls, and what waited is taken together
+        // by the turn that finally runs.
+        await finish(turn, result, asked, result === null || result.status !== 'done')
         return true
     }
 
@@ -1862,11 +1891,13 @@ export function createDotLife(options: DotLifeOptions) {
     async function finish(
         turn: DotTurnRecord,
         result: CompanionTurnResult | null,
-        asked = ''
+        asked = '',
+        giveBack = false
     ): Promise<void> {
         const dot = await store.read(turn.dotId)
         if (dot === null) return
         const stopped = result?.reason?.startsWith('aborted') === true
+        const failed = !stopped && result?.status !== 'done'
         const clean = await voiceOf(dot)
         const whole = turn.kind === 'first' || stopped || (await answersIt(dot, turn))
         const text = clean(
@@ -1899,12 +1930,27 @@ export function createDotLife(options: DotLifeOptions) {
                     callId: 'answer',
                 })
         }
-        await life.endTurn(
-            turn,
-            stopped ? 'stopped' : result?.status === 'done' ? 'done' : 'failed',
-            result?.usage.totalTokens ?? 0,
-            now()
-        )
+        if (failed && giveBack) {
+            // Nothing is consumed: the happenings wait again, the lines stay unheard, and the
+            // spacing is remembered on the dot itself, so it survives the server stopping.
+            await life.giveBackTurn(turn.dotId, turn.id, result?.usage.totalTokens ?? 0, now())
+            const failures = dot.turnFailures + 1
+            await store.turnFailed(
+                dot.id,
+                failures,
+                now() + turnBackoff[Math.min(failures - 1, turnBackoff.length - 1)]!,
+                dot.turnOutageAt ?? now()
+            )
+        } else {
+            await life.endTurn(
+                turn,
+                stopped ? 'stopped' : result?.status === 'done' ? 'done' : 'failed',
+                result?.usage.totalTokens ?? 0,
+                now()
+            )
+            if (result?.status === 'done' && dot.turnOutageAt !== null)
+                await store.turnRecovered(dot.id)
+        }
         if ((result?.contextTokens ?? 0) > tokensMax) await store.staleConversation(dot.id)
         changed(dot, 'turn')
         // They got no word, and may have said something that changes what it does: what was kept is
@@ -3535,6 +3581,8 @@ export function createDotLife(options: DotLifeOptions) {
                 return false
             const turn = last.turnId === null ? null : await life.turn(last.turnId)
             if (!(await life.reopen(dotId, last))) return false
+            // They asked again themselves: the spacing left by the failure no longer applies.
+            await store.turnRecovered(dotId)
             if (turn?.kind === 'first')
                 await life.happened(dotId, {
                     id: `first:${now()}`,

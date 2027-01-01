@@ -684,6 +684,29 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                     now
                 )
             }),
+        /**
+         * Ends a turn that failed, keeping its row and its cost, and gives its happenings back
+         * to the queue: lines stay unheard, so the next turn takes everything again.
+         */
+        giveBackTurn: (dotId: string, turnId: string, tokens: number, now: number): Promise<void> =>
+            change(async () => {
+                await run(
+                    'update dots set turn_id = null, turn_until = 0 where id = ?1 and turn_id = ?2',
+                    dotId,
+                    turnId
+                )
+                await run(
+                    'update dot_happenings set turn_id = null where dot_id = ?1 and turn_id = ?2',
+                    dotId,
+                    turnId
+                )
+                await run(
+                    "update dot_turns set state = 'failed', tokens = ?2, ended_at = ?3 where id = ?1",
+                    turnId,
+                    tokens,
+                    now
+                )
+            }),
         /** The turns it had by itself since a moment, what they used, and when the last one ended. */
         async ownTurns(dotId: string, since: number) {
             const row = await one<{ count: number; tokens: number; last: number | null }>(
