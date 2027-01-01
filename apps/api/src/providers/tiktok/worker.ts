@@ -34,6 +34,13 @@ import { resolveTikTokAccessToken } from './credential-access'
 import type { TikTokPublishCheckpoint, TikTokPublishClaim } from './publish-checkpoints'
 
 const retryDelayMs = 30_000
+// The same upload window the YouTube worker gives a resumable session:
+//
+// deferred attempts never spend the job's tries and keep moving its due
+// time, so without a bound anchored at the checkpoint a TikTok upload or
+// processing wait would defer forever and the publication would sit ready
+// saying nothing. After the window the post may exist, so it is ambiguous.
+const uploadWindowMs = 48 * 60 * 60 * 1000
 const chunkBatchSize = 4
 const videoMimeTypes = ['video/mp4', 'video/quicktime']
 const photoMimeTypes = ['image/jpeg', 'image/png', 'image/webp']
@@ -154,6 +161,11 @@ export function createTikTokProviderAdapter(runtime: TikTokWorkerRuntime): Built
             if (checkpoint?.kind === 'failed') {
                 return permanentFailure(
                     'TikTok failed to publish this post. Review the media and post choices.'
+                )
+            }
+            if (checkpoint && input.now - checkpoint.createdAt >= uploadWindowMs) {
+                return ambiguousFailure(
+                    'TikTok accepted the upload but did not finish it within two days; check TikTok before publishing again'
                 )
             }
 

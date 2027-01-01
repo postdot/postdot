@@ -22,6 +22,7 @@ import {
     createManualStore,
     createMediaAssetStore,
     createNotificationStore,
+    createPublicationGifStore,
     createPublisherCredentialCipher,
     createPublisherCredentialStore,
     createPublisherStore,
@@ -281,6 +282,152 @@ function createPng(width = 4, height = 3): Uint8Array {
 }
 
 describe('publication worker', () => {
+    it('does not record a GIF omission until the post actually leaves', async () => {
+        const database = (await openTestDatabase()).database
+
+        try {
+            const manualStore = createManualStore(database, { now: () => now })
+            const credentialStore = createPublisherCredentialStore(database, {
+                cipher: createPublisherCredentialCipher({ keyId: 'test-v1', key: encryptionKey }),
+                now: () => now,
+            })
+            const publisherStore = createPublisherStore(database, {
+                credentialRevoker: credentialStore,
+                connectionPolicies: { linkedin: linkedInPublisherConnectionPolicy },
+                now: () => now,
+            })
+            const project = await manualStore.createProject({
+                workspaceId: await seedTestWorkspace(database),
+                name: 'GIF Worker Project',
+                subjectId: 'user-1',
+                displayName: 'Postdot Operator',
+            })
+            const channel = await manualStore.createChannel({
+                projectId: project.project.id,
+                subjectId: 'user-1',
+                name: 'LinkedIn Member',
+                profile: linkedinChannelProfile,
+            })
+            if (channel === null) throw new Error('The test channel was not created')
+            const credential = await credentialStore.createPublisherCredential({
+                projectId: project.project.id,
+                connectedByActorId: project.actor.id,
+                providerId: 'linkedin',
+                externalAccountId: 'member-42',
+                scopes: ['openid', 'profile', 'w_organization_social', 'rw_organization_admin'],
+                accessToken: 'linkedin-access-token',
+            })
+            if (credential.kind !== 'created')
+                throw new Error('The test credential was not created')
+            expect(
+                (
+                    await publisherStore.createPublisherConnection({
+                        projectId: project.project.id,
+                        channelId: channel.id,
+                        subjectId: 'user-1',
+                        kind: 'linkedin',
+                        credentialId: credential.credential.id,
+                        destination: { type: 'organization', id: '12345', name: 'Tala Web' },
+                    })
+                ).kind
+            ).toBe('created')
+
+            const created = await manualStore.createPost({
+                projectId: project.project.id,
+                subjectId: 'user-1',
+                sourceContent: {
+                    body: { text: 'A post with a GIF', format: 'plain_text' },
+                    media: [],
+                },
+                publications: [
+                    { channelId: channel.id, deliveryMode: 'automatic', scheduledAt: now },
+                ],
+            })
+            if (created === null) throw new Error('The test post was not created')
+            const publicationId = created.publications[0]!.id
+            const gifStore = createPublicationGifStore(database, { now: () => now })
+            await gifStore.write({
+                publicationId,
+                gif: {
+                    provider: 'klipy',
+                    id: 'gif-1',
+                    url: 'https://klipy.example/media/abc.gif',
+                    title: 'A dancing cat',
+                    previewUrl: 'https://klipy.example/media/abc-preview.gif',
+                    width: 480,
+                    height: 270,
+                },
+                delivery: 'reupload',
+            })
+
+            let downloads = 0
+            const responses = [
+                new Response(JSON.stringify({ message: 'slow down' }), {
+                    status: 429,
+                    headers: { 'content-type': 'application/json' },
+                }),
+                new Response(null, {
+                    status: 201,
+                    headers: { 'x-restli-id': 'urn:li:post:with-gif' },
+                }),
+            ]
+            const publisher = createLinkedInTextPublisher({
+                baseUrl: 'https://linkedin.test',
+                fetcher: async () => {
+                    const response = responses.shift()
+                    if (response === undefined) throw new Error('The test response queue is empty')
+                    return response
+                },
+            })
+            const worker = createPublicationWorker({
+                database,
+                publisherStore,
+                publisherCredentialStore: credentialStore,
+                createClaimToken: (() => {
+                    let sequence = 0
+                    return () => `gif-claim-${++sequence}`
+                })(),
+                builtInProviderRegistry: createBuiltInProviderRegistry([
+                    createLinkedInProviderAdapter({ textPublisher: publisher }),
+                ]),
+                retryPolicy: {
+                    nextRunAt: ({ attempts, failedAt }) =>
+                        attempts === 1 ? failedAt + 60_000 : null,
+                },
+                publicationGifStore: gifStore,
+                gifDownloader: async () => {
+                    downloads += 1
+                    if (downloads === 1) throw new Error('The GIF host is unreachable')
+                    return {
+                        bytes: new Uint8Array([71, 73, 70, 56, 57, 97]),
+                        contentType: 'image/gif',
+                        filename: 'abc.gif',
+                    }
+                },
+            })
+
+            // First attempt: the GIF download fails and LinkedIn rate limits
+            // the post, so nothing leaves and the attempt will be retried.
+            await worker.processDueEvents(now)
+            expect(await gifStore.get(publicationId)).toMatchObject({
+                delivery: 'reupload',
+                omittedReason: null,
+            })
+
+            // The retry downloads the GIF again and the post leaves.
+            await worker.processDueEvents(now + 60_000)
+            expect(downloads).toBe(2)
+            const state = await manualStore.getPublicationEditorState(
+                project.project.id,
+                publicationId,
+                'user-1'
+            )
+            expect(state?.publication.state).toBe('published')
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
     it('executes scheduled LinkedIn publications, persists outcomes, and projects notifications', async () => {
         const database = (await openTestDatabase()).database
 
