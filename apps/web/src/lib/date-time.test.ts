@@ -1,4 +1,4 @@
-import { describe, expect, it, test } from 'bun:test'
+import { describe, expect, it, setSystemTime, test } from 'bun:test'
 
 import * as m from '../paraglide/messages.js'
 import {
@@ -38,10 +38,15 @@ describe('local date-time helpers', () => {
 
         expect(toDateTimeLocal(timestamp, 'America/New_York')).toBe('2026-01-02T00:34')
         expect(parseDateTimeLocal('2026-01-02T00:34', 'America/New_York')).toBe(timestamp)
-        const thisYear = new Date().getUTCFullYear() === 2026
-        expect(formatProjectDateTime(timestamp, 'America/New_York')).toContain(
-            thisYear ? 'Jan 2' : 'Jan 2, 2026'
-        )
+        // The year is said once it is over where the project is, not in UTC.
+        try {
+            setSystemTime(Date.UTC(2027, 0, 1, 1))
+            expect(formatProjectDateTime(timestamp, 'America/New_York')).not.toContain('2026')
+            setSystemTime(Date.UTC(2027, 0, 1, 12))
+            expect(formatProjectDateTime(timestamp, 'America/New_York')).toContain('Jan 2, 2026')
+        } finally {
+            setSystemTime()
+        }
         expect(formatProjectDateTime(timestamp, 'America/New_York')).toContain('12:34 AM')
     })
 
