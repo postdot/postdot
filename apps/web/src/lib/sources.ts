@@ -103,9 +103,12 @@ export function nearMoment(at: number, timeZone: string, locale: string, now = D
     return `${day}${/^(?:ar|fa|ur)/u.test(locale) ? '،' : ','} ${time}`
 }
 
-/** How much of it was read: pages of a site or a file, files of a repository. */
-export const sourceSize = ({ kind, documentCount }: ProjectSourceRow): string | null =>
-    documentCount === 0 || kind === 'note'
+/** How much of it was read: pages of a site, files of a repository. The parts of a file say nothing. */
+export const sourceSize = ({ kind, documentCount, address }: ProjectSourceRow): string | null =>
+    documentCount === 0 ||
+    kind === 'note' ||
+    kind === 'file' ||
+    serviceOfSource({ kind, address }) === 'google-drive'
         ? null
         : kind === 'repository'
           ? m.source_file_count({ count: documentCount })

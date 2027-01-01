@@ -179,8 +179,15 @@ export function nearMoment(
     return `${said}${comma} ${formatTimeOnly(locale, moment, timeZone)}`
 }
 
-export const sourceSize = ({ kind, documentCount }: ProjectSource, say: Say): string | null =>
-    documentCount === 0 || kind === 'note'
+/** How much of it was read; the parts of a file say nothing. */
+export const sourceSize = (
+    { kind, documentCount, address }: ProjectSource,
+    say: Say
+): string | null =>
+    documentCount === 0 ||
+    kind === 'note' ||
+    kind === 'file' ||
+    serviceOfSource({ kind, address }) === 'google-drive'
         ? null
         : kind === 'repository'
           ? say('source_file_count', { count: documentCount })

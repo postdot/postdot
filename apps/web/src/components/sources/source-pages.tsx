@@ -91,7 +91,8 @@ export function SourceDocumentView({
                     {m.common_error_title()}
                 </p>
             ) : (
-                <div className="max-h-[60vh] overflow-y-auto pe-1">
+                // The words of a file keep their lines: they are seldom written as Markdown.
+                <div className="max-h-[60vh] overflow-y-auto pe-1 [&_p]:whitespace-pre-line">
                     {slice === null ? (
                         <AssistantMarkdown text={body} />
                     ) : (
