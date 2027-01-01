@@ -88,6 +88,7 @@ test('skipped collections group into the words a person uses', () => {
         feeds: true,
         sources: true,
         sourcesPrivate: false,
+        guidelines: false,
     })
     expect(projectArchiveSkippedSummary(['publicationTargets'])).toEqual({
         channels: true,
@@ -96,6 +97,7 @@ test('skipped collections group into the words a person uses', () => {
         feeds: false,
         sources: false,
         sourcesPrivate: false,
+        guidelines: false,
     })
     expect(projectArchiveSkippedSummary(['analytics', 'cadences', 'categories'])).toEqual({
         channels: false,
@@ -104,6 +106,7 @@ test('skipped collections group into the words a person uses', () => {
         feeds: false,
         sources: false,
         sourcesPrivate: false,
+        guidelines: false,
     })
     expect(projectArchiveSkippedSummary([])).toEqual({
         channels: false,
@@ -112,6 +115,7 @@ test('skipped collections group into the words a person uses', () => {
         feeds: false,
         sources: false,
         sourcesPrivate: false,
+        guidelines: false,
     })
     expect(projectArchiveSkippedSummary(['sourcesPrivate'])).toEqual({
         channels: false,
@@ -120,5 +124,15 @@ test('skipped collections group into the words a person uses', () => {
         feeds: false,
         sources: false,
         sourcesPrivate: true,
+        guidelines: false,
+    })
+    expect(projectArchiveSkippedSummary(['guidelines'])).toEqual({
+        channels: false,
+        comments: false,
+        media: false,
+        feeds: false,
+        sources: false,
+        sourcesPrivate: false,
+        guidelines: true,
     })
 })

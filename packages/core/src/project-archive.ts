@@ -214,6 +214,9 @@ const optionalFlag = Type.Optional(Type.Union([Type.Boolean(), Type.Literal(0), 
  * holds a note's words and `file_text` a sent file's words; a library file is
  * carried by `media_asset_id` alone, pointing at the exported media entry.
  * Reading copies of address sources never appear here: they are read again.
+ * The text ceilings here are generous on purpose: they bound a hostile file's
+ * memory, while the reader decides per row what may come back and what is left
+ * out and named, so one over-long note never refuses a whole honest archive.
  */
 export const projectArchiveSourceRowSchema = Type.Object({
     id: Type.String({ minLength: 1, maxLength: 255 }),
@@ -224,16 +227,16 @@ export const projectArchiveSourceRowSchema = Type.Object({
         Type.Literal('file'),
         Type.Literal('note'),
     ]),
-    name: Type.String({ minLength: 1, maxLength: 10_000 }),
-    address: Type.Optional(Type.Union([Type.String({ maxLength: 2_000 }), Type.Null()])),
+    name: Type.String({ minLength: 1, maxLength: 100_000 }),
+    address: Type.Optional(Type.Union([Type.String({ maxLength: 100_000 }), Type.Null()])),
     media_asset_id: Type.Optional(
         Type.Union([Type.String({ minLength: 1, maxLength: 255 }), Type.Null()])
     ),
     auto_named: optionalFlag,
     ours_at: nullableTimestamp,
     private: optionalFlag,
-    note_text: Type.Optional(Type.Union([Type.String({ maxLength: 1_500_000 }), Type.Null()])),
-    file_text: Type.Optional(Type.Union([Type.String({ maxLength: 1_500_000 }), Type.Null()])),
+    note_text: Type.Optional(Type.Union([Type.String({ maxLength: 10_000_000 }), Type.Null()])),
+    file_text: Type.Optional(Type.Union([Type.String({ maxLength: 10_000_000 }), Type.Null()])),
     created_at: optionalTimestamp,
     updated_at: optionalTimestamp,
 })
@@ -253,9 +256,9 @@ export const projectArchiveMethodRowSchema = Type.Object({
         Type.Literal('project'),
         Type.Literal('person'),
     ]),
-    name: Type.String({ maxLength: 10_000 }),
-    serves: Type.String({ maxLength: 10_000 }),
-    lines: Type.String({ maxLength: 100_000 }),
+    name: Type.String({ maxLength: 100_000 }),
+    serves: Type.String({ maxLength: 100_000 }),
+    lines: Type.String({ maxLength: 1_000_000 }),
     state: Type.Optional(
         Type.Union([
             Type.Literal('waiting'),
@@ -264,8 +267,8 @@ export const projectArchiveMethodRowSchema = Type.Object({
             Type.Literal('removed'),
         ])
     ),
-    portraits: Type.Optional(Type.String({ maxLength: 1_000_000 })),
-    trial: Type.Optional(Type.Union([Type.String({ maxLength: 100_000 }), Type.Null()])),
+    portraits: Type.Optional(Type.String({ maxLength: 10_000_000 })),
+    trial: Type.Optional(Type.Union([Type.String({ maxLength: 1_000_000 }), Type.Null()])),
     revision: Type.Optional(Type.Integer({ minimum: 1 })),
     created_at: optionalTimestamp,
     updated_at: optionalTimestamp,
@@ -280,10 +283,10 @@ export const projectArchiveMethodRowSchema = Type.Object({
 export const projectArchiveGuidelineRowSchema = Type.Object({
     id: Type.String({ minLength: 1, maxLength: 255 }),
     topic: Type.String({ minLength: 1, maxLength: 100 }),
-    statement: Type.String({ minLength: 1, maxLength: 300 }),
+    statement: Type.String({ minLength: 1, maxLength: 10_000 }),
     source: Type.Union([Type.Literal('assistant'), Type.Literal('studio'), Type.Literal('api')]),
     basis: Type.Optional(Type.Union([Type.String({ maxLength: 300 }), Type.Null()])),
-    origins: Type.Optional(Type.Union([Type.String({ maxLength: 100_000 }), Type.Null()])),
+    origins: Type.Optional(Type.Union([Type.String({ maxLength: 1_000_000 }), Type.Null()])),
     revision: Type.Optional(Type.Integer({ minimum: 1 })),
     created_at: optionalTimestamp,
     updated_at: optionalTimestamp,

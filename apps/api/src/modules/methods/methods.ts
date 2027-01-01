@@ -81,6 +81,27 @@ export interface MethodText {
     readonly serves?: string | undefined
     readonly lines: readonly string[]
 }
+
+/** The words of a method as the pages check them, cleaned or refused with the same words. */
+export function checkMethodText(text: MethodText): {
+    readonly name: string
+    readonly serves: string
+    readonly lines: string[]
+} {
+    const clean = (value: string) => normalizeAssistantMemoryText(value)
+    const name = clean(text.name)
+    const serves = clean(text.serves ?? '').slice(0, methodServesMax)
+    const lines = text.lines.map(line => clean(line.replace(/^\s*(?:[-•*]|\d+[.)])\s+/, '')))
+    if (name === '' || [...name].length > methodNameMax)
+        throw invalid(`Give it a name of up to ${methodNameMax} characters.`)
+    if (lines.length < methodLinesMin || lines.length > methodLinesMax)
+        throw invalid(`Write ${methodLinesMin} to ${methodLinesMax} lines.`)
+    if (lines.some(line => line === '' || [...line].length > methodLineMax))
+        throw invalid(`Each line holds 1 to ${methodLineMax} characters.`)
+    if ([name, serves, ...lines].some(looksLikeAssistantMemoryCredential))
+        throw invalid('It cannot hold a password, a key or a token.')
+    return { name, serves, lines }
+}
 export interface PortraitInput {
     /** The reading it speaks of. */
     readonly reading: string
@@ -225,19 +246,7 @@ export function createMethodService(options: {
     }
 
     function checkedText(text: MethodText) {
-        const clean = (value: string) => normalizeAssistantMemoryText(value)
-        const name = clean(text.name)
-        const serves = clean(text.serves ?? '').slice(0, methodServesMax)
-        const lines = text.lines.map(line => clean(line.replace(/^\s*(?:[-•*]|\d+[.)])\s+/, '')))
-        if (name === '' || [...name].length > methodNameMax)
-            throw invalid(`Give it a name of up to ${methodNameMax} characters.`)
-        if (lines.length < methodLinesMin || lines.length > methodLinesMax)
-            throw invalid(`Write ${methodLinesMin} to ${methodLinesMax} lines.`)
-        if (lines.some(line => line === '' || [...line].length > methodLineMax))
-            throw invalid(`Each line holds 1 to ${methodLineMax} characters.`)
-        if ([name, serves, ...lines].some(looksLikeAssistantMemoryCredential))
-            throw invalid('It cannot hold a password, a key or a token.')
-        return { name, serves, lines }
+        return checkMethodText(text)
     }
 
     async function requireRoom(projectId: string) {

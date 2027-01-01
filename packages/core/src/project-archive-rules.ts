@@ -90,6 +90,7 @@ export interface ProjectArchiveSkippedSummary {
     readonly sources: boolean
     /** Sources read through a connection: not recreated, to connect again. */
     readonly sourcesPrivate: boolean
+    readonly guidelines: boolean
 }
 
 /**
@@ -112,5 +113,6 @@ export function projectArchiveSkippedSummary(
         feeds: carried.has('feeds') || carried.has('feedItems'),
         sources: carried.has('sources'),
         sourcesPrivate: carried.has('sourcesPrivate'),
+        guidelines: carried.has('guidelines'),
     }
 }
