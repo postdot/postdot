@@ -7223,7 +7223,7 @@
     "drive_application_services_button": "Aktifkan tiga layanan Google",
     "drive_application_services_message": "Google Drive, Google Picker, dan Google Sheets.",
     "drive_application_consent_button": "Isi layar izin OAuth",
-    "drive_application_consent_message": "Pilih \"Eksternal\", kecuali jika semua orang yang akan terhubung berada di organisasi {product} Anda.",
+    "drive_application_consent_message": "Pilih “Eksternal”, kecuali jika semua orang yang akan terhubung berada di organisasi {product} Anda.",
     "drive_application_audience_button": "Izinkan akun Anda",
     "drive_application_audience_message": "Tambahkan setiap akun Google yang akan terhubung, di bagian “Pengguna uji”.",
     "drive_application_weekly_message": "Google lalu meminta persetujuan Anda lagi setiap minggu, sampai Anda memublikasikan aplikasi.",
