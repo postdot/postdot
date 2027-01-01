@@ -2247,6 +2247,7 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/services/slack/{connectionId}',
                 '/api/projects/{projectId}/sources',
                 '/api/projects/{projectId}/sources/{sourceId}',
+                '/api/projects/{projectId}/sources/{sourceId}/documents/{documentId}',
                 '/api/projects/{projectId}/sources/{sourceId}/refresh',
                 '/api/projects/{projectId}/sources/{sourceId}/restore',
                 '/api/projects/{projectId}/sources/{sourceId}/ours',
