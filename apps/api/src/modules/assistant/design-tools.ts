@@ -53,12 +53,23 @@ const changesParameter = {
         properties: {
             do: {
                 type: 'string',
-                enum: ['page', 'add', 'set', 'place', 'remove', 'order', 'group', 'ungroup'],
+                enum: [
+                    'page',
+                    'add',
+                    'set',
+                    'place',
+                    'remove',
+                    'order',
+                    'group',
+                    'ungroup',
+                    'split',
+                ],
             },
             id: { type: 'string' },
             ids: { type: 'array', items: { type: 'string' } },
             layer: { type: 'object' },
             place: { type: 'object' },
+            split: { type: 'boolean' },
             name: { type: 'string' },
         },
         required: ['do'],
@@ -67,10 +78,11 @@ const changesParameter = {
         'Applied in order, all or none.',
         'page: width, height, color.',
         'add: layer, place. set: id, layer with only the fields to change, place. place: id, place.',
-        'remove, ungroup: ids. group: ids, name; groups can hold groups. order: ids, to front, forward, backward or back.',
+        'remove, ungroup, split: ids; split turns vector layers into shapes that can be changed one by one. group: ids, name; groups can hold groups. order: ids, to front, forward, backward or back.',
         'layer.kind is text, image, shape, path, vector or blur. Every layer has name, x, y, width, height (a text finds its own), rotation, opacity, as numbers in page pixels.',
         `text: text, fontSize, typeface (${FONTS.map(({ id }) => id).join(', ')}), weight (100 to 900), italic, align, color, background. image: assetId, radius.`,
-        'shape: shape (rect, ellipse, line, arrow), fill, stroke, strokeWidth, radius. vector: svg.',
+        'shape: shape (rect, ellipse, line, arrow), fill, stroke, strokeWidth, radius.',
+        'vector: svg. To illustrate, draw one: viewBox, flat #rrggbb fills, a g with an id for each thing, 10 to 40 shapes, no text, script, style, gradient or clipPath; add it with split true.',
         'path: points [{x, y, in, out}] in page pixels, in and out being {x, y} from their point to bend the line; closed, fill, stroke, strokeWidth.',
         'place: {x: left, center or right, y: top, middle or bottom, margin}; prefer it to guessed numbers.',
         'Colors are #rrggbb. The last layer is on top. A new page is 1080 × 1080 and white.',
@@ -140,6 +152,23 @@ const parsed = (value: unknown): unknown => {
     }
 }
 
+/** Models put the fields of a change in its layer, and those of a layer one level too deep. */
+function inPlace(change: Json, layer: Json): Json {
+    if (change.do === 'page') {
+        const { layer: _, ...page } = change
+        return { ...numbered(layer), ...page }
+    }
+    const { split, place, ...own } = layer
+    const nested = typeof own.kind === 'string' ? own[own.kind] : undefined
+    if (isRecord(nested)) delete own[own.kind as string]
+    return {
+        ...(split === undefined ? {} : { split }),
+        ...(place === undefined ? {} : { place }),
+        ...change,
+        layer: numbered(isRecord(nested) ? { ...nested, ...own } : own),
+    }
+}
+
 /** The changes as objects, also when a model wrote the list, or each of them, as text. */
 function prepareEdit(input: unknown): unknown {
     if (!isRecord(input) || input.changes === undefined) return input
@@ -150,7 +179,7 @@ function prepareEdit(input: unknown): unknown {
             const change = parsed(item)
             if (!isRecord(change)) return change
             const layer = parsed(change.layer)
-            return isRecord(layer) ? { ...change, layer: numbered(layer) } : change
+            return isRecord(layer) ? inPlace(change, layer) : change
         }),
     }
 }

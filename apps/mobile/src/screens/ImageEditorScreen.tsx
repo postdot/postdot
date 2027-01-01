@@ -1,6 +1,7 @@
 import { imageDesignNameMaxLength } from '@postdot/core'
 import {
     applyCrop,
+    canSplit,
     basePhoto,
     copyLayers,
     createBlankDocument,
@@ -28,6 +29,7 @@ import {
     resetCrop,
     setRatio,
     splitAngle,
+    splitVector,
     straighten,
     toFrame,
     turnLeft,
@@ -1075,6 +1077,16 @@ function Workspace({
         setTray(null)
     })
 
+    const split = (id: string) =>
+        button('layers', say('image_vector_split_label'), () => {
+            const apart = splitVector(document, id)
+            if (apart === null) return
+            history.update(() => refitTexts(apart.document))
+            setDepth(0)
+            setSelectedId(apart.ids[0]!)
+            setTray(null)
+        })
+
     const pointsOf = (layer: Layer) =>
         layer.locked
             ? []
@@ -1154,7 +1166,12 @@ function Workspace({
                     [],
                 ]
             case 'vector':
-                return [[position, opacity, effects, copy, bin], []]
+                return selected.locked || !canSplit(document, selected)
+                    ? [[position, opacity, effects, copy, bin], []]
+                    : [
+                          [split(selected.id), position, copy, bin],
+                          [effects, opacity],
+                      ]
         }
     }
     const [bar, moreTools] = toolsOf()

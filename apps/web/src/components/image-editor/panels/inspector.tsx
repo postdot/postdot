@@ -7,6 +7,7 @@ import {
     fontOf,
     type ImageDocument,
     type ImageLayer,
+    canSplit,
     isOpenShape,
     type Layer,
     type LayerPatch,
@@ -51,6 +52,7 @@ import { AlignRightIcon } from '@solar-icons/react/linear/align-right'
 import { AlignTopIcon } from '@solar-icons/react/linear/align-top'
 import { AlignVerticalCenterIcon } from '@solar-icons/react/linear/align-vertical-center'
 import { CropMinimalisticIcon } from '@solar-icons/react/linear/crop-minimalistic'
+import { LayersIcon } from '@solar-icons/react/linear/layers'
 import { PenToolIcon } from '@solar-icons/react/linear/pen-tool'
 import { TextAlignCenterIcon } from '@solar-icons/react/linear/text-align-center'
 import { TextAlignLeftIcon } from '@solar-icons/react/linear/text-align-left'
@@ -92,6 +94,7 @@ interface InspectorProps {
     readonly pen: Pen
     readonly onCrop: (id: string) => void
     readonly onEditPoints: (id: string) => void
+    readonly onSplit: (id: string) => void
 }
 
 /** The properties of what is selected, or of the page when nothing is. */
@@ -105,6 +108,7 @@ export function Inspector({
     pen,
     onCrop,
     onEditPoints,
+    onSplit,
 }: InspectorProps) {
     const single = selected.length === 1 ? selected[0]! : null
     if (selected.length === 0)
@@ -154,7 +158,17 @@ export function Inspector({
                                 />
                             </div>
                         </Section>
-                    ) : single.kind === 'vector' ? null : (
+                    ) : single.kind === 'vector' ? (
+                        !single.locked && canSplit(history.read(), single) ? (
+                            <Button
+                                type="button"
+                                variant="secondary"
+                                onClick={() => onSplit(single.id)}>
+                                <LayersIcon aria-hidden="true" />
+                                {m.image_vector_split_label()}
+                            </Button>
+                        ) : null
+                    ) : (
                         <ImageProperties {...{ history, images }} layer={single} onCrop={onCrop} />
                     )}
                     {single.kind === 'blur' ? null : (

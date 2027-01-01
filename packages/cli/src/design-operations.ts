@@ -31,7 +31,8 @@ The changes are a JSON array, applied in order, all or none:
     { "do": "add", "layer": { "kind": "text", "text": "Low tide", "color": "#ffffff" },
       "place": { "x": "center", "y": "middle" } }
   ]
-do is add, set, place, remove, order, group, ungroup or page. A layer takes a name, and so does a
+do is add, set, place, remove, order, group, ungroup, split or page. split takes a vector layer
+apart into shapes and paths. A layer takes a name, and so does a
 group, which can hold other groups. A wrong value is explained and nothing is changed.`
 
 function changesOption(command: Command) {

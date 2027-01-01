@@ -415,6 +415,29 @@ export function atRightAngle(from: Point, to: Point): Point {
 /** How long the handles of a quarter of a circle are, for a radius of one. */
 const QUARTER = 0.5522847498
 
+/** A box of this size whose corners are quarters of an ellipse. Half its sides make an ellipse. */
+export function roundedOutline(w: number, h: number, across: number, down: number): PathPoint[] {
+    const [dx, dy] = [across * QUARTER, down * QUARTER]
+    const ends: PathPoint[] = [
+        { x: across, y: 0, in: { x: -dx, y: 0 }, out: null },
+        { x: w - across, y: 0, in: null, out: { x: dx, y: 0 } },
+        { x: w, y: down, in: { x: 0, y: -dy }, out: null },
+        { x: w, y: h - down, in: null, out: { x: 0, y: dy } },
+        { x: w - across, y: h, in: { x: dx, y: 0 }, out: null },
+        { x: across, y: h, in: null, out: { x: -dx, y: 0 } },
+        { x: 0, y: h - down, in: { x: 0, y: dy }, out: null },
+        { x: 0, y: down, in: null, out: { x: 0, y: -dy } },
+    ]
+    // Where a side has no length left, its two ends are one point.
+    const joined: PathPoint[] = []
+    for (let index = 0; index < ends.length; index += 2) {
+        const [arrives, leaves] = [ends[index]!, ends[index + 1]!]
+        if (sizeOf(less(arrives, leaves)) < 0.01) joined.push({ ...arrives, out: leaves.out })
+        else joined.push(arrives, leaves)
+    }
+    return joined
+}
+
 function outlineOf(layer: ShapeLayer): PathPoint[] {
     const { width: w, height: h, shape } = layer
     const middle = h / 2
@@ -443,25 +466,7 @@ function outlineOf(layer: ShapeLayer): PathPoint[] {
             { x: w, y: h },
             { x: 0, y: h },
         ].map(cornerPoint)
-    const [dx, dy] = [across * QUARTER, down * QUARTER]
-    const ends: PathPoint[] = [
-        { x: across, y: 0, in: { x: -dx, y: 0 }, out: null },
-        { x: w - across, y: 0, in: null, out: { x: dx, y: 0 } },
-        { x: w, y: down, in: { x: 0, y: -dy }, out: null },
-        { x: w, y: h - down, in: null, out: { x: 0, y: dy } },
-        { x: w - across, y: h, in: { x: dx, y: 0 }, out: null },
-        { x: across, y: h, in: null, out: { x: -dx, y: 0 } },
-        { x: 0, y: h - down, in: { x: 0, y: dy }, out: null },
-        { x: 0, y: down, in: null, out: { x: 0, y: -dy } },
-    ]
-    // Where a side has no length left, its two ends are one point.
-    const joined: PathPoint[] = []
-    for (let index = 0; index < ends.length; index += 2) {
-        const [arrives, leaves] = [ends[index]!, ends[index + 1]!]
-        if (sizeOf(less(arrives, leaves)) < 0.01) joined.push({ ...arrives, out: leaves.out })
-        else joined.push(arrives, leaves)
-    }
-    return joined
+    return roundedOutline(w, h, across, down)
 }
 
 /** A shape as a path that looks the same, whose points can then be moved. */

@@ -26,6 +26,8 @@ export interface LayerActions {
     readonly rename: () => void
     /** Null when what is picked has no points. A shape becomes a path for it. */
     readonly editPoints: (() => void) | null
+    /** Null when what is picked is not a drawing that comes apart. */
+    readonly split: (() => void) | null
     readonly group: () => void
     readonly ungroup: () => void
     readonly toggle: (what: 'hidden' | 'locked') => void
@@ -56,6 +58,7 @@ export function LayerMenu({ actions }: { readonly actions: LayerActions }) {
                       actions.editPoints
                   )
                 : null}
+            {actions.split ? item(m.image_vector_split_label(), '', actions.split) : null}
             {actions.canRename ? item(m.channel_rename(), 'F2', actions.rename) : null}
             <DropdownMenuSeparator />
             {actions.canGroup ? item(m.image_group_action(), 'Ctrl G', actions.group) : null}
