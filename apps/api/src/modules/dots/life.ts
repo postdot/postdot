@@ -2214,8 +2214,10 @@ export function createDotLife(options: DotLifeOptions) {
                     id: 'reconnect:' + item.connectionId + ':' + dot.id,
                     kind: 'source',
                     projectId: item.projectId,
-                    subject: 'GitHub',
-                    body: 'GitHub access ended. Ask a project editor to reconnect the existing connection. Its sources and copies stay in place. Do not retry or ask for a token.',
+                    subject: item.service === 'notion' ? 'Notion' : 'GitHub',
+                    body:
+                        (item.service === 'notion' ? 'Notion' : 'GitHub') +
+                        ' access ended. Ask a project editor to reconnect the existing connection. Its sources and copies stay in place. Do not retry or ask for a token.',
                     outside: null,
                     happenedAt: now(),
                 })

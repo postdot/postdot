@@ -384,9 +384,10 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                 dotId: string
                 projectId: string
                 connectionId: string
-            }>(`select dots.id as "dotId", c.project_id as "projectId", c.id || ':' || c.generation as "connectionId"
+                service: string
+            }>(`select c.service,dots.id as "dotId", c.project_id as "projectId", c.id || ':' || c.generation as "connectionId"
         from project_services c join dots on dots.all_projects=1 or exists(select 1 from dot_projects dp where dp.project_id=c.project_id and dp.dot_id=dots.id)
-        where c.state='reconnect' and c.service='github' and not exists(select 1 from dot_happenings h where h.dot_id=dots.id and h.id='reconnect:' || c.id || ':' || c.generation || ':' || dots.id)`),
+        where c.state='reconnect'  and not exists(select 1 from dot_happenings h where h.dot_id=dots.id and h.id='reconnect:' || c.id || ':' || c.generation || ':' || dots.id)`),
         /** Sources added by a dot whose first reading ended or failed and has not been reported yet. */
         addedSourcesFinished: (since: number) =>
             all<{

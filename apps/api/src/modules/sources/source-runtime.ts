@@ -9,8 +9,10 @@ import type { MediaAssetStore, ProjectSourceStore, UpsertSourceDocumentInput } f
 import type { MediaStore } from '@postdot/media'
 
 import { FileSourceError, readFileSource } from './file-reader'
-import { GitHubError, type GitHubService } from './github'
+import type { GitHubService } from './github'
+import type { NotionService } from './notion'
 import { readRepositorySource } from './repo-reader'
+import { ServiceError } from './service'
 import { readPageSource, readSiteSource, type ExistingDocumentValidator } from './site-reader'
 import { SourceHttpError, type SourceHttpClient } from './source-http'
 import { ArchiveSecurityError } from './tar-stream'
@@ -29,6 +31,7 @@ import { ArchiveSecurityError } from './tar-stream'
 export interface SourceRuntimeOptions {
     readonly store: ProjectSourceStore
     readonly github?: GitHubService
+    readonly notion?: NotionService
     readonly http: SourceHttpClient
     readonly mediaAssets?: Pick<MediaAssetStore, 'getAsset'>
     readonly mediaStore?: MediaStore
@@ -205,6 +208,36 @@ export function createSourceRuntime(options: SourceRuntimeOptions) {
             throw new SourceHttpError('invalid_url', 'This source has no address.')
         }
 
+        if (source.kind === 'page' && source.credentialId !== null) {
+            if (!options.notion) throw new ServiceError('reconnect')
+            const read = await options.notion.read(
+                source.projectId,
+                source.credentialId,
+                source.address,
+                limits,
+                newId,
+                signal
+            )
+            const documents = await enforceProjectCeilings(source, read.documents)
+            await options.store.replaceDocuments({
+                projectId: source.projectId,
+                sourceId: source.id,
+                documents,
+                etag: null,
+                lastModified: null,
+                readAt: now(),
+                nextRefreshAt: now() + limits.defaultRefreshIntervalMs,
+                ...outcome(
+                    read.partial,
+                    documents.length < read.documents.length ||
+                        documents.some(
+                            (doc, i) => doc.body.length !== read.documents[i]?.body.length
+                        )
+                ),
+                readFrom: new URL(source.address).hostname,
+            })
+            return 'updated'
+        }
         if (source.kind === 'page') {
             const read = await readPageSource(options.http, source.address, {
                 etag: source.etag,
@@ -296,7 +329,7 @@ export function createSourceRuntime(options: SourceRuntimeOptions) {
                 newId,
                 signal,
             })
-        if (source.credentialId !== null && !options.github) throw new GitHubError('reconnect')
+        if (source.credentialId !== null && !options.github) throw new ServiceError('reconnect')
         const read =
             source.credentialId === null
                 ? await readRepo(options.http)
@@ -339,6 +372,7 @@ export function createSourceRuntime(options: SourceRuntimeOptions) {
     async function pollOnce(): Promise<SourceRefreshReport> {
         const at = now()
         await options.github?.maintain()
+        await options.notion?.maintain()
         await options.store.eraseRemoved(at - sourceRemovalGraceMs)
         const claimed = await options.store.claimDue(at, batchSize, limits.readingLeaseMs)
         let updated = 0
@@ -355,10 +389,10 @@ export function createSourceRuntime(options: SourceRuntimeOptions) {
             } catch (error) {
                 if (stopped) break
                 failed += 1
-                if (error instanceof GitHubError && error.code === 'reconnect') {
+                if (error instanceof ServiceError && error.code === 'reconnect') {
                     await options.store.recordFailure({
                         sourceId: source.id,
-                        reason: 'Reconnect GitHub.',
+                        reason: source.kind === 'page' ? 'Reconnect Notion.' : 'Reconnect GitHub.',
                         problem: 'refused',
                         at: now(),
                         nextRefreshAt: null,

@@ -302,6 +302,7 @@ import { createReviewPageRoutes } from './modules/review/routes'
 import { createSharePageRoutes } from './modules/share/routes'
 import type { OidcSettingsService } from './modules/sign-in/oidc-settings'
 import type { GitHubService } from './modules/sources/github'
+import type { NotionService } from './modules/sources/notion'
 import { createSourceHttpClient, type SourceHttpClient } from './modules/sources/source-http'
 import { sourceShellCommand } from './modules/sources/source-shell'
 import { createUpdateStatusReader, type UpdateStatusReader } from './modules/updates/release-check'
@@ -531,6 +532,7 @@ export interface PostdotAppOptions {
     readonly feedResolveHostname?: CustomHttpEgressOptions['resolveHostname']
     readonly sourceResolveHostname?: CustomHttpEgressOptions['resolveHostname']
     readonly github?: GitHubService
+    readonly notion?: NotionService
     readonly sourceOwnOrigins?: readonly string[]
     /** Reads the public accounts a method is drawn from. */
     readonly accountHttp?: Pick<SourceHttpClient, 'request'>
@@ -724,6 +726,7 @@ function createDomainApp({
     sourceResolveHostname,
     sourceOwnOrigins,
     github,
+    notion,
     onSourceChanged,
     onConnectionLinkConnected,
     webhookSender,
@@ -1341,6 +1344,7 @@ function createDomainApp({
                 sourceResolveHostname,
                 sourceOwnOrigins: sourceOwnOrigins ?? accountOrigins,
                 github,
+                notion,
                 onSourceChanged,
                 webhookSender,
                 webhookStudioOrigin: webhookStudioOrigin ?? accountOrigins?.[0] ?? null,
@@ -1517,6 +1521,7 @@ export function createApp({
     sourceOwnOrigins,
     accountHttp,
     github,
+    notion,
     onSourceChanged,
     webhookSender,
     webhookStudioOrigin,
@@ -2171,6 +2176,7 @@ export function createApp({
         sourceResolveHostname,
         sourceOwnOrigins,
         github,
+        notion,
         onSourceChanged,
         ...(dots === undefined
             ? {}

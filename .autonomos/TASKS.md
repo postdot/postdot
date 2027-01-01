@@ -5,6 +5,9 @@
 > **Complexity:** [S] Small (1h), [M] Medium (4h), [L] Large (1-2 days), [XL] Huge (Planning req.)
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
+- [x] **[SERVICES-2]** Selected Notion pages for project sources ([ADR-125](decisions/ADR-125-notion-project-pages.md))
+      [Worklog](worklogs/2027-01-01-SERVICES-2.md)
+
 - [x] **[SERVICES-1]** Private GitHub repositories for project sources ([ADR-124](decisions/ADR-124-project-services.md))
       [Worklog](worklogs/2027-01-01-SERVICES-1.md)
 

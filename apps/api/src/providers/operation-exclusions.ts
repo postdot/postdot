@@ -7,6 +7,12 @@
  * instead of quietly missing a tool. Delete an entry when the operation joins the catalog.
  */
 export const mcpExcludedOperationIds: Readonly<Record<string, string>> = {
+    connectNotionToken: 'A signed-in person enters a private integration secret.',
+    startNotionAuthorization: 'A signed-in person authorizes their own workspace.',
+    finishNotionAuthorization: 'Notion returns the person to their original browser session.',
+    searchNotionPages: 'Only the connecting person may browse unshared pages.',
+    addNotionSource: 'Only the connecting person may choose a page to share.',
+    listGitHubConnections: 'Compatibility alias for listProjectServices.',
     connectGitHubToken:
         'Only a signed-in person may provide a token. It must never enter a tool call.',
     startGitHubDevice: 'Only a signed-in person may see a device code.',

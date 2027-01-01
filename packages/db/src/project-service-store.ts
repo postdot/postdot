@@ -28,6 +28,28 @@ export function createProjectServiceStore({ sql }: DatabaseHandle, cipher: Secre
         purpose: [project, service],
     })
     return {
+        async registration(service: string, register: () => Promise<string>) {
+            return sql.exclusive('service-registration:' + service, async () => {
+                const current = await sql
+                    .statement<{ client_id: string }>(
+                        'select client_id from service_settings where service=?1'
+                    )
+                    .get(service)
+                if (current) return current.client_id
+                const client = await register()
+                await sql
+                    .statement('insert into service_settings(service,client_id) values(?1,?2)')
+                    .run(service, client)
+                return client
+            })
+        },
+        async pending(service: string, digest: string) {
+            return sql
+                .statement<{ id: string; project_id: string }>(
+                    "select id,project_id from project_services where service=?1 and client_id=?2 and state='pending'"
+                )
+                .get(service, digest)
+        },
         async client(service: string) {
             return (
                 (
@@ -58,19 +80,26 @@ export function createProjectServiceStore({ sql }: DatabaseHandle, cipher: Secre
                             | 'id'
                             | 'service'
                             | 'connected_by'
+                            | 'client_id'
                             | 'account'
                             | 'rights'
                             | 'state'
                             | 'expires_at'
                         >
                     >(
-                        "select id,service,connected_by,account,rights,state,expires_at from project_services where project_id=?1 and state <> 'pending' order by id"
+                        "select id,service,connected_by,client_id,account,rights,state,expires_at from project_services where project_id=?1 and state <> 'pending' order by id"
                     )
                     .all(project)
             ).map(row => ({
                 id: row.id,
                 service: row.service,
                 connectedBy: row.connected_by,
+                method:
+                    row.client_id === null
+                        ? 'token'
+                        : row.service === 'github'
+                          ? 'device'
+                          : 'oauth',
                 account: row.account,
                 rights: row.rights,
                 state: row.state,
@@ -252,7 +281,7 @@ export function createProjectServiceStore({ sql }: DatabaseHandle, cipher: Secre
                                     box.ciphertext
                                 )
                             if (!updated.changes) return false
-                            // Recheck the new grant for each repository without discarding its current pages.
+                            // Recheck the new grant for each source without discarding its current pages.
                             await sql
                                 .statement(`update project_sources set next_refresh_at=?3,consecutive_failures=0,
                                 state='reading',failure_code=null,failure_reason=null,etag=null,last_modified=null
@@ -270,9 +299,13 @@ export function createProjectServiceStore({ sql }: DatabaseHandle, cipher: Secre
                                 .run(id, project, service)
                             await sql
                                 .statement(
-                                    "update project_sources set state='failed', failure_code='refused', failure_reason='Reconnect GitHub.',next_refresh_at=null where project_id=?1 and credential_id=?2"
+                                    "update project_sources set state='failed', failure_code='refused', failure_reason=?3,next_refresh_at=null where project_id=?1 and credential_id=?2"
                                 )
-                                .run(project, id)
+                                .run(
+                                    project,
+                                    id,
+                                    service === 'notion' ? 'Reconnect Notion.' : 'Reconnect GitHub.'
+                                )
                         }, 'immediate')
                     },
                     async remove() {

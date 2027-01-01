@@ -1619,6 +1619,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     { operationId: 'listProjectServices' },
     { operationId: 'listGitHubRepositories', openWorld: true },
     { operationId: 'addGitHubSource', openWorld: true, confirm: true },
+    { operationId: 'deleteNotionConnection', destructive: true, confirm: true },
     { operationId: 'deleteGitHubConnection', destructive: true, confirm: true },
     // Project sources
     { operationId: 'listProjectSources' },

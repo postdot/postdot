@@ -18,6 +18,7 @@ import { writeProjectArchive } from '../exports/project-archive'
 import { canApiKeyAccessRequest, permissionsForCapabilities } from '../projects/api-key-permissions'
 import { createPublisherRuntime } from '../publishers/runtime'
 import { createGitHubService } from './github'
+import { createNotionService } from './notion'
 import { fakeNetwork, makeTarGz } from './reader-fixture'
 import { createSourceHttpClient } from './source-http'
 import { createSourceRuntime } from './source-runtime'
@@ -42,21 +43,23 @@ async function setup(githubOptions: Parameters<typeof createGitHubService>[1] = 
         publisherEncryptionKeyId: 'source-routes',
     })
     let nudged = 0
-    const replica = () =>
-        createGitHubService(
-            createProjectServiceStore(
-                database,
-                createSecretCipher({
-                    domain: 'postdot.project-service',
-                    keyId: 'fixture',
-                    key: new Uint8Array(32).fill(5),
-                })
-            ),
-            githubOptions
+    const services = () =>
+        createProjectServiceStore(
+            database,
+            createSecretCipher({
+                domain: 'postdot.project-service',
+                keyId: 'fixture',
+                key: new Uint8Array(32).fill(5),
+            })
         )
+    const replica = () => createGitHubService(services(), githubOptions)
+    const notionReplica = (apiOrigin = origin) =>
+        createNotionService(services(), { ...githubOptions, apiOrigin, webOrigin: origin })
+    const notion = notionReplica()
     const github = replica()
     const app = createApp({
         github,
+        notion,
         database,
         access,
         auth,
@@ -123,6 +126,8 @@ async function setup(githubOptions: Parameters<typeof createGitHubService>[1] = 
         p1,
         github,
         replica,
+        notion,
+        notionReplica,
         editor,
         viewer,
         other,
@@ -867,6 +872,325 @@ describe('private GitHub sources', () => {
             })
             expect(await ctx.github.list(project)).toEqual([])
             expect(await ctx.store.list(project)).toEqual([])
+        } finally {
+            await closeTestDatabase(ctx.database)
+        }
+    })
+})
+
+describe('Notion project pages', () => {
+    test('binds a single-use PKCE return to the initiating session, then copies only chosen pages and verified descendants', async () => {
+        let clock = now
+        let registrations = 0
+        let renewals = 0
+        let challenge = ''
+        const page = crypto.randomUUID().replaceAll('-', '')
+        const child = crypto.randomUUID().replaceAll('-', '')
+        const unrelated = crypto.randomUUID().replaceAll('-', '')
+        const access = crypto.randomUUID()
+        const refresh = crypto.randomUUID()
+        const callback = '/api/services/notion/callback'
+        const words = 'A quiet garden in the north will open for the local community tomorrow'
+        const ctx = await setup({
+            now: () => clock,
+            fetcher: async (input, init) => {
+                const url = new URL(String(input))
+                if (url.origin !== 'https://mcp.notion.com' || init?.redirect !== 'error')
+                    throw new Error('Unexpected destination')
+                if (url.pathname === '/register') {
+                    const registration = JSON.parse(String(init.body)) as {
+                        redirect_uris: string[]
+                        token_endpoint_auth_method: string
+                    }
+                    if (
+                        registration.redirect_uris.join() !== origin + callback ||
+                        registration.token_endpoint_auth_method !== 'none'
+                    )
+                        throw new Error('Invalid registration')
+                    registrations++
+                    return Response.json({ client_id: 'client' })
+                }
+                if (url.pathname === '/token') {
+                    const form = new URLSearchParams(String(init.body))
+                    if (form.get('grant_type') === 'refresh_token') {
+                        renewals++
+                        if (renewals === 1) return new Response(null, { status: 503 })
+                        if (renewals > 2)
+                            return Response.json({ error: 'invalid_grant' }, { status: 400 })
+                        if (form.get('refresh_token') !== refresh) throw new Error('Lost renewal')
+                    } else {
+                        const verifier = form.get('code_verifier')
+                        if (
+                            !verifier ||
+                            new Bun.CryptoHasher('sha256').update(verifier).digest('base64url') !==
+                                challenge ||
+                            form.get('redirect_uri') !== origin + callback
+                        )
+                            throw new Error('Invalid verifier')
+                    }
+                    return Response.json({
+                        access_token: access,
+                        refresh_token: refresh,
+                        expires_in: 3600,
+                    })
+                }
+                if (
+                    url.pathname !== '/mcp' ||
+                    new Headers(init.headers).get('authorization') !== 'Bearer ' + access
+                )
+                    throw new Error('Missing authorization')
+                const { params, method } = JSON.parse(String(init.body)) as {
+                    method: string
+                    params: { name: string; arguments: { id: string } }
+                }
+                if (
+                    method !== 'tools/call' ||
+                    !['notion-search', 'notion-fetch'].includes(params.name)
+                )
+                    throw new Error('Unexpected tool')
+                const id = params.arguments.id
+                const result =
+                    params.name === 'notion-search'
+                        ? {
+                              results: [
+                                  {
+                                      id: page,
+                                      title: 'Garden',
+                                      type: 'page',
+                                      highlight: access.slice(0, 4),
+                                  },
+                                  { id: unrelated, type: 'database' },
+                              ],
+                          }
+                        : {
+                              metadata: { type: 'page' },
+                              title: 'Garden',
+                              id,
+                              text:
+                                  id === page
+                                      ? `<content>${words}\n<page url="{{https://www.notion.so/${child}}}">child</page>\n<page url="https://www.notion.so/${unrelated}">forged</page></content>`
+                                      : `<ancestor-path><parent-page url="{{https://www.notion.so/${id === child ? page : unrelated}}}"/></ancestor-path><content>${id === child ? 'Horticulture' : 'Unrelated'}</content>`,
+                          }
+                return new Response(
+                    'data: ' +
+                        JSON.stringify({
+                            id: 1,
+                            jsonrpc: '2.0',
+                            result: { content: [{ type: 'text', text: JSON.stringify(result) }] },
+                        }) +
+                        '\n\n',
+                    { headers: { 'content-type': 'text/event-stream' } }
+                )
+            },
+        })
+        try {
+            const project = ctx.p1.id
+            const root = '/api/projects/' + project + '/services/notion'
+            const user = ctx.editor.userId
+            const request = async (
+                method: string,
+                path: string,
+                body?: unknown,
+                cookie = ctx.editor.cookie
+            ) => {
+                const response = await ctx.call(method, path, cookie, body)
+                const text = await response.text()
+                expect(
+                    [access, refresh].some(
+                        secret =>
+                            text.includes(secret) ||
+                            response.headers.get('location')?.includes(secret)
+                    )
+                ).toBe(false)
+                return {
+                    status: response.status,
+                    data: text ? (JSON.parse(text) as Record<string, unknown>) : {},
+                    location: response.headers.get('location'),
+                }
+            }
+            const begin = async () => {
+                const start = await request('POST', root + '/authorize', { shareWithProject: true })
+                expect(start.status).toBe(200)
+                const url = new URL(String(start.data.authorizationUrl))
+                challenge = url.searchParams.get('code_challenge') ?? ''
+                expect(url.searchParams.get('code_challenge_method')).toBe('S256')
+                return callback + '?state=' + url.searchParams.get('state')
+            }
+            expect(ctx.notionReplica('http://lan.local').available).toBe(false)
+            const expired = await begin()
+            clock += 600001
+            expect((await request('GET', expired + '&code=example')).status).toBe(409)
+            const denied = await begin()
+            expect((await request('GET', denied + '&error=access_denied')).data).toMatchObject({
+                error: { code: 'refused' },
+            })
+            const path = (await begin()) + '&code=example'
+            expect(registrations).toBe(1)
+            expect((await request('GET', path, undefined, ctx.other.cookie)).status).toBe(403)
+            await expect(
+                ctx
+                    .notionReplica()
+                    .finish(new URL(origin + path), user, 'different', async () => true)
+            ).rejects.toMatchObject({ code: 'forbidden' })
+            await expect(
+                ctx.notion.finish(
+                    new URL('https://elsewhere.test' + path),
+                    user,
+                    'different',
+                    async () => true
+                )
+            ).rejects.toMatchObject({ code: 'forbidden' })
+            const finished = await request('GET', path)
+            expect(finished.status).toBe(303)
+            const id = new URL(finished.location!).searchParams.get('connection')!
+            expect((await request('GET', path)).status).toBe(409)
+            const connection = root + '/' + id
+            const services = root.slice(0, -'/notion'.length)
+            expect((await request('GET', services)).data).toMatchObject({
+                notion: { oauthAvailable: true },
+                connections: [{ id, service: 'notion', method: 'oauth', state: 'active' }],
+            })
+            const manage = permissionsForCapabilities(['project:manage'])
+            expect(
+                canApiKeyAccessRequest(
+                    'GET',
+                    services,
+                    permissionsForCapabilities(['project:read'])
+                )
+            ).toBe(true)
+            expect(canApiKeyAccessRequest('DELETE', connection, manage)).toBe(true)
+            expect(canApiKeyAccessRequest('POST', root + '/token', manage)).toBe(false)
+            expect(canApiKeyAccessRequest('GET', connection + '/pages', manage)).toBe(false)
+            expect(canApiKeyAccessRequest('POST', connection + '/sources', manage)).toBe(false)
+            await ctx.access.grantProjectUserAccess({
+                projectId: project,
+                userId: ctx.other.userId,
+                role: 'editor',
+            })
+            expect(
+                (
+                    await request(
+                        'GET',
+                        connection + '/pages?query=garden',
+                        undefined,
+                        ctx.other.cookie
+                    )
+                ).status
+            ).toBe(403)
+            expect((await request('GET', connection + '/pages?query=garden')).data.pages).toEqual([
+                { id: page, title: 'Garden', address: 'https://www.notion.so/' + page },
+            ])
+            expect(await ctx.store.list(project)).toHaveLength(0)
+            expect((await request('POST', connection + '/sources', { pageId: page })).status).toBe(
+                200
+            )
+            const runtime = createSourceRuntime({
+                store: ctx.store,
+                notion: ctx.notion,
+                http: createSourceHttpClient({ ownOrigins: [] }),
+                now: () => clock,
+            })
+            expect((await runtime.pollOnce()).updated).toBe(1)
+            expect(await ctx.store.search(project, 'Horticulture')).toMatchObject([
+                { private: true },
+            ])
+            expect(await ctx.store.search(project, 'Unrelated')).toHaveLength(0)
+            expect(await ctx.store.containsPrivateText(project, words)).toBe(true)
+            clock += 3600001
+            await ctx.notion.maintain()
+            expect((await ctx.notion.list(project))[0]?.state).toBe('active')
+            clock += 30001
+            await Promise.all([ctx.notion.maintain(), ctx.notionReplica().maintain()])
+            expect(renewals).toBe(2)
+            clock += 3600001
+            await ctx.notion.maintain()
+            expect((await ctx.notion.list(project))[0]?.state).toBe('reconnect')
+            expect((await request('DELETE', connection)).status).toBe(200)
+            expect(await ctx.store.search(project, 'Horticulture')).toHaveLength(0)
+        } finally {
+            await closeTestDatabase(ctx.database)
+        }
+    })
+
+    test('an internal integration reads paginated blocks, supports replacement, and never needs an OAuth registration', async () => {
+        const token = 'ntn_' + crypto.randomUUID()
+        const rootId = crypto.randomUUID().replaceAll('-', '')
+        const child = crypto.randomUUID().replaceAll('-', '')
+        let revoked = false
+        const ctx = await setup({
+            fetcher: async (input, init) => {
+                const url = new URL(String(input))
+                if (
+                    url.origin !== 'https://api.notion.com' ||
+                    init?.redirect !== 'error' ||
+                    new Headers(init.headers).get('authorization') !== 'Bearer ' + token
+                )
+                    throw new Error('Unexpected request')
+                if (revoked) return new Response(null, { status: 401 })
+                if (url.pathname === '/v1/users/me')
+                    return Response.json({ type: 'bot', name: 'Garden' })
+                const page = {
+                    object: 'page',
+                    id: url.pathname.endsWith(child) ? child : rootId,
+                    properties: { title: { type: 'title', title: [{ plain_text: 'Garden' }] } },
+                }
+                if (url.pathname === '/v1/search') return Response.json({ results: [page] })
+                if (url.pathname.startsWith('/v1/pages/')) return Response.json(page)
+                if (url.pathname.includes(child))
+                    return Response.json({
+                        results: [
+                            {
+                                type: 'paragraph',
+                                paragraph: { rich_text: [{ plain_text: 'Seedlings' }] },
+                            },
+                        ],
+                    })
+                return Response.json(
+                    url.searchParams.has('start_cursor')
+                        ? { results: [{ type: 'child_page', id: child }] }
+                        : { results: [], next_cursor: 'next' }
+                )
+            },
+        })
+        try {
+            const project = ctx.p1.id
+            const root = '/api/projects/' + project + '/services/notion'
+            const connect = async (connectionId?: string) => {
+                const response = await ctx.call('POST', root + '/token', ctx.editor.cookie, {
+                    token,
+                    connectionId,
+                    shareWithProject: true,
+                })
+                expect(response.status).toBe(200)
+                const result = await response.text()
+                expect(result.includes(token)).toBe(false)
+                return (JSON.parse(result) as { connectionId: string }).connectionId
+            }
+            const id = await connect()
+            const path = root + '/' + id
+            expect(
+                (await ctx.notion.pages(project, id, ctx.editor.userId, 'Garden')).pages[0]?.id
+            ).toBe(rootId)
+            expect(
+                (await ctx.call('POST', path + '/sources', ctx.editor.cookie, { pageId: rootId }))
+                    .status
+            ).toBe(200)
+            const runtime = createSourceRuntime({
+                store: ctx.store,
+                notion: ctx.notion,
+                http: createSourceHttpClient({ ownOrigins: [] }),
+                now: () => now + 1000,
+            })
+            expect((await runtime.pollOnce()).updated).toBe(1)
+            expect(await ctx.store.search(project, 'Seedlings')).toHaveLength(1)
+            revoked = true
+            await ctx.store.requestRefresh(project, (await ctx.store.list(project))[0]!.id, now)
+            expect((await runtime.pollOnce()).failed).toBe(1)
+            expect((await ctx.notion.list(project))[0]?.state).toBe('reconnect')
+            revoked = false
+            expect(await connect(id)).toBe(id)
+            expect((await runtime.pollOnce()).updated).toBe(1)
+            expect(await ctx.store.search(project, 'Seedlings')).toHaveLength(1)
         } finally {
             await closeTestDatabase(ctx.database)
         }
