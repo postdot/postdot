@@ -67,6 +67,7 @@ export const askConnectionTool: AssistantToolSpec<unknown> = {
             project: projectParameter,
             what: {
                 type: 'string',
+                maxLength: 60,
                 description: `github, notion, google-drive, or the network (${networkExamples}, etc.).`,
             },
             repository: {
@@ -79,7 +80,9 @@ export const askConnectionTool: AssistantToolSpec<unknown> = {
             },
             account: {
                 type: 'string',
-                description: 'Network only: their handle or server address, when they said it.',
+                maxLength: 253,
+                description:
+                    'Network only: the handle or the address of their server or site, when they said it. It is filled in for them. Never a key.',
             },
             another: {
                 type: 'boolean',

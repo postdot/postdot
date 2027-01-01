@@ -67,7 +67,6 @@ const dotToolSubjects = {
     voice: [...toolSubjects.voice, 'keep_language'],
     inbox: [...toolSubjects.inbox, 'list_post_comments'],
     design: ['read_designs', 'edit_design', 'export_design', 'see_design'],
-    versions: ['propose_versions', 'take_version'],
     results: [
         'list_top_publications',
         'show_performance',
@@ -113,7 +112,6 @@ const subjectNotes: Partial<Record<ToolSubject | keyof typeof dotToolSubjects, s
     voice: '(how a project speaks, the language of its posts)',
     methods: '(accounts they admire, what worked for the project, use or make a method)',
     design: '(a picture design or poster: open, change, export it)',
-    versions: '(several versions to choose from, a post while the project has no channel yet)',
     results: '(what worked: how posts did, the best time to post, the numbers)',
     post_actions:
         '(cancel, delete, copy, restore or retry a post; add a comment to one; posts waiting to go out by hand)',

@@ -93,6 +93,7 @@ export {
 const publicationsParameter = {
     type: 'array',
     items: { type: 'string' },
+    maxItems: 50,
     description: 'Publication ids from list_publications.',
 }
 const timeParameter = {
@@ -561,14 +562,16 @@ function textOf(content: unknown, depth = 0): string[] {
 const mediaParameter = {
     type: 'array',
     items: { type: 'string' },
+    maxItems: 20,
     description: 'Media from the library: @[name](media:project:id) tokens, or ids.',
 }
 
 const mediaDescriptionsParameter = {
     type: 'array',
-    items: { type: 'string' },
+    items: { type: 'string', maxLength: 1_000 },
+    maxItems: 20,
     description:
-        'What each media shows, in order, for people who cannot see it. Leave blank when already described. Only what you saw or were told.',
+        'What each of the media shows, in the same order, for people who cannot see it. Some channels need it. Leave an entry empty when the media is already described. Only what you saw or were told.',
 }
 
 interface MediaItem {
@@ -2310,7 +2313,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
             const project = await resolveProject(api, input.project)
             const channels = (await listChannels(api, project)).filter(channel => channel.active)
             if (channels.length === 0)
-                return `${project.name} has no channels yet. You can still write now with create_draft (leave channels out), or open_tools "versions" then propose_versions, then ask which network it is for. To create a manual channel or connect an account, use ask_connection or open_tools "channels".`
+                return `${project.name} has no channels yet. You can still write now with propose_versions (leave channels out) or create_draft (leave channels out), then ask which network it is for. To create a manual channel or get a link to connect an account, open_tools "channels".`
             return channels
                 .map(
                     channel =>
@@ -3420,42 +3423,48 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                 text: {
                     type: 'string',
                     minLength: 1,
+                    maxLength: 20_000,
                     description: 'The complete post, or first message of a thread.',
                 },
                 thread: {
                     type: 'array',
-                    items: { type: 'string', minLength: 1 },
+                    items: { type: 'string', minLength: 1, maxLength: 20_000 },
+                    maxItems: MAX_THREAD_MESSAGES - 1,
                     description: 'Messages after the first, in order.',
                 },
                 firstComment: {
                     type: 'string',
                     minLength: 1,
-                    description: 'A reply posted under the post after it goes out.',
+                    description:
+                        'A reply Postdot posts under the publication after it goes out, on channels published automatically that take one. Elsewhere it ends the thread.',
                 },
                 structureAcknowledgement: {
                     type: 'string',
+                    pattern: '^[a-f0-9]{64}$',
                     description:
                         'Copy from a rejected call to retry once they said the text stays as one post.',
                 },
-                title: { type: 'string', description: 'A short internal title.' },
+                title: { type: 'string', maxLength: 200, description: 'A short internal title.' },
                 channels: {
                     type: 'array',
                     items: { type: 'string' },
                     description:
-                        'Channel names (use the names they wrote) or ids. Leave out with no channel yet: the post is kept ready.',
+                        'Channel names or ids. When the person names the channels, use those names without calling list_channels first: a wrong name answers with the list. Leave out when the project has no channels yet: the post is shown and kept ready until a channel is added.',
                 },
                 versions: {
                     type: 'array',
+                    maxItems: 50,
                     items: {
                         type: 'object',
                         properties: {
                             channel: { type: 'string', description: 'A name from channels.' },
-                            text: { type: 'string', minLength: 1 },
+                            text: { type: 'string', minLength: 1, maxLength: 20_000 },
                         },
                         required: ['channel', 'text'],
                         additionalProperties: false,
                     },
-                    description: 'Only channels whose text differs from text.',
+                    description:
+                        'Only when channels need different texts: one entry per channel whose text differs from text. Never put two versions in text.',
                 },
                 media: {
                     ...mediaParameter,
@@ -3464,7 +3473,8 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                 mediaDescriptions: mediaDescriptionsParameter,
                 sources: {
                     type: 'array',
-                    items: { type: 'string' },
+                    items: { type: 'string', maxLength: 2048 },
+                    maxItems: 10,
                     description: 'Web addresses this draft relies on. Never added to the post.',
                 },
             },
@@ -3586,7 +3596,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     {
         name: 'edit_draft',
         description:
-            'Change the text of an existing post. Read it first unless it is in this conversation.',
+            'Change the text of a post that exists, draft or scheduled: shorten, correct, rewrite, extend. Use it too when the person comments on a draft you just made, instead of creating another. Read the current text first unless it is in this conversation.',
         parameters: {
             type: 'object',
             properties: {
@@ -3595,11 +3605,13 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                 text: {
                     type: 'string',
                     minLength: 1,
+                    maxLength: 20_000,
                     description: 'The complete new text. In a thread, its first message.',
                 },
                 thread: {
                     type: 'array',
-                    items: { type: 'string', minLength: 1 },
+                    items: { type: 'string', minLength: 1, maxLength: 20_000 },
+                    maxItems: MAX_THREAD_MESSAGES - 1,
                     description: 'Messages after the first, when they change.',
                 },
                 channels: {

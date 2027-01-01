@@ -45,11 +45,13 @@ export const createBotTool: AssistantToolSpec = {
         properties: {
             name: {
                 type: 'string',
+                maxLength: botNameMax,
                 description:
-                    'A short first name, theirs or one you find. Never a commenter, the team, or another bot.',
+                    'A short first name, theirs when they gave one, else one you find. Never the name of somebody who comments or of the team, nor of another bot.',
             },
             purpose: {
                 type: 'string',
+                maxLength: botPurposeMax,
                 description:
                     'What it takes care of, after “It takes care of”, in their language. Leave out when it carries everything.',
             },

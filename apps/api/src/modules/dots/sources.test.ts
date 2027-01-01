@@ -29,7 +29,7 @@ const state = async (id: string) => (await world.rows.publication(id))!.state
 async function say(...steps: readonly Reply[]) {
     // Cancelling waits behind open_tools for a bot: open it first, as a model must.
     const at = steps.findIndex(
-        step => typeof step === 'object' && step.call === 'cancel_publications'
+        step => typeof step === 'object' && 'call' in step && step.call === 'cancel_publications'
     )
     const all =
         at < 0

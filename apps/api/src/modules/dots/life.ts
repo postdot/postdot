@@ -858,12 +858,14 @@ export function createDotLife(options: DotLifeOptions) {
             {
                 name: 'tell',
                 description:
-                    'Message them when they are not here, only for what they would thank you for. Postdot may refuse it.',
+                    'Send them a message when they are not here. Only for something they would thank you for: a decision only they can take, something they can use, something that would cost them. Postdot looks again before it leaves and may refuse.',
                 parameters: object(
                     {
-                        text: string('Short, complete on its own, in their language.'),
+                        text: string(
+                            'What they read, in their language: short, complete on its own.'
+                        ),
                         asked: string(
-                            'Only when they asked to hear of this: the bracketed id that says so.'
+                            'Only when they said they want to hear about this: the id between brackets of what you know that says so.'
                         ),
                     },
                     ['text']
@@ -900,7 +902,7 @@ export function createDotLife(options: DotLifeOptions) {
             {
                 name: 'remind',
                 description:
-                    'When they ask to be reminded: Postdot keeps it itself, even if you are paused. Never set_wakeup for that, never promise without this.',
+                    'When they ask to be reminded of something: a promise Postdot keeps itself, at the minute, even if you are paused or they are away. Never set_wakeup for that, and never promise a reminder without this. With id, changes one they asked for, when they ask.',
                 parameters: object(
                     {
                         what: string('What they read then, in their words.'),
@@ -1066,7 +1068,7 @@ export function createDotLife(options: DotLifeOptions) {
             {
                 name: 'set_manner',
                 description:
-                    'When they ask you to be another way, write down how, in one or two sentences from their words. Empty goes back to your usual way.',
+                    'When they ask you to be another way (briefer, more formal, warmer, funnier), write down how they want you to be, in one or two sentences, from what they said. It holds from now on, and they can read and change it. An empty text goes back to your usual way.',
                 parameters: object({ manner: string('How they want you to be.') }, ['manner']),
                 async run(args) {
                     const dot = await memory.requireDot(dotId)
@@ -1086,7 +1088,7 @@ export function createDotLife(options: DotLifeOptions) {
             {
                 name: 'set_permissions',
                 description:
-                    'Change when you ask: each, essential, or alone. Copy their exact words, one project or all.',
+                    'Change when you ask. each: before everything. essential: before publishing on your initiative. alone: act without asking. Copy their exact words, name one project or all. More freedom waits for their card.',
                 parameters: object(
                     {
                         to: { type: 'string', enum: ['each', 'essential', 'alone'] },
@@ -1120,7 +1122,7 @@ export function createDotLife(options: DotLifeOptions) {
             {
                 name: 'set_initiative',
                 description:
-                    'How much you propose from now on, from their own words: less, more, or little/some/a_lot as they say. Never for one refused post.',
+                    'How much you propose, from now on. less: they say that you propose, ask or write too much. more: they want ideas from you in general, or more of them; not one idea for one occasion. little, some, a_lot: they say themselves how much they want. Never for one post they refuse or criticize: that is about the post.',
                 parameters: object(
                     {
                         to: { type: 'string', enum: ['less', 'more', 'little', 'some', 'a_lot'] },
