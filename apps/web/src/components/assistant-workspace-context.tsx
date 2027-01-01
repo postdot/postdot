@@ -66,6 +66,7 @@ import {
 } from '@/lib/shared-assistant'
 import { openEventSource } from '@/lib/shared-event-source'
 import { playSoundCue, sendBrowserNotification } from '@/lib/sound-cues'
+import { usePageVisible } from '@/lib/use-page-visible'
 import * as m from '@/paraglide/messages.js'
 
 type AssistantStatusReason =
@@ -655,21 +656,7 @@ function useWorkspace(userId: string) {
         conversationId,
     ])
     const [visited, setVisited] = useState(mode === 'assistant')
-    const [pageVisible, setPageVisible] = useState(() => document.visibilityState === 'visible')
-    useEffect(() => {
-        let leaving: ReturnType<typeof setTimeout> | undefined
-        const update = () => {
-            clearTimeout(leaving)
-            if (document.visibilityState === 'visible') setPageVisible(true)
-            // A glance at another tab costs nothing.
-            else leaving = setTimeout(() => setPageVisible(false), 3_000)
-        }
-        document.addEventListener('visibilitychange', update)
-        return () => {
-            clearTimeout(leaving)
-            document.removeEventListener('visibilitychange', update)
-        }
-    }, [])
+    const pageVisible = usePageVisible()
     const assistant = mode === 'assistant' || onDots
     const pageIsBeside = onDots ? besidePageOfDot : beside
     const split = assistant && enabled && pageIsBeside && !mobile
