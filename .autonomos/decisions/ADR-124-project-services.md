@@ -29,24 +29,36 @@ repositories, adding a source or disconnecting. Installation settings require
 
 Migration 0124 stores each pending device code or access and renewal pair in one encrypted
 envelope bound to project, service and connection. Installation key rotation includes it.
-The next poll time and interval survive restarts. A database lock covers each exchange.
-Before sending a renewal, the holder commits `renewing`. If it loses the response or dies,
-the next holder requires reconnection and clears the envelope. A rejected access token
-also stops scheduled reads. Each affected bot receives one event per connection. To start
-over, remove the old connection, connect again and select the repositories again.
+The next poll time and interval survive restarts. A connection lock serializes renewal.
+Listing and reading use the resulting access outside the lock. On a 401, compare the
+refused access with the stored one under the lock. Retry once if another grant took
+its place. Only a refusal of the current access stops scheduled reads.
+
+Before renewal, save the next retry time and keep the encrypted grant. After a lost
+response, crash, server error or rate limit, wait 30 seconds, then double the delay
+up to 15 minutes. Unexpired access remains usable. A definite refusal or expiry of
+the renewal grant changes the state to `reconnect` and clears the envelope. Each bot
+receives one notice per loss of access, including after a later reconnection.
+
+An editor can supply the existing project connection ID to either authorization flow
+or use `github connect --connection <id>`. Success replaces the grant, account and
+connecting editor in place. The pending device flow leaves the old grant alone.
+Keep all sources and copies and immediately queue each visible repository for a fresh
+read, including failed ones. A repository outside the new grant can report
+`repository_missing` without interrupting the others.
 
 The existing reader handles archives, releases, issues, limits and search. Only the API
 host receives the bearer header. The archive can redirect to GitHub's download host
 without that header. OAuth calls go directly to github.com. No relay is involved.
 
-A connected source keeps its address and cannot be marked as ours. A bot keeps a private
-flag with each reading reference, even if the source disappears. The optional shell
-counts all private sources mounted for it. A private read in view requires review before
-scheduling, submitting or replying. The leak check compares outgoing words with copies
-in the bot's open projects. It blocks four consecutive words, individual words of at
-least twelve characters and words of at least eight containing a digit, ignoring case
-and accents. It can block common phrases and miss short names or paraphrases. Human
-review remains necessary.
+A connected source keeps its address. Authorized people can claim repository contents
+as theirs. Issues remain outside material. The private mark reminds the bot it can
+discuss the project and should keep code, keys, people and unreleased plans private
+unless asked. ADR-123 applies unchanged, including permission to act alone.
+
+The outgoing check blocks recognizable credentials and passages of twelve consecutive
+words from a private copy in an open project. It ignores case, accents and punctuation.
+Shorter drafts skip document reads. Short excerpts and paraphrases can pass.
 
 Disconnecting, archiving or deleting the project or workspace, and deleting the connecting
 account erase the connection and its reading copies, including hidden sources. Existing

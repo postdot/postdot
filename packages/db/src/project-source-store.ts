@@ -12,7 +12,7 @@ import type {
     SourceRead,
 } from '@postdot/core'
 
-import { foldSearchText, searchTextTerms } from './assistant-search-text'
+import { containsSearchCredential, foldSearchText, searchTextTerms } from './assistant-search-text'
 import type { DatabaseHandle } from './client'
 
 interface SourceRow {
@@ -646,26 +646,41 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
     return {
         // Compare locally, without returning the matching passage to a bot or a log.
         async containsPrivateText(projectId: string, text: string) {
-            const words = searchTextTerms(text)
-            if (!words.length) return false
-            const phrases = new Set<string>()
-            for (const [index, word] of words.entries()) {
-                if (word.length >= 12 || (/\d/u.test(word) && word.length >= 8)) phrases.add(word)
-                if (index >= 3) phrases.add(words.slice(index - 3, index + 1).join(' '))
-            }
-            if (!phrases.size) return false
-            const docs = sql.statement<{ body: string; title: string; path: string }>(
-                `select d.body,d.title,d.path from project_source_documents d join project_sources s on s.id=d.source_id where s.project_id=?1 and s.credential_id is not null`
+            // Tool arguments include public Postdot UUIDs, which otherwise trip the entropy check.
+            if (
+                containsSearchCredential(
+                    text.replace(/\b[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}\b/giu, 'identifier')
+                )
             )
+                return true
+            const words = searchTextTerms(text)
+            if (words.length < 12) return false
+            // The index already stores folded words in order. Match whole words within one field.
+            const passages = new Set<string>()
+            for (let i = 0; i <= words.length - 12; i++)
+                passages.add(words.slice(i, i + 12).join(' '))
+            const docs = sql.statement<{ terms: string; title: string; path: string }>(
+                `select d.terms,d.title,d.path from project_source_documents d join project_sources s on s.id=d.source_id where s.project_id=?1 and s.credential_id is not null`
+            )
+            // Search in bounded batches so even a long draft stays below regexp size limits.
+            const phrases = [...passages]
+            const patterns: RegExp[] = []
+            for (let i = 0; i < phrases.length; i += 128)
+                patterns.push(
+                    new RegExp('(?:^| )(?:' + phrases.slice(i, i + 128).join('|') + ')(?: |$)')
+                )
             for await (const doc of docs.iterate(projectId)) {
-                const terms = searchTextTerms(doc.title + ' ' + doc.path + ' ' + doc.body)
-                for (const [index, word] of terms.entries()) {
-                    if (
-                        phrases.has(word) ||
-                        (index >= 3 && phrases.has(terms.slice(index - 3, index + 1).join(' ')))
+                const title = searchTextTerms(doc.title).join(' ')
+                const path = searchTextTerms(doc.path).join(' ')
+                const body = doc.terms
+                    .slice([title, path].filter(Boolean).join(' ').length)
+                    .trimStart()
+                if (
+                    patterns.some(
+                        pattern => pattern.test(body) || pattern.test(title) || pattern.test(path)
                     )
-                        return true
-                }
+                )
+                    return true
             }
             return false
         },
@@ -882,7 +897,6 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
         ): Promise<ProjectSource | null> {
             const existing = await getStmt.get(projectId, sourceId)
             if (existing === null) return null
-            if (ours !== null && existing.credential_id !== null) return null
             // Said twice, it keeps who said it first.
             if (ours === null || existing.ours_at === null)
                 await oursStmt.run(projectId, sourceId, ours?.at ?? null, ours?.actorId ?? null)

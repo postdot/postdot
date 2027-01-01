@@ -149,6 +149,7 @@ export function registerGitHubRoutes<const Routes extends Record<string, unknown
                 params: project,
                 body: Type.Object({
                     shareWithProject: consent,
+                    connectionId: Type.Optional(id),
                     token: Type.String({ writeOnly: true, maxLength: 512 }),
                 }),
                 response: { 200: Type.Object({ connectionId: id }), ...errors },
@@ -169,9 +170,11 @@ export function registerGitHubRoutes<const Routes extends Record<string, unknown
                         params.projectId,
                         user.id,
                         body.token,
-                        allowed
+                        allowed,
+                        body.connectionId
                     ),
                 }))
+                if (!result.failure && body.connectionId) options.changed?.()
                 return result.failure ? status(result.code, result.failure) : result.value
             }
         )
@@ -180,7 +183,7 @@ export function registerGitHubRoutes<const Routes extends Record<string, unknown
             {
                 auth: true,
                 params: project,
-                body: Type.Object({ shareWithProject: consent }),
+                body: Type.Object({ shareWithProject: consent, connectionId: Type.Optional(id) }),
                 response: {
                     200: Type.Object({
                         flowId: id,
@@ -197,11 +200,13 @@ export function registerGitHubRoutes<const Routes extends Record<string, unknown
                     description: notice,
                 },
             },
-            async ({ session, user, params, status, set }) => {
+            async ({ session, user, params, status, set, body }) => {
                 set.headers['cache-control'] = 'no-store'
                 if (!session || !(await editor(params.projectId, user.id)))
                     return status(403, denied)
-                const result = await execute(github => github.start(params.projectId, user.id))
+                const result = await execute(github =>
+                    github.start(params.projectId, user.id, body.connectionId)
+                )
                 return result.failure ? status(result.code, result.failure) : result.value
             }
         )
@@ -230,6 +235,7 @@ export function registerGitHubRoutes<const Routes extends Record<string, unknown
                 const result = await execute(github =>
                     github.poll(params.projectId, user.id, params.flowId, body.cancel, allowed)
                 )
+                if (!result.failure && result.value.state === 'done') options.changed?.()
                 return result.failure ? status(result.code, result.failure) : result.value
             }
         )

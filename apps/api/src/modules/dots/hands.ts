@@ -232,7 +232,6 @@ export function createDotHands(options: {
     ) => Promise<{
         readonly place: string
         readonly ours: boolean
-        readonly private: boolean
     } | null>
     /** The publications of the drafts it made, in the whole conversation. */
     readonly drafted: (dotId: string) => Promise<string>
@@ -505,7 +504,6 @@ export function createDotHands(options: {
                     }
             }
             let reasons: readonly CardReason[] = []
-            let privateRead = false
             const decision = await decideAction({
                 tool: call.name,
                 free: !tool.approval,
@@ -531,7 +529,6 @@ export function createDotHands(options: {
                     let away = false
                     for (const part of readParts(reads.sources)) {
                         const now = await options.placeNow(part.projectId, part.sourceId)
-                        if (part.private || now?.private) privateRead = true
                         const here =
                             part.projectId === project.id &&
                             part.place !== undefined &&
@@ -580,12 +577,6 @@ export function createDotHands(options: {
                 if (why !== null)
                     return { kind: 'refuse', why: `Not done: it could not leave as it is. ${why}` }
             }
-            if (
-                privateRead &&
-                decision.snapshot &&
-                (leaves.has(call.name) || call.name === 'reply_to_comment')
-            )
-                return askWithCard(dot, turn, call, decision.snapshot, undefined, reasons)
             if (decision.kind === 'ask')
                 return askWithCard(
                     dot,

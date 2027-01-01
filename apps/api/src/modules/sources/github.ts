@@ -99,8 +99,11 @@ export function createGitHubService(
             headers: { accept: 'application/json', 'user-agent': 'Postdot-Sources' },
             body: new URLSearchParams(params),
         })
-        if (!response.ok) throw new GitHubError('unavailable')
-        return json(response)
+        if (!response.ok && ![400, 401, 403].includes(response.status))
+            throw new GitHubError('unavailable')
+        const data = await json(response)
+        if (!response.ok && !data.error) throw new GitHubError('unavailable')
+        return data
     }
     async function get(access: string, path: string) {
         const response = await request(api + path, {
@@ -151,70 +154,99 @@ export function createGitHubService(
         }
         throw new GitHubError('unavailable')
     }
-    async function use<T>(project: string, id: string, run: (access: string) => Promise<T>) {
+    async function obtain(project: string, id: string) {
         return store.locked(project, service, id, async record => {
             const { row } = record
-            if (!row || !row.account) throw new GitHubError('not_found')
+            if (!row?.account) throw new GitHubError('not_found')
+            if (row.state === 'reconnect') throw new GitHubError('reconnect')
             async function lost(): Promise<never> {
                 await record.reconnect()
                 throw new GitHubError('reconnect')
             }
-            if (row.state === 'reconnect') throw new GitHubError('reconnect')
-            // A previous holder died after reserving the rotating key. Never replay it.
-            if (row.state === 'renewing') return lost()
-            let current: Grant
-            try {
-                current = JSON.parse(await record.read()) as Grant
-            } catch {
+            const current = JSON.parse(await record.read()) as Grant
+            const expires = row.expires_at === null ? Infinity : Number(row.expires_at)
+            if (expires > now() + (current.refresh ? 60_000 : 0)) return current.access
+            if (
+                !current.refresh ||
+                !row.client_id ||
+                (current.refreshUntil !== null && current.refreshUntil <= now())
+            )
                 return lost()
+            function temporary() {
+                if (expires > now()) return current.access
+                throw new GitHubError('unavailable')
+            }
+            if (Number(row.poll_at) > now()) return temporary()
+            // Reserve a retry time before sending. A crash or lost response leaves the old key intact.
+            const delay = Math.min(15 * 60_000, Math.max(30_000, Number(row.interval_ms) * 2))
+            await record.wait(now() + delay, delay)
+            let data: Json
+            try {
+                data = await exchange('oauth/access_token', {
+                    client_id: row.client_id,
+                    grant_type: 'refresh_token',
+                    refresh_token: current.refresh,
+                })
+            } catch {
+                return temporary()
             }
             if (
-                row.expires_at !== null &&
-                Number(row.expires_at) <= now() + (current.refresh ? 60000 : 0)
-            ) {
-                if (
-                    !row.client_id ||
-                    !current.refresh ||
-                    (current.refreshUntil !== null && current.refreshUntil <= now())
-                )
-                    return lost()
-                if (!(await record.renewing())) throw new GitHubError('not_found')
-                try {
-                    const next = grant(
-                        await exchange('oauth/access_token', {
-                            client_id: row.client_id,
-                            grant_type: 'refresh_token',
-                            refresh_token: current.refresh,
-                        }),
-                        now()
-                    )
-                    if (!next.secret.refresh || next.expires === null)
-                        throw new GitHubError('reconnect')
-                    if (
-                        !(await record.save(
-                            row.account,
-                            row.rights,
-                            JSON.stringify(next.secret),
-                            next.expires
-                        ))
-                    )
-                        throw new GitHubError('not_found')
-                    current = next.secret
-                } catch {
-                    return lost()
-                }
-            }
-            try {
-                return await run(current.access)
-            } catch (error) {
-                if (
-                    error instanceof GitHubError &&
-                    ['invalid_token', 'excess_permissions'].includes(error.code)
-                )
-                    return lost()
-                throw error
-            }
+                [
+                    'bad_refresh_token',
+                    'incorrect_client_credentials',
+                    'invalid_grant',
+                    'invalid_client',
+                    'access_denied',
+                    'revoked',
+                    'expired_token',
+                ].includes(String(data.error))
+            )
+                return lost()
+            if (
+                data.error ||
+                !data.access_token ||
+                !data.refresh_token ||
+                !seconds(data.expires_in)
+            )
+                return temporary()
+            const next = grant(data, now())
+            if (!next.secret.refresh) return temporary()
+            if (
+                !(await record.save(
+                    row.account,
+                    row.rights,
+                    JSON.stringify(next.secret),
+                    next.expires
+                ))
+            )
+                throw new GitHubError('not_found')
+            return next.secret.access
         })
+    }
+
+    async function use<T>(
+        project: string,
+        id: string,
+        run: (access: string) => Promise<T>,
+        retry = true
+    ): Promise<T> {
+        const access = await obtain(project, id)
+        try {
+            return await run(access)
+        } catch (error) {
+            if (!(error instanceof GitHubError) || error.code !== 'invalid_token') throw error
+            const changed = await store.locked(project, service, id, async record => {
+                if (!record.row?.account) throw new GitHubError('not_found')
+                if (record.row.state === 'reconnect') throw new GitHubError('reconnect')
+                if ((JSON.parse(await record.read()) as Grant).access !== access) return true
+                await record.reconnect()
+                return false
+            })
+            if (!changed) throw new GitHubError('reconnect')
+            // The late refusal belongs to a previous grant. Retry once with the current one.
+            if (!retry) throw new GitHubError('unavailable')
+            return use(project, id, run, false)
+        }
     }
     return {
         client: () => store.client(service),
@@ -224,7 +256,7 @@ export function createGitHubService(
             await store.expire(now())
             for (const row of await store.due(service, now())) {
                 try {
-                    await use(row.project_id, row.id, async () => undefined)
+                    await obtain(row.project_id, row.id)
                 } catch (error) {
                     if (!(error instanceof GitHubError)) throw error
                 }
@@ -234,12 +266,31 @@ export function createGitHubService(
             project: string,
             user: string,
             access: string,
-            allowed: () => Promise<boolean>
+            allowed: () => Promise<boolean>,
+            connectionId?: string
         ) {
             if (!/^github_pat_[a-zA-Z0-9_]{20,300}$/.test(access))
                 throw new GitHubError('invalid_token')
+            if (connectionId && !(await store.connected(project, service, connectionId)))
+                throw new GitHubError('not_found')
             const { account, expires } = await identity(access)
             if (!(await allowed())) throw new GitHubError('forbidden')
+            const secret = JSON.stringify({ access, refresh: null, refreshUntil: null })
+            if (connectionId) {
+                const replaced = await store.locked(project, service, connectionId, record =>
+                    record.replace({
+                        user,
+                        account,
+                        expires,
+                        secret,
+                        rights: null,
+                        client: null,
+                        now: now(),
+                    })
+                )
+                if (!replaced) throw new GitHubError('not_found')
+                return connectionId
+            }
             return store.create({
                 project,
                 user,
@@ -248,10 +299,12 @@ export function createGitHubService(
                 account,
                 expires,
                 rights: null,
-                secret: JSON.stringify({ access, refresh: null, refreshUntil: null }),
+                secret,
             })
         },
-        async start(project: string, user: string) {
+        async start(project: string, user: string, connectionId?: string) {
+            if (connectionId && !(await store.connected(project, service, connectionId)))
+                throw new GitHubError('not_found')
             const client = await store.client(service)
             if (!client) throw new GitHubError('not_configured')
             const data = await exchange('device/code', {
@@ -278,6 +331,7 @@ export function createGitHubService(
                 account: null,
                 rights: null,
                 secret: data.device_code,
+                replaceId: connectionId,
                 expires,
                 poll,
                 interval,
@@ -334,6 +388,21 @@ export function createGitHubService(
                     const { account } = await identity(secret.access)
                     const rights = await permissions(secret.access)
                     if (!(await allowed())) throw new GitHubError('forbidden')
+                    if (row.replace_id) {
+                        if (
+                            !(await record.replace({
+                                user,
+                                client: row.client_id,
+                                account,
+                                rights,
+                                secret: JSON.stringify(secret),
+                                expires,
+                                now: now(),
+                            }))
+                        )
+                            throw new GitHubError('not_found')
+                        return { state: 'done', connectionId: row.replace_id }
+                    }
                     if (!(await record.save(account, rights, JSON.stringify(secret), expires)))
                         return { state: 'expired' }
                     return { state: 'done', connectionId: id }

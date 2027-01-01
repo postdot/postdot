@@ -173,7 +173,7 @@ export function projectSourcesContextSection(
         const docs = `${source.documentCount} ${source.documentCount === 1 ? 'doc' : 'docs'}`
         // A name the source gave itself is somebody else's words: the address says enough.
         const name = source.autoNamed ? '' : `${escapeContextName(source.name)} `
-        return `- [${source.id}] ${name}(${source.credentialId ? 'private, never publish its words, ' : ''}${source.kind}, ${source.state}, ${docs}${address})`
+        return `- [${source.id}] ${name}(${source.credentialId ? 'private, you may discuss the project. Unless asked, keep code, keys, people and unreleased plans private. ' : ''}${source.kind}, ${source.state}, ${docs}${address})`
     })
     return `<project_sources project="${projectId}">\n${lines.join('\n')}\n</project_sources>`
 }

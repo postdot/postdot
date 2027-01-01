@@ -106,7 +106,7 @@ afterEach(async () => {
 })
 
 describe('a bot that may act alone', () => {
-    test('a private read asks before scheduling and copied words cannot leave through a draft', async () => {
+    test('an autonomous bot discusses a private project but cannot send copied passages or credentials', async () => {
         const services = createProjectServiceStore(
             world.database,
             createSecretCipher({
@@ -128,23 +128,39 @@ describe('a bot that may act alone', () => {
         const source = await add(
             'repository',
             'https://github.com/team/notes',
-            [{ path: 'README.md', body: 'The wind sensor ships next winter in Paris.' }],
+            [
+                {
+                    path: 'README.md',
+                    body: 'The wind sensor ships next winter in Paris with twelve new mounting clips. Rainfall 12.1.0 configuration accessibility you can now use.',
+                },
+            ],
             id
         )
         const schedule = (post: string): Reply => ({
             call: 'schedule_publications',
             args: { project: 'Rainfall', publications: [post], time: '2027-01-06 09:30' },
         })
-        const copied = await world.post(garden, 'The wind sensor ships next winter')
+        const copied = await world.post(
+            garden,
+            'The wind sensor ships next winter in Paris with twelve new mounting clips.'
+        )
         await say(search(), schedule(copied))
         expect(await state(copied)).toBe('draft')
         expect((await all()).cards).toHaveLength(0)
-        const clean = await world.post(garden, 'A new way to watch the weather')
+        const key = await world.post(
+            garden,
+            'Access token: ' + crypto.randomUUID().replaceAll('-', '')
+        )
+        await say(schedule(key))
+        expect(await state(key)).toBe('draft')
+        expect((await all()).cards).toHaveLength(0)
+        const clean = await world.post(
+            garden,
+            'Rainfall 12.1.0 improves accessibility. You can now use the wind sensor configuration.'
+        )
         await say(search(), schedule(clean))
-        expect(await state(clean)).toBe('draft')
-        expect((await all()).cards.at(-1)?.because).toMatchObject([
-            { sourceId: source, canSay: false },
-        ])
+        expect(await state(clean)).toBe('scheduled')
+        expect((await ours(source)).status).toBe(200)
         await services.locked(garden.id, 'github', id, record => record.reconnect())
         await world.server.life.sourceReads()
         await settle()

@@ -804,14 +804,6 @@ export function registerSourceRoutes<const Routes extends Record<string, unknown
                         403,
                         refuse('person_required', 'Only a person can say that a source is theirs')
                     )
-                if (
-                    body.ours &&
-                    (await options.store.get(params.projectId, params.sourceId))?.credentialId
-                )
-                    return status(
-                        400,
-                        refuse('connected_source', 'Connected repositories stay private.')
-                    )
                 const source = await options.store.setOurs(
                     params.projectId,
                     params.sourceId,

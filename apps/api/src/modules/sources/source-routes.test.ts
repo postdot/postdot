@@ -520,7 +520,7 @@ describe('private GitHub sources', () => {
             await closeTestDatabase(ctx.database)
         }
     })
-    test('refusal, cancellation, expiry, excessive permissions and a lost renewal never grant or replay access', async () => {
+    test('device refusals stop the flow while transient renewal failures back off across replicas', async () => {
         let clock = now
         let mode = 'refused'
         let attempts = 0
@@ -545,7 +545,11 @@ describe('private GitHub sources', () => {
                     })
                 if (String(init?.body).includes('refresh_token')) {
                     attempts++
-                    throw new Error('Lost answer')
+                    if (attempts === 1) throw new Error('Lost answer')
+                    if (attempts === 2) return Response.json({}, { status: 503 })
+                    if (attempts === 3) return Response.json({}, { status: 429 })
+                    if (attempts === 5)
+                        return Response.json({ error: 'bad_refresh_token' }, { status: 400 })
                 }
                 return Response.json(
                     mode === 'refused'
@@ -580,21 +584,92 @@ describe('private GitHub sources', () => {
             expect(await service.list(project)).toEqual([])
             const { connectionId } = await run('renew')
             clock += 120000
-            for (const server of [service, ctx.replica()])
-                await expect(server.repositories(project, connectionId!, 1)).rejects.toMatchObject({
-                    code: 'reconnect',
-                })
-            expect(attempts).toBe(1)
-            const interrupted = await run('interrupted')
-            await ctx.database.sql
-                .statement("update project_services set state='renewing' where id=?1")
-                .run(interrupted.connectionId!)
+            for (const [index, delay] of [30000, 60000, 120000].entries()) {
+                await expect(
+                    ctx.replica().repositories(project, connectionId!, 1)
+                ).rejects.toMatchObject({ code: 'unavailable' })
+                expect((await service.list(project))[0]?.state).toBe('active')
+                clock += delay - 1
+                await ctx.replica().maintain()
+                expect(attempts).toBe(index + 1)
+                clock++
+            }
             await ctx.replica().maintain()
-            expect(
-                (await service.list(project)).every(connection => connection.state === 'reconnect')
-            ).toBe(true)
-            expect(attempts).toBe(1)
+            expect((await service.list(project))[0]).toMatchObject({
+                state: 'active',
+                expiresAt: clock + 120000,
+            })
+            clock += 120000
+            await service.maintain()
+            expect((await service.list(project))[0]?.state).toBe('reconnect')
+            await ctx.replica().maintain()
+            expect(attempts).toBe(5)
         } finally {
+            await closeTestDatabase(ctx.database)
+        }
+    })
+    test('listing and reconnecting proceed during a download, and a late 401 cannot revoke its replacement', async () => {
+        let clock = now
+        const old = 'github_pat_' + crypto.randomUUID().replaceAll('-', '')
+        const start = Promise.withResolvers<void>()
+        const release = Promise.withResolvers<void>()
+        const ctx = await setup({
+            fetcher: async (input, init) => {
+                const url = new URL(String(input))
+                const prior = new Headers(init?.headers).get('authorization') === 'Bearer ' + old
+                if (url.pathname === '/user')
+                    return Response.json({ login: prior ? 'first' : 'second' })
+                if (url.pathname === '/user/repos')
+                    return Response.json([{ full_name: 'team/one', private: true }])
+                if (url.pathname === '/login/device/code')
+                    return Response.json({
+                        device_code: crypto.randomUUID(),
+                        user_code: 'TEST-CODE',
+                        verification_uri: 'https://github.com/login/device',
+                        expires_in: 900,
+                        interval: 5,
+                    })
+                if (url.pathname === '/user/installations')
+                    return Response.json({ installations: [] })
+                return Response.json({ access_token: 'ghu_' + crypto.randomUUID() })
+            },
+            now: () => clock,
+        })
+        try {
+            const project = ctx.p1.id
+            const user = ctx.editor.userId
+            const id = await ctx.github.token(project, user, old, async () => true)
+            const http = createSourceHttpClient({
+                ownOrigins: [],
+                network: fakeNetwork(async (_url, headers) => {
+                    if (headers.authorization === 'Bearer ' + old) {
+                        start.resolve()
+                        await release.promise
+                        return { status: 401 }
+                    }
+                    return { status: 200 }
+                }),
+            })
+            const reading = ctx.github.read(project, id, http, client =>
+                client.request('https://api.github.com/repos/team/one/tarball', { mode: 'archive' })
+            )
+            await start.promise
+            expect((await ctx.replica().repositories(project, id, 1)).repositories[0]?.name).toBe(
+                'team/one'
+            )
+            await ctx.github.configure('Iv1.test')
+            const { flowId } = await ctx.github.start(project, user, id)
+            clock += 5000
+            expect(
+                await ctx.replica().poll(project, user, flowId, false, async () => true)
+            ).toEqual({ state: 'done', connectionId: id })
+            release.resolve()
+            expect((await reading).status).toBe(200)
+            expect(await ctx.github.list(project)).toMatchObject([
+                { id, account: 'second', state: 'active' },
+            ])
+        } finally {
+            release.resolve()
             await closeTestDatabase(ctx.database)
         }
     })
@@ -607,7 +682,7 @@ describe('private GitHub sources', () => {
                 return Response.json(
                     String(input).endsWith('/user')
                         ? { login: 'reader' }
-                        : { full_name: 'team/notes' }
+                        : { full_name: new URL(String(input)).pathname.slice('/repos/'.length) }
                 )
             },
         })
@@ -660,11 +735,16 @@ describe('private GitHub sources', () => {
                         { ours: true }
                     )
                 ).status
-            ).toBe(400)
+            ).toBe(200)
             const archive = makeTarGz([
-                { name: 'notes-main/README.md', content: 'Northern garden opens next Tuesday' },
+                {
+                    name: 'notes-main/README.md',
+                    content:
+                        'Northern garden opens next Tuesday and the new map shows every path through the park',
+                },
             ])
             let escaped = false
+            let narrowed = false
             let hostile = false
             let revoked = false
             const http = createSourceHttpClient({
@@ -675,6 +755,8 @@ describe('private GitHub sources', () => {
                         headers.authorization === 'Bearer ' + token
                     ) {
                         if (revoked) return { status: 401 }
+                        if (narrowed && url.pathname.startsWith('/repos/team/other/'))
+                            return { status: 404 }
                         if (url.pathname.endsWith('/tarball'))
                             return {
                                 status: 302,
@@ -700,10 +782,25 @@ describe('private GitHub sources', () => {
             expect((await runtime.pollOnce()).updated).toBe(1)
             expect((await ctx.store.search(project, 'Northern')).length).toBe(1)
             expect(
-                await ctx.store.containsPrivateText(project, 'Northern garden opens NEXT week')
+                await ctx.store.containsPrivateText(
+                    project,
+                    'Northern garden opens next Tuesday and the new map shows every'
+                )
+            ).toBe(false)
+            expect(
+                await ctx.store.containsPrivateText(project, 'Bearer ' + crypto.randomUUID())
             ).toBe(true)
             expect(
-                await ctx.store.containsPrivateText(second, 'Northern garden opens next Tuesday')
+                await ctx.store.containsPrivateText(
+                    project,
+                    'Northern garden opens NEXT Tuesday and the new map shows every path'
+                )
+            ).toBe(true)
+            expect(
+                await ctx.store.containsPrivateText(
+                    second,
+                    'Northern garden opens next Tuesday and the new map shows every path through the park'
+                )
             ).toBe(false)
             hostile = true
             await ctx.store.requestRefresh(project, sourceId, now)
@@ -715,11 +812,42 @@ describe('private GitHub sources', () => {
             expect((await ctx.github.list(project))[0]?.state).toBe('reconnect')
             expect((await ctx.store.get(project, sourceId))?.nextRefreshAt).toBeNull()
             expect((await runtime.pollOnce()).claimed).toBe(0)
+            expect(
+                (
+                    await request('POST', root.replace(project, second) + '/token', {
+                        ...body,
+                        connectionId: id,
+                    })
+                ).status
+            ).toBe(404)
+            const back = await request('POST', root + '/token', { ...body, connectionId: id })
+            expect(back.data.connectionId).toBe(id)
+            expect((await ctx.store.search(project, 'Northern')).length).toBe(1)
+            revoked = false
+            hostile = false
+            expect((await runtime.pollOnce()).updated).toBe(1)
+            expect((await ctx.store.get(project, sourceId))?.oursAt).not.toBeNull()
+            const extra = await request('POST', path + '/sources', { repository: 'team/other' })
+            expect(extra.status).toBe(200)
+            expect((await runtime.pollOnce()).updated).toBe(1)
+            narrowed = true
+            expect(
+                (await request('POST', root + '/token', { ...body, connectionId: id })).status
+            ).toBe(200)
+            expect(await runtime.pollOnce()).toMatchObject({ updated: 1, failed: 1 })
+            expect((await ctx.store.get(project, String(extra.data.sourceId)))?.problem).toBe(
+                'repository_missing'
+            )
+            expect((await ctx.store.get(project, sourceId))?.state).toBe('ready')
+            expect((await ctx.github.list(project))[0]?.state).toBe('active')
             expect((await request('DELETE', path)).status).toBe(200)
             expect(await ctx.store.get(project, sourceId)).toBeNull()
             expect(await ctx.store.search(project, 'Northern')).toEqual([])
             expect(
-                await ctx.store.containsPrivateText(project, 'Northern garden opens next Tuesday')
+                await ctx.store.containsPrivateText(
+                    project,
+                    'Northern garden opens next Tuesday and the new map shows every path through the park'
+                )
             ).toBe(false)
             const replacement = await request('POST', root + '/token', body)
             const another = await request(

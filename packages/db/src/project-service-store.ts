@@ -6,9 +6,10 @@ interface Row {
     project_id: string
     service: string
     connected_by: string
-    state: 'pending' | 'active' | 'renewing' | 'reconnect'
+    state: 'pending' | 'active' | 'reconnect'
     account: string | null
     rights: string | null
+    replace_id: string | null
     client_id: string | null
     expires_at: number | null
     poll_at: number | null
@@ -79,7 +80,7 @@ export function createProjectServiceStore({ sql }: DatabaseHandle, cipher: Secre
         async due(service: string, now: number) {
             return sql
                 .statement<{ id: string; project_id: string }>(
-                    "select id,project_id from project_services where service=?1 and (state='renewing' or (state='active' and expires_at<=?2)) order by expires_at limit 5"
+                    "select id,project_id from project_services where service=?1 and state='active' and expires_at<=?2 and (poll_at is null or poll_at<=?2) order by expires_at limit 5"
                 )
                 .all(service, now)
         },
@@ -88,7 +89,11 @@ export function createProjectServiceStore({ sql }: DatabaseHandle, cipher: Secre
                 .statement("delete from project_services where state='pending' and expires_at<=?1")
                 .run(now - 3600000)
         },
+        async connected(project: string, service: string, id: string) {
+            return !!(await find.get(project, id, service))?.account
+        },
         async create(input: {
+            replaceId?: string | undefined
             project: string
             service: string
             user: string
@@ -119,8 +124,8 @@ export function createProjectServiceStore({ sql }: DatabaseHandle, cipher: Secre
                 )
                     throw new Error('Project unavailable')
                 await sql
-                    .statement(`insert into project_services(id,project_id,service,connected_by,client_id,account,rights,state,expires_at,poll_at,interval_ms,encryption_key_id,nonce,ciphertext)
- values(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14)`)
+                    .statement(`insert into project_services(id,project_id,service,connected_by,client_id,account,rights,state,expires_at,poll_at,interval_ms,encryption_key_id,nonce,ciphertext,replace_id)
+ values(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15)`)
                     .run(
                         id,
                         input.project,
@@ -135,7 +140,8 @@ export function createProjectServiceStore({ sql }: DatabaseHandle, cipher: Secre
                         input.interval ?? null,
                         box.keyId,
                         box.nonce,
-                        box.ciphertext
+                        box.ciphertext,
+                        input.replaceId ?? null
                     )
             }, 'immediate')
             return id
@@ -154,12 +160,22 @@ export function createProjectServiceStore({ sql }: DatabaseHandle, cipher: Secre
                     expires: number | null
                 ) => Promise<boolean>
                 wait: (at: number, interval: number) => Promise<void>
-                renewing: () => Promise<boolean>
+                replace: (grant: {
+                    user: string
+                    client: string | null
+                    account: string
+                    rights: string | null
+                    secret: string
+                    expires: number | null
+                    now: number
+                }) => Promise<boolean>
                 reconnect: () => Promise<void>
                 remove: () => Promise<void>
             }) => Promise<T>
         ) {
-            return sql.exclusive('project-service:' + id, async () => {
+            // A replacement device flow shares the target's lock without reserving two connections.
+            const target = (await find.get(project, id, service))?.replace_id ?? id
+            return sql.exclusive('project-service:' + target, async () => {
                 const row = await find.get(project, id, service)
                 const aad = context(project, service, id)
                 return run({
@@ -203,16 +219,47 @@ export function createProjectServiceStore({ sql }: DatabaseHandle, cipher: Secre
                             )
                             .run(id, at, interval, project, service)
                     },
-                    async renewing() {
-                        return (
-                            (
-                                await sql
-                                    .statement(
-                                        "update project_services set state='renewing' where id=?1 and project_id=?2 and service=?3 and state='active'"
-                                    )
-                                    .run(id, project, service)
-                            ).changes === 1
+                    async replace(grant) {
+                        const box = await cipher.encrypt(
+                            context(project, service, target),
+                            grant.secret
                         )
+                        return sql.transaction(async () => {
+                            if (target !== id) {
+                                const deleted = await sql
+                                    .statement(
+                                        "delete from project_services where id=?1 and project_id=?2 and replace_id=?3 and state='pending'"
+                                    )
+                                    .run(id, project, target)
+                                if (!deleted.changes) return false
+                            }
+                            const updated = await sql
+                                .statement(`update project_services set state='active',generation=generation+1,
+                                connected_by=?4,client_id=?5,account=?6,rights=?7,expires_at=?8,poll_at=null,interval_ms=null,
+                                encryption_key_id=?9,nonce=?10,ciphertext=?11
+                                where id=?1 and project_id=?2 and service=?3 and state<>'pending'`)
+                                .run(
+                                    target,
+                                    project,
+                                    service,
+                                    grant.user,
+                                    grant.client,
+                                    grant.account,
+                                    grant.rights,
+                                    grant.expires,
+                                    box.keyId,
+                                    box.nonce,
+                                    box.ciphertext
+                                )
+                            if (!updated.changes) return false
+                            // Recheck the new grant for each repository without discarding its current pages.
+                            await sql
+                                .statement(`update project_sources set next_refresh_at=?3,consecutive_failures=0,
+                                state='reading',failure_code=null,failure_reason=null,etag=null,last_modified=null
+                                where project_id=?1 and credential_id=?2 and removed_at is null`)
+                                .run(project, target, grant.now)
+                            return true
+                        }, 'immediate')
                     },
                     async reconnect() {
                         await sql.transaction(async () => {

@@ -414,11 +414,7 @@ export function createDotLife(options: DotLifeOptions) {
             const source = await sourceStore.get(projectId, sourceId)
             return source === null
                 ? null
-                : {
-                      place: placeOfSource(source),
-                      ours: source.oursAt !== null && source.credentialId === null,
-                      private: source.credentialId !== null,
-                  }
+                : { place: placeOfSource(source), ours: source.oursAt !== null }
         },
         drafted: dotId => life.made(dotId),
         async inItsWords(dot, projectId, args) {
@@ -2219,7 +2215,7 @@ export function createDotLife(options: DotLifeOptions) {
                     kind: 'source',
                     projectId: item.projectId,
                     subject: 'GitHub',
-                    body: 'GitHub access ended. Ask the project editor to reconnect GitHub. Do not retry or ask for a token.',
+                    body: 'GitHub access ended. Ask a project editor to reconnect the existing connection. Its sources and copies stay in place. Do not retry or ask for a token.',
                     outside: null,
                     happenedAt: now(),
                 })
@@ -3568,7 +3564,7 @@ export function createDotLife(options: DotLifeOptions) {
                     name: source.name,
                     issues,
                     ours: source.oursAt !== null,
-                    canSay: mayManage && !issues && source.credentialId === null,
+                    canSay: mayManage && !issues,
                 })
         }
         return shown

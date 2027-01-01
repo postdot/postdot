@@ -17,12 +17,16 @@ test('GitHub device authorization uses a personal session and sends no saved key
     let entered = false
     using api = mockCliApi({
         async fetch(request) {
-            const body = (await request.json()) as { shareWithProject?: boolean }
+            const body = (await request.json()) as {
+                connectionId?: string
+                shareWithProject?: boolean
+            }
             entered =
                 new URL(request.url).pathname === '/api/projects/garden/services/github/device' &&
                 request.headers.get('cookie') === cookie &&
                 !request.headers.has('authorization') &&
                 request.redirect === 'error' &&
+                body.connectionId === 'existing' &&
                 body.shareWithProject === true
             return Response.json({
                 flowId: 'flow',
@@ -52,6 +56,8 @@ test('GitHub device authorization uses a personal session and sends no saved key
                 'garden',
                 '--session-file',
                 file,
+                '--connection',
+                'existing',
                 '--share-with-project',
             ],
             { from: 'user' }

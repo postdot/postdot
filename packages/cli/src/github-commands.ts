@@ -15,6 +15,7 @@ import { readSecret, resolveOptionalSecret } from './secret-input'
 
 type Args = Options & {
     sessionFile: string
+    connection?: string
     shareWithProject?: boolean
     tokenStdin?: boolean
     page?: number
@@ -91,6 +92,7 @@ export function registerGitHubCommands(program: Command) {
         })
     human('connect')
         .description(sharing)
+        .option('--connection <id>', 'Reconnect in place and refresh the attached repositories')
         .requiredOption('--share-with-project', sharing)
         .option(
             '--token-stdin',
@@ -100,14 +102,18 @@ export function registerGitHubCommands(program: Command) {
         .action(async (_local, command: Command) => {
             const options = command.optsWithGlobals<Args & { token?: boolean }>()
             const { api } = await session(options)
+            const target = options.connection ? { connectionId: options.connection } : {}
             if (options.tokenStdin && process.stdin.isTTY)
                 throw new CliError('Use --token for a hidden prompt.', 'invalid_input', 2)
             if (options.tokenStdin || options.token) {
                 const token = await readSecret(!!options.tokenStdin, options.json)
-                show(await result(api.token.post({ shareWithProject: true, token })), options)
+                show(
+                    await result(api.token.post({ shareWithProject: true, token, ...target })),
+                    options
+                )
                 return
             }
-            const start = await result(api.device.post({ shareWithProject: true }))
+            const start = await result(api.device.post({ shareWithProject: true, ...target }))
             output(
                 start,
                 `Open ${start.verificationUri} and enter ${start.userCode}. Run github poll ${start.flowId} with the same project and session file.`,
