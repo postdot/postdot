@@ -790,6 +790,11 @@ export async function assembleProductionApp(
             })
         },
     })
+    const shutdownAbort = new AbortController()
+    dependencies.closeStreams = () => {
+        shutdownAbort.abort()
+        realtime.closeStreams()
+    }
     dependencies.stopRealtime = () => realtime.stop()
     const clearDatabaseCommitObserver = setDatabaseCommitObserver(
         database,
@@ -1020,11 +1025,12 @@ export async function assembleProductionApp(
             },
         }
     )
-    dependencies.stopMediaMaintenance = async () => {
-        await posterRuntime?.stop()
-        await mediaMaintenance.stop()
-        await usagePulseRuntime.stop()
-    }
+    dependencies.stopMediaMaintenance = () =>
+        stopAllInParallel([
+            () => posterRuntime?.stop(),
+            () => mediaMaintenance.stop(),
+            () => usagePulseRuntime.stop(),
+        ])
     const email = createPostdotAuthEmailDelivery({
         getSmtp: () => (recovery.held() ? undefined : emailSettings.current()),
         transport: emailSettings,
@@ -1336,23 +1342,31 @@ export async function assembleProductionApp(
         },
     })
     dependencies.stopWorker = async () => {
-        await backups.stop()
-        await demoService?.stopReaper().catch(() => {})
-        await assistantBrowser?.flushTabs?.().catch(() => {})
-        await assistantDueRuntime.stop()
-        await automationScheduler.stop()
+        // Stop producers and schedulers first, then drain workers and outbound
+        // delivery runtimes in parallel, and finally hand off/close the
+        // assistant runtime so in-flight work never races its teardown.
+        await stopAllInParallel([
+            () => backups.stop(),
+            () => demoService?.stopReaper().catch(() => {}),
+            () => assistantBrowser?.flushTabs?.().catch(() => {}),
+            () => assistantDueRuntime.stop(),
+            () => automationScheduler.stop(),
+        ])
+        await stopAllInParallel([
+            () => worker.stop(),
+            ...postPublishSchedulers.map(check => () => check.stop()),
+            () => analyticsCollectionRuntime?.stop(),
+            () => mediaGenerationRuntime?.stop(),
+            () => projectExportRuntime?.stop(),
+            () => pastPostsRuntime?.stop(),
+            () => connectionHealthRuntime?.stop(),
+            () => feedPollingRuntime?.stop(),
+            () => emailRuntime?.stop(),
+            () => personalRuntime?.stop(),
+            () => webhookRuntime?.stop(),
+        ])
         await assistantLeadership?.stop()
         await assistantRuntime?.close()
-        await Promise.all([worker.stop(), ...postPublishSchedulers.map(check => check.stop())])
-        await analyticsCollectionRuntime?.stop()
-        await mediaGenerationRuntime?.stop()
-        await projectExportRuntime?.stop()
-        await pastPostsRuntime?.stop()
-        await connectionHealthRuntime?.stop()
-        await feedPollingRuntime?.stop()
-        await emailRuntime?.stop()
-        await personalRuntime?.stop()
-        await webhookRuntime?.stop()
     }
     const assistantCoordination = server.assistantCoordination
     const assistantInternalUrl = () =>
@@ -1627,6 +1641,7 @@ export async function assembleProductionApp(
                 }),
         },
         userChanges: realtime.userHub,
+        shutdownSignal: shutdownAbort.signal,
         onMentionsDelivered: userIds => realtime.userHub.publishMentionsChanged?.(userIds),
         apiKeyUsage: createApiKeyUsageStore(database),
         agentOnboarding: createAgentOnboardingStore(database),
@@ -1670,6 +1685,7 @@ export async function assembleProductionApp(
               )
             : baseApp
     dependencies.stopServer = () => app.stop()
+    dependencies.forceStopServer = () => app.stop(true)
 
     const reloadAssistantSettings = async (notifyStatus = false) => {
         await Promise.all([
@@ -2129,4 +2145,20 @@ export type {
 function studioOrigins(origin: string): string[] {
     const twin = loopbackTwin(new URL(origin))
     return twin === null ? [origin] : [origin, twin]
+}
+
+async function stopAllInParallel(tasks: readonly (() => Promise<unknown> | void)[]): Promise<void> {
+    const results = await Promise.allSettled(
+        tasks.map(task => {
+            try {
+                return Promise.resolve(task())
+            } catch (error) {
+                return Promise.reject(error)
+            }
+        })
+    )
+    const rejected = results.find(
+        (result): result is PromiseRejectedResult => result.status === 'rejected'
+    )
+    if (rejected !== undefined) throw rejected.reason
 }

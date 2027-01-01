@@ -53,6 +53,11 @@ export interface ProjectRealtimeRuntime {
      * cross-instance signals may have been missed (ADR-097 §7).
      */
     wakeAll(): void
+    /**
+     * Ends every open project and user SSE stream immediately, without waiting
+     * for in-flight background publishes to drain.
+     */
+    closeStreams(): void
     stop(): Promise<void>
 }
 
@@ -218,7 +223,7 @@ export function createProjectRealtimeRuntime(
         notify(userWaiters, [...userWaiters.keys()])
     }
 
-    async function stop(): Promise<void> {
+    function closeStreams(): void {
         stopped = true
         // The served streams are told first. A stream that waits for a wakeup
         // must end before its waiter is resolved, or it would read the journal
@@ -236,6 +241,10 @@ export function createProjectRealtimeRuntime(
             for (const waiter of waiters) waiter.resolve()
             userWaiters.delete(userId)
         }
+    }
+
+    async function stop(): Promise<void> {
+        closeStreams()
         await Promise.all(pendingPublishes)
     }
 
@@ -334,6 +343,7 @@ export function createProjectRealtimeRuntime(
         publish,
         publishUsers,
         wakeAll,
+        closeStreams,
         stop,
     }
 }

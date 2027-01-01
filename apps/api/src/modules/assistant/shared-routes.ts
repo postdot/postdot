@@ -63,6 +63,8 @@ export type SharedRouteOptions = {
     readonly wake?: () => void
     /** Rechecks that the caller's session is still valid while an event stream stays open. */
     readonly isSessionActive?: (request: Request, userId: string) => Promise<boolean>
+    /** Aborted when the server starts shutting down, ending open SSE streams at once. */
+    readonly shutdownSignal?: AbortSignal
 }
 
 export function registerSharedAssistantRoutes<const Routes extends Record<string, unknown>>(
@@ -910,8 +912,25 @@ export function registerSharedAssistantRoutes<const Routes extends Record<string
                         const close = () => {
                             if (abort.signal.aborted) return
                             abort.abort()
-                            controller.close()
+                            try {
+                                controller.close()
+                            } catch {
+                                // The reader may already have cancelled the stream.
+                            }
                         }
+                        if (options.shutdownSignal?.aborted) {
+                            close()
+                            return
+                        }
+                        const onShutdown = () => close()
+                        options.shutdownSignal?.addEventListener('abort', onShutdown, {
+                            once: true,
+                        })
+                        abort.signal.addEventListener(
+                            'abort',
+                            () => options.shutdownSignal?.removeEventListener('abort', onShutdown),
+                            { once: true }
+                        )
                         const sessionStillActive = async () => {
                             if (options.isSessionActive === undefined) return true
                             return await options

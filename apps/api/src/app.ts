@@ -541,6 +541,8 @@ export interface PostdotAppOptions {
     readonly onApiKeyFirstUse?: (use: ApiKeyFirstUse) => void
     /** Runs after a shared message commits, with the people its mentions notified. */
     readonly onMentionsDelivered?: (userIds: readonly string[]) => void
+    /** Aborted when the server starts shutting down, ending open SSE/WebSocket streams at once. */
+    readonly shutdownSignal?: AbortSignal
 }
 
 function issuerOriginFromAuth(auth: PostdotAuth): string | undefined {
@@ -680,6 +682,7 @@ function createDomainApp({
     onboardingChecklist,
     onApiKeyFirstUse,
     onMentionsDelivered,
+    shutdownSignal,
     discordFetcher,
     telegramFetcher,
     dailydevFetcher,
@@ -1159,6 +1162,7 @@ function createDomainApp({
                 ...(assistantMemory === undefined ? {} : { assistantMemory }),
                 ...(assistantSearch === undefined ? {} : { assistantSearch }),
                 sharedAssistant,
+                ...(shutdownSignal === undefined ? {} : { shutdownSignal }),
                 recovery,
                 backups,
                 manualStore,
@@ -1474,6 +1478,7 @@ export function createApp({
     onboardingChecklist,
     onApiKeyFirstUse,
     onMentionsDelivered,
+    shutdownSignal,
     discordFetcher,
     telegramFetcher,
     dailydevFetcher,
@@ -1752,6 +1757,7 @@ export function createApp({
                   isLeader: cluster.isLeader,
                   state: leadership.state,
                   findAddress: cluster.findAddress,
+                  ...(shutdownSignal === undefined ? {} : { shutdownSignal }),
               })
             : undefined
     const assistantState = async (): Promise<AssistantDiagnosticsState> => {
@@ -1890,6 +1896,7 @@ export function createApp({
         assistantState,
         assistantMemory,
         ...(assistant === undefined ? {} : { assistantSearch }),
+        ...(shutdownSignal === undefined ? {} : { shutdownSignal }),
         guidelines,
         channelSets,
         imageDesigns,
@@ -2028,6 +2035,7 @@ export function createApp({
                 ...(assistant?.transcription === undefined
                     ? {}
                     : { transcription: assistant.transcription }),
+                ...(shutdownSignal === undefined ? {} : { shutdownSignal }),
             })
         )
         .use(
@@ -2132,6 +2140,7 @@ export function createApp({
                     await runtime?.recordStudioSubmit(userId, projectId, profile, pageUrl)
                 },
                 ...(assistant?.browser === undefined ? {} : { browser: assistant.browser }),
+                ...(shutdownSignal === undefined ? {} : { shutdownSignal }),
             })
         )
 }
