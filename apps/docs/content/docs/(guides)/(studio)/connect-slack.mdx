@@ -1,0 +1,108 @@
+---
+title: Connect Slack
+description: Let a project read invited Slack channels, without author names, through a dedicated reading app.
+---
+
+A project can read Slack channels that a reading bot named Postdot Reader is
+invited to. Only a signed-in project editor connects. Invite the app only to
+channels you want to share: editors can add any of those channels, and every
+member of the project and every bot of the project can then read them.
+
+This is not the Slack channel you publish to. To publish to Slack, connect a
+publishing channel instead: [Slack](/docs/providers/slack).
+
+Open **What they read** on the **Assistant and bots** page of the project and
+choose **Slack** under **Read only, for the whole team of** the project.
+
+## What is read
+
+Each channel you add is read again every day. Postdot keeps messages and thread
+replies from the last 90 days, newest first, one document per day. Author names
+are left out: a mention of a person becomes "someone". Messages from bots and
+system notices are left out, and files attached to messages are not downloaded.
+People can still write names in ordinary prose.
+
+Direct messages are never read. Only public and private channels the bot is a
+member of can be added, and private channels carry a lock mark. Anything read
+from Slack counts as outside text, with the same care as a fetched page.
+
+## Create the application on Slack
+
+Postdot prepares the app for you. It asks only to read public and private
+channels, and it leaves token rotation off. Rotated tokens expire after twelve
+hours and cannot be used here.
+
+1. Choose **Create the application on Slack**. It is already filled in: an app
+   named Postdot Reader with read access to channels.
+2. In Slack, on the page **Create an app from a manifest**, select your
+   workspace, choose **Next**, review the app, and choose **Create**.
+3. Open **Basic Information** in the app, find **Install your app**, and choose
+   **Install to Workspace**, then **Allow**. Your workspace policy may first
+   require an administrator's approval.
+4. Copy the **Bot User OAuth Token** under **Settings → Install App**. It
+   starts with `xoxb-` and stays valid until it is revoked in Slack.
+5. Back in Studio, paste it under **Paste the key here** and choose
+   **Connect Slack**. The field is encrypted on the way in: the Assistant
+   never sees it, and the page clears it once accepted.
+
+Never paste a token into a conversation message. Postdot refuses a token that
+reports more than the four channel read scopes, or fewer than all of them.
+
+One app may serve several projects: the same app and token can be connected
+in more than one project. You may still make a separate app for each project.
+
+## Invite the app to a channel
+
+The bot reads only channels it belongs to. In each channel to share, click
+the channel name, open **Integrations → Add apps**, find Postdot Reader, and
+choose **Add**. Or type `/invite @Postdot Reader` in the channel.
+
+## Choose channels
+
+After connecting, the invited channels are listed as `#name`, with a lock for
+a private channel. Choose **Add** beside each channel the project may read,
+and **Show more** when the list continues. A channel already read says
+**Added**.
+
+After inviting the app to a new channel, choose **Look again** to read the
+list from the start. The sentence under the list reminds you: **To read
+another channel, type /invite @Postdot Reader in it.**
+
+Postdot checks membership again when a channel is added and on every reading.
+A channel in another workspace, or one the bot left, fails on its own. The
+other channels keep reading.
+
+## When the access ends
+
+When Slack stops accepting the key, the panel offers **Reconnect**, with the
+words **Slack accepts this key no longer. Give a new one from your Slack
+application.** Copy a current token from the app as above and paste it in.
+The channels stay attached and are read again at once.
+
+## Disconnect
+
+Choose **Disconnect** beside the connection. The dialog says that Postdot
+erases what it read of the added channels and that the posts already written
+stay. Confirm with **Disconnect**. The grant and the copies go at once,
+including hidden ones. Disconnecting stays possible after the access has
+ended.
+
+## What stays at Slack [#disconnect]
+
+Disconnecting removes Postdot's copy only. Postdot never revokes the token at
+Slack when a project disconnects, because the same app and token may still
+serve another project. The app stays installed, the bot stays a member of its
+channels, and the token stays valid until you revoke it in Slack.
+
+To end the access at Slack too, open **Open Slack** in the dialog, or
+[api.slack.com/apps](https://api.slack.com/apps), and revoke the bot token of
+Postdot Reader or remove the app from the workspace. Revoking ends the access
+for every project that uses the same app. Removing Postdot Reader from a
+channel ends reading there without touching the other channels.
+
+## Ask in a conversation
+
+You can also ask the Assistant or a bot of the project to connect Slack for
+reading. The conversation shows a card with the same steps and fields. Type
+the token into the card, never into a message: the card sends it straight to
+the connection and clears it.

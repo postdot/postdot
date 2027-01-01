@@ -18,6 +18,7 @@
         "connect-github",
         "connect-notion",
         "connect-google-drive",
+        "connect-slack",
         "links-page",
         "campaigns",
         "feeds",
