@@ -6204,6 +6204,7 @@
     "project_archive_skipped_feeds_message": "Les fils n’ont pas été importés.",
     "project_archive_skipped_sources_message": "Les sources n’ont pas été importées.",
     "project_archive_skipped_sources_private_message": "Certaines sources doivent être reconnectées.",
+    "project_archive_skipped_guidelines_message": "Les consignes n’ont pas été importées.",
     "project_archive_too_large_message": "Cette archive dépasse 128 Mo. Choisissez une archive plus petite.",
     "project_archive_too_many_files_message": "Cette archive contient trop de fichiers. Choisissez une archive plus petite.",
     "project_archive_not_archive_message": "Ce fichier n’est pas une archive de projet Postdot. Choisissez une archive téléchargée depuis Postdot.",

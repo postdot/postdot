@@ -6103,6 +6103,7 @@
     "project_archive_skipped_feeds_message": "订阅源未被导入。",
     "project_archive_skipped_sources_message": "未导入来源。",
     "project_archive_skipped_sources_private_message": "某些来源需要重新连接。",
+    "project_archive_skipped_guidelines_message": "未导入准则。",
     "project_archive_too_large_message": "此档案超过 128 MB。请选一个较小的档案。",
     "project_archive_too_many_files_message": "此档案文件太多。请选一个较小的档案。",
     "project_archive_not_archive_message": "此文件不是 Postdot 项目档案。请选一个从 Postdot 下载的档案。",

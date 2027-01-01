@@ -2837,6 +2837,7 @@
     "project_archive_skipped_channels_message": "Les canaux et leurs publications n’ont pas été importés.",
     "project_archive_skipped_comments_message": "Les commentaires n’ont pas été importés.",
     "project_archive_skipped_feeds_message": "Les fils n’ont pas été importés.",
+    "project_archive_skipped_guidelines_message": "Les consignes n’ont pas été importées.",
     "project_archive_skipped_media_message": "Les médias n’ont pas été importés.",
     "project_archive_skipped_sources_message": "Les sources n’ont pas été importées.",
     "project_archive_skipped_sources_private_message": "Certaines sources doivent être reconnectées.",

@@ -282,6 +282,11 @@ export function ProjectArchiveImportDialogBody({
                             {m.project_archive_skipped_sources_message()}
                         </p>
                     ) : null}
+                    {skipped.guidelines ? (
+                        <p className="text-muted-foreground">
+                            {m.project_archive_skipped_guidelines_message()}
+                        </p>
+                    ) : null}
                     {skipped.feeds ? (
                         <p className="text-muted-foreground">
                             {m.project_archive_skipped_feeds_message()}

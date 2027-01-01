@@ -2837,6 +2837,7 @@
     "project_archive_skipped_channels_message": "Os canais e as suas publicações não foram importados.",
     "project_archive_skipped_comments_message": "Os comentários não foram importados.",
     "project_archive_skipped_feeds_message": "Os feeds não foram importados.",
+    "project_archive_skipped_guidelines_message": "As diretrizes não foram importadas.",
     "project_archive_skipped_media_message": "A média não foi importada.",
     "project_archive_skipped_sources_message": "As fontes não foram importadas.",
     "project_archive_skipped_sources_private_message": "Algumas fontes precisam ser conectadas novamente.",

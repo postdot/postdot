@@ -2880,6 +2880,7 @@
     "project_archive_skipped_channels_message": "Kanały i ich publikacje nie zostały zaimportowane.",
     "project_archive_skipped_comments_message": "Komentarze nie zostały zaimportowane.",
     "project_archive_skipped_feeds_message": "Feedy nie zostały zaimportowane.",
+    "project_archive_skipped_guidelines_message": "Nie zaimportowano wytycznych.",
     "project_archive_skipped_media_message": "Media nie zostały zaimportowane.",
     "project_archive_skipped_sources_message": "Nie zaimportowano źródeł.",
     "project_archive_skipped_sources_private_message": "Niektóre źródła należy połączyć ponownie.",

@@ -2794,6 +2794,7 @@
     "project_archive_skipped_channels_message": "Kanalen en hun publicaties zijn niet geïmporteerd.",
     "project_archive_skipped_comments_message": "Reacties zijn niet geïmporteerd.",
     "project_archive_skipped_feeds_message": "Feeds zijn niet geïmporteerd.",
+    "project_archive_skipped_guidelines_message": "Richtlijnen zijn niet geïmporteerd.",
     "project_archive_skipped_media_message": "Media is niet geïmporteerd.",
     "project_archive_skipped_sources_message": "Bronnen zijn niet geïmporteerd.",
     "project_archive_skipped_sources_private_message": "Sommige bronnen moeten opnieuw worden verbonden.",

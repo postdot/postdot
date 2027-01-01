@@ -6299,6 +6299,7 @@
     "project_archive_skipped_feeds_message": "Feedy nie zostały zaimportowane.",
     "project_archive_skipped_sources_message": "Nie zaimportowano źródeł.",
     "project_archive_skipped_sources_private_message": "Niektóre źródła należy połączyć ponownie.",
+    "project_archive_skipped_guidelines_message": "Nie zaimportowano wytycznych.",
     "project_archive_too_large_message": "To archiwum jest większe niż 128 MB. Wybierz mniejsze archiwum.",
     "project_archive_too_many_files_message": "To archiwum zawiera zbyt wiele plików. Wybierz mniejsze archiwum.",
     "project_archive_not_archive_message": "Ten plik nie jest archiwum projektu Postdot. Wybierz archiwum pobrane z Postdot.",

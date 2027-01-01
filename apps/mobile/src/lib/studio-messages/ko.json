@@ -2794,6 +2794,7 @@
     "project_archive_skipped_channels_message": "채널과 그 게시물은 가져오지 않았습니다.",
     "project_archive_skipped_comments_message": "댓글은 가져오지 않았습니다.",
     "project_archive_skipped_feeds_message": "피드는 가져오지 않았습니다.",
+    "project_archive_skipped_guidelines_message": "가이드라인을 가져오지 않았습니다.",
     "project_archive_skipped_media_message": "미디어는 가져오지 않았습니다.",
     "project_archive_skipped_sources_message": "출처를 가져오지 않았습니다.",
     "project_archive_skipped_sources_private_message": "일부 출처는 다시 연결해야 합니다.",

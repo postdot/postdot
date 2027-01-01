@@ -2794,6 +2794,7 @@
     "project_archive_skipped_channels_message": "ช่องและสิ่งพิมพ์ของมันไม่ได้ถูกนำเข้า",
     "project_archive_skipped_comments_message": "ความคิดเห็นไม่ได้ถูกนำเข้า",
     "project_archive_skipped_feeds_message": "ฟีดไม่ได้ถูกนำเข้า",
+    "project_archive_skipped_guidelines_message": "ไม่ได้นำเข้าแนวทาง",
     "project_archive_skipped_media_message": "สื่อไม่ได้ถูกนำเข้า",
     "project_archive_skipped_sources_message": "ไม่ได้นำเข้าแหล่งข้อมูล",
     "project_archive_skipped_sources_private_message": "แหล่งข้อมูลบางแหล่งต้องเชื่อมต่ออีกครั้ง",

@@ -6109,6 +6109,7 @@
     "project_archive_skipped_feeds_message": "خوراک‌ها وارد نشدند.",
     "project_archive_skipped_sources_message": "منابع وارد نشدند.",
     "project_archive_skipped_sources_private_message": "برخی منابع باید دوباره وصل شوند.",
+    "project_archive_skipped_guidelines_message": "رهنمودها وارد نشدند.",
     "project_archive_too_large_message": "این بایگانی بزرگ‌تر از 128 MB است. یک بایگانی کوچک‌تر انتخاب کنید.",
     "project_archive_too_many_files_message": "این بایگانی فایل‌های زیادی دارد. یک بایگانی کوچک‌تر انتخاب کنید.",
     "project_archive_not_archive_message": "این فایل یک بایگانی پروژه Postdot نیست. یک بایگانی دانلودشده از Postdot انتخاب کنید.",

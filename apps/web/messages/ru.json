@@ -6299,6 +6299,7 @@
     "project_archive_skipped_feeds_message": "Ленты не были импортированы.",
     "project_archive_skipped_sources_message": "Источники не импортированы.",
     "project_archive_skipped_sources_private_message": "Некоторые источники нужно подключить снова.",
+    "project_archive_skipped_guidelines_message": "Рекомендации не импортированы.",
     "project_archive_too_large_message": "Этот архив больше 128 МБ. Выберите архив меньшего размера.",
     "project_archive_too_many_files_message": "В этом архиве слишком много файлов. Выберите архив меньшего размера.",
     "project_archive_not_archive_message": "Этот файл не является архивом проекта Postdot. Выберите архив, скачанный из Postdot.",

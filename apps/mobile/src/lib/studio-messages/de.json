@@ -2794,6 +2794,7 @@
     "project_archive_skipped_channels_message": "Kanäle und ihre Veröffentlichungen wurden nicht importiert.",
     "project_archive_skipped_comments_message": "Kommentare wurden nicht importiert.",
     "project_archive_skipped_feeds_message": "Feeds wurden nicht importiert.",
+    "project_archive_skipped_guidelines_message": "Richtlinien wurden nicht importiert.",
     "project_archive_skipped_media_message": "Medien wurden nicht importiert.",
     "project_archive_skipped_sources_message": "Quellen wurden nicht importiert.",
     "project_archive_skipped_sources_private_message": "Einige Quellen müssen Sie erneut verbinden.",

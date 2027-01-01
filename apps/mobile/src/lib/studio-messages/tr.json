@@ -2794,6 +2794,7 @@
     "project_archive_skipped_channels_message": "Kanallar ve yayınları içe aktarılmadı.",
     "project_archive_skipped_comments_message": "Yorumlar içe aktarılmadı.",
     "project_archive_skipped_feeds_message": "Akışlar içe aktarılmadı.",
+    "project_archive_skipped_guidelines_message": "Yönergeler içe aktarılmadı.",
     "project_archive_skipped_media_message": "Medya içe aktarılmadı.",
     "project_archive_skipped_sources_message": "Kaynaklar içe aktarılmadı.",
     "project_archive_skipped_sources_private_message": "Bazı kaynakların yeniden bağlanması gerekir.",

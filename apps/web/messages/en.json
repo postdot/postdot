@@ -6109,6 +6109,7 @@
     "project_archive_skipped_feeds_message": "Feeds were not imported.",
     "project_archive_skipped_sources_message": "Sources were not imported.",
     "project_archive_skipped_sources_private_message": "Some sources need to be connected again.",
+    "project_archive_skipped_guidelines_message": "Guidelines were not imported.",
     "project_archive_too_large_message": "This archive is larger than 128 MB. Choose a smaller archive.",
     "project_archive_too_many_files_message": "This archive has too many files. Choose a smaller archive.",
     "project_archive_not_archive_message": "This file is not a Postdot project archive. Choose an archive downloaded from Postdot.",
