@@ -3797,7 +3797,7 @@
     "versions_missing_message": "ไม่มีแบบเหล่านี้แล้ว",
     "versions_more_button": "ดูแบบอื่น",
     "versions_more_message": "ขอดูโพสต์นี้ในแบบอื่น",
-    "versions_no_channel_label": "ยังไม่มีช่อง",
+    "versions_no_channel_label": "เก็บไว้ที่นี่ เพิ่มช่องทางเพื่อกำหนดเวลาเผยแพร่",
     "versions_none_label": {
         "by": "count",
         "forms": {

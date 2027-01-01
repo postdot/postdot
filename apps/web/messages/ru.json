@@ -7382,7 +7382,7 @@
             }
         }
     ],
-    "versions_no_channel_label": "Канала пока нет",
+    "versions_no_channel_label": "Сохранено здесь. Добавьте канал, чтобы запланировать публикацию.",
     "assistant_action_create_channel_label": "Создать канал",
     "assistant_action_rename_channel_label": "Переименовать канал",
     "assistant_action_archive_channel_label": "Архивировать канал",

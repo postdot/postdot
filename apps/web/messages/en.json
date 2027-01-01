@@ -7160,7 +7160,7 @@
             }
         }
     ],
-    "versions_no_channel_label": "No channel yet",
+    "versions_no_channel_label": "Kept here. Add a channel to plan it.",
     "assistant_action_create_channel_label": "Create a channel",
     "assistant_action_rename_channel_label": "Rename a channel",
     "assistant_action_archive_channel_label": "Archive a channel",
