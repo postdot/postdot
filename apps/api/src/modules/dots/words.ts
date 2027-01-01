@@ -344,10 +344,19 @@ export const proposesLess = (locale: string | null): string =>
 
 export const dotNoticeLocales = Object.keys(words)
 
-export function dotNotice(notice: string, name: string, locale: string | null): string {
+export function dotNotice(
+    notice: string,
+    name: string,
+    locale: string | null,
+    vars: { readonly model?: string | null; readonly used?: string | null } = {}
+): string {
     const text = (words[locale ?? 'en'] ?? words.en!)[notice as DotNotice]
-    // The name goes in as a value: a dollar sign in it means nothing.
-    return text === undefined ? '' : text.replaceAll('{name}', () => name)
+    if (text === undefined) return ''
+    // The values go in as replacements: a dollar sign in them means nothing.
+    return text
+        .replaceAll('{name}', () => name)
+        .replaceAll('{model}', () => vars.model ?? '')
+        .replaceAll('{used}', () => vars.used ?? '')
 }
 
 export const reminderText = (what: string, locale: string | null): string =>

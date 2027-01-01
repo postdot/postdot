@@ -78,7 +78,7 @@ import {
     AssistantStoppingError,
     type AssistantRuntime,
 } from '../assistant/runtime'
-import type { AssistantActiveConfig } from '../assistant/settings'
+import { resolveAssistantSelection, type AssistantActiveConfig } from '../assistant/settings'
 import { AssistantToolError, isRecord, organizerTarget } from '../assistant/tool-support'
 import { AssistantBudgetError, checkAssistantBudget } from '../assistant/usage'
 import { methodLines, methodSummary } from '../methods/method-lines'
@@ -1619,11 +1619,54 @@ export function createDotLife(options: DotLifeOptions) {
         if (told) changed(dot, 'lines')
     }
 
+    /**
+     * The model this dot was set to is gone: one notice in the conversation names it and the
+     * one used now (or that somebody has to choose a model). Remembered on the dot, once per
+     * change; forgotten when the chosen model resolves again.
+     */
+    async function modelNotice(dot: DotRecord): Promise<void> {
+        if (dot.model === null) {
+            if (dot.modelNotice !== null) await store.modelNotice(dot.id, null)
+            return
+        }
+        const active = settings.current()
+        const wanted =
+            active === undefined
+                ? undefined
+                : resolveAssistantSelection(
+                      active,
+                      dot.connectionId ?? active.defaultConnectionId,
+                      dot.model
+                  )
+        if (wanted !== undefined) {
+            if (dot.modelNotice !== null) await store.modelNotice(dot.id, null)
+            return
+        }
+        const used = active === undefined ? undefined : dotModel(dot, active, 'conversation')
+        const fingerprint = `${dot.connectionId ?? ''}/${dot.model}->${used === undefined ? '' : `${used.connectionId}/${used.model}`}`
+        if (dot.modelNotice === fingerprint) return
+        const told = await store.change(dot.id, async () => {
+            const current = await store.read(dot.id)
+            if (current === null || current.modelNotice === fingerprint) return false
+            await addLine(current, {
+                kind: 'notice',
+                author: 'postdot',
+                text: used === undefined ? 'model_missing' : 'model_changed',
+                cause: JSON.stringify({ model: dot.model, used: used?.model ?? null }),
+            })
+            await store.modelNotice(dot.id, fingerprint)
+            return true
+        })
+        if (told) changed(dot, 'lines')
+    }
+
     /** Starts a turn on everything that waits; false when there is nothing to do now. */
     async function begin(dotId: string): Promise<boolean> {
-        if (running.has(dotId) || options.runtime()?.enabled() !== true) return false
+        if (running.has(dotId)) return false
         const dot = await store.read(dotId)
-        if (dot === null || dot.turnId !== null || modelOf(dot) === undefined) return false
+        if (dot === null || dot.turnId !== null) return false
+        await modelNotice(dot)
+        if (options.runtime()?.enabled() !== true || modelOf(dot) === undefined) return false
         const lines = await life.unheard(dotId)
         // Paused, it still answers: what they wrote, and a card they just accepted.
         const happenings = (await life.waitingHappenings(dotId)).filter(

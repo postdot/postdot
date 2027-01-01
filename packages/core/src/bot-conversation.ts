@@ -24,6 +24,8 @@ export interface Dot {
     readonly learns: boolean
     readonly connectionId: string | null
     readonly model: string | null
+    /** The model it uses now; differs from `model` when that one is gone. Null when none resolves. */
+    readonly modelUsed?: string | null
     readonly reasoningLevel: string | null
     readonly timeZone: string
     readonly quiet: { readonly from: number; readonly to: number } | null

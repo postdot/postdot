@@ -1094,6 +1094,16 @@ function Settings({ dot, change }: { readonly dot: Dot; readonly change: Change 
             <SettingsCard>
                 <SettingsRow
                     title={m.assistant_settings_model()}
+                    description={
+                        dot.model === null || dot.modelUsed === dot.model
+                            ? undefined
+                            : dot.modelUsed === null
+                              ? m.dot_model_missing_message()
+                              : m.dot_model_changed_message({
+                                    model: dot.model,
+                                    used: dot.modelUsed,
+                                })
+                    }
                     control={
                         <AssistantModelPicker
                             connections={workspace.connections}

@@ -323,6 +323,43 @@ export function createDotRoutes(app: AuthenticatedElysia, services?: DotRoutesOp
         return { free: await options.life.freeNames(userId, asked) }
     }
 
+    /** The model a dot uses now, in the id the settings pages name. */
+    function modelUsedOf(dot: DotRecord): string | null {
+        const active = options.settings.current()
+        if (active === undefined) return null
+        const own =
+            dot.model === null
+                ? undefined
+                : resolveAssistantSelection(
+                      active,
+                      dot.connectionId ?? active.defaultConnectionId,
+                      dot.model
+                  )
+        const fallback = resolveAssistantSelection(
+            active,
+            active.defaultConnectionId,
+            active.defaultModel
+        )
+        return (own ?? fallback)?.model ?? null
+    }
+
+    /** A notice of Postdot as the person reads it, with the values it was written with. */
+    function noticeText(line: DotLineRecord, name: string, locale: string | null): string {
+        let vars: { readonly model?: string | null; readonly used?: string | null } = {}
+        if (line.text === 'model_changed' || line.text === 'model_missing') {
+            try {
+                const parsed = JSON.parse(line.cause ?? '{}') as {
+                    model?: string | null
+                    used?: string | null
+                }
+                vars = { model: parsed.model ?? null, used: parsed.used ?? null }
+            } catch {
+                vars = {}
+            }
+        }
+        return dotNotice(line.text, name, locale, vars)
+    }
+
     async function view(dot: DotRecord) {
         const turn = await options.life.turnOf(dot)
         const waiting = await options.life.waitingForThem(dot.id)
@@ -341,6 +378,8 @@ export function createDotRoutes(app: AuthenticatedElysia, services?: DotRoutesOp
             learns: options.memory.learns(dot),
             connectionId: dot.connectionId,
             model: dot.model,
+            /** What it uses now: the chosen model, or the default when that one is gone. */
+            modelUsed: modelUsedOf(dot),
             reasoningLevel: dot.reasoningLevel,
             memoryConnectionId: dot.memoryConnectionId,
             memoryModel: dot.memoryModel,
@@ -361,7 +400,7 @@ export function createDotRoutes(app: AuthenticatedElysia, services?: DotRoutesOp
                           at: waiting.last.saidAt,
                           text: shorten(
                               waiting.last.kind === 'notice'
-                                  ? dotNotice(waiting.last.text, dot.name, locale)
+                                  ? noticeText(waiting.last, dot.name, locale)
                                   : waiting.last.text,
                               160
                           ),
@@ -390,7 +429,7 @@ export function createDotRoutes(app: AuthenticatedElysia, services?: DotRoutesOp
             id: line.id,
             kind: line.kind,
             author: line.author,
-            text: line.kind === 'notice' ? dotNotice(line.text, name, locale) : line.text,
+            text: line.kind === 'notice' ? noticeText(line, name, locale) : line.text,
             cause: line.kind === 'did' ? null : readCause(line.cause),
             ...(line.kind === 'did' ? { about: line.cause } : {}),
             ...(line.block === null
@@ -767,7 +806,7 @@ export function createDotRoutes(app: AuthenticatedElysia, services?: DotRoutesOp
                         ctx.params.id,
                         words.slice(0, 200),
                         limit,
-                        line => dotNotice(line.text, name, locale)
+                        line => noticeText(line, name, locale)
                     )
                 })
         )

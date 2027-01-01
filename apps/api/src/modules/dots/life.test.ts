@@ -233,6 +233,38 @@ describe('one conversation', () => {
         expect(await notices()).toHaveLength(1)
     }, 30_000)
 
+    test('a model that is gone is named once, the fallback answers, and the page shows what runs', async () => {
+        dotId = (
+            await world.server.life.create(
+                world.ada.id,
+                { name: 'Mo', face: 'fern', projects: [garden.id] },
+                { model: 'gone-model' }
+            )
+        ).id
+        await settle()
+        world.mind = () => 'Hello, I am Mo.'
+        const notices = async () =>
+            (await lines()).filter(line => line.kind === 'notice' && line.text === 'model_changed')
+        expect(await notices()).toHaveLength(1)
+        await say('Who are you for?')
+        expect(await notices()).toHaveLength(1)
+        const body = (
+            await world.server.request(world.ada.cookie, 'GET', `/api/assistant/dots/${dotId}`)
+        ).body as { model: string; modelUsed: string }
+        expect(body.model).toBe('gone-model')
+        expect(body.modelUsed).toBe('fixture')
+        const thread = (
+            await world.server.request(
+                world.ada.cookie,
+                'GET',
+                `/api/assistant/dots/${dotId}/lines`
+            )
+        ).body as { lines: readonly { kind: string; text: string }[] }
+        const notice = thread.lines.find(line => line.kind === 'notice')
+        expect(notice?.text).toContain('gone-model')
+        expect(notice?.text).toContain('fixture')
+    })
+
     test('a first message that did not come is written again as the first', async () => {
         world.mind = () => ''
         dotId = (
