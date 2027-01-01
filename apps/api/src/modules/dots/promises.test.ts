@@ -179,6 +179,17 @@ describe('a reminder they asked for', () => {
         expect(await arrived()).toHaveLength(3)
     })
 
+    test('a daily reminder in a swallowed hour comes at the first valid minute', async () => {
+        // Saturday 2026-03-28, 10:00 in Paris; the clock jumps 02:00 to 03:00 that night.
+        world.clock = Date.UTC(2026, 2, 28, 9)
+        await ask({ rhythm: 'daily', at: '02:30' })
+        expect(await arrived()).toHaveLength(0)
+        await world.later(Date.UTC(2026, 2, 29, 2) - world.clock)
+        expect(await arrived()).toHaveLength(1)
+        await world.later(day)
+        expect(await arrived()).toHaveLength(2)
+    })
+
     test('does not make the bot wait before it may write', async () => {
         await ask()
         await world.later(10 * minute)

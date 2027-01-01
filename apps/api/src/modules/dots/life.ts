@@ -63,7 +63,6 @@ import {
 
 import { makesPublications } from '../assistant/action-decision'
 import { familyOf } from '../assistant/action-decision'
-import { nextAutomationRunAt } from '../assistant/automation-schedule'
 import type {
     Companion,
     CompanionHost,
@@ -138,6 +137,7 @@ import {
     bornWatching,
     cancelInstructions,
     concernInstructions,
+    nextClockTime,
     nextTime,
     readClock,
     readConcerns,
@@ -614,15 +614,7 @@ export function createDotLife(options: DotLifeOptions) {
         const local = readClock(formatAssistantLocalTime(at, timeZone).slice(-5))
         return local === null || !isQuiet(local, dot.quietFrom, dot.quietTo)
             ? at
-            : nextAutomationRunAt(
-                  {
-                      daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
-                      hour: Math.floor(dot.quietTo! / 60),
-                      minute: dot.quietTo! % 60,
-                      timeZone,
-                  },
-                  at
-              )
+            : nextClockTime(dot.quietTo!, at, timeZone)
     }
 
     /** A short question to a small effort; null when nobody can answer it now. */
