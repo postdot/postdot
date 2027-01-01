@@ -68,7 +68,9 @@ export function registerAssistantUsageRoutes<const Routes extends Record<string,
     app: AuthenticatedElysia<Routes>,
     access: AccessStore,
     store?: AssistantUsageStore,
-    generationStore?: MediaGenerationStore
+    generationStore?: MediaGenerationStore,
+    /** Keeps what the Assistant runs on, which the row of the budgets would hide. */
+    keepAssistant?: () => Promise<void>
 ) {
     async function usageResponse() {
         const summary = await store!.getAssistantUsageSummary()
@@ -132,6 +134,7 @@ export function registerAssistantUsageRoutes<const Routes extends Record<string,
             async ({ user, body, status }) => {
                 if (!(await access.isInstanceAdmin(user.id))) return status(403, denied)
                 if (!store) return status(503, unavailable)
+                await keepAssistant?.()
                 await store.updateBudgetSettings(body)
                 return usageResponse()
             }

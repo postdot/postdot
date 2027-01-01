@@ -912,31 +912,36 @@ export async function createAssistantSettingsService(options: {
     }
 
     /**
-     * Saves the memory columns. Without a stored row, the effective settings (environment seed
-     * or defaults) are saved first, as any other change to the Assistant settings does.
+     * Stores what the Assistant runs on now, before something else makes the settings row: a row
+     * without it would turn off an Assistant that the environment configures.
      */
-    async function writeMemory(memory: AssistantMemorySettings): Promise<void> {
-        const store = options.memoryStore
-        if (store === undefined) return
-        const config = memoryConfigOf(memory)
-        if (await store.writeInstallation(config)) return
-        const state = effectiveState()
-        const connectionsToWrite = materializedSeedConnections()
-        const backfillConnectionId = deploymentBackfillId(connectionsToWrite)
-        const limits = limitsOf(state.config)
+    async function storeEffective(): Promise<void> {
+        if (storedConfig !== null || (await options.connectionsStore.readConfig()) !== null) return
+        const { config } = effectiveState()
+        const connections = materializedSeedConnections()
+        const backfillConnectionId = deploymentBackfillId(connections)
+        const limits = limitsOf(config)
         await options.connectionsStore.saveSnapshot({
             config: {
-                enabled: state.config?.enabled ?? false,
-                defaultConnectionId: state.config?.defaultConnectionId ?? '',
-                defaultModel: state.config?.defaultModel ?? '',
+                enabled: config?.enabled ?? false,
+                defaultConnectionId: config?.defaultConnectionId ?? '',
+                defaultModel: config?.defaultModel ?? '',
                 maxRunning: limits.maxRunning,
                 maxTurns: limits.maxTurns,
                 answerTimeoutSeconds: limits.answerTimeoutSeconds,
                 retentionDays: limits.retentionDays,
             },
-            connections: connectionsToWrite,
+            connections,
             ...(backfillConnectionId === undefined ? {} : { backfillConnectionId }),
         })
+    }
+
+    async function writeMemory(memory: AssistantMemorySettings): Promise<void> {
+        const store = options.memoryStore
+        if (store === undefined) return
+        const config = memoryConfigOf(memory)
+        if (await store.writeInstallation(config)) return
+        await storeEffective()
         if (!(await store.writeInstallation(config)))
             throw new Error('The Assistant settings row was not saved')
     }
@@ -949,6 +954,14 @@ export async function createAssistantSettingsService(options: {
         /** Assistant memory for the installation, whether or not the Assistant is configured. */
         memory(): AssistantMemoryInstallationConfig {
             return storedMemory
+        },
+
+        /** Call before writing anything else on the settings row, such as budgets. */
+        async keepEffective(): Promise<void> {
+            await serialize(async () => {
+                await storeEffective()
+                await loadFromStore()
+            })
         },
 
         /** Changes only the memory switch and limits, for example from an opt-in card. */
