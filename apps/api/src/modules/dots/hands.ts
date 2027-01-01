@@ -427,6 +427,7 @@ export function createDotHands(options: {
                 tool.write ||
                 answersThem.has(call.name) ||
                 call.name.startsWith('web_') ||
+                call.name.startsWith('tab_') ||
                 (call.name.startsWith('browser_') && !looks.has(call.name))
             ) {
                 const why = await leak(dotId, textsOf(call.arguments))
@@ -462,6 +463,8 @@ export function createDotHands(options: {
                         : await options.inItsWords(dot, id, call.arguments),
                 }
             }
+            if (call.name.startsWith('tab_'))
+                return { kind: 'refuse', why: 'Not done: only the person can use this tab.' }
             if (!tool.write) return { kind: 'run' }
             const project = await projectOfCall(api, call)
             const said = alone ? '' : await options.said(dot, turn)

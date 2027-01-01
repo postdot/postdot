@@ -27,7 +27,16 @@ import { createBrowserServer } from '../../../../../containers/postdot-browser/s
 import { createProjectBrowserAccessGate } from '../projects/browser-access'
 import { createAssistantBrowser } from './browser'
 import { createAssistantBrowserRoutes } from './browser-routes'
-import { createAssistantRuntime } from './runtime'
+import { createAssistantRuntime as createRuntime } from './runtime'
+
+/** Every name these tests open resolves to one public address. */
+const createAssistantRuntime: typeof createRuntime = options =>
+    createRuntime({
+        ...options,
+        browserResolveHostname:
+            options.browserResolveHostname ??
+            (async () => [{ address: '93.184.216.34', family: 4 as const }]),
+    })
 import { defaultAssistantLimits } from './settings'
 
 const baseURL = 'http://localhost'
