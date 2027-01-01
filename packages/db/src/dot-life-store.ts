@@ -401,17 +401,16 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                 readonly sourceId: string
             }>(
                 `select distinct added.dot_id as "dotId", added.project_id as "projectId",
-                    added.source_id as "sourceId"
+                    added.source_id as "sourceId", sources.updated_at as "endedAt"
                  from (
                      select dot_id, project_id, made as source_id
                      from dot_lines
                      where kind = 'did' and body = 'add_source' and made is not null
-                        and project_id is not null and said_at >= ?1
+                        and project_id is not null
                      union all
                      select dot_id, project_id, answer as source_id
                      from dot_cards
                      where tool = 'add_source' and state = 'done' and answer is not null
-                        and decided_at >= ?1
                      union all
                      select asked.dot_id, asked.project_id, given.id as source_id
                      from dot_lines asked
@@ -423,7 +422,6 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                          and given.credential_id = service.id
                          and given.created_at >= asked.said_at
                      where asked.kind = 'did' and asked.body = 'ask_connection'
-                        and asked.said_at >= ?1
                  ) added
                  join dots on dots.id = added.dot_id
                  join project_sources sources
@@ -435,7 +433,8 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                  left join dot_happenings told
                      on told.dot_id = added.dot_id
                      and told.id = 'source-read:' || added.source_id
-                 where told.id is null
+                 where told.id is null and sources.updated_at >= ?1
+                 order by sources.updated_at
                  limit 50`,
                 since
             ),
@@ -456,7 +455,8 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                     channels.id as "channelId",
                     channels.name as "channelName",
                     asked.made as "providerId",
-                    projects.name as "projectName"
+                    projects.name as "projectName",
+                    given.created_at as "connectedAt"
                  from dot_lines asked
                  join dots on dots.id = asked.dot_id
                  join projects on projects.id = asked.project_id
@@ -478,7 +478,8 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                      on told.dot_id = asked.dot_id
                      and told.id = 'channel-connected:' || given.id
                  where asked.kind = 'did' and asked.body = 'ask_connection'
-                    and asked.said_at >= ?1 and told.id is null
+                    and given.created_at >= ?1 and told.id is null
+                 order by given.created_at
                  limit 50`,
                 since
             ),
@@ -684,6 +685,29 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                     now
                 )
             }),
+        /**
+         * Ends a turn that failed, keeping its row and its cost, and gives its happenings back
+         * to the queue: lines stay unheard, so the next turn takes everything again.
+         */
+        giveBackTurn: (dotId: string, turnId: string, tokens: number, now: number): Promise<void> =>
+            change(async () => {
+                await run(
+                    'update dots set turn_id = null, turn_until = 0 where id = ?1 and turn_id = ?2',
+                    dotId,
+                    turnId
+                )
+                await run(
+                    'update dot_happenings set turn_id = null where dot_id = ?1 and turn_id = ?2',
+                    dotId,
+                    turnId
+                )
+                await run(
+                    "update dot_turns set state = 'failed', tokens = ?2, ended_at = ?3 where id = ?1",
+                    turnId,
+                    tokens,
+                    now
+                )
+            }),
         /** The turns it had by itself since a moment, what they used, and when the last one ended. */
         async ownTurns(dotId: string, since: number) {
             const row = await one<{ count: number; tokens: number; last: number | null }>(
@@ -839,6 +863,23 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                      from dot_wakeups join dots on dots.id = dot_wakeups.dot_id
                      where next_at <= ?1 and (dots.state = 'active' or asked = 1)
                      order by asked desc, next_at limit 100`,
+                    now
+                )
+            ).map(decodeWakeup),
+        /**
+         * Repeating wake-ups whose next time is still ahead. The caller recomputes their next
+         * time under the zone that applies now, so a zone changed by any path (the bot's own
+         * setting, its project's, an import) moves them without anyone remembering to.
+         */
+        futureRepeatingWakeups: async (now: number) =>
+            (
+                await all<WakeupRow & { readonly dotId: string }>(
+                    `select ${wakeupColumns
+                        .replace('id,', 'dot_wakeups.id,')
+                        .replace('created_at as', 'dot_wakeups.created_at as')}, dot_id as "dotId"
+                     from dot_wakeups join dots on dots.id = dot_wakeups.dot_id
+                     where rhythm <> 'once' and next_at > ?1
+                     order by next_at limit 1000`,
                     now
                 )
             ).map(decodeWakeup),

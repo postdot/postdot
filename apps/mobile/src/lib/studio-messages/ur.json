@@ -1449,6 +1449,8 @@
     "dot_menu_label": "{name} کے اختیارات",
     "dot_message_menu_label": "اس پیغام کے اختیارات",
     "dot_missing_title": "یہاں اب کوئی نہیں",
+    "dot_model_changed_message": "اس بوٹ کے لیے چنا گیا ماڈل ({model}) اب دستیاب نہیں ہے۔ یہ بوٹ اب {used} استعمال کرتا ہے۔",
+    "dot_model_missing_message": "اس بوٹ کے لیے چنا گیا ماڈل اب دستیاب نہیں ہے، اور کوئی دوسرا ماڈل ترتیب نہیں دیا گیا۔",
     "dot_monthly_free_label": "کوئی حد نہیں",
     "dot_monthly_label": "ہر ماہ خود سے جو کرتا ہے",
     "dot_monthly_little_label": "تھوڑا",

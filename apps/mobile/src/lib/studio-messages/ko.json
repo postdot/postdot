@@ -1449,6 +1449,8 @@
     "dot_menu_label": "{name} 작업",
     "dot_message_menu_label": "이 메시지 작업",
     "dot_missing_title": "이곳에는 이제 아무도 없습니다",
+    "dot_model_changed_message": "이 봇에 선택한 모델({model})은 더 이상 사용할 수 없습니다. 이제 이 봇은 {used} 모델을 사용합니다.",
+    "dot_model_missing_message": "이 봇에 선택한 모델은 더 이상 사용할 수 없고, 설정된 다른 모델도 없습니다.",
     "dot_monthly_free_label": "제한 없음",
     "dot_monthly_label": "매달 스스로 하는 일",
     "dot_monthly_little_label": "조금",

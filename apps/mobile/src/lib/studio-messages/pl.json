@@ -1471,6 +1471,8 @@
     "dot_menu_label": "Działania: {name}",
     "dot_message_menu_label": "Działania dla wiadomości",
     "dot_missing_title": "Nikogo tu już nie ma",
+    "dot_model_changed_message": "Model wybrany dla tego bota ({model}) nie jest już dostępny. Ten bot używa teraz {used}.",
+    "dot_model_missing_message": "Model wybrany dla tego bota nie jest już dostępny i nie skonfigurowano żadnego innego modelu.",
     "dot_monthly_free_label": "Bez limitu",
     "dot_monthly_label": "Co robi sam w ciągu miesiąca",
     "dot_monthly_little_label": "Niewiele",

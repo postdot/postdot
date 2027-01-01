@@ -67,6 +67,16 @@ export interface DotRecord {
     readonly answeredAt: number
     readonly turnId: string | null
     readonly turnUntil: number
+    /** When a failed turn may be tried again; 0 is now. */
+    readonly turnRetryAt: number
+    /** Consecutive turns that failed on the model; spaces the retries out. */
+    readonly turnFailures: number
+    /** When the current run of failures began; null between them. */
+    readonly turnOutageAt: number | null
+    /** When the one notice of this outage was written; null until then. */
+    readonly turnOutageNoticeAt: number | null
+    /** The last missing-model change already told to the person, or null. */
+    readonly modelNotice: string | null
     /** Null follows the first project. */
     readonly timeZone: string | null
     /** The last line the person saw. */
@@ -236,7 +246,10 @@ const dotColumns = `id, user_id as "userId", name, face, state, all_projects as 
     conversation_from as "conversationFrom", conversation_stale as "conversationStale", last_line_id as "lastLineId",
     heard_line_id as "heardLineId", answered_at as "answeredAt",
     read_line_id as "readLineId", turn_id as "turnId",
-    turn_until as "turnUntil", time_zone as "timeZone", quiet_from as "quietFrom",
+    turn_until as "turnUntil", turn_retry_at as "turnRetryAt",
+    turn_failures as "turnFailures", turn_outage_at as "turnOutageAt",
+    turn_outage_notice_at as "turnOutageNoticeAt", model_notice as "modelNotice",
+    time_zone as "timeZone", quiet_from as "quietFrom",
     quiet_to as "quietTo", channels, monthly_tokens as "monthlyTokens",
     ceiling_told_at as "ceilingToldAt",
     created_at as "createdAt", updated_at as "updatedAt"`
@@ -290,6 +303,11 @@ export function createDotStore({ sql }: DatabaseHandle) {
             learning: Number(row.learning) === 1,
             initiativeChosen: Number(row.initiativeChosen) === 1,
             initiativeAt: Number(row.initiativeAt),
+            turnRetryAt: Number(row.turnRetryAt),
+            turnFailures: Number(row.turnFailures),
+            turnOutageAt: row.turnOutageAt === null ? null : Number(row.turnOutageAt),
+            turnOutageNoticeAt:
+                row.turnOutageNoticeAt === null ? null : Number(row.turnOutageNoticeAt),
             conversationStale: Number(row.conversationStale) === 1,
             channels: row.channels === null ? null : termsOf(row.channels),
             projectIds: (await projects.all(row.id)).map(item => item.projectId),
@@ -304,6 +322,18 @@ export function createDotStore({ sql }: DatabaseHandle) {
     const setStale = set('conversation_stale')
     const setLearned = sql.statement<never, [string, number, number]>(
         'update dots set learned_message_id = ?2, learning_failures = ?3 where id = ?1'
+    )
+    const setTurnFailed = sql.statement<never, [string, number, number, number]>(
+        'update dots set turn_failures = ?2, turn_retry_at = ?3, turn_outage_at = ?4 where id = ?1'
+    )
+    const setTurnRecovered = sql.statement<never, [string]>(
+        'update dots set turn_failures = 0, turn_retry_at = 0, turn_outage_at = null, turn_outage_notice_at = null where id = ?1'
+    )
+    const setOutageNotice = sql.statement<never, [string, number]>(
+        'update dots set turn_outage_notice_at = ?2 where id = ?1 and turn_outage_notice_at is null'
+    )
+    const setModelNotice = sql.statement<never, [string, string | null]>(
+        'update dots set model_notice = ?2 where id = ?1'
     )
     const claim = sql.statement<never, [string, number, number]>(
         'update dots set working_until = ?3 where id = ?1 and working_until <= ?2'
@@ -797,6 +827,16 @@ export function createDotStore({ sql }: DatabaseHandle) {
 
         learned: (dotId: string, messageId: number, failures = 0) =>
             setLearned.run(dotId, messageId, failures),
+        /** A turn failed on the model: how many in a row, when to try again, when it began. */
+        turnFailed: (dotId: string, failures: number, retryAt: number, outageAt: number) =>
+            setTurnFailed.run(dotId, failures, retryAt, outageAt),
+        /** A turn came through again: the outage spacing and its notice are forgotten. */
+        turnRecovered: (dotId: string) => setTurnRecovered.run(dotId),
+        /** Marks the one quiet notice of an outage as written; false when it already was. */
+        outageNoticed: async (dotId: string, at: number): Promise<boolean> =>
+            (await setOutageNotice.run(dotId, at)).changes > 0,
+        /** Remembers which missing-model change was already told to the person. */
+        modelNotice: (dotId: string, notice: string | null) => setModelNotice.run(dotId, notice),
         tidied: (dotId: string, now: number) => setTidied.run(dotId, now),
         /** Skips what happened so far, for a dot that does not learn. */
         async skipEvents(dotId: string): Promise<void> {

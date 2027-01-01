@@ -1,4 +1,4 @@
-// cspell:ignore Léa Rappelle dans appeler d’appeler Réglages
+// cspell:ignore Léa Rappelle dans appeler d’appeler Réglages Approuver les deux derniers posts prévu
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 
 import { openDotWorld, type DotWorld, type Reply, type Seen } from './life-fixture'
@@ -177,6 +177,32 @@ describe('a reminder they asked for', () => {
         await world.later(day)
         await world.later(day)
         expect(await arrived()).toHaveLength(3)
+    })
+
+    test('a daily reminder in a swallowed hour comes at the first valid minute', async () => {
+        // Saturday 2026-03-28, 10:00 in Paris; the clock jumps 02:00 to 03:00 that night.
+        world.clock = Date.UTC(2026, 2, 28, 9)
+        await ask({ rhythm: 'daily', at: '02:30' })
+        expect(await arrived()).toHaveLength(0)
+        await world.later(Date.UTC(2026, 2, 29, 2) - world.clock)
+        expect(await arrived()).toHaveLength(1)
+        await world.later(day)
+        expect(await arrived()).toHaveLength(2)
+    })
+
+    test('after the zone changes, a daily reminder comes at the new zone hour, not the old instant', async () => {
+        // 07:00 UTC is 08:00 in Paris and 02:00 in New York. The daily 09:00 was saved in Paris.
+        world.clock = Date.UTC(2027, 0, 5, 7)
+        await ask({ rhythm: 'daily', at: '09:00' })
+        await world.database.sql
+            .statement(`update projects set time_zone = 'America/New_York' where id = ?1`)
+            .run(garden.id)
+        await world.later(30 * minute)
+        await world.later(30 * minute)
+        // 09:00 in Paris has passed; the reminder is waiting for 09:00 in New York.
+        expect(await arrived()).toHaveLength(0)
+        await world.later(6 * hour)
+        expect(await arrived()).toHaveLength(1)
     })
 
     test('does not make the bot wait before it may write', async () => {
@@ -490,4 +516,32 @@ describe('the bots of a person', () => {
         expect((await create('B')).status).toBe(201)
         await world.server.life.settled()
     })
+})
+
+test('a late reminder says when it was due, in the language of the person', async () => {
+    const frId = (
+        await world.server.life.create(
+            world.ada.id,
+            { name: 'Mo', face: 'fern', projects: [garden.id] },
+            { language: 'fr' }
+        )
+    ).id
+    await world.server.life.settled()
+    await world.rows.saveWakeup(frId, {
+        id: 'reminder-fr',
+        rhythm: 'once',
+        minute: 0,
+        weekday: null,
+        why: 'Approuver les deux derniers posts',
+        nextAt: world.clock - 2 * hour,
+        createdAt: world.clock - 3 * hour,
+        asked: true,
+        exact: true,
+    })
+    await world.server.life.reminders()
+    const { lines } = await world.server.life.lines(world.ada.id, frId)
+    const line = lines.at(-1)
+    expect(line?.text).toContain('Approuver les deux derniers posts')
+    expect(line?.text).toContain('(prévu le ')
+    expect(line?.text).not.toContain('(due ')
 })

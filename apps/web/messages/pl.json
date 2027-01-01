@@ -6965,6 +6965,8 @@
     "dot_initiative_some_note": "Proponuje też kolejny przydatny krok.",
     "dot_initiative_lot_note": "Podsuwa pomysły bez pytania.",
     "dot_monthly_label": "Co robi sam w ciągu miesiąca",
+    "dot_model_changed_message": "Model wybrany dla tego bota ({model}) nie jest już dostępny. Ten bot używa teraz {used}.",
+    "dot_model_missing_message": "Model wybrany dla tego bota nie jest już dostępny i nie skonfigurowano żadnego innego modelu.",
     "dot_monthly_little_label": "Niewiele",
     "dot_monthly_normal_label": "Zwyczajnie",
     "dot_monthly_much_label": "Dużo",

@@ -1449,6 +1449,8 @@
     "dot_menu_label": "کارهای {name}",
     "dot_message_menu_label": "کارهای این پیام",
     "dot_missing_title": "دیگر کسی اینجا نیست",
+    "dot_model_changed_message": "مدل انتخاب‌شده برای این ربات ({model}) دیگر در دسترس نیست. این ربات اکنون از {used} استفاده می‌کند.",
+    "dot_model_missing_message": "مدل انتخاب‌شده برای این ربات دیگر در دسترس نیست و هیچ مدل دیگری تنظیم نشده است.",
     "dot_monthly_free_label": "بدون محدودیت",
     "dot_monthly_label": "آنچه هر ماه خودش انجام می‌دهد",
     "dot_monthly_little_label": "کم",

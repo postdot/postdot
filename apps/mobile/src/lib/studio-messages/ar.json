@@ -1493,6 +1493,8 @@
     "dot_menu_label": "إجراءات {name}",
     "dot_message_menu_label": "إجراءات هذه الرسالة",
     "dot_missing_title": "لم يعد هنا أحد",
+    "dot_model_changed_message": "لم يعد النموذج المختار لهذا البوت ({model}) متاحًا. يستخدم هذا البوت {used} الآن.",
+    "dot_model_missing_message": "لم يعد النموذج المختار لهذا البوت متاحًا، ولم يُهيَّأ أي نموذج آخر.",
     "dot_monthly_free_label": "بلا حد",
     "dot_monthly_label": "ما يفعله من تلقاء نفسه كل شهر",
     "dot_monthly_little_label": "القليل",

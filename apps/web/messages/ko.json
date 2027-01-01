@@ -6763,6 +6763,8 @@
     "dot_initiative_some_note": "다음에 도움이 될 단계도 제안합니다.",
     "dot_initiative_lot_note": "묻지 않아도 아이디어를 가져옵니다.",
     "dot_monthly_label": "매달 스스로 하는 일",
+    "dot_model_changed_message": "이 봇에 선택한 모델({model})은 더 이상 사용할 수 없습니다. 이제 이 봇은 {used} 모델을 사용합니다.",
+    "dot_model_missing_message": "이 봇에 선택한 모델은 더 이상 사용할 수 없고, 설정된 다른 모델도 없습니다.",
     "dot_monthly_little_label": "조금",
     "dot_monthly_normal_label": "보통",
     "dot_monthly_much_label": "많이",

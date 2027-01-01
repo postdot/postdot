@@ -1449,6 +1449,8 @@
     "dot_menu_label": "Aktionen für {name}",
     "dot_message_menu_label": "Aktionen für diese Nachricht",
     "dot_missing_title": "Hier ist niemand mehr",
+    "dot_model_changed_message": "Das für diesen Bot ausgewählte Modell ({model}) ist nicht mehr verfügbar. Dieser Bot verwendet jetzt {used}.",
+    "dot_model_missing_message": "Das für diesen Bot ausgewählte Modell ist nicht mehr verfügbar, und kein anderes Modell ist konfiguriert.",
     "dot_monthly_free_label": "Ohne Grenze",
     "dot_monthly_label": "Eigene Initiativen pro Monat",
     "dot_monthly_little_label": "Wenig",

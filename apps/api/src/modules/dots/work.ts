@@ -41,6 +41,17 @@ const failuresMax = 3
 /** Below this, tidying by a model costs more than it gives. */
 const tidyFrom = 10
 
+/**
+ * The model answered, but nothing usable came back. Carries the last message of the batch that
+ * was read, so only that batch can be passed after repeated failures. A model that cannot be
+ * reached at all never counts as this: its messages simply wait.
+ */
+export class UnusableAnswerError extends Error {
+    constructor(readonly through: number) {
+        super('The model gave no usable answer')
+    }
+}
+
 export interface DotModelCall {
     readonly dot: DotRecord
     readonly config: AssistantProviderConfig
@@ -297,7 +308,7 @@ export function createDotWork(options: {
         })
         if (answer === null) return none
         const changes = changesOf(answer)
-        if (changes === null) throw new Error('The model gave no usable answer')
+        if (changes === null) throw new UnusableAnswerError(reached)
 
         const entryIds = new Map(entries.map(entry => [shortEntryId(entry.id), entry.id] as const))
         const projectIds = new Map([...projectRef].map(([id, ref]) => [ref, id] as const))
@@ -348,11 +359,16 @@ export function createDotWork(options: {
         } catch (error) {
             // An empty budget is not a failure of the messages: they wait for the next month.
             if (error instanceof AssistantBudgetError) return false
+            // A model that cannot be reached did not fail the messages: they wait, uncounted,
+            // however long the outage lasts.
+            if (!(error instanceof UnusableAnswerError)) return false
             const dot = await store.read(dotId)
             if (dot === null) return true
             const failures = dot.learningFailures + 1
-            // After several answers nobody can use, the messages stay findable but are passed.
-            if (failures >= failuresMax) await store.learned(dotId, dot.lastPersonMessageId)
+            // After several answers nobody can use, that batch alone is passed: the messages
+            // stay findable, and whatever was said after the batch is still read later.
+            if (failures >= failuresMax)
+                await store.learned(dotId, Math.max(error.through, dot.learnedMessageId))
             else await store.learned(dotId, dot.learnedMessageId, failures)
             return false
         }

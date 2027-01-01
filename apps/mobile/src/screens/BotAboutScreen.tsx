@@ -1153,6 +1153,17 @@ function Settings({
                                 onPress={() => setChoosing(true)}
                             />
                         )}
+                        {bot.model === null || bot.modelUsed === bot.model ? null : (
+                            <Text
+                                style={{ paddingHorizontal: 16, paddingVertical: 4, opacity: 0.7 }}>
+                                {bot.modelUsed === null
+                                    ? say('dot_model_missing_message')
+                                    : say('dot_model_changed_message', {
+                                          model: bot.model,
+                                          used: bot.modelUsed ?? '',
+                                      })}
+                            </Text>
+                        )}
                         <MenuRow
                             fill
                             label={say('dot_monthly_label')}

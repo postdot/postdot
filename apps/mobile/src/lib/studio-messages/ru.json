@@ -1471,6 +1471,8 @@
     "dot_menu_label": "Действия: {name}",
     "dot_message_menu_label": "Действия с сообщением",
     "dot_missing_title": "Здесь больше никого нет",
+    "dot_model_changed_message": "Выбранная для этого бота модель ({model}) больше недоступна. Теперь бот использует {used}.",
+    "dot_model_missing_message": "Выбранная для этого бота модель больше недоступна, и ни одна другая модель не настроена.",
     "dot_monthly_free_label": "Без ограничений",
     "dot_monthly_label": "Что он делает сам за месяц",
     "dot_monthly_little_label": "Немного",

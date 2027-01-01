@@ -6769,6 +6769,8 @@
     "dot_initiative_some_note": "اگلا مفید قدم بھی تجویز کرتا ہے۔",
     "dot_initiative_lot_note": "بغیر پوچھے خیالات لاتا ہے۔",
     "dot_monthly_label": "ہر ماہ خود سے جو کرتا ہے",
+    "dot_model_changed_message": "اس بوٹ کے لیے چنا گیا ماڈل ({model}) اب دستیاب نہیں ہے۔ یہ بوٹ اب {used} استعمال کرتا ہے۔",
+    "dot_model_missing_message": "اس بوٹ کے لیے چنا گیا ماڈل اب دستیاب نہیں ہے، اور کوئی دوسرا ماڈل ترتیب نہیں دیا گیا۔",
     "dot_monthly_little_label": "تھوڑا",
     "dot_monthly_normal_label": "معمول",
     "dot_monthly_much_label": "بہت",

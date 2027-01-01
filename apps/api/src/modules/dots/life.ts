@@ -63,7 +63,6 @@ import {
 
 import { makesPublications } from '../assistant/action-decision'
 import { familyOf } from '../assistant/action-decision'
-import { nextAutomationRunAt } from '../assistant/automation-schedule'
 import type {
     Companion,
     CompanionHost,
@@ -79,7 +78,7 @@ import {
     AssistantStoppingError,
     type AssistantRuntime,
 } from '../assistant/runtime'
-import type { AssistantActiveConfig } from '../assistant/settings'
+import { resolveAssistantSelection, type AssistantActiveConfig } from '../assistant/settings'
 import { AssistantToolError, isRecord, organizerTarget } from '../assistant/tool-support'
 import { AssistantBudgetError, checkAssistantBudget } from '../assistant/usage'
 import { methodLines, methodSummary } from '../methods/method-lines'
@@ -124,6 +123,7 @@ import { doubtInstructions, isQuiet, lookAgain, readVerdict } from './second-loo
 import { createShows } from './shows'
 import { spokenTimes } from './spoken'
 import {
+    containsTerm,
     likeness,
     namesSomebody,
     onlyAcknowledges,
@@ -138,6 +138,7 @@ import {
     bornWatching,
     cancelInstructions,
     concernInstructions,
+    nextClockTime,
     nextTime,
     readClock,
     readConcerns,
@@ -149,7 +150,7 @@ import {
     type WakeupInput,
     type WatchInput,
 } from './waking'
-import { proposesLess, screenWords } from './words'
+import { dueReminder, proposesLess, screenWords } from './words'
 import { dotModel, type DotWork } from './work'
 
 /**
@@ -168,6 +169,12 @@ export const ownTurnsGap = 10 * minute
 /** A turn is held this long at a time: a server that stops lets go of it by itself. */
 const hold = 90_000
 const attemptsMax = 3
+/** After a turn fails on the model, the next attempt waits this long, then longer. Durable. */
+const turnBackoff = [10 * minute, 30 * minute, hour, 3 * hour]
+/** Nothing could start for this long: one quiet notice says so, once per outage. */
+const outageNoticeAfter = 6 * hour
+/** Failures in a row for this long end what waited, instead of spacing it any further. */
+const outageMax = 3 * day
 /** What the model still reads of the conversation when its transcript is renewed. */
 const linesKept = 12
 /** The transcript is renewed after so many lines, or when a request grows past so many tokens. */
@@ -614,15 +621,7 @@ export function createDotLife(options: DotLifeOptions) {
         const local = readClock(formatAssistantLocalTime(at, timeZone).slice(-5))
         return local === null || !isQuiet(local, dot.quietFrom, dot.quietTo)
             ? at
-            : nextAutomationRunAt(
-                  {
-                      daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
-                      hour: Math.floor(dot.quietTo! / 60),
-                      minute: dot.quietTo! % 60,
-                      timeZone,
-                  },
-                  at
-              )
+            : nextClockTime(dot.quietTo!, at, timeZone)
     }
 
     /** A short question to a small effort; null when nobody can answer it now. */
@@ -1256,7 +1255,17 @@ export function createDotLife(options: DotLifeOptions) {
         const leaves: string[] = []
         const voices: string[] = []
         const sources: string[] = []
-        for (const projectId of [...projects.keys()].slice(0, 5)) {
+        const omitted: string[] = []
+        // Every project the dot is open to is read, the one this turn is about first. The
+        // leaves are short and always shown; the longer sections follow while they fit in
+        // the budget, and what does not fit is named rather than silently dropped.
+        const ordered = [...projects.keys()].sort((left, right) => {
+            const aboutLeft = containsTerm(subject, projects.get(left)!) ? 0 : 1
+            const aboutRight = containsTerm(subject, projects.get(right)!) ? 0 : 1
+            return aboutLeft - aboutRight
+        })
+        let sectionsFit = 12_000
+        for (const projectId of ordered) {
             const current = await permissions.read(dot.userId, projectId)
             const alone = permissionFamilies.filter(
                 family => (current[family]?.choice ?? defaultPermissions[family]) === 'alone'
@@ -1271,26 +1280,47 @@ export function createDotLife(options: DotLifeOptions) {
                           entries,
                           await options.guidelines!.channels(projectId)
                       )
-            if (section !== undefined)
-                guidelines.push(
-                    `Guidelines for what ${plain(projects.get(projectId)!)} publishes\n${section}`
-                )
+            const guidelineText =
+                section === undefined
+                    ? undefined
+                    : `Guidelines for what ${plain(projects.get(projectId)!)} publishes\n${section}`
             const voice = await options.voice?.voiceOf(projectId)
-            if (voice !== undefined)
-                voices.push(voiceLines(plain(projects.get(projectId)!), voice, plain))
-            if (options.methods !== undefined)
-                voices.push(
-                    methodLines(
-                        plain(projects.get(projectId)!),
-                        await options.methods.contextOf(projectId, await languageOf(dot)),
-                        plain
-                    )
-                )
+            const voiceText =
+                voice === undefined
+                    ? undefined
+                    : voiceLines(plain(projects.get(projectId)!), voice, plain)
+            const methodText =
+                options.methods === undefined
+                    ? undefined
+                    : methodLines(
+                          plain(projects.get(projectId)!),
+                          await options.methods.contextOf(projectId, await languageOf(dot)),
+                          plain
+                      )
             const projectSources = await sourceStore.list(projectId)
             const sourceSection = projectSourcesContextSection(projectId, projectSources)
-            if (sourceSection !== undefined)
-                sources.push(`Sources of ${plain(projects.get(projectId)!)}\n${sourceSection}`)
+            const sourceText =
+                sourceSection === undefined
+                    ? undefined
+                    : `Sources of ${plain(projects.get(projectId)!)}\n${sourceSection}`
+            const mine = [guidelineText, voiceText, methodText, sourceText].filter(
+                (part): part is string => part !== undefined && part !== ''
+            )
+            const size = mine.reduce((total, part) => total + part.length, 0)
+            if (size > sectionsFit) {
+                if (mine.length > 0) omitted.push(plain(projects.get(projectId)!))
+                continue
+            }
+            sectionsFit -= size
+            if (guidelineText !== undefined) guidelines.push(guidelineText)
+            if (voiceText !== undefined && voiceText !== '') voices.push(voiceText)
+            if (methodText !== undefined && methodText !== '') voices.push(methodText)
+            if (sourceText !== undefined) sources.push(sourceText)
         }
+        if (omitted.length > 0)
+            sources.push(
+                `Not shown here for ${omitted.join(', ')}: their guidelines, voice and methods (Postdot still applies the guidelines when you write), and their sources. Read the sources with search_sources.`
+            )
         prompts.set(dot.id, {
             stable: context.stable,
             earlier: said.every(line => line === '')
@@ -1602,11 +1632,70 @@ export function createDotLife(options: DotLifeOptions) {
         }
     }
 
+    /**
+     * Six hours of failures and still nothing could start: one quiet notice in the
+     * conversation, written by Postdot, once per outage. Claimed in the same commit as the
+     * line, so two servers (or two passes) cannot both write it.
+     */
+    async function outageNotice(dot: DotRecord): Promise<void> {
+        if (dot.turnOutageAt === null || dot.turnOutageNoticeAt !== null) return
+        if (now() - dot.turnOutageAt < outageNoticeAfter) return
+        const told = await store.change(dot.id, async () => {
+            if (!(await store.outageNoticed(dot.id, now()))) return false
+            await addLine(dot, { kind: 'notice', author: 'postdot', text: 'model_unreachable' })
+            return true
+        })
+        if (told) changed(dot, 'lines')
+    }
+
+    /**
+     * The model this dot was set to is gone: one notice in the conversation names it and the
+     * one used now (or that somebody has to choose a model). Remembered on the dot, once per
+     * change; forgotten when the chosen model resolves again.
+     */
+    async function modelNotice(dot: DotRecord): Promise<void> {
+        if (dot.model === null) {
+            if (dot.modelNotice !== null) await store.modelNotice(dot.id, null)
+            return
+        }
+        const active = settings.current()
+        const wanted =
+            active === undefined
+                ? undefined
+                : resolveAssistantSelection(
+                      active,
+                      dot.connectionId ?? active.defaultConnectionId,
+                      dot.model
+                  )
+        if (wanted !== undefined) {
+            if (dot.modelNotice !== null) await store.modelNotice(dot.id, null)
+            return
+        }
+        const used = active === undefined ? undefined : dotModel(dot, active, 'conversation')
+        const fingerprint = `${dot.connectionId ?? ''}/${dot.model}->${used === undefined ? '' : `${used.connectionId}/${used.model}`}`
+        if (dot.modelNotice === fingerprint) return
+        const told = await store.change(dot.id, async () => {
+            const current = await store.read(dot.id)
+            if (current === null || current.modelNotice === fingerprint) return false
+            await addLine(current, {
+                kind: 'notice',
+                author: 'postdot',
+                text: used === undefined ? 'model_missing' : 'model_changed',
+                cause: JSON.stringify({ model: dot.model, used: used?.model ?? null }),
+            })
+            await store.modelNotice(dot.id, fingerprint)
+            return true
+        })
+        if (told) changed(dot, 'lines')
+    }
+
     /** Starts a turn on everything that waits; false when there is nothing to do now. */
     async function begin(dotId: string): Promise<boolean> {
-        if (running.has(dotId) || options.runtime()?.enabled() !== true) return false
+        if (running.has(dotId)) return false
         const dot = await store.read(dotId)
-        if (dot === null || dot.turnId !== null || modelOf(dot) === undefined) return false
+        if (dot === null || dot.turnId !== null) return false
+        await modelNotice(dot)
+        if (options.runtime()?.enabled() !== true || modelOf(dot) === undefined) return false
         const lines = await life.unheard(dotId)
         // Paused, it still answers: what they wrote, and a card they just accepted.
         const happenings = (await life.waitingHappenings(dotId)).filter(
@@ -1622,6 +1711,13 @@ export function createDotLife(options: DotLifeOptions) {
                 ? 'wake'
                 : 'event'
         if (isOwn({ kind })) {
+            // The spacing is only for turns nobody started: whoever writes gets an attempt at
+            // once, whatever a failed turn nobody started left behind. The spacing is on the
+            // dot, so a server that stopped starts it again where it left off.
+            if (dot.turnRetryAt > now()) {
+                await outageNotice(dot)
+                return false
+            }
             if (!(await mayWork(dot))) return false
             await noticeRefusals(dot)
         }
@@ -1732,7 +1828,7 @@ export function createDotLife(options: DotLifeOptions) {
                 return false
             }
             if (error instanceof AssistantBusyError) {
-                await life.endTurn(turn, 'failed', 0, now(), true)
+                await life.giveBackTurn(turn.dotId, turn.id, 0, now())
                 return false
             }
             if (!(error instanceof AssistantBudgetError)) report(error)
@@ -1740,7 +1836,10 @@ export function createDotLife(options: DotLifeOptions) {
             clearInterval(beat)
             if (browsing.delete(dot.id)) changed(dot, 'browser')
         }
-        await finish(turn, result, asked)
+        // A turn the model would not carry gives its happenings back and waits longer each
+        // time: an outage of two days costs a few calls, and what waited is taken together
+        // by the turn that finally runs.
+        await finish(turn, result, asked, result === null || result.status !== 'done')
         return true
     }
 
@@ -1865,11 +1964,13 @@ export function createDotLife(options: DotLifeOptions) {
     async function finish(
         turn: DotTurnRecord,
         result: CompanionTurnResult | null,
-        asked = ''
+        asked = '',
+        giveBack = false
     ): Promise<void> {
         const dot = await store.read(turn.dotId)
         if (dot === null) return
         const stopped = result?.reason?.startsWith('aborted') === true
+        const failed = !stopped && result?.status !== 'done'
         const clean = await voiceOf(dot)
         const whole = turn.kind === 'first' || stopped || (await answersIt(dot, turn))
         const text = clean(
@@ -1902,12 +2003,35 @@ export function createDotLife(options: DotLifeOptions) {
                     callId: 'answer',
                 })
         }
-        await life.endTurn(
-            turn,
-            stopped ? 'stopped' : result?.status === 'done' ? 'done' : 'failed',
-            result?.usage.totalTokens ?? 0,
-            now()
-        )
+        if (failed && giveBack && isOwn(turn)) {
+            const outageAt = dot.turnOutageAt ?? now()
+            if (now() - outageAt >= outageMax) {
+                // Three days of failures: what waited is ended as turns ended before there
+                // was any spacing. The quiet notice has already told the person.
+                await life.endTurn(turn, 'failed', result?.usage.totalTokens ?? 0, now())
+                await store.turnRecovered(dot.id)
+            } else {
+                // Nothing is consumed: the happenings wait again, and the spacing is
+                // remembered on the dot itself, so it survives the server stopping.
+                await life.giveBackTurn(turn.dotId, turn.id, result?.usage.totalTokens ?? 0, now())
+                const failures = dot.turnFailures + 1
+                await store.turnFailed(
+                    dot.id,
+                    failures,
+                    now() + turnBackoff[Math.min(failures - 1, turnBackoff.length - 1)]!,
+                    outageAt
+                )
+            }
+        } else {
+            await life.endTurn(
+                turn,
+                stopped ? 'stopped' : result?.status === 'done' ? 'done' : 'failed',
+                result?.usage.totalTokens ?? 0,
+                now()
+            )
+            if (result?.status === 'done' && dot.turnOutageAt !== null)
+                await store.turnRecovered(dot.id)
+        }
         if ((result?.contextTokens ?? 0) > tokensMax) await store.staleConversation(dot.id)
         changed(dot, 'turn')
         // They got no word, and may have said something that changes what it does: what was kept is
@@ -1938,10 +2062,12 @@ export function createDotLife(options: DotLifeOptions) {
             else drive({ ...turn, attempts: turn.attempts + 1 })
         }
         // Nobody knows whether the action of such a card happened: it is said, never tried again.
-        for (const card of await life.interruptedCards(now() - 5 * minute)) {
-            await life.settleCard(card.id, 'failed', 'interrupted')
-            await cardFailed(card, 'Postdot stopped in the middle: check whether it happened.')
-        }
+        for (const card of await life.interruptedCards(now() - 5 * minute))
+            await cardFailed(
+                card,
+                'Postdot stopped in the middle: check whether it happened.',
+                'interrupted'
+            )
     }
 
     // ---------------------------------------------------------------- what wakes it
@@ -1951,18 +2077,23 @@ export function createDotLife(options: DotLifeOptions) {
      * pause, an absence, a spent budget nor the second look keeps one from arriving.
      */
     async function reminders(): Promise<void> {
-        if (options.runtime()?.enabled() !== true) return
         for (const item of await life.dueWakeups(now())) {
             const dot = item.asked ? await store.read(item.dotId) : null
             if (dot === null) continue
             const timeZone = await zoneOf(dot)
             const next = item.rhythm === 'once' ? null : nextTime(item, now(), timeZone)
+            // A reminder that arrives over an hour late says when it was due, in their language
+            // and dated as the conversation dates its lines.
+            const text =
+                now() - item.nextAt > hour
+                    ? `${item.why} ${dueReminder(formatAssistantLocalTime(item.nextAt, timeZone), await languageOf(dot))}`
+                    : item.why
             const line = await store.change(dot.id, async () =>
                 (await life.passWakeup(item.id, item.nextAt, next))
                     ? addLine(dot, {
                           kind: 'said',
                           author: 'dot',
-                          text: item.why,
+                          text,
                           cause: JSON.stringify({
                               kind: 'reminder',
                               what: '',
@@ -1978,23 +2109,52 @@ export function createDotLife(options: DotLifeOptions) {
         }
     }
 
+    /**
+     * Repeating wake-ups still ahead are put under the zone that applies now. Their stored
+     * instant was computed under the zone of the day they were saved; whichever path changed
+     * the zone since (the bot, its project, an import), the next pass moves them and no path
+     * has to remember. Wake-ups already due are left alone: they fire late, as promised.
+     */
+    async function zones(): Promise<void> {
+        const byDot = new Map<string, DotWakeupRecord[]>()
+        for (const item of await life.futureRepeatingWakeups(now())) {
+            const own = byDot.get(item.dotId)
+            if (own === undefined) byDot.set(item.dotId, [item])
+            else own.push(item)
+        }
+        for (const [dotId, items] of byDot) {
+            const dot = await store.read(dotId)
+            if (dot === null) continue
+            const timeZone = await zoneOf(dot)
+            for (const item of items) {
+                const next = nextTime(item, now(), timeZone)
+                if (next !== item.nextAt) await life.passWakeup(item.id, item.nextAt, next)
+            }
+        }
+    }
+
     async function dueWakeups(): Promise<void> {
         for (const item of await life.dueWakeups(now())) {
             const dot = item.asked ? null : await store.read(item.dotId)
             if (dot === null) continue
             const timeZone = await zoneOf(dot)
             const next = item.rhythm === 'once' ? null : nextTime(item, now(), timeZone)
-            if (!(await life.passWakeup(item.id, item.nextAt, next))) continue
             const late = now() - item.nextAt > hour
-            await life.happened(dot.id, {
-                id: `wake:${item.id}:${item.nextAt}`,
-                kind: 'wake',
-                projectId: null,
-                subject: item.why,
-                body: `The moment you chose came: ${quote(item.why, 200)}.${late ? ` It was due on ${formatAssistantLocalTime(item.nextAt, timeZone)}, when Postdot was not running.` : ''}`,
-                outside: null,
-                happenedAt: item.nextAt,
+            // Passed and told in one commit: a stop between the two would lose the moment.
+            const passed = await store.change(dot.id, async () => {
+                if (!(await life.passWakeup(item.id, item.nextAt, next))) return false
+                await life.happened(dot.id, {
+                    id: `wake:${item.id}:${item.nextAt}`,
+                    kind: 'wake',
+                    projectId: null,
+                    subject: item.why,
+                    body: `The moment you chose came: ${quote(item.why, 200)}.${late ? ` It was due on ${formatAssistantLocalTime(item.nextAt, timeZone)}, when Postdot was not running.` : ''}`,
+                    outside: null,
+                    happenedAt: item.nextAt,
+                })
+                return true
             })
+            if (!passed) continue
         }
     }
 
@@ -2143,6 +2303,7 @@ export function createDotLife(options: DotLifeOptions) {
         const runtime = options.runtime()
         // The conversations are with the server that leads; the others leave them alone.
         if (runtime?.enabled() !== true) return
+        await zones()
         await reminders()
         await recover()
         if ((await usage.readBudgetSettings()).automationsPaused) await stopOwn()
@@ -2247,7 +2408,7 @@ export function createDotLife(options: DotLifeOptions) {
             )
                 toWake.add(dot.id)
         }
-        for (const item of await life.addedSourcesFinished(now() - day)) {
+        for (const item of await life.addedSourcesFinished(now() - 30 * day)) {
             const dot = await store.read(item.dotId)
             if (dot === null) continue
             if (!(await memory.openProjects(dot)).has(item.projectId)) continue
@@ -2278,7 +2439,7 @@ export function createDotLife(options: DotLifeOptions) {
     /** An account a bot asked the person to connect is connected: wake the bot to go on. */
     async function connectedChannels(): Promise<void> {
         const toWake = new Set<string>()
-        for (const item of await life.accountsConnected(now() - day)) {
+        for (const item of await life.accountsConnected(now() - 30 * day)) {
             const dot = await store.read(item.dotId)
             if (dot === null) continue
             if (!(await memory.openProjects(dot)).has(item.projectId)) continue
@@ -2412,19 +2573,35 @@ export function createDotLife(options: DotLifeOptions) {
         void wake(card.dotId)
     }
 
-    async function cardFailed(card: DotCardRecord, why: string): Promise<void> {
+    /**
+     * Settles a card as failed and tells the bot, in one commit when the settle is still ours to
+     * make (`answer` given): a stop between the two would leave a failed card nobody explains.
+     * Without `answer` the card was settled by the caller already and only the telling is done.
+     */
+    async function cardFailed(card: DotCardRecord, why: string, answer?: string): Promise<void> {
         const dot = await store.read(card.dotId)
         if (dot === null) return
         const summary = await cardSummary(card)
-        await life.happened(card.dotId, {
-            id: `card:${card.id}`,
-            kind: 'card_failed',
-            projectId: card.projectId,
-            subject: shorten(summary, 120),
-            body: `They accepted your card, ${summary}, and it could not be done: ${plain(why)} Look at what changed, then propose again if it still makes sense.`,
-            outside: null,
-            happenedAt: now(),
-        })
+        const body = `They accepted your card, ${summary}, and it could not be done: ${plain(why)} Look at what changed, then propose again if it still makes sense.`
+        const insert = () =>
+            life.happened(card.dotId, {
+                id: `card:${card.id}`,
+                kind: 'card_failed',
+                projectId: card.projectId,
+                subject: shorten(summary, 120),
+                body,
+                outside: null,
+                happenedAt: now(),
+            })
+        if (answer === undefined) await insert()
+        else {
+            const settled = await store.change(card.dotId, async () => {
+                if ((await life.settleCard(card.id, 'failed', answer)) === 0) return false
+                await insert()
+                return true
+            })
+            if (!settled) return
+        }
         changed(dot, 'lines')
         void wake(card.dotId)
     }
@@ -2589,8 +2766,7 @@ export function createDotLife(options: DotLifeOptions) {
                     error instanceof AssistantToolError
                         ? error.message
                         : 'Postdot could not complete this action.'
-                await life.settleCard(cardId, 'failed', why.slice(0, 1_000))
-                await cardFailed(card, why)
+                await cardFailed(card, why, why.slice(0, 1_000))
             }
             changed(dot, 'lines')
             return (await life.card(dotId, cardId))!
@@ -2666,8 +2842,7 @@ export function createDotLife(options: DotLifeOptions) {
                 error instanceof AssistantToolError
                     ? error.message
                     : 'Postdot could not complete this action.'
-            await life.settleCard(cardId, 'failed', why.slice(0, 1_000))
-            await cardFailed(card, why)
+            await cardFailed(card, why, why.slice(0, 1_000))
         }
         changed(dot, 'lines')
         return (await life.card(dotId, cardId))!

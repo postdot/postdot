@@ -104,6 +104,8 @@ const onePixel =
 
 export async function openDotWorld(
     has: {
+        /** No assistant is configured: the bots exist, but no model can be reached. */
+        readonly assistant?: boolean
         /** The installation has a browser service. */
         readonly browser?: boolean
         /** Its connection makes pictures. */
@@ -166,7 +168,13 @@ export async function openDotWorld(
             }
             world.seen.push(seen)
             world.asked.resolve()
-            const reply = await world.mind(seen)
+            // A mind that throws is a provider that fails: answer 500, as one would.
+            let reply: Awaited<ReturnType<Mind>>
+            try {
+                reply = await world.mind(seen)
+            } catch {
+                return new Response('provider down', { status: 500 })
+            }
             const chunk = (delta: object, reason: string | null) =>
                 `data: ${JSON.stringify({
                     id: 'dot-fixture',
@@ -224,13 +232,17 @@ export async function openDotWorld(
             createSecretCipher({ domain: 'postdot.installation-assistant', keyId: 'test-v1', key })
         ),
         memoryStore: createAssistantMemoryStore(database),
-        initial: {
-            provider: has.pictures ? 'openrouter' : 'openai-compatible',
-            // One that OpenRouter serves in the format the stand-in speaks.
-            model: has.pictures ? '' : 'fixture',
-            ...(has.pictures ? {} : { baseUrl: `${provider.url}v1` }),
-            apiKey: 'test',
-        },
+        ...(has.assistant === false
+            ? {}
+            : {
+                  initial: {
+                      provider: has.pictures ? 'openrouter' : 'openai-compatible',
+                      // One that OpenRouter serves in the format the stand-in speaks.
+                      model: has.pictures ? '' : 'fixture',
+                      ...(has.pictures ? {} : { baseUrl: `${provider.url}v1` }),
+                      apiKey: 'test',
+                  },
+              }),
     })
     /** The same stand-in, in the other format a provider may speak. */
     async function speakMessages(body: object): Promise<Response> {

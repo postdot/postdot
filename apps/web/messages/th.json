@@ -6763,6 +6763,8 @@
     "dot_initiative_some_note": "เสนอขั้นตอนถัดไปที่เป็นประโยชน์ด้วย",
     "dot_initiative_lot_note": "นำไอเดียมาให้โดยไม่ต้องขอ",
     "dot_monthly_label": "สิ่งที่ทำเองในแต่ละเดือน",
+    "dot_model_changed_message": "โมเดล ({model}) ที่เลือกสำหรับบอตนี้ไม่มีให้ใช้แล้ว ตอนนี้บอตนี้ใช้ {used} แล้ว",
+    "dot_model_missing_message": "โมเดลที่เลือกสำหรับบอตนี้ไม่มีให้ใช้แล้ว และไม่ได้ตั้งค่าโมเดลอื่นไว้",
     "dot_monthly_little_label": "เล็กน้อย",
     "dot_monthly_normal_label": "ปกติ",
     "dot_monthly_much_label": "มาก",

@@ -7,7 +7,6 @@ import type {
     DotWatchRecord,
 } from '@postdot/db'
 
-import { nextAutomationRunAt } from '../assistant/automation-schedule'
 import { AssistantToolError } from '../assistant/tool-support'
 import { shortEntryId } from './context'
 import { plain, shorten } from './text'
@@ -21,7 +20,6 @@ const day = 86_400_000
 const soonest = 5 * 60_000
 /** A reminder is a promise of Postdot, which costs no turn: it may be a minute away. */
 const soonestReminder = 60_000
-const everyDay = [0, 1, 2, 3, 4, 5, 6]
 
 export const weekdays = [
     'sunday',
@@ -73,20 +71,44 @@ export function readClock(text: string): number | null {
     return match === null ? null : Number(match[1]) * 60 + Number(match[2])
 }
 
+/**
+ * The next instant strictly after a moment whose local reading is `minute` (of a day whose
+ * weekday is `weekday` when one is named). A wall time swallowed by a spring-forward jump
+ * moves forward to the first valid minute, as a once reminder does; a repeated fall-back
+ * time takes its first occurrence. Dots only: automations keep their own rule.
+ */
+export function nextClockTime(
+    minute: number,
+    after: number,
+    timeZone: string,
+    weekday: number | null = null
+): number {
+    const start = formatAssistantLocalTime(after, timeZone).slice(0, 10).split('-')
+    const [year, month, day] = [Number(start[0]), Number(start[1]), Number(start[2])]
+    for (let offset = 0; offset <= 8; offset++) {
+        const date = new Date(Date.UTC(year, month - 1, day + offset))
+        if (weekday !== null && date.getUTCDay() !== weekday) continue
+        const two = (value: number) => String(value).padStart(2, '0')
+        const local = `${date.getUTCFullYear()}-${two(date.getUTCMonth() + 1)}-${two(date.getUTCDate())} ${clock(minute)}`
+        const instant = parseAssistantLocalTime(local, timeZone)
+        if (instant !== null && instant > after) return instant
+    }
+    throw new AssistantToolError('This schedule has no next run.')
+}
+
 /** The next time a daily or weekly wake-up comes, after a moment. */
 export function nextTime(
     wakeup: Pick<DotWakeupRecord, 'rhythm' | 'minute' | 'weekday'>,
     after: number,
     timeZone: string
 ): number {
-    return nextAutomationRunAt(
-        {
-            daysOfWeek: wakeup.rhythm === 'weekly' ? [wakeup.weekday!] : everyDay,
-            hour: Math.floor(wakeup.minute / 60),
-            minute: wakeup.minute % 60,
-            timeZone,
-        },
-        after
+    if (wakeup.rhythm === 'weekly' && wakeup.weekday === null)
+        throw new AssistantToolError('This schedule has no next run.')
+    return nextClockTime(
+        wakeup.minute,
+        after,
+        timeZone,
+        wakeup.rhythm === 'weekly' ? wakeup.weekday : null
     )
 }
 

@@ -1449,6 +1449,8 @@
     "dot_menu_label": "Tindakan untuk {name}",
     "dot_message_menu_label": "Tindakan untuk pesan ini",
     "dot_missing_title": "Tidak ada siapa pun lagi di sini",
+    "dot_model_changed_message": "Model yang dipilih untuk bot ini ({model}) tidak lagi tersedia. Bot ini sekarang menggunakan {used}.",
+    "dot_model_missing_message": "Model yang dipilih untuk bot ini tidak lagi tersedia, dan tidak ada model lain yang dikonfigurasi.",
     "dot_monthly_free_label": "Tanpa batas",
     "dot_monthly_label": "Yang dilakukan sendiri tiap bulan",
     "dot_monthly_little_label": "Sedikit",
