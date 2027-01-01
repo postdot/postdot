@@ -176,6 +176,18 @@ export const readLinesAround = (id: string, line: number, signal?: AbortSignal) 
 export const readLinesAt = (id: string, at: number) =>
     dotRequest<DotLinesPage>(`${address(id)}/lines?limit=${linesPerPage}&at=${at}`)
 
+export interface FoundLines {
+    readonly total: number
+    /** The newest first. */
+    readonly lines: readonly { readonly id: number; readonly saidAt: number }[]
+}
+export const foundLinesMax = 500
+export const findLines = (id: string, words: string, signal?: AbortSignal) =>
+    dotRequest<FoundLines>(
+        `${address(id)}/lines/search?limit=${foundLinesMax}&q=${encodeURIComponent(words)}`,
+        signal === undefined ? {} : { signal }
+    )
+
 export const dotLinesKey = (id: string) => ['dot-lines', id] as const
 
 /** The day a line was said on, for whoever reads. */

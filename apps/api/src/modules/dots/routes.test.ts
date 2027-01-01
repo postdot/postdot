@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 
+import { createDotLifeStore } from '@postdot/db'
+
 import { openDotWorld, type DotWorld } from './life-fixture'
 
 const root = '/api/assistant/dots'
@@ -52,6 +54,78 @@ test('the person makes a dot, writes to it, reads the conversation and erases a 
     expect((await call('GET', `/${id}/lines?after=${replyId}`)).body.lines).toHaveLength(0)
     expect((await call('DELETE', `/${id}/lines/${written.lineId}`)).status).toBe(200)
     expect((await call('GET', `/${id}/lines`)).body.lines).toHaveLength(2)
+})
+
+test('words are found in the whole conversation, and a day leads to what was said then', async () => {
+    world.mind = () => 'The **café** opens on [the square](https://example.test/plan).'
+    const { body: first } = await call('POST', `/${id}/messages`, {
+        text: 'Where is it?',
+    })
+    await world.server.life.settled()
+    world.mind = () => 'Noted.'
+    await call('POST', `/${id}/messages`, {
+        text: 'See you at the CAFE opens party',
+    })
+    await world.server.life.settled()
+    const find = async (q: string, limit = 50) =>
+        (await call('GET', `/${id}/lines/search?limit=${limit}&q=${encodeURIComponent(q)}`)).body
+    // Whatever the case, the accents and the marks around the words, the newest first.
+    expect(await find('cafe opens')).toMatchObject({
+        total: 2,
+        lines: [
+            { author: 'person', text: 'See you at the CAFE opens party' },
+            {
+                id: first.lineId + 1,
+                author: 'dot',
+                text: 'The café opens on the square.',
+            },
+        ],
+    })
+    expect(await find('cafe opens', 1)).toMatchObject({
+        total: 2,
+        lines: [{ author: 'person' }],
+    })
+    // An address nobody sees is not a word of the message.
+    for (const nothing of ['example.test', 'croissant', '  ', '%'])
+        expect(await find(nothing)).toEqual({ total: 0, lines: [] })
+    expect((await call('GET', `/${id}/lines/search`)).status).toBeGreaterThanOrEqual(400)
+
+    const { body: all } = await call('GET', `/${id}/lines`)
+    const last = all.lines.at(-1)
+    const at = async (time: number) =>
+        (await call('GET', `/${id}/lines?at=${time}`)).body.lines.map(
+            (line: { id: number }) => line.id
+        )
+    expect(await at(last.saidAt)).toContain(last.id)
+    // After the last word there is nothing to go to: the newest are shown.
+    expect(await at(last.saidAt + 86_400_000)).toContain(last.id)
+})
+
+test('a post is found by its words where the bot showed it', async () => {
+    const post = await world.post(garden, 'The frost alert is here', 'draft')
+    await createDotLifeStore(world.database).addLine({
+        dotId: id,
+        kind: 'did',
+        author: 'dot',
+        text: 'show_post_preview',
+        cause: null,
+        projectId: garden.id,
+        turnId: null,
+        cardId: null,
+        callId: null,
+        saidAt: Date.now(),
+        block: JSON.stringify({
+            kind: 'post-preview',
+            projectId: garden.id,
+            publicationId: post,
+            postId: 'post',
+        }),
+    })
+    const { body } = await call('GET', `/${id}/lines/search?q=frost`)
+    expect(body).toMatchObject({
+        total: 1,
+        lines: [{ text: 'The frost alert is here' }],
+    })
 })
 
 test('what waits for the person is known until they see it', async () => {
@@ -122,6 +196,7 @@ test('another person and an invalid key cannot reach the bot or its private conv
     for (const [method, path, body] of [
         ['GET', `/${id}`],
         ['GET', `/${id}/lines`],
+        ['GET', `/${id}/lines/search?q=hello`],
         ['GET', `/${id}/memory`],
         ['GET', `/${id}/stream`],
         ['PATCH', `/${id}`, { name: 'Mine' }],

@@ -113,6 +113,40 @@ export const readBotLines = (connection: SharedConnection, id: string, before?: 
         `${of(id)}/lines?limit=${linesPerPage}${before === undefined ? '' : `&before=${before}`}`,
         { method: 'GET' }
     ) as Promise<DotLinesPage>
+/** One line more than a page: a full answer still says whether anything lies beyond it. */
+export const readBotLinesAfter = (connection: SharedConnection, id: string, after: number) =>
+    sharedJson(connection, `${of(id)}/lines?limit=${linesPerPage + 1}&after=${after}`, {
+        method: 'GET',
+    }) as Promise<DotLinesPage>
+/** The page that holds a line, or what was said from a moment on. */
+export const readBotLinesAround = (
+    connection: SharedConnection,
+    id: string,
+    to: number | { readonly at: number }
+) =>
+    typeof to === 'number'
+        ? readBotLines(connection, id, to + linesPerPage / 2)
+        : (sharedJson(connection, `${of(id)}/lines?limit=${linesPerPage}&at=${to.at}`, {
+              method: 'GET',
+          }) as Promise<DotLinesPage>)
+
+export interface FoundBotLines {
+    readonly total: number
+    /** The newest first. */
+    readonly lines: readonly { readonly id: number }[]
+}
+export const foundLinesMax = 500
+export const findBotLines = (
+    connection: SharedConnection,
+    id: string,
+    words: string,
+    signal: AbortSignal
+) =>
+    sharedJson(
+        connection,
+        `${of(id)}/lines/search?limit=${foundLinesMax}&q=${encodeURIComponent(words)}`,
+        { method: 'GET', signal }
+    ) as Promise<FoundBotLines>
 export const readBotMemory = (connection: SharedConnection, id: string) =>
     sharedJson(connection, `${of(id)}/memory`, { method: 'GET' }) as Promise<DotMemory>
 export const exportBotMemory = (connection: SharedConnection, id: string) =>

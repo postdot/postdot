@@ -15,6 +15,7 @@ export const cliCoveredOperationIds: readonly string[] = [
     'pauseBot',
     'resumeBot',
     'listBotLines',
+    'searchBotLines',
     'sendBotMessage',
     'listBotCards',
     'answerBotCard',

@@ -100,6 +100,7 @@ import { acceptedBot, createBotTool, proposeBot, type BotAuthor } from './bots'
 import { asksAgain, asksForReminder, claimsDone, speaksOfInitiative } from './claims'
 import { seenMark, shortEntryId } from './context'
 import { asksForDashes, usesDashes, withoutDashes } from './dashes'
+import { findLines } from './find'
 import { guideText, guideTopics, openGuideDescription } from './guides'
 import {
     createDotHands,
@@ -3373,6 +3374,18 @@ export function createDotLife(options: DotLifeOptions) {
                 pages,
                 cards: await Promise.all(cards.map(card => cardView(userId, card))),
             }
+        },
+        /** Where some words were said, the newest first. */
+        async findLines(
+            userId: string,
+            dotId: string,
+            words: string,
+            limit: number,
+            notice: (line: DotLineRecord) => string
+        ) {
+            const dot = await memory.read(userId, dotId)
+            const open = new Set((await memory.openProjects(dot)).keys())
+            return findLines(life, { dotId, words, limit, open, notice })
         },
         async waking(userId: string, dotId: string) {
             const dot = await memory.read(userId, dotId)

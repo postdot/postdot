@@ -29,8 +29,6 @@ import { m as motion, MotionConfig, MotionLazy, useReducedMotion } from '@postdo
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { ArrowUpIcon } from '@solar-icons/react/linear/arrow-up'
 import { BotIcon } from '@solar-icons/react/linear/bot'
-import { CheckIcon } from '@solar-icons/react/linear/check'
-import { CopyIcon } from '@solar-icons/react/linear/copy'
 import { GlobalIcon } from '@solar-icons/react/linear/global'
 import { StopIcon } from '@solar-icons/react/linear/stop'
 import { Link } from '@tanstack/react-router'
@@ -55,6 +53,7 @@ import { ApprovalCard } from '@/components/assistant-approval-card'
 import { AssistantAttachMenu } from '@/components/assistant-attach-menu'
 import { AssistantBlockView, AssistantOpenButton } from '@/components/assistant-block'
 import { AssistantContextWidget } from '@/components/assistant-context-widget'
+import { CopyMessageButton } from '@/components/assistant-copy-button'
 import { AssistantDictation } from '@/components/assistant-dictation'
 import { AssistantGesture } from '@/components/assistant-gesture'
 import { AssistantMarkdown } from '@/components/assistant-markdown'
@@ -84,7 +83,6 @@ import {
     type OpenDesign,
     useInsideAssistant,
 } from '@/lib/assistant-surface'
-import { copyToClipboard } from '@/lib/clipboard'
 import { composerBridgeCandidateText } from '@/lib/composer-assistant-bridge'
 import { useDashboardGlobal, useIsLabsFeatureEnabled } from '@/lib/dashboard-context'
 import { newBotLabel, useDots } from '@/lib/dots'
@@ -1130,35 +1128,17 @@ function EntryRow({
                 </div>
             )}
             <div className="mt-1 flex items-center gap-1">
-                <CopyAnswerButton text={displayAssistantReferences(entry.text)} />
+                <CopyMessageButton
+                    text={displayAssistantReferences(entry.text)}
+                    // Shown on hover and focus, and always on a touch screen: answers stay calm.
+                    className="-ms-1.5 text-muted-foreground opacity-0 transition-opacity group-focus-within/answer:opacity-100 group-hover/answer:opacity-100 pointer-coarse:opacity-100"
+                />
                 <ApplyToComposerButton
                     text={composerBridgeCandidateText(displayAssistantReferences(entry.text))}
                     projectId={projectId}
                 />
             </div>
         </motion.li>
-    )
-}
-
-/** Shown on hover and focus, and always on a touch screen, so answers stay calm to read. */
-function CopyAnswerButton({ text }: { readonly text: string }) {
-    const [copied, setCopied] = useState(false)
-    useEffect(() => {
-        if (!copied) return
-        const timer = setTimeout(() => setCopied(false), 2_000)
-        return () => clearTimeout(timer)
-    }, [copied])
-    return (
-        <IconButton
-            className="-ms-1.5 text-muted-foreground opacity-0 transition-opacity group-focus-within/answer:opacity-100 group-hover/answer:opacity-100 pointer-coarse:opacity-100"
-            label={copied ? m.access_copied() : m.common_copy()}
-            onClick={() => {
-                void copyToClipboard(text).then(setCopied)
-            }}
-            size="icon-sm"
-            variant="ghost">
-            {copied ? <CheckIcon aria-hidden="true" /> : <CopyIcon aria-hidden="true" />}
-        </IconButton>
     )
 }
 

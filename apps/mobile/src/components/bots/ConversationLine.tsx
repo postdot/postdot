@@ -23,6 +23,7 @@ import { SolarIcon, type IconName } from '../Icon'
 import { Menu } from '../primitives/Menu'
 import type { MenuItem } from '../primitives/menu-types'
 import { showToast } from '../Toast'
+import { FoundText } from './FoundText'
 import { LibraryPictures } from './LibraryPictures'
 
 const CAUSES: Readonly<Record<DotCauseKind, IconName>> = {
@@ -105,7 +106,7 @@ export function OwnWords({ message }: { readonly message: string }) {
                             lineHeight: 23,
                             ...contentTextStyle(text),
                         }}>
-                        {text}
+                        <FoundText text={text} />
                     </Text>
                 </View>
             )}
@@ -157,6 +158,7 @@ export const ConversationLine = memo(function ConversationLine({
     row,
     bot,
     marked,
+    unread = false,
     card,
     onErase,
 }: {
@@ -164,6 +166,8 @@ export const ConversationLine = memo(function ConversationLine({
     readonly bot: Pick<Dot, 'id' | 'name'>
     /** Just reached from a source or a notification. */
     readonly marked: boolean
+    /** The first line they had not read when they came in. */
+    readonly unread?: boolean
     readonly card: ReactNode
     readonly onErase: (lineId: number) => void
 }) {
@@ -269,6 +273,16 @@ export const ConversationLine = memo(function ConversationLine({
                     {day}
                 </Text>
             )}
+            {unread ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                    <View style={{ flex: 1, height: 1, backgroundColor: theme.border }} />
+                    <Text
+                        style={{ ...quiet, color: theme.accent, fontFamily: fontFor(500, locale) }}>
+                        {say('dot_unread_label')}
+                    </Text>
+                    <View style={{ flex: 1, height: 1, backgroundColor: theme.border }} />
+                </View>
+            ) : null}
             {cause === null ? null : <Aside icon={CAUSES[line.cause!.kind]}>{cause}</Aside>}
             {content}
             {line.pages === undefined ? null : <SourcePages pages={line.pages} />}

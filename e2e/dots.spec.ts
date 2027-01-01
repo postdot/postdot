@@ -703,6 +703,107 @@ test('a bot proposed in the Assistant is changed on its card, created, and one p
     }
 })
 
+test('old words are found in a long conversation, and what is new is marked', async ({ page }) => {
+    test.setTimeout(90_000)
+    const model = await companion()
+    const { projectId, headers } = await prepare(page, model.url)
+    try {
+        const made = await page.request.post('/api/assistant/dots', {
+            headers,
+            data: { name: 'Mo', face: 'moss', projects: [projectId] },
+        })
+        const { id } = (await made.json()) as { id: string }
+        const say = async (text: string) => {
+            const sent = await page.request.post(`/api/assistant/dots/${id}/messages`, {
+                headers,
+                data: { text },
+            })
+            expect(sent.ok()).toBe(true)
+            return ((await sent.json()) as { lineId: number }).lineId
+        }
+        const first = await say('The Café Noir is for Sundays')
+        let last = first
+        // More than a page of the conversation lies between the two.
+        for (let index = 0; index < 60; index++) last = await say(`Tray ${index} is out`)
+        await say('No Café Noir today')
+        const quiet = async () => {
+            const bot = await (await page.request.get(`/api/assistant/dots/${id}`)).json()
+            return bot.working === null && bot.seenLineId > last
+        }
+        await expect.poll(quiet, { timeout: 30_000 }).toBe(true)
+        // They read all of it already: the conversation opens at its end.
+        await page.request.post(`/api/assistant/dots/${id}/read`, {
+            headers,
+            data: { lineId: 10_000 },
+        })
+        await page.goto(`/dashboard/bots/${id}`)
+        const log = page.getByRole('log', { name: 'Mo' })
+        await expect(log).toContainText('No Café Noir today')
+        await expect(log).not.toContainText('for Sundays')
+
+        await page.keyboard.press('Control+f')
+        const bar = page.getByRole('search', { name: en.dot_find_label })
+        const field = bar.getByRole('textbox')
+        await expect(field).toBeFocused()
+        await field.fill('cafe noir')
+        await expect(bar.getByRole('status')).toHaveText('1 of 2')
+        await field.press('Enter')
+        await expect(bar.getByRole('status')).toHaveText('2 of 2')
+        const found = page.locator(`[data-line="${first}"]`)
+        await expect(found).toBeInViewport()
+        await expect(field).toBeFocused()
+        const painted = () =>
+            page.evaluate(() =>
+                [...(CSS.highlights.get('postdot-found-here') ?? [])].map(range => range.toString())
+            )
+        await expect.poll(painted).toEqual(['Café Noir'])
+        await audit(page)
+        await field.fill('croissant')
+        await expect(bar.getByRole('status')).toHaveText(en.search_empty)
+        await expect.poll(painted).toEqual([])
+
+        // A day leads to the first thing said on it.
+        await bar.getByRole('button', { name: en.calendar_go_to_date }).click()
+        const calendar = page.getByRole('dialog', { name: en.calendar_go_to_date })
+        await calendar.locator('[data-today="true"] button').click()
+        await expect(calendar).toHaveCount(0)
+        await expect(log.locator('[data-day]')).toBeInViewport()
+        await field.press('Escape')
+        await expect(bar).toHaveCount(0)
+
+        // What can be done with a message comes under it, without moving anything.
+        await found.hover()
+        const erase = found.getByRole('button', { name: en.common_clear })
+        await expect(erase.locator('..')).toHaveCSS('opacity', '1')
+        await erase.click()
+        await page
+            .getByRole('dialog', { name: en.dot_erase_title })
+            .getByRole('button', { name: en.common_clear })
+            .click()
+        await expect(found).toHaveCount(0)
+
+        // They come back after the bot wrote: a line says where the new messages start.
+        await page.goto('/dashboard')
+        await say('For the neighbors')
+        await expect
+            .poll(async () => {
+                const bot = await (await page.request.get(`/api/assistant/dots/${id}`)).json()
+                return bot.unread?.text
+            })
+            .toContain('They will smell it first.')
+        await page.goto(`/dashboard/bots/${id}`)
+        const mark = log.getByRole('separator')
+        await expect(mark).toHaveText(en.dot_unread_label)
+        await expect(mark).toBeInViewport()
+        await expect(
+            mark.locator('xpath=following-sibling::li').filter({ hasText: 'smell it first' })
+        ).toBeVisible()
+    } finally {
+        await removeBots(page, headers)
+        model.close()
+    }
+})
+
 test('the selected project settings tab is in view on a narrow screen', async ({ page }) => {
     const { projectId } = await createAuthenticatedProject(page)
     await page.setViewportSize({ width: 390, height: 844 })

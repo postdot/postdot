@@ -318,7 +318,8 @@ export function requiredApiKeyCapability(
                     (depth === 2 &&
                         ['lines', 'cards', 'memory', 'permissions', 'waking'].includes(
                             resource ?? ''
-                        )))
+                        )) ||
+                    (depth === 3 && resource === 'lines' && segments[5] === 'search'))
             )
                 return 'bot:read'
             if (

@@ -1206,6 +1206,26 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                 text: summarizeSourceExcerpt(parseSourceContent(content), 600) || title,
             }))
         },
+        /** The whole text of the posts behind some publications, without those in the trash. */
+        async postTexts(publicationIds: readonly string[]): Promise<ReadonlyMap<string, string>> {
+            const texts = new Map<string, string>()
+            for (let from = 0; from < publicationIds.length; from += 400) {
+                const ids = publicationIds.slice(from, from + 400)
+                const rows = await all<{ id: string; content: string }>(
+                    `select p.id, posts.source_content as content from publications p
+                     join posts on posts.project_id = p.project_id and posts.id = p.post_id
+                     where posts.deleted_at is null
+                        and p.id in (${ids.map((_, index) => `?${index + 1}`).join(', ')})`,
+                    ...ids
+                )
+                for (const { id, content } of rows)
+                    texts.set(
+                        id,
+                        summarizeSourceExcerpt(parseSourceContent(content), 100_000) ?? ''
+                    )
+            }
+            return texts
+        },
         /** Whether the post of a publication waits in the trash. */
         inTrash: async (publicationId: string): Promise<boolean> =>
             (await one<{ found: number }>(

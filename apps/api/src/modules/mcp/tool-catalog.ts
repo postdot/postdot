@@ -399,6 +399,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     { operationId: 'pauseBot' },
     { operationId: 'resumeBot' },
     { operationId: 'listBotLines' },
+    { operationId: 'searchBotLines' },
     {
         operationId: 'sendBotMessage',
         openWorld: true,
