@@ -74,7 +74,7 @@ async function companion() {
                     return steps === 0
                         ? { name: 'remember', arguments: { what: 'No exclamation marks' } }
                         : '[seen]'
-                const project = /Project (E2E project \w+)/u.exec(
+                const project = /(E2E project \w+)/u.exec(
                     messages.map(({ content }) => text(content)).join('\n')
                 )?.[1]
                 if (turn.includes('Show me the post'))
@@ -96,6 +96,16 @@ async function companion() {
                               arguments: { name: 'Lou', purpose: 'The comments' },
                           }
                         : 'Lou would read them first.'
+                if (turn.includes('private repository'))
+                    return steps === 0
+                        ? { name: 'open_tools', arguments: { subject: 'sources' } }
+                        : steps === 2
+                          ? {
+                                name: 'ask_connection',
+                                arguments: { project, what: 'github', repository: 'bakery/oven' },
+                            }
+                          : 'The card takes the key.'
+                if (turn.includes('is connected')) return 'I can read it now.'
                 if (turn.includes('Where does the wind sensor go'))
                     return steps === 0
                         ? { name: 'search_sources', arguments: { query: 'wind sensor' } }
@@ -829,6 +839,136 @@ test('the empty Assistant offers the first bot on a narrow screen', async ({ pag
         await expect(log).toBeVisible()
         await log.getByRole('link', { name: /new bot/i }).click()
         await expect(page).toHaveURL(/\/dashboard\/bots\/new$/u)
+    } finally {
+        await removeBots(page, headers)
+        model.close()
+    }
+})
+
+test('a private repository is connected on a card of the conversation', async ({ page }) => {
+    test.setTimeout(60_000)
+    const model = await companion()
+    const { projectId, headers } = await prepare(page, model.url)
+    const key = 'github_pat_typed_on_the_card'
+    // GitHub itself is played here: what the page sends, and what it reads back.
+    const sent: unknown[] = []
+    let connected = false
+    let source: Record<string, unknown> | null = null
+    const services = `**/api/projects/${projectId}/services`
+    await page.route(services, async route => {
+        const answer = await route.fetch()
+        const body = await answer.json()
+        await route.fulfill({
+            json: {
+                ...body,
+                connections: connected
+                    ? [
+                          {
+                              id: 'held',
+                              service: 'github',
+                              connectedBy: 'me',
+                              method: 'token',
+                              account: 'bakery',
+                              rights: null,
+                              state: 'active',
+                              expiresAt: null,
+                          },
+                      ]
+                    : [],
+            },
+        })
+    })
+    await page.route(`${services}/github/token`, async route => {
+        const body = route.request().postDataJSON() as { token: string }
+        sent.push(body)
+        if (body.token !== key)
+            return route.fulfill({
+                status: 400,
+                json: { error: { code: 'invalid_token', message: 'Refused' } },
+            })
+        connected = true
+        return route.fulfill({ json: { connectionId: 'held' } })
+    })
+    await page.route(`${services}/github/held/sources`, async route => {
+        sent.push(route.request().postDataJSON())
+        source = {
+            id: 'oven',
+            projectId,
+            kind: 'repository',
+            name: 'bakery/oven',
+            autoNamed: false,
+            address: 'https://github.com/bakery/oven',
+            mediaAssetId: null,
+            connectionId: 'held',
+            state: 'ready',
+            problem: null,
+            failureReason: null,
+            documentCount: 12,
+            ours: false,
+            lastReadAt: Date.now(),
+            nextRefreshAt: null,
+            createdAt: Date.now(),
+        }
+        await route.fulfill({ json: { sourceId: 'oven' } })
+    })
+    await page.route(`**/api/projects/${projectId}/sources`, async route => {
+        const answer = await route.fetch()
+        const body = await answer.json()
+        await route.fulfill({ json: { ...body, sources: source === null ? [] : [source] } })
+    })
+    try {
+        const made = await page.request.post('/api/assistant/dots', {
+            headers,
+            data: { name: 'Mo', face: 'moss', projects: [projectId] },
+        })
+        const { id } = (await made.json()) as { id: string }
+        await page.goto(`/dashboard/bots/${id}`)
+        const log = page.getByRole('log', { name: 'Mo' })
+        await expect(log).toContainText('Who is the bakery for?')
+        const composer = page.getByRole('textbox', { name: named(en.dot_write_label) })
+        await composer.fill('Read my private repository')
+        await composer.press('Enter')
+        const card = log.getByRole('region', { name: 'GitHub, bakery/oven' })
+        const field = card.getByLabel(en.service_key_label)
+        const connect = card.getByRole('button', { name: 'Connect GitHub' })
+        await expect(field).toHaveAttribute('type', 'password')
+        await audit(page)
+
+        await field.fill('wrong')
+        await connect.click()
+        await expect(card.getByRole('alert')).toHaveText(
+            en.service_error_key_message.replace('{service}', 'GitHub')
+        )
+        await field.fill(key)
+        await connect.click()
+        // The repository that was asked for is added at once.
+        await expect(card.getByRole('status')).toHaveText(
+            en.connect_done_message.replace('{name}', 'bakery/oven')
+        )
+        expect(sent.slice(1)).toEqual([
+            { shareWithProject: true, token: key },
+            { repository: 'bakery/oven' },
+        ])
+        await expect(field).toHaveCount(0)
+        const lines = await page.request.get(`/api/assistant/dots/${id}/lines`)
+        expect(await lines.text()).not.toContain(key)
+        await page.reload()
+        await expect(card.getByRole('status')).toBeVisible()
+        await audit(page)
+
+        // In a conversation with the Assistant, the card says it there.
+        connected = false
+        source = null
+        await page.goto(`/dashboard/projects/${projectId}/overview`)
+        await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+        const ask = page.getByRole('textbox', { name: en.assistant_placeholder })
+        await ask.fill('Read my private repository')
+        await ask.press('Enter')
+        const other = page.getByRole('region', { name: 'GitHub, bakery/oven' })
+        await other.getByLabel(en.service_key_label).fill(key)
+        await other.getByRole('button', { name: 'Connect GitHub' }).click()
+        await expect(page.getByText('I can read it now.')).toBeVisible()
+        await expect(page.getByText('GitHub (bakery/oven) is connected.')).toHaveCount(1)
     } finally {
         await removeBots(page, headers)
         model.close()

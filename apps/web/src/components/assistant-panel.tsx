@@ -709,6 +709,16 @@ export function AssistantConversation({
                                                             option,
                                                         })
                                                     }
+                                                    onConnected={
+                                                        state.running || sending
+                                                            ? undefined
+                                                            : said =>
+                                                                  void send(
+                                                                      undefined,
+                                                                      undefined,
+                                                                      said
+                                                                  )
+                                                    }
                                                     onUndoMemory={async callId =>
                                                         (
                                                             await post(
@@ -1058,6 +1068,7 @@ function EntryRow({
     choice,
     choiceDisabled,
     onChoose,
+    onConnected,
     onUndoMemory,
 }: {
     readonly entry: EntryView
@@ -1067,6 +1078,7 @@ function EntryRow({
     readonly choice?: string
     readonly choiceDisabled: boolean
     readonly onChoose: (option: string) => void
+    readonly onConnected: ((said: string) => void) | undefined
     readonly onUndoMemory: (callId: string) => Promise<boolean>
 }) {
     const openDesign = useInsideAssistant()?.openDesign
@@ -1098,6 +1110,7 @@ function EntryRow({
                     choice={choice}
                     disabled={choiceDisabled}
                     onChoose={onChoose}
+                    onConnected={onConnected}
                     place={place}
                 />
             </motion.li>

@@ -724,6 +724,11 @@ export function AssistantChatScreen({
                                                                   choiceEntryId: entry.id,
                                                               }),
                                                       })}
+                                                onConnected={
+                                                    working || gone
+                                                        ? undefined
+                                                        : said => void send(said, 'retry')
+                                                }
                                                 onOpenPublication={app.openPublication}
                                                 onOpenPost={(project, postId) =>
                                                     router.push({

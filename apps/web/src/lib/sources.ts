@@ -26,6 +26,32 @@ const problems: Readonly<Record<ProjectSourceProblem, () => string>> = {
     partial_project: m.source_partial_project_message,
 }
 
+/** What a source waits for: a service to connect, or whose access ended. */
+export function needsService({ kind, address, state, problem, connectionId }: ProjectSourceRow): {
+    readonly service: 'github' | 'notion'
+    readonly because: 'private' | 'expired'
+} | null {
+    if (state !== 'failed') return null
+    if (connectionId !== null)
+        return problem === 'refused'
+            ? { service: kind === 'page' ? 'notion' : 'github', because: 'expired' }
+            : null
+    return problem === 'repository_missing' && address?.startsWith('https://github.com/') === true
+        ? { service: 'github', because: 'private' }
+        : null
+}
+
+const problemOf = (source: ProjectSourceRow): string => {
+    const needs = needsService(source)
+    return needs?.because === 'expired'
+        ? m.service_expired_label({ service: needs.service === 'notion' ? 'Notion' : 'GitHub' })
+        : needs?.because === 'private'
+          ? m.github_private_message()
+          : source.connectionId !== null && source.problem === 'repository_missing'
+            ? m.github_not_shared_message()
+            : problems[source.problem ?? 'unknown']()
+}
+
 /** Why an address, a file or a note was not taken. */
 const refusals: Readonly<Record<string, () => string>> = {
     source_exists: m.source_error_exists_message,
@@ -114,7 +140,7 @@ export function sourceState(
     if (state === 'failed')
         return {
             busy: false,
-            problem: problems[problem ?? 'unknown'](),
+            problem: problemOf(source),
             text: say(
                 nextRefreshAt === null
                     ? null

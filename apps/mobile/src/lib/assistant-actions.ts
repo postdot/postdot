@@ -125,7 +125,7 @@ const names: Readonly<Record<string, StudioMessageKey>> = {
     restore_channel: studioKey('assistant_action_restore_channel_label'),
     get_channel_cadence: studioKey('assistant_action_get_channel_cadence_label'),
     set_channel_cadence: studioKey('assistant_action_set_channel_cadence_label'),
-    connect_channel: studioKey('assistant_action_connect_channel_label'),
+    ask_connection: studioKey('assistant_action_ask_connection_label'),
     check_channel_connection: studioKey('assistant_action_check_channel_connection_label'),
     get_project_settings: studioKey('assistant_action_get_project_settings_label'),
     update_project_settings: studioKey('assistant_action_update_project_settings_label'),

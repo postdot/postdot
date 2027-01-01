@@ -126,7 +126,7 @@ export const assistantActionLabels: Readonly<Record<string, () => string>> = {
     restore_channel: m.assistant_action_restore_channel_label,
     get_channel_cadence: m.assistant_action_get_channel_cadence_label,
     set_channel_cadence: m.assistant_action_set_channel_cadence_label,
-    connect_channel: m.assistant_action_connect_channel_label,
+    ask_connection: m.assistant_action_ask_connection_label,
     check_channel_connection: m.assistant_action_check_channel_connection_label,
     get_project_settings: m.assistant_action_get_project_settings_label,
     update_project_settings: m.assistant_action_update_project_settings_label,

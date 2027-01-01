@@ -29,6 +29,9 @@ import {
     SettingsErrorState,
     SettingsLoadingState,
 } from '@/components/settings-layout'
+import { GitHubPanel } from '@/components/sources/github-panel'
+import { NotionIcon, NotionPanel } from '@/components/sources/notion-panel'
+import { PrivateMark, type ServiceId } from '@/components/sources/service-parts'
 import { SourceIcon } from '@/components/sources/source-icon'
 import { api, formatApiError } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
@@ -38,6 +41,7 @@ import { projectQueryKeys } from '@/lib/project-query-keys'
 import {
     documentTitle,
     inReadingOrder,
+    needsService,
     sourcePlaceLabel,
     sourceRefusal,
     sourceSize,
@@ -47,6 +51,8 @@ import {
 import { withFixedSpaces } from '@/lib/typography'
 import * as m from '@/paraglide/messages.js'
 
+const panels = { github: GitHubPanel, notion: NotionPanel } as const
+
 /** How long a removed source keeps its line, with the way to take it back. */
 const undoMs = 12_000
 
@@ -55,7 +61,14 @@ const undoMs = 12_000
  * notes. An address is added in the field that is always there; everything else happens on the line
  * of a source.
  */
-export function ProjectSources({ sourceId }: { readonly sourceId: string | undefined }) {
+export function ProjectSources({
+    sourceId,
+    service,
+}: {
+    readonly sourceId: string | undefined
+    /** The service to open at first: the person comes back from its page. */
+    readonly service: ServiceId | undefined
+}) {
     useLanguage()
     const { project, access } = useProjectDashboard()
     const client = useQueryClient()
@@ -80,6 +93,11 @@ export function ProjectSources({ sourceId }: { readonly sourceId: string | undef
         return () => running.forEach(clearTimeout)
     }, [])
     const [problem, setProblem] = useState<string | null>(null)
+    /** The panel of a service, and the connection it gives access to again. */
+    const [open, setOpen] = useState<{
+        readonly service: ServiceId
+        readonly reconnect?: string
+    } | null>(service === undefined ? null : { service })
     const forget = (id: string) => setRemoved(rows => rows.filter(row => row.id !== id))
 
     /** Does something to a source and reads the list again; says what went wrong. */
@@ -115,8 +133,15 @@ export function ProjectSources({ sourceId }: { readonly sourceId: string | undef
         onRead: () => void act(() => api.refreshProjectSource(project.id, source.id)),
         onRename: name => act(() => api.updateProjectSource(project.id, source.id, { name })),
         onRemove: () => void remove(source),
+        onService: service =>
+            setOpen(
+                source.connectionId === null
+                    ? { service }
+                    : { service, reconnect: source.connectionId }
+            ),
     })
 
+    const Panel = open === null ? undefined : panels[open.service]
     const known = new Set(sources.map(source => source.id))
     const rows = [
         ...sources.map(source => ({ source, gone: false })),
@@ -206,7 +231,22 @@ export function ProjectSources({ sourceId }: { readonly sourceId: string | undef
                     ) : canManage ? null : (
                         <p className="text-sm text-muted-foreground">{m.source_empty_message()}</p>
                     )}
-                    {canManage ? <AddWords onAdded={refresh} /> : null}
+                    {canManage ? (
+                        <AddWords
+                            open={open?.service}
+                            onAdded={refresh}
+                            onService={service => setOpen({ service })}
+                        />
+                    ) : null}
+                    {canManage && Panel !== undefined ? (
+                        <Panel
+                            key={`${open?.service}:${open?.reconnect}`}
+                            sources={sources}
+                            reconnect={open?.reconnect}
+                            onChanged={refresh}
+                            onClose={() => setOpen(null)}
+                        />
+                    ) : null}
                 </section>
             )}
         </>
@@ -218,6 +258,7 @@ interface SourceActions {
     readonly onRead: () => void
     readonly onRename: (name: string) => Promise<boolean>
     readonly onRemove: () => void
+    readonly onService: (service: ServiceId) => void
 }
 
 const Busy = () => (
@@ -251,7 +292,7 @@ function SourceMenu({
     onRead,
     onRename,
     onRemove,
-}: Omit<SourceActions, 'onRename'> & {
+}: Omit<SourceActions, 'onRename' | 'onService'> & {
     readonly source: ProjectSourceRow
     readonly onRename: () => void
 }) {
@@ -353,10 +394,12 @@ function SourceRow({
     onRead,
     onRename,
     onRemove,
+    onService,
 }: SourceActions & { readonly source: ProjectSourceRow }) {
     const [renaming, setRenaming] = useState(false)
     const { project } = useProjectDashboard()
     const place = sourcePlaceLabel(source)
+    const needs = needsService(source)
     return (
         <li
             data-source={source.id}
@@ -381,6 +424,7 @@ function SourceRow({
                             className="min-w-0 rounded-sm text-sm font-medium break-words outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset">
                             <bdi>{source.name}</bdi>
                         </Link>
+                        {source.connectionId === null ? null : <PrivateMark />}
                         {place === source.name ? null : (
                             <span className="min-w-0 truncate text-[13px] text-muted-foreground">
                                 <bdi>{place}</bdi>
@@ -392,8 +436,15 @@ function SourceRow({
             </div>
             <div className="relative z-10 flex items-center gap-1 self-center">
                 {canManage && source.state === 'failed' && source.address !== null ? (
-                    <Button variant="secondary" size="sm" onClick={onRead}>
-                        {m.source_read_again_button()}
+                    <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={needs === null ? onRead : () => onService(needs.service)}>
+                        {needs?.because === 'expired'
+                            ? m.service_reconnect_button()
+                            : needs?.because === 'private'
+                              ? m.provider_connect_title({ provider: 'GitHub' })
+                              : m.source_read_again_button()}
                     </Button>
                 ) : null}
                 <SourceMenu
@@ -563,8 +614,17 @@ function AddSource({
     )
 }
 
-/** A file or a note: what has no address. */
-function AddWords({ onAdded }: { readonly onAdded: () => Promise<unknown> }) {
+/** A file, a note, or a service to connect: what has no address to write. */
+function AddWords({
+    open,
+    onAdded,
+    onService,
+}: {
+    /** The service whose panel is open. */
+    readonly open: ServiceId | undefined
+    readonly onAdded: () => Promise<unknown>
+    readonly onService: (service: ServiceId) => void
+}) {
     const [writing, setWriting] = useState(false)
     const [note, setNote] = useState('')
     const { add, pending, problem, setProblem } = useAdding(onAdded)
@@ -656,6 +716,26 @@ function AddWords({ onAdded }: { readonly onAdded: () => Promise<unknown> }) {
                         onClick={() => setWriting(true)}>
                         <NotesMinimalisticIcon aria-hidden="true" />
                         {m.source_note_label()}
+                    </Button>
+                    <Button
+                        variant="ghost"
+                        className="text-muted-foreground aria-expanded:text-foreground"
+                        aria-expanded={open === 'github'}
+                        onClick={() => onService('github')}>
+                        <SourceIcon
+                            kind="repository"
+                            address="https://github.com/"
+                            className="size-4"
+                        />
+                        GitHub
+                    </Button>
+                    <Button
+                        variant="ghost"
+                        className="text-muted-foreground aria-expanded:text-foreground"
+                        aria-expanded={open === 'notion'}
+                        onClick={() => onService('notion')}>
+                        <NotionIcon className="size-4" />
+                        Notion
                     </Button>
                 </div>
             )}

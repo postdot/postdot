@@ -1,3 +1,4 @@
+/* cspell:disable */
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 
 import { createProjectSourceStore } from '@postdot/db'

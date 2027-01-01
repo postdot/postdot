@@ -1,0 +1,174 @@
+import { MobileApiError, sharedJson, type SharedConnection } from './api'
+import { sourceRefusal, type ProjectSource } from './project-sources'
+import { queryCache, queryKeys } from './query-cache'
+import { studioKey, type Say, type StudioMessageKey } from './studio-messages'
+
+/** GitHub and Notion, connected to a project (ADR-124, ADR-125), as Studio shows them. */
+export const serviceNames = { github: 'GitHub', notion: 'Notion' } as const
+export type ServiceId = keyof typeof serviceNames
+
+export interface ServiceConnection {
+    readonly id: string
+    readonly service: string
+    readonly connectedBy: string
+    readonly account: string | null
+    readonly state: string
+}
+export interface ProjectServices {
+    readonly deviceAvailable: boolean
+    readonly connections: readonly ServiceConnection[]
+}
+export interface DeviceCode {
+    readonly flowId: string
+    readonly userCode: string
+    readonly verificationUri: string
+    readonly expiresAt: number
+    readonly nextPollAt: number
+}
+/** Something a connection may read: a repository by its name, a page by its identifier. */
+export interface Readable {
+    readonly id: string
+    readonly name: string
+    readonly address: string
+}
+
+const at = (projectId: string, path = '') =>
+    `/api/projects/${encodeURIComponent(projectId)}/services${path}`
+const read = (connection: SharedConnection, path: string) =>
+    sharedJson(connection, path, { method: 'GET' })
+const write = (connection: SharedConnection, path: string, body?: unknown) =>
+    sharedJson(connection, path, {
+        method: body === undefined ? 'DELETE' : 'POST',
+        withOrigin: true,
+        ...(body === undefined ? {} : { body }),
+    })
+const again = (connectionId: string | undefined) => ({
+    shareWithProject: true,
+    ...(connectionId === undefined ? {} : { connectionId }),
+})
+
+export const readServices = (connection: SharedConnection, projectId: string) =>
+    read(connection, at(projectId)) as Promise<ProjectServices>
+
+export async function connectWithKey(
+    connection: SharedConnection,
+    projectId: string,
+    service: ServiceId,
+    token: string,
+    connectionId?: string
+): Promise<void> {
+    await write(connection, at(projectId, `/${service}/token`), { ...again(connectionId), token })
+}
+
+export const startDevice = (
+    connection: SharedConnection,
+    projectId: string,
+    connectionId?: string
+) => write(connection, at(projectId, '/github/device'), again(connectionId)) as Promise<DeviceCode>
+
+export const pollDevice = (
+    connection: SharedConnection,
+    projectId: string,
+    flowId: string,
+    cancel = false
+) =>
+    write(connection, at(projectId, `/github/device/${encodeURIComponent(flowId)}`), {
+        cancel,
+    }) as Promise<{ readonly state: string; readonly nextPollAt?: number }>
+
+export const repositoryAddress = (name: string) => `https://github.com/${name}`
+
+/** What the connection opens: every repository of a key, or the pages with these words. */
+export async function findReadable(
+    connection: SharedConnection,
+    projectId: string,
+    held: ServiceConnection,
+    words: string
+): Promise<readonly Readable[]> {
+    const base = at(projectId, `/${held.service}/${encodeURIComponent(held.id)}`)
+    if (held.service === 'notion') {
+        if (words === '') return []
+        const { pages } = (await read(
+            connection,
+            `${base}/pages?query=${encodeURIComponent(words)}`
+        )) as { readonly pages: readonly { id: string; title: string; address: string }[] }
+        return pages.map(({ id, title, address }) => ({ id, name: title, address }))
+    }
+    const found: Readable[] = []
+    for (let page: number | null = 1; page !== null && page <= 10;) {
+        const answer = (await read(connection, `${base}/repositories?page=${page}`)) as {
+            readonly repositories: readonly { readonly name: string }[]
+            readonly nextPage: number | null
+        }
+        for (const { name } of answer.repositories)
+            found.push({ id: name, name, address: repositoryAddress(name) })
+        page = answer.nextPage
+    }
+    return found
+}
+
+/** Adds it to what the project reads; the same one that failed as public gives its place. */
+export async function addReadable(
+    connection: SharedConnection,
+    projectId: string,
+    held: Pick<ServiceConnection, 'id' | 'service'>,
+    id: string,
+    before?: Pick<ProjectSource, 'id'>
+): Promise<void> {
+    try {
+        if (before !== undefined)
+            await write(
+                connection,
+                `/api/projects/${encodeURIComponent(projectId)}/sources/${encodeURIComponent(before.id)}`
+            )
+        await write(
+            connection,
+            at(projectId, `/${held.service}/${encodeURIComponent(held.id)}/sources`),
+            held.service === 'notion' ? { pageId: id } : { repository: id }
+        )
+    } finally {
+        queryCache.invalidate(queryKeys.projectSources(projectId))
+    }
+}
+
+export async function disconnect(
+    connection: SharedConnection,
+    projectId: string,
+    held: ServiceConnection
+): Promise<void> {
+    await write(connection, at(projectId, `/${held.service}/${encodeURIComponent(held.id)}`))
+    queryCache.invalidate(queryKeys.projectSources(projectId))
+}
+
+const refusals: Readonly<Record<string, StudioMessageKey>> = {
+    invalid_token: studioKey('service_error_key_message'),
+    excess_permissions: studioKey('service_error_rights_message'),
+    unavailable: studioKey('service_error_unreachable_message'),
+    reconnect: studioKey('service_expired_label'),
+}
+export function serviceRefusal(service: ServiceId, error: unknown, say: Say): string {
+    const code = error instanceof MobileApiError ? error.code : ''
+    if (service === 'github' && code === 'not_found') return say('github_not_shared_message')
+    const key = refusals[code]
+    return key === undefined
+        ? say(sourceRefusal(error))
+        : say(key, { service: serviceNames[service] })
+}
+
+/** What a source waits for: a service to connect, or whose access ended. */
+export function needsService({
+    kind,
+    address,
+    state,
+    problem,
+    connectionId,
+}: ProjectSource): { readonly service: ServiceId; readonly expired: boolean } | null {
+    if (state !== 'failed') return null
+    if (connectionId != null)
+        return problem === 'refused'
+            ? { service: kind === 'page' ? 'notion' : 'github', expired: true }
+            : null
+    return problem === 'repository_missing' && address?.startsWith('https://github.com/') === true
+        ? { service: 'github', expired: false }
+        : null
+}

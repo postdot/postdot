@@ -1635,6 +1635,152 @@ export const api = {
         return unwrap(await client.api.projects({ projectId }).sources({ sourceId }).restore.post())
     },
 
+    async listProjectServices(projectId: string) {
+        return unwrap(await client.api.projects({ projectId }).services.get())
+    },
+
+    async connectGitHubToken(projectId: string, token: string, connectionId?: string) {
+        return unwrap(
+            await client.api.projects({ projectId }).services.github.token.post({
+                shareWithProject: true,
+                token,
+                ...(connectionId === undefined ? {} : { connectionId }),
+            })
+        )
+    },
+
+    async startGitHubDevice(projectId: string, connectionId?: string) {
+        return unwrap(
+            await client.api.projects({ projectId }).services.github.device.post({
+                shareWithProject: true,
+                ...(connectionId === undefined ? {} : { connectionId }),
+            })
+        )
+    },
+
+    async pollGitHubDevice(projectId: string, flowId: string, cancel: boolean) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .services.github.device({ flowId })
+                .post({ cancel })
+        )
+    },
+
+    async listGitHubRepositories(projectId: string, connectionId: string, page: number) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .services.github({ connectionId })
+                .repositories.get({ query: { page } })
+        )
+    },
+
+    async addGitHubSource(projectId: string, connectionId: string, repository: string) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .services.github({ connectionId })
+                .sources.post({ repository })
+        )
+    },
+
+    async removeGitHubConnection(projectId: string, connectionId: string) {
+        return unwrap(
+            await client.api.projects({ projectId }).services.github({ connectionId }).delete()
+        )
+    },
+
+    async startNotion(projectId: string, connectionId?: string) {
+        return unwrap(
+            await client.api.projects({ projectId }).services.notion.authorize.post({
+                shareWithProject: true,
+                ...(connectionId === undefined ? {} : { connectionId }),
+            })
+        )
+    },
+
+    async connectNotionToken(projectId: string, token: string, connectionId?: string) {
+        return unwrap(
+            await client.api.projects({ projectId }).services.notion.token.post({
+                shareWithProject: true,
+                token,
+                ...(connectionId === undefined ? {} : { connectionId }),
+            })
+        )
+    },
+
+    async findNotionPages(projectId: string, connectionId: string, query: string) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .services.notion({ connectionId })
+                .pages.get({ query: { query } })
+        )
+    },
+
+    async addNotionSource(projectId: string, connectionId: string, pageId: string) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .services.notion({ connectionId })
+                .sources.post({ pageId })
+        )
+    },
+
+    async removeNotionConnection(projectId: string, connectionId: string) {
+        return unwrap(
+            await client.api.projects({ projectId }).services.notion({ connectionId }).delete()
+        )
+    },
+
+    async createConnectionLink(
+        projectId: string,
+        channelId: string,
+        input: Record<string, string>
+    ) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .channels({ channelId })
+                ['connection-links'].post(input)
+        )
+    },
+
+    async readConnectionLink(projectId: string, channelId: string, linkId: string) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .channels({ channelId })
+                ['connection-links']({ linkId })
+                .get()
+        )
+    },
+
+    /** Connects with a key, on the route of the network; the fields come from its preset. */
+    async connectWithKey(
+        projectId: string,
+        channelId: string,
+        network: string,
+        values: Record<string, string | number | readonly string[]>
+    ): Promise<void> {
+        const publisher = client.api.projects({ projectId }).channels({ channelId })
+            .publisher as unknown as Record<
+            string,
+            {
+                readonly connect: {
+                    post(body: unknown): Promise<{
+                        data: unknown
+                        error: unknown
+                        status: number
+                        response: Response
+                    }>
+                }
+            }
+        >
+        unwrap((await publisher[network]!.connect.post(values)) as never)
+    },
+
     async setProjectSourceOurs(projectId: string, sourceId: string, ours: boolean) {
         return unwrap(
             await client.api.projects({ projectId }).sources({ sourceId }).ours.put({ ours })
