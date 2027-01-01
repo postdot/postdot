@@ -36,6 +36,16 @@ export const redditProvider = {
     authoring: { preserveEmptyHeadline: true },
     editor: 'article',
     textLimit: redditTextLimit,
+    connectionFields: {
+        accessToken: {
+            label: m.provider_reddit_access_token,
+            help: m.provider_reddit_access_token_help,
+        },
+        subreddit: {
+            label: m.provider_reddit_subreddit_label,
+            help: m.provider_reddit_subreddit_help,
+        },
+    },
     loadConnection: () => import('./connection'),
     accountLabel: connection =>
         m.publisher_channel({

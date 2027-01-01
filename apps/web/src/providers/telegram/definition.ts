@@ -60,6 +60,10 @@ export const telegramProvider = {
             },
         },
     ],
+    connectionFields: {
+        botToken: { label: m.provider_bot_token, help: m.provider_telegram_token_help },
+        chatReference: { label: m.provider_telegram_channel_id },
+    },
     loadConnection: () => import('./connection'),
     accountLabel: connection =>
         m.publisher_channel({

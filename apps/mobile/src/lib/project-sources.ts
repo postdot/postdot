@@ -22,6 +22,8 @@ export interface ProjectSource {
     readonly nextRefreshAt: number | null
     readonly documentCount: number
     readonly createdAt: number
+    /** The service that opens it; absent on a server that knows none. */
+    readonly connectionId?: string | null
 }
 export interface ProjectSources {
     readonly sources: readonly ProjectSource[]
@@ -184,7 +186,16 @@ export function sourceState(
     if (state === 'failed')
         return {
             busy: false,
-            problem: say(problems[problem ?? 'unknown'] ?? problems.unknown),
+            problem:
+                source.connectionId != null && problem === 'refused'
+                    ? say('service_expired_label', {
+                          service: kind === 'page' ? 'Notion' : 'GitHub',
+                      })
+                    : source.connectionId == null &&
+                        problem === 'repository_missing' &&
+                        source.address?.startsWith('https://github.com/') === true
+                      ? say('github_private_message')
+                      : say(problems[problem ?? 'unknown'] ?? problems.unknown),
             text: join(
                 nextRefreshAt === null
                     ? null

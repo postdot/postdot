@@ -63,6 +63,10 @@ export const discordProvider = {
     fieldLabels: {
         '/poll': locale => m.poll_title({}, { locale }),
     },
+    connectionFields: {
+        botToken: { label: m.provider_bot_token, help: m.provider_discord_token_help },
+        channelId: { label: m.provider_discord_channel_id, help: m.provider_discord_channel_help },
+    },
     loadConnection: () => import('./connection'),
     accountLabel: connection =>
         m.publisher_channel({

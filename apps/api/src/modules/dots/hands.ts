@@ -109,6 +109,9 @@ export function withinProjects(
                 if (response.status === 201 && isRecord(made)) opened.add(String(made.id))
                 return response
             }
+            // The networks this installation knows: the same for everybody, and no project in it.
+            if (url.pathname === '/api/channel-profile-presets' && method === 'GET')
+                return api.call(method, path)
             const projects = await open()
             if (url.pathname === '/api/projects' && method === 'GET') {
                 const response = await api.call(method, path)

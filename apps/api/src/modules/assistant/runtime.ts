@@ -202,12 +202,7 @@ import {
     type AssistantReasoningLevel,
 } from './settings'
 import { openToolsSpec, openToolsSpecFor, toolsOfSubject, waitingToolNames } from './tool-loading'
-import {
-    isConnectionLinkToolResult,
-    isSourceToolResult,
-    listProjects,
-    withoutEmptyOptions,
-} from './tool-support'
+import { isSourceToolResult, listProjects, withoutEmptyOptions } from './tool-support'
 import { checkAssistantBudget, recordAssistantTurnUsage, usageFromModelResponse } from './usage'
 import {
     assistantMessageMedia,
@@ -1229,9 +1224,6 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                         )
                         const shown = isDisplayToolResult(result) ? result.block : undefined
                         const sourceMeta = isSourceToolResult(result) ? result.source : undefined
-                        const linkMeta = isConnectionLinkToolResult(result)
-                            ? result.connectionLink
-                            : undefined
                         const baseText =
                             typeof result === 'string'
                                 ? result
@@ -1245,8 +1237,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                       snapshot,
                                       baseText,
                                       shown,
-                                      sourceMeta,
-                                      linkMeta
+                                      sourceMeta
                                   )
                                 : undefined
                         const text =
@@ -5250,9 +5241,6 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                           ? result.text
                           : '',
                 ...(isSourceToolResult(result) ? { source: result.source } : {}),
-                ...(isConnectionLinkToolResult(result)
-                    ? { connectionLink: result.connectionLink }
-                    : {}),
                 ...(isCreatedProject(result) ? { createdProjectId: result.createdProjectId } : {}),
             }
         },

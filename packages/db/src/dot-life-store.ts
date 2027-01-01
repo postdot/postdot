@@ -373,7 +373,8 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
             (
                 await all<{ made: string }>(
                     `select made from dot_lines
-                     where dot_id = ?1 and made is not null and body <> 'add_source'`,
+                     where dot_id = ?1 and made is not null
+                        and body not in ('add_source', 'ask_connection')`,
                     dotId
                 )
             )
@@ -388,7 +389,10 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
             }>(`select c.service,dots.id as "dotId", c.project_id as "projectId", c.id || ':' || c.generation as "connectionId"
         from project_services c join dots on dots.all_projects=1 or exists(select 1 from dot_projects dp where dp.project_id=c.project_id and dp.dot_id=dots.id)
         where c.state='reconnect'  and not exists(select 1 from dot_happenings h where h.dot_id=dots.id and h.id='reconnect:' || c.id || ':' || c.generation || ':' || dots.id)`),
-        /** Sources added by a dot whose first reading ended or failed and has not been reported yet. */
+        /**
+         * Sources whose first reading ended and has not been reported yet: added by a dot, or by
+         * the person through a connection it asked for.
+         */
         addedSourcesFinished: (since: number) =>
             all<{
                 readonly dotId: string
@@ -407,6 +411,18 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                      from dot_cards
                      where tool = 'add_source' and state = 'done' and answer is not null
                         and decided_at >= ?1
+                     union all
+                     select asked.dot_id, asked.project_id, given.id as source_id
+                     from dot_lines asked
+                     join project_services service
+                         on service.project_id = asked.project_id
+                         and service.service = asked.made
+                     join project_sources given
+                         on given.project_id = asked.project_id
+                         and given.credential_id = service.id
+                         and given.created_at >= asked.said_at
+                     where asked.kind = 'did' and asked.body = 'ask_connection'
+                        and asked.said_at >= ?1
                  ) added
                  join dots on dots.id = added.dot_id
                  join project_sources sources
@@ -422,48 +438,46 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                  limit 50`,
                 since
             ),
-        /** Connection links issued by a bot that the person has now finished connecting. */
-        connectedLinksFinished: (since: number) =>
+        /** Accounts the person connected on a card a bot showed. */
+        accountsConnected: (since: number) =>
             all<{
                 readonly dotId: string
                 readonly projectId: string
-                readonly linkId: string
+                readonly connectionId: string
                 readonly channelId: string
                 readonly channelName: string
                 readonly providerId: string
                 readonly projectName: string
             }>(
-                `select distinct issued.dot_id as "dotId",
-                    links.project_id as "projectId",
-                    links.id as "linkId",
-                    links.channel_id as "channelId",
+                `select distinct asked.dot_id as "dotId",
+                    asked.project_id as "projectId",
+                    given.id as "connectionId",
+                    channels.id as "channelId",
                     channels.name as "channelName",
-                    links.provider_id as "providerId",
+                    asked.made as "providerId",
                     projects.name as "projectName"
-                 from (
-                     select dot_id, project_id, made as link_id
-                     from dot_lines
-                     where kind = 'did' and body = 'connect_channel' and made is not null
-                        and project_id is not null and said_at >= ?1
-                     union all
-                     select dot_id, project_id, answer as link_id
-                     from dot_cards
-                     where tool = 'connect_channel' and state = 'done' and answer is not null
-                        and decided_at >= ?1
-                 ) issued
-                 join dots on dots.id = issued.dot_id
-                 join channel_connection_links links
-                     on links.id = issued.link_id
-                     and links.project_id = issued.project_id
-                     and links.connected_at is not null
-                 join projects on projects.id = links.project_id
+                 from dot_lines asked
+                 join dots on dots.id = asked.dot_id
+                 join projects on projects.id = asked.project_id
+                 join project_publisher_contexts publishers
+                     on publishers.project_id = asked.project_id
+                 join project_publisher_connection_contexts given
+                     on given.project_id = asked.project_id
+                     and given.publisher_id = publishers.id
+                     and given.created_at >= asked.said_at
+                 join project_publisher_credential_contexts credentials
+                     on credentials.project_id = asked.project_id
+                     and credentials.id = given.credential_id
+                     and credentials.provider_id = asked.made
+                     and credentials.state = 'active'
                  join project_channel_contexts channels
-                     on channels.project_id = links.project_id
-                     and channels.id = links.channel_id
+                     on channels.project_id = asked.project_id
+                     and channels.id = publishers.channel_id
                  left join dot_happenings told
-                     on told.dot_id = issued.dot_id
-                     and told.id = 'channel-connected:' || links.id
-                 where told.id is null
+                     on told.dot_id = asked.dot_id
+                     and told.id = 'channel-connected:' || given.id
+                 where asked.kind = 'did' and asked.body = 'ask_connection'
+                    and asked.said_at >= ?1 and told.id is null
                  limit 50`,
                 since
             ),

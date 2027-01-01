@@ -78,7 +78,7 @@ import { AssistantBudgetError, checkAssistantBudget } from '../assistant/usage'
 import { methodLines, methodSummary } from '../methods/method-lines'
 import type { MethodService } from '../methods/methods'
 import { createProjectToolName } from '../projects/project-tool'
-import { connectChannelToolName, createChannelToolName } from '../projects/settings-tools'
+import { createChannelToolName } from '../projects/settings-tools'
 import {
     addSourceToolName,
     restoreSourceToolName,
@@ -2234,7 +2234,7 @@ export function createDotLife(options: DotLifeOptions) {
             const label = source.autoNamed ? (source.address ?? source.id) : source.name
             const body =
                 source.state === 'failed'
-                    ? `The first reading of source ${plain(label)} (id ${source.id}) failed (${source.problem ?? 'unknown'}): ${plain(source.failureReason ?? 'Postdot could not read it')}. Tell them plainly if they need to know.`
+                    ? `The first reading of source ${plain(label)} (id ${source.id}) failed (${source.problem ?? 'unknown'}): ${plain(source.failureReason ?? 'Postdot could not read it')}.${source.problem === 'repository_missing' && source.credentialId === null && source.address?.startsWith('https://github.com/') ? ` It is probably private: say so and call ask_connection with what "github" and repository "${source.address.slice('https://github.com/'.length)}", so they can connect it on a card.` : ' Tell them plainly if they need to know.'}`
                     : source.state === 'partly_read'
                       ? `The first reading of source ${plain(label)} (id ${source.id}) finished partly (${source.documentCount} ${source.documentCount === 1 ? 'document' : 'documents'}): ${plain(source.failureReason ?? source.problem ?? 'the source was too large to read whole')}.`
                       : `The first reading of source ${plain(label)} (id ${source.id}) finished: ${source.documentCount} ${source.documentCount === 1 ? 'document' : 'documents'} ready to search.`
@@ -2252,10 +2252,10 @@ export function createDotLife(options: DotLifeOptions) {
         for (const id of toWake) void wake(id)
     }
 
-    /** A channel connection link a bot gave the person is now connected: wake the bot to go on. */
+    /** An account a bot asked the person to connect is connected: wake the bot to go on. */
     async function connectedChannels(): Promise<void> {
         const toWake = new Set<string>()
-        for (const item of await life.connectedLinksFinished(now() - day)) {
+        for (const item of await life.accountsConnected(now() - day)) {
             const dot = await store.read(item.dotId)
             if (dot === null) continue
             if (!(await memory.openProjects(dot)).has(item.projectId)) continue
@@ -2267,7 +2267,7 @@ export function createDotLife(options: DotLifeOptions) {
                     ? ` Their taken post (versions ${firstWaiting.id} about “${shorten(plain(firstWaiting.subject), 80)}”) was waiting for a channel: call take_version with project "${item.projectId}", id "${firstWaiting.id}", versions [${firstWaiting.chosen + 1}], and channels ["${item.channelId}"] to put it on ${plain(item.channelName)} without rewriting it, then continue.`
                     : ''
             const added = await life.happened(dot.id, {
-                id: `channel-connected:${item.linkId}`,
+                id: `channel-connected:${item.connectionId}`,
                 kind: 'card',
                 projectId: item.projectId,
                 subject: shorten(plain(item.channelName), 120),
@@ -2606,8 +2606,6 @@ export function createDotLife(options: DotLifeOptions) {
             )
             const createdSourceId =
                 card.tool === addSourceToolName ? (result.source?.id ?? null) : null
-            const createdLinkId =
-                card.tool === connectChannelToolName ? (result.connectionLink?.id ?? null) : null
             // The bot that proposed a project works there too: the card said so.
             if (result.createdProjectId !== undefined) {
                 const mine = await memory.requireDot(dotId)
@@ -2628,11 +2626,7 @@ export function createDotLife(options: DotLifeOptions) {
                         taken: true,
                     } satisfies KeptDraft)
                 )
-            await life.settleCard(
-                cardId,
-                'done',
-                createdSourceId ?? createdLinkId ?? result.text.slice(0, 1_000)
-            )
+            await life.settleCard(cardId, 'done', createdSourceId ?? result.text.slice(0, 1_000))
             await tidyCards(await memory.requireDot(dotId))
             await memory.record(dotId, { ...recorded, type: 'card_accepted' })
             if (
@@ -3013,7 +3007,7 @@ export function createDotLife(options: DotLifeOptions) {
                     if (!prompts.has(dot.id)) await prepare(await memory.requireDot(dot.id), '')
                     return prompts.get(dot.id)![name]
                 },
-                async did(call, snapshot, result, block, source, connectionLink) {
+                async did(call, snapshot, result, block, source) {
                     const current = await memory.requireDot(dot.id)
                     if (call.name === 'edit_draft' && snapshot && current.turnId !== null) {
                         const cardId = fingerprint([current.turnId, call.id, 'completed'])
@@ -3042,8 +3036,6 @@ export function createDotLife(options: DotLifeOptions) {
                     }
                     const addedSourceId =
                         call.name === addSourceToolName ? (source?.id ?? null) : null
-                    const createdLinkId =
-                        call.name === connectChannelToolName ? (connectionLink?.id ?? null) : null
                     const createdManualChannel =
                         call.name === createChannelToolName &&
                         result.startsWith('Created manual channel ')
@@ -3058,19 +3050,20 @@ export function createDotLife(options: DotLifeOptions) {
                         text: call.name,
                         cause:
                             sourceName ??
-                            connectionLink?.channelName ??
                             snapshot?.targets[0]?.title ??
                             (typeof call.arguments.title === 'string'
                                 ? call.arguments.title
                                 : null),
-                        projectId: snapshot?.project.id ?? null,
+                        projectId:
+                            snapshot?.project.id ??
+                            (block?.kind === 'connect' ? block.projectId : null),
                         turnId: current.turnId,
                         callId: `did:${call.id}`,
                         made:
                             addedSourceId !== null
                                 ? [addedSourceId]
-                                : createdLinkId !== null
-                                  ? [createdLinkId]
+                                : block?.kind === 'connect'
+                                  ? [block.what]
                                   : createdManualChannel
                                     ? ['manual']
                                     : makesPublications.has(call.name)

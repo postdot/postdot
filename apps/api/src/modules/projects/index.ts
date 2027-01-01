@@ -703,7 +703,8 @@ export function createProjectModule(input: ProjectModuleOptions) {
         widenAuthenticatedElysia(assistantMemoryRoutes),
         options.access,
         options.assistantUsageStore,
-        options.mediaGenerationStore ?? createMediaGenerationStore(options.database)
+        options.mediaGenerationStore ?? createMediaGenerationStore(options.database),
+        options.assistantSettings?.keepEffective
     )
     const assistantSearchRoutes = registerAssistantSearchRoutes(
         widenAuthenticatedElysia(securitySettingsRoutes),

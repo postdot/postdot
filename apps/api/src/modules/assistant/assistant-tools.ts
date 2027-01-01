@@ -27,6 +27,7 @@ import {
     assistantAnalyticsUnavailable,
 } from '../../providers/operation-registry'
 import { methodTools } from '../methods/method-tools'
+import { askConnectionTool } from '../projects/connect-tool'
 import {
     captureProjectSnapshot,
     createProjectTool,
@@ -5266,6 +5267,7 @@ export const assistantAllTools: readonly AssistantToolSpec<unknown>[] = [
     ...commentTools,
     ...sourceManageTools,
     ...settingsManageTools,
+    askConnectionTool,
     createProjectTool,
     ...voiceTools,
     ...methodTools,

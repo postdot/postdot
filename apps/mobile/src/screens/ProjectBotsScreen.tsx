@@ -2,7 +2,7 @@ import type { Project } from '@postdot/client'
 import { projectSourceLimits, readSourceAddress } from '@postdot/core'
 import { File } from 'expo-file-system'
 import { useRouter } from 'expo-router'
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { Fragment, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Pressable, RefreshControl, Text, TextInput, View } from 'react-native'
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
 
@@ -11,8 +11,9 @@ import { Page } from '../components/PageState'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { PageScroll } from '../components/primitives/PageScroll'
 import { HowTheyWrite } from '../components/project/HowTheyWrite'
-import { SourceMark } from '../components/project/SourceMark'
+import { ServiceMark, SourceMark } from '../components/project/SourceMark'
 import { SourceMenu, SourceStateLine } from '../components/project/SourceRow'
+import { ServicePanel } from '../components/services/ServicePanel'
 import { botWords } from '../lib/bot-words'
 import type { Identity } from '../lib/identity'
 import {
@@ -23,6 +24,7 @@ import {
     type ProjectSource,
 } from '../lib/project-sources'
 import { queryKeys } from '../lib/query-cache'
+import { needsService, serviceNames, type ServiceId } from '../lib/services'
 import { useApp } from '../lib/state'
 import { studioKey, type StudioMessageKey } from '../lib/studio-messages'
 import { contentTextStyle } from '../lib/text-direction'
@@ -41,9 +43,14 @@ export function ProjectBotsScreen({
     readonly project: Project
     readonly onClose: () => void
 }) {
-    const { say, theme, locale, connection } = useApp()
+    const { say, t, theme, locale, connection } = useApp()
     const projectId = project.id
     const actions = useSourceActions(projectId)
+    /** The service whose panel is open. */
+    const [open, setOpen] = useState<{
+        readonly service: ServiceId
+        readonly reconnect?: boolean
+    } | null>(null)
     const query = useCachedQuery(
         connection === null ? null : queryKeys.projectSources(projectId),
         async signal =>
@@ -130,6 +137,7 @@ export function ProjectBotsScreen({
                                                 source={source}
                                                 canManage={canManage}
                                                 onRead={() => void actions.read(source)}
+                                                onService={setOpen}
                                             />
                                         )
                                     )}
@@ -137,7 +145,56 @@ export function ProjectBotsScreen({
                             ) : canManage ? null : (
                                 <Muted>{say('source_empty_message')}</Muted>
                             )}
-                            {canManage ? <AddWords onAdd={actions.add} /> : null}
+                            {canManage ? (
+                                <AddWords
+                                    onAdd={actions.add}
+                                    onService={service => setOpen({ service })}
+                                />
+                            ) : null}
+                            {canManage && open !== null ? (
+                                <Raised>
+                                    <View style={{ gap: 12, padding: 14, paddingTop: 6 }}>
+                                        <View
+                                            style={{
+                                                flexDirection: 'row',
+                                                alignItems: 'center',
+                                                gap: 12,
+                                                minHeight: 48,
+                                            }}>
+                                            <ServiceMark service={open.service} color={theme.ink} />
+                                            <View style={{ flex: 1 }}>
+                                                <Name>{serviceNames[open.service]}</Name>
+                                            </View>
+                                            <Pressable
+                                                accessibilityRole="button"
+                                                accessibilityLabel={t('common_close')}
+                                                hitSlop={6}
+                                                onPress={() => setOpen(null)}
+                                                style={{
+                                                    width: 44,
+                                                    height: 44,
+                                                    alignItems: 'center',
+                                                    justifyContent: 'center',
+                                                    marginEnd: -10,
+                                                }}>
+                                                <SolarIcon
+                                                    name="close"
+                                                    size={20}
+                                                    color={theme.muted}
+                                                />
+                                            </Pressable>
+                                        </View>
+                                        <ServicePanel
+                                            key={`${open.service}:${open.reconnect ?? false}`}
+                                            project={project}
+                                            service={open.service}
+                                            sources={sources}
+                                            reconnect={open.reconnect ?? false}
+                                            onGiven={() => void refresh()}
+                                        />
+                                    </View>
+                                </Raised>
+                            ) : null}
                             <HowTheyWrite projectId={projectId} />
                         </PageScroll>
                     </KeyboardAvoidingView>
@@ -202,15 +259,18 @@ function SourceRow({
     source,
     canManage,
     onRead,
+    onService,
 }: {
     readonly project: Project
     readonly source: ProjectSource
     readonly canManage: boolean
     readonly onRead: () => void
+    readonly onService: (open: { readonly service: ServiceId; readonly reconnect: boolean }) => void
 }) {
     const { say, theme } = useApp()
     const router = useRouter()
     const place = sourcePlace(source, say)
+    const needs = needsService(source)
     return (
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingEnd: 6 }}>
             <Pressable
@@ -239,9 +299,23 @@ function SourceRow({
                     {canManage && source.state === 'failed' && source.address !== null ? (
                         <ActionButton
                             variant="secondary"
-                            label={say('source_read_again_button')}
+                            label={
+                                needs === null
+                                    ? say('source_read_again_button')
+                                    : needs.expired
+                                      ? say('service_reconnect_button')
+                                      : say('provider_connect_title', { provider: 'GitHub' })
+                            }
                             style={{ alignSelf: 'flex-start', marginTop: 8 }}
-                            onPress={onRead}
+                            onPress={
+                                needs === null
+                                    ? onRead
+                                    : () =>
+                                          onService({
+                                              service: needs.service,
+                                              reconnect: needs.expired,
+                                          })
+                            }
                         />
                     ) : null}
                 </View>
@@ -491,8 +565,14 @@ function WholeOrPage({
     )
 }
 
-/** A file or a note: what has no address. */
-function AddWords({ onAdd }: { readonly onAdd: (source: NewSource) => Promise<boolean> }) {
+/** A file, a note, or a service to connect: what has no address to write. */
+function AddWords({
+    onAdd,
+    onService,
+}: {
+    readonly onAdd: (source: NewSource) => Promise<boolean>
+    readonly onService: (service: ServiceId) => void
+}) {
     const { say, t, theme, locale } = useApp()
     const [note, setNote] = useState<string | null>(null)
     const [pending, setPending] = useState(false)
@@ -515,7 +595,8 @@ function AddWords({ onAdd }: { readonly onAdd: (source: NewSource) => Promise<bo
             return setProblem(studioKey('source_error_large_message'))
         await add({ file: { name: file.name, base64: await file.base64() } })
     }
-    const choice = (icon: IconName, label: string, onPress: () => void) => (
+    const icon = (name: IconName) => <SolarIcon name={name} color={theme.muted} size={20} />
+    const choice = (mark: ReactNode, label: string, onPress: () => void) => (
         <Pressable
             accessibilityRole="button"
             disabled={pending}
@@ -528,7 +609,7 @@ function AddWords({ onAdd }: { readonly onAdd: (source: NewSource) => Promise<bo
                 paddingHorizontal: 8,
                 opacity: pressed || pending ? 0.6 : 1,
             })}>
-            <SolarIcon name={icon} color={theme.muted} size={20} />
+            {mark}
             <Text style={{ color: theme.muted, fontFamily: fontFor(500, locale), fontSize: 15 }}>
                 {label}
             </Text>
@@ -552,8 +633,17 @@ function AddWords({ onAdd }: { readonly onAdd: (source: NewSource) => Promise<bo
         <View>
             {problem === null ? null : <Muted>{say(problem)}</Muted>}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12 }}>
-                {choice('paperclip', say('source_file_label'), () => void send())}
-                {choice('note', say('source_note_label'), () => setNote(''))}
+                {choice(icon('paperclip'), say('source_file_label'), () => void send())}
+                {choice(icon('note'), say('source_note_label'), () => setNote(''))}
+                {(['github', 'notion'] as const).map(service => (
+                    <Fragment key={service}>
+                        {choice(
+                            <ServiceMark service={service} color={theme.muted} />,
+                            serviceNames[service],
+                            () => onService(service)
+                        )}
+                    </Fragment>
+                ))}
             </View>
         </View>
     )

@@ -137,7 +137,6 @@ const decisions: readonly (readonly [string, string, ...boolean[]])[] = [
         'rename_channel',
         'restore_channel',
         'set_channel_cadence',
-        'connect_channel',
         'update_project_settings',
         'add_feed',
     ].map(tool => ['Edit it', tool, run, run, run, ask] as const),

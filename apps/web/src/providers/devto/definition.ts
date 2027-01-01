@@ -80,6 +80,9 @@ export const devtoProvider = {
             return collect(projectId, channelId, publicationId)
         },
     },
+    connectionFields: {
+        apiKey: { label: m.provider_devto_api_key, help: m.provider_devto_api_key_help },
+    },
     loadConnection: () => import('./connection'),
     accountLabel: connection =>
         m.publisher_account({

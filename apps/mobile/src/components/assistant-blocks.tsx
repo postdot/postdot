@@ -40,6 +40,7 @@ import { providerLabel } from './brand/provider-brand-marks'
 import { SolarIcon } from './Icon'
 import { PublicationDays } from './performance/PublicationDays'
 import { ActionButton } from './primitives/ActionButton'
+import { ConnectBlock } from './services/ConnectBlock'
 import { showToast } from './Toast'
 import { LoadingRow } from './ui'
 
@@ -65,6 +66,7 @@ const stateKeys: Record<string, MessageKey> = {
 export function AssistantBlocks({
     blocks,
     onChooseOption,
+    onConnected,
     onOpenPublication,
     onOpenPost,
     onOpenPerformance,
@@ -74,6 +76,8 @@ export function AssistantBlocks({
 }: {
     readonly blocks: readonly AssistantBlock[]
     readonly onChooseOption?: (option: string) => void
+    /** Tells the conversation what was just connected, where the server does not. */
+    readonly onConnected?: ((said: string) => void) | undefined
     /** Open the publication list, a post, or the performance screen from a block. */
     readonly onOpenPublication?: (projectId: string, publicationId: string) => void
     readonly onOpenPost?: (projectId: string, postId: string) => void
@@ -92,6 +96,7 @@ export function AssistantBlocks({
                     key={`${block.kind}-${index}`}
                     block={block}
                     onChooseOption={onChooseOption}
+                    onConnected={onConnected}
                     onOpenPublication={onOpenPublication}
                     onOpenPost={onOpenPost}
                     onOpenPerformance={onOpenPerformance}
@@ -107,6 +112,7 @@ export function AssistantBlocks({
 function AssistantBlockView({
     block,
     onChooseOption,
+    onConnected,
     onOpenPublication,
     onOpenPost,
     onOpenPerformance,
@@ -116,6 +122,8 @@ function AssistantBlockView({
 }: {
     readonly block: AssistantBlock
     readonly onChooseOption?: (option: string) => void
+    /** Tells the conversation what was just connected, where the server does not. */
+    readonly onConnected?: ((said: string) => void) | undefined
     readonly onOpenPublication?: (projectId: string, publicationId: string) => void
     readonly onOpenPost?: (projectId: string, postId: string) => void
     readonly onOpenPerformance?: () => void
@@ -178,6 +186,8 @@ function AssistantBlockView({
             return (
                 <VoiceNoteBlock projectId={block.projectId} noteId={block.noteId} place={place} />
             )
+        case 'connect':
+            return <ConnectBlock block={block} place={place} onConnected={onConnected} />
         case 'bot':
             return <BotReady id={block.dotId} fallback={block} />
     }

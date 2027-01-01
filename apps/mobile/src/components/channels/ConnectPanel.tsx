@@ -8,6 +8,7 @@ import {
     connectionValues,
     connectWithToken,
     fieldWord,
+    helpOf,
     listNetworks,
     readConnectionLink,
     type ConnectionLink,
@@ -20,6 +21,7 @@ import { providerLabel } from '../brand/provider-brand-marks'
 import { LoadError } from '../LoadError'
 import { ActionButton } from '../primitives/ActionButton'
 import { TextField } from '../primitives/TextField'
+import { PrivateNote } from '../services/ServicePanel'
 import { showToast } from '../Toast'
 import { ErrorBanner, LoadingRow, MutedText } from '../ui'
 
@@ -38,15 +40,28 @@ export function useNetworks() {
  * is done.
  */
 export function ConnectPanel({
-    channelId,
+    channelId: known,
     network,
     onConnected,
+    project,
+    account,
+    onPrepare,
 }: {
-    readonly channelId: string
+    /** Null while there is no channel: `onPrepare` makes it when the person goes on. */
+    readonly channelId: string | null
     readonly network: string
     readonly onConnected: () => void
+    /** Another project than the one the phone is on. */
+    readonly project?: string
+    /** What they said of the account, filled in. */
+    readonly account?: string | undefined
+    readonly onPrepare?: () => Promise<string>
 }) {
-    const { say, t, client, projectId, expireSession } = useApp()
+    const app = useApp()
+    const { say, t, client, expireSession } = app
+    const projectId = project ?? app.projectId
+    const [made, setMade] = useState<string | null>(null)
+    const channelId = known ?? made
     const networks = useNetworks()
     const [typed, setTyped] = useState<Readonly<Record<string, string>>>({})
     const [busy, setBusy] = useState(false)
@@ -65,14 +80,16 @@ export function ConnectPanel({
     const waitingFor = asked?.link.id ?? null
     const typing = (form?.fields.length ?? 0) > 0
     useEffect(() => {
-        if (waitingFor === null || client === null || projectId === null) return
+        if (waitingFor === null || client === null || projectId === null || channelId === null)
+            return
+        const channel = channelId
         let stopped = false
         let reading = false
         async function check() {
             if (stopped || reading || AppState.currentState !== 'active') return
             reading = true
             try {
-                const link = await readConnectionLink(client!, projectId!, channelId, waitingFor!)
+                const link = await readConnectionLink(client!, projectId!, channel, waitingFor!)
                 if (stopped) return
                 if (link.state === 'connected') {
                     stopped = true
@@ -114,8 +131,15 @@ export function ConnectPanel({
         return <MutedText>{say('channel_platform_setup_missing', { platform })}</MutedText>
 
     const fields = form.fields.filter(field => asksFor(network, field))
-    const values = connectionValues(fields, typed)
+    const first = fields.find(({ secret, required }) => required && !secret)?.name
+    const filled =
+        first === undefined || account === undefined ? typed : { [first]: account, ...typed }
+    const values = connectionValues(fields, filled)
 
+    const help = (field: string) => {
+        const key = helpOf(network, field)
+        return key === undefined ? undefined : say(key)
+    }
     function open(url: string) {
         void Linking.openURL(url).catch(() => showToast(t('pub_action_failed')))
     }
@@ -126,13 +150,16 @@ export function ConnectPanel({
         setBusy(true)
         setError(null)
         try {
+            const channel = channelId ?? (await onPrepare?.())
+            if (channel === undefined) return
+            setMade(channel)
             if (form.method === 'token') {
-                await connectWithToken(client, projectId, channelId, network, values)
+                await connectWithToken(client, projectId, channel, network, values)
                 invalidateProjectQueries(projectId)
                 onConnected()
                 return
             }
-            const next = await askConnectionLink(client, projectId, channelId, values)
+            const next = await askConnectionLink(client, projectId, channel, values)
             setAsked(next)
             open(next.url)
         } catch (caught) {
@@ -158,10 +185,11 @@ export function ConnectPanel({
                           <TextField
                               key={field.name}
                               label={word === null ? field.name : say(word)}
-                              value={typed[field.name] ?? ''}
+                              value={filled[field.name] ?? ''}
                               onChangeText={text =>
                                   setTyped(current => ({ ...current, [field.name]: text }))
                               }
+                              hint={help(field.name)}
                               secureTextEntry={field.secret}
                               keyboardType={/url$/iu.test(field.name) ? 'url' : 'default'}
                               autoComplete="off"
@@ -179,6 +207,7 @@ export function ConnectPanel({
                 disabled={busy || values === null}
                 onPress={() => (asked === null ? void connect() : open(asked.url))}
             />
+            {asked === null && fields.some(({ secret }) => secret) ? <PrivateNote /> : null}
             {asked === null ? null : (
                 <ActionButton
                     label={t('channel_link_send')}

@@ -7,6 +7,7 @@ import { useState, type ReactNode } from 'react'
 import { AssistantChoices } from '@/components/assistant-choices'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { ApplyToComposerButton } from '@/components/composer-assistant-actions'
+import { ConnectCard } from '@/components/connect-card'
 import { PublicationRow } from '@/components/dashboard-publication-parts'
 import { BotReady } from '@/components/dots/bot-card'
 import { EngagementHistoryChart } from '@/components/engagement-history-chart'
@@ -61,6 +62,7 @@ type DataBlock = Exclude<
             | 'versions'
             | 'voice-note'
             | 'method'
+            | 'connect'
     }
 >
 type WebSources = Extract<AssistantBlock, { kind: 'web-sources' }>
@@ -73,15 +75,24 @@ export function AssistantBlockView({
     choice,
     disabled,
     onChoose,
+    onConnected,
     place = nowhere,
 }: {
     readonly block: AssistantBlock
     readonly choice?: string
     readonly disabled: boolean
     readonly onChoose: (option: string) => void
+    /** Tells the conversation what was just connected, where the server does not. */
+    readonly onConnected?: ((said: string) => void) | undefined
     /** Where it stands in the conversation. */
     readonly place?: BlockPlace
 }) {
+    if (block.kind === 'connect')
+        return (
+            <div data-assistant-block={block.kind} className="min-w-0">
+                <ConnectCard block={block} place={place} onConnected={onConnected} />
+            </div>
+        )
     if (block.kind === 'method')
         return (
             <div data-assistant-block={block.kind} className="min-w-0">

@@ -33,6 +33,16 @@ export const pixelfedProvider = {
     profileLabel: () => m.channel_pixelfed_profile(),
     editor: 'plain',
     textLimit: () => 2_000,
+    connectionFields: {
+        instanceUrl: {
+            label: m.provider_pixelfed_instance_url,
+            help: m.provider_pixelfed_instance_url_help,
+        },
+        accessToken: {
+            label: m.provider_pixelfed_access_token,
+            help: m.provider_pixelfed_access_token_help,
+        },
+    },
     loadConnection: () => import('./connection'),
     accountLabel: connection =>
         m.publisher_account({

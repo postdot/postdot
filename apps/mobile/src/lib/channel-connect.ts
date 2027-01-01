@@ -355,6 +355,92 @@ const fieldWords: Readonly<Record<string, Readonly<Record<string, StudioMessageK
     },
 }
 
+/** How to get each of them, in the words of Studio. */
+const fieldHelp: Readonly<Record<string, Readonly<Record<string, StudioMessageKey>>>> = {
+    dailydev: {
+        apiKey: studioKey('provider_dailydev_api_key_help'),
+    },
+    devto: {
+        apiKey: studioKey('provider_devto_api_key_help'),
+    },
+    telegram: {
+        botToken: studioKey('provider_telegram_token_help'),
+    },
+    discord: {
+        botToken: studioKey('provider_discord_token_help'),
+        channelId: studioKey('provider_discord_channel_help'),
+    },
+    ghost: {
+        siteUrl: studioKey('provider_ghost_site_url_help'),
+        adminApiKey: studioKey('provider_ghost_admin_api_key_help'),
+    },
+    slack: {
+        botToken: studioKey('provider_slack_bot_token_help'),
+        channelId: studioKey('provider_slack_channel_help'),
+    },
+    matrix: {
+        homeserverUrl: studioKey('provider_matrix_homeserver_url_help'),
+        roomId: studioKey('provider_matrix_room_help'),
+        accessToken: studioKey('provider_matrix_access_token_help'),
+    },
+    misskey: {
+        siteUrl: studioKey('provider_misskey_site_url_help'),
+        accessToken: studioKey('provider_misskey_access_token_help'),
+    },
+    pixelfed: {
+        instanceUrl: studioKey('provider_pixelfed_instance_url_help'),
+        accessToken: studioKey('provider_pixelfed_access_token_help'),
+    },
+    reddit: {
+        accessToken: studioKey('provider_reddit_access_token_help'),
+        subreddit: studioKey('provider_reddit_subreddit_help'),
+    },
+    medium: {
+        accessToken: studioKey('provider_medium_access_token_help'),
+        publicationId: studioKey('provider_medium_publication_id_help'),
+    },
+    hashnode: {
+        publicationHost: studioKey('provider_hashnode_publication_host_help'),
+        accessToken: studioKey('provider_hashnode_access_token_help'),
+    },
+    wordpress: {
+        siteUrl: studioKey('provider_wordpress_site_url_help'),
+        username: studioKey('provider_wordpress_username_help'),
+        applicationPassword: studioKey('provider_wordpress_application_password_help'),
+    },
+    discourse: {
+        siteUrl: studioKey('provider_discourse_site_url_help'),
+        apiUsername: studioKey('provider_discourse_api_username_help'),
+        apiKey: studioKey('provider_discourse_api_key_help'),
+        categoryId: studioKey('provider_discourse_category_id_help'),
+    },
+    lemmy: {
+        instanceUrl: studioKey('provider_lemmy_installation_url_help'),
+        accessToken: studioKey('provider_lemmy_access_token_help'),
+        communityName: studioKey('provider_lemmy_community_name_help'),
+    },
+    nostr: {
+        privateKey: studioKey('provider_nostr_private_key_help'),
+        relays: studioKey('provider_nostr_relays_help'),
+    },
+    pinterest: {
+        accessToken: studioKey('provider_pinterest_access_token_help'),
+        boardId: studioKey('provider_pinterest_board_id_help'),
+    },
+    micropub: {
+        endpointUrl: studioKey('provider_micropub_endpoint_url_help'),
+        accessToken: studioKey('provider_micropub_access_token_help'),
+    },
+    threads: {
+        accessToken: studioKey('provider_threads_access_token_help'),
+    },
+    tiktok: {
+        accessToken: studioKey('provider_tiktok_access_token_help'),
+    },
+}
+export const helpOf = (network: string, field: string): StudioMessageKey | undefined =>
+    fieldHelp[network]?.[field]
+
 /** Null for a field a newer server asks for: its own name is shown then. */
 export function fieldWord(network: string, field: string): StudioMessageKey | null {
     return fieldWords[network]?.[field] ?? null
