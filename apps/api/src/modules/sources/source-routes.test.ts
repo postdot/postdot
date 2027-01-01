@@ -278,7 +278,8 @@ describe('project source routes', () => {
             expect(sourcesEntry).toBeDefined()
             const exportedText = new TextDecoder().decode(sourcesEntry!.bytes)
             expect(exportedText).toContain('Official park site')
-            expect(exportedText).not.toContain('Child bicycles are welcome')
+            // A note is the source itself: its words travel with the project.
+            expect(exportedText).toContain('Child bicycles are welcome')
 
             // Delete removes source and its reading copies.
             const delRes = await ctx.call(
