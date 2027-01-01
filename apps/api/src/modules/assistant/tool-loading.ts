@@ -84,7 +84,6 @@ const dotToolSubjects = {
         'delete_draft',
         'retry_failed',
         'add_post_comment',
-        'attach_media',
         'list_manual_due',
     ],
     ideas: ['capture_idea', 'list_ideas'],
@@ -117,7 +116,7 @@ const subjectNotes: Partial<Record<ToolSubject | keyof typeof dotToolSubjects, s
     versions: '(several versions to choose from, a post while the project has no channel yet)',
     results: '(what worked: how posts did, the best time to post, the numbers)',
     post_actions:
-        '(cancel, delete, copy, restore or retry a post; add a comment or a picture to one; posts waiting to go out by hand)',
+        '(cancel, delete, copy, restore or retry a post; add a comment to one; posts waiting to go out by hand)',
     ideas: '(save or list ideas for posts)',
     shows: '(show the calendar, a post, or the channels)',
 }
