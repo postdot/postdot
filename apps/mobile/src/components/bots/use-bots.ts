@@ -6,8 +6,8 @@ import { AppState, Platform } from 'react-native'
 
 import { isAuthenticationError, isUnanswered } from '../../lib/api'
 import { followBots } from '../../lib/assistant-stream'
-import { arrived, createBotOutbox } from '../../lib/bot-outbox'
-import { botPictureSource, listBots, readBotLines, writeToBot } from '../../lib/bots'
+import { arrivedLineId, createBotOutbox } from '../../lib/bot-outbox'
+import { botPictureSource, listBots, readBotLinesAfter, writeToBot } from '../../lib/bots'
 import { accountOf } from '../../lib/connection'
 import { loadNativePushBridge } from '../../lib/push-native'
 import { queryCache, queryKeys } from '../../lib/query-cache'
@@ -136,13 +136,17 @@ export function BotsLive() {
             void botOutbox.flush(accountOf(connection), async message => {
                 const { botId, text, language } = message
                 try {
-                    const { lines } = await readBotLines(connection, botId)
-                    if (!arrived(message, lines))
-                        await writeToBot(connection, botId, { text, language })
+                    const { lines } = await readBotLinesAfter(connection, botId, message.after)
+                    const found = arrivedLineId(message, lines)
+                    if (found !== null) {
+                        queryCache.invalidate(queryKeys.bot(botId))
+                        return { taken: true, lineId: found }
+                    }
+                    const written = await writeToBot(connection, botId, { text, language })
                     queryCache.invalidate(queryKeys.bot(botId))
-                    return true
+                    return { taken: true, lineId: written.lineId }
                 } catch (caught) {
-                    if (isUnanswered(caught)) return false
+                    if (isUnanswered(caught)) return { taken: false }
                     throw caught
                 }
             })

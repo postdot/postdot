@@ -31,11 +31,30 @@ const isMessage = (value: unknown): value is WaitingMessage => {
     )
 }
 
-/** Whether a message reached the conversation, though its answer never came. */
-export const arrived = (
+/**
+ * The line a message reached the conversation with, though its answer never
+ * came, or null. Two waiting messages can carry the same words: the caller
+ * advances the later one's `after` past the line the earlier one took, so
+ * the first match past `after` is this message's own arrival.
+ */
+export const arrivedLineId = (
     { text, after }: Pick<WaitingMessage, 'text' | 'after'>,
     lines: readonly Pick<DotLine, 'id' | 'author' | 'text'>[]
-): boolean => lines.some(line => line.id > after && line.author === 'person' && line.text === text)
+): number | null => {
+    let found: number | null = null
+    for (const line of lines) {
+        if (line.id > after && line.author === 'person' && line.text === text) {
+            if (found === null || line.id < found) found = line.id
+        }
+    }
+    return found
+}
+
+/** What one send attempt made of a waiting message, and the line it took. */
+export interface OutboxSendResult {
+    readonly taken: boolean
+    readonly lineId?: number | null
+}
 
 export function createBotOutbox(storage: KeyValueStorage) {
     let kept: readonly WaitingMessage[] = NOTHING
@@ -75,10 +94,13 @@ export function createBotOutbox(storage: KeyValueStorage) {
         keep: (message: WaitingMessage) => next(() => write([...kept, message])),
         drop: (id: string) => next(() => write(kept.filter(item => item.id !== id))),
         /**
-         * Sends what this account left, oldest first. `send` answers false when nobody answered:
-         * the rest waits with it. What the server refuses stays, for the person to take back.
+         * Sends what this account left, oldest first. `send` answers taken=false when nobody
+         * answered: the rest waits with it. What the server refuses stays, for the person to
+         * take back. A taken message also says which line it took, and every later message
+         * for the same bot then starts after that line, so identical words written twice are
+         * not mistaken for one arrival.
          */
-        flush: (account: string, send: (message: WaitingMessage) => Promise<boolean>) =>
+        flush: (account: string, send: (message: WaitingMessage) => Promise<OutboxSendResult>) =>
             next(async () => {
                 const refused = new Set<string>()
                 for (;;) {
@@ -86,9 +108,9 @@ export function createBotOutbox(storage: KeyValueStorage) {
                         item => item.account === account && !refused.has(item.id)
                     )
                     if (message === undefined) return
-                    let taken: boolean
+                    let result: OutboxSendResult
                     try {
-                        taken = await send(message)
+                        result = await send(message)
                     } catch {
                         refused.add(message.id)
                         await write(
@@ -96,8 +118,23 @@ export function createBotOutbox(storage: KeyValueStorage) {
                         )
                         continue
                     }
-                    if (!taken) return
-                    await write(kept.filter(({ id }) => id !== message.id))
+                    if (!result.taken) return
+                    const index = kept.indexOf(message)
+                    const lineId = result.lineId ?? null
+                    await write(
+                        kept.flatMap((item, at) =>
+                            item.id === message.id
+                                ? []
+                                : [
+                                      lineId !== null &&
+                                      at > index &&
+                                      item.account === message.account &&
+                                      item.botId === message.botId
+                                          ? { ...item, after: Math.max(item.after, lineId) }
+                                          : item,
+                                  ]
+                        )
+                    )
                 }
             }),
     }
