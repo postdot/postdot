@@ -6102,6 +6102,8 @@
     "project_archive_skipped_media_message": "Media tidak diimpor.",
     "project_archive_skipped_feeds_message": "Feed tidak diimpor.",
     "project_archive_skipped_sources_message": "Sumber tidak diimpor.",
+    "project_archive_skipped_sources_private_message": "Beberapa sumber perlu disambungkan kembali.",
+    "project_archive_skipped_guidelines_message": "Panduan tidak diimpor.",
     "project_archive_too_large_message": "Arsip ini lebih besar dari 128 MB. Pilih arsip yang lebih kecil.",
     "project_archive_too_many_files_message": "Arsip ini berisi terlalu banyak file. Pilih arsip yang lebih kecil.",
     "project_archive_not_archive_message": "File ini bukan arsip proyek Postdot. Pilih arsip yang diunduh dari Postdot.",

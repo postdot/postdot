@@ -6108,6 +6108,8 @@
     "project_archive_skipped_media_message": "मीडिया आयात नहीं हुआ।",
     "project_archive_skipped_feeds_message": "फ़ीड आयात नहीं हुए।",
     "project_archive_skipped_sources_message": "स्रोत आयात नहीं किए गए।",
+    "project_archive_skipped_sources_private_message": "कुछ स्रोत फिर से जोड़ने होंगे।",
+    "project_archive_skipped_guidelines_message": "दिशानिर्देश आयात नहीं किए गए।",
     "project_archive_too_large_message": "यह संग्रह 128 MB से बड़ा है। छोटा संग्रह चुनें।",
     "project_archive_too_many_files_message": "इस संग्रह में बहुत सी फ़ाइलें हैं। छोटा संग्रह चुनें।",
     "project_archive_not_archive_message": "यह फ़ाइल Postdot प्रोजेक्ट संग्रह नहीं है। Postdot से डाउनलोड किया संग्रह चुनें।",

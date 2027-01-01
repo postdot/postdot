@@ -6108,6 +6108,8 @@
     "project_archive_skipped_media_message": "Phương tiện đã không được nhập.",
     "project_archive_skipped_feeds_message": "Nguồn cấp dữ liệu đã không được nhập.",
     "project_archive_skipped_sources_message": "Các nguồn chưa được nhập.",
+    "project_archive_skipped_sources_private_message": "Một số nguồn cần được kết nối lại.",
+    "project_archive_skipped_guidelines_message": "Các hướng dẫn chưa được nhập.",
     "project_archive_too_large_message": "Lưu trữ này lớn hơn 128 MB. Hãy chọn một lưu trữ nhỏ hơn.",
     "project_archive_too_many_files_message": "Lưu trữ này có quá nhiều tệp. Hãy chọn một lưu trữ nhỏ hơn.",
     "project_archive_not_archive_message": "Tệp này không phải là lưu trữ dự án Postdot. Hãy chọn một lưu trữ tải từ Postdot.",

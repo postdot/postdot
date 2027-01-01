@@ -6108,6 +6108,8 @@
     "project_archive_skipped_media_message": "Media is niet geïmporteerd.",
     "project_archive_skipped_feeds_message": "Feeds zijn niet geïmporteerd.",
     "project_archive_skipped_sources_message": "Bronnen zijn niet geïmporteerd.",
+    "project_archive_skipped_sources_private_message": "Sommige bronnen moeten opnieuw worden verbonden.",
+    "project_archive_skipped_guidelines_message": "Richtlijnen zijn niet geïmporteerd.",
     "project_archive_too_large_message": "Dit archief is groter dan 128 MB. Kies een kleiner archief.",
     "project_archive_too_many_files_message": "Dit archief bevat te veel bestanden. Kies een kleiner archief.",
     "project_archive_not_archive_message": "Dit bestand is geen Postdot-projectarchief. Kies er een dat uit Postdot is gedownload.",

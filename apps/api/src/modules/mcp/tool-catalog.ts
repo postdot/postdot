@@ -1585,7 +1585,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         operationId: 'importProjectExport',
         confirm: true,
         guidance:
-            'Creates a new project from a Postdot archive, validated against the archive schema version. Recreates the project and its writing (tags, signatures, posts, post tags); channels, publications, comments and media are reported in skipped instead of recreated. Ask which workspace to import into when the person has more than one. This tool carries the archive as base64 JSON, so it suits small archives; larger ones (up to the 128 MiB limit) go through Studio or `postdot exports import` as a binary upload instead.',
+            'Creates a new project from a Postdot archive, validated against the archive schema version. Recreates the project and its writing (tags, signatures, posts, post tags, sources, methods in use, guidelines); a source read through a connection is not recreated and is reported as sourcesPrivate, to connect again, and channels, publications, comments and media are reported in skipped instead of recreated. Ask which workspace to import into when the person has more than one. This tool carries the archive as base64 JSON, so it suits small archives; larger ones (up to the 128 MiB limit) go through Studio or `postdot exports import` as a binary upload instead.',
     },
 
     // Feeds
