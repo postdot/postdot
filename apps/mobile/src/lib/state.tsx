@@ -632,6 +632,13 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
                 projectId: route.projectId,
                 publicationId: route.publicationId,
             })
+        } else if (route.name === 'performance') {
+            if (route.projectId !== projectId) void setProjectId(route.projectId)
+            try {
+                router.push('/performance')
+            } catch {
+                // Navigation is not mounted yet; the default screen is up.
+            }
         } else if (route.name === 'bot' || route.name === 'notification-settings') {
             try {
                 if (route.name === 'notification-settings') router.push('/notification-settings')

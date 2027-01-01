@@ -377,6 +377,19 @@ describe('deep link validation', () => {
         expect(
             parsePushDeepLink('https://example.test/dashboard/preferences/notifications')
         ).toEqual({ name: 'notification-settings' })
+        // The weekly digest lands on the performance page of its project.
+        expect(
+            parsePushDeepLink('https://example.test/dashboard/projects/project-1/performance')
+        ).toEqual({ name: 'performance', projectId: 'project-1' })
+        expect(parsePushDeepLink('/dashboard/projects/project-1/performance')).toEqual({
+            name: 'performance',
+            projectId: 'project-1',
+        })
+        expect(validatePushRoute({ name: 'performance', projectId: 'project-1' })).toEqual({
+            name: 'performance',
+            projectId: 'project-1',
+        })
+        expect(validatePushRoute({ name: 'performance', projectId: 'a/b' })).toBeNull()
         expect(parsePushDeepLink('postdot:///')).toEqual({ name: 'queue' })
         expect(parsePushDeepLink('https://example.test/dashboard')).toEqual({ name: 'queue' })
     })
@@ -398,6 +411,8 @@ describe('deep link validation', () => {
         const rejected = [
             'https://example.test/somewhere/else',
             'https://example.test/dashboard/projects/project-1/settings',
+            'https://example.test/dashboard/projects/project-1/performance/extra',
+            'https://example.test/dashboard/projects/%2E%2E/performance',
             'https://example.test/dashboard/projects/project-1/publications/publication-1/extra',
             'https://example.test/dashboard/projects/project-1/publications/',
             'https://example.test/dashboard/projects//publications/publication-1',
@@ -475,6 +490,15 @@ describe('pending deep-link target', () => {
         expect(resolvePendingTarget({ name: 'notification-settings' }, new Set())).toEqual({
             status: 'open',
             route: { name: 'notification-settings' },
+        })
+        const performance: PushRoute = { name: 'performance', projectId: 'project-1' }
+        expect(resolvePendingTarget(performance, visible)).toEqual({
+            status: 'open',
+            route: performance,
+        })
+        expect(resolvePendingTarget(performance, new Set(['project-2']))).toEqual({
+            status: 'unavailable',
+            route: performance,
         })
     })
 })
