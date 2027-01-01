@@ -8,6 +8,9 @@ import {
 } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
+// Every tab must be there to be counted, whatever its page shows.
+import '@/lib/open-tabs'
+
 import { projectRefreshKeys, projectEventRefreshScope } from './project-query-invalidation'
 import { notificationQueryKeys, projectQueryKeys } from './project-query-keys'
 import { createRealtimeRefreshQueue } from './realtime-refresh'

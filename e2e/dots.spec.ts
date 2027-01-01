@@ -963,6 +963,24 @@ test('a bot opens in many tabs, and a tab seen again has what was said meanwhile
     }
 })
 
+test('a read that never answers says to close tabs when many are open', async ({
+    page,
+    context,
+}) => {
+    test.setTimeout(60_000)
+    const { projectId } = await createAuthenticatedProject(page)
+    const address = `/dashboard/projects/${projectId}/bots`
+    for (let index = 0; index < 3; index++) await (await context.newPage()).goto(address)
+    await page.route('**/api/settings/google-drive', () => {})
+    await page.goto(address)
+    await page.getByRole('button', { name: 'Google Drive', exact: true }).click()
+    const panel = page.getByRole('region', { name: 'Google Drive', exact: true })
+    await expect(panel.getByRole('status')).toHaveText(en.common_loading)
+    await expect(panel.getByRole('status')).toContainText('Postdot is open in 4 tabs', {
+        timeout: 15_000,
+    })
+})
+
 test('the selected project settings tab is in view on a narrow screen', async ({ page }) => {
     const { projectId } = await createAuthenticatedProject(page)
     await page.setViewportSize({ width: 390, height: 844 })

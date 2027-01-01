@@ -1,4 +1,5 @@
-import { useMemo } from 'react'
+import { pageOfLink, type SourcePage } from '@postdot/core'
+import { createContext, use, useMemo } from 'react'
 import { Linking, ScrollView, Text, View } from 'react-native'
 
 import { readDiscord, readMarkdown, type Inline, type MarkdownBlock } from '../../lib/markdown'
@@ -6,6 +7,9 @@ import { useApp } from '../../lib/state'
 import { contentTextStyle } from '../../lib/text-direction'
 import { circle, fontFor, RADIUS } from '../../lib/theme'
 import { FoundText } from '../bots/FoundText'
+import { openSourcePage } from './SourcePages'
+
+const PagesContext = createContext<readonly SourcePage[] | undefined>(undefined)
 
 const plain = (content: readonly Inline[]) => content.map(({ text }) => text).join('')
 
@@ -15,6 +19,7 @@ export function Markdown({
     size = 16,
     discord = false,
     selectable = true,
+    pages,
 }: {
     readonly text: string
     readonly size?: number
@@ -22,6 +27,8 @@ export function Markdown({
     readonly discord?: boolean
     /** False where holding the words opens a menu. */
     readonly selectable?: boolean
+    /** What the answer stands on: a link to a private one opens its copy here. */
+    readonly pages?: readonly SourcePage[] | undefined
 }) {
     const blocks = useMemo(
         (): readonly MarkdownBlock[] =>
@@ -29,11 +36,13 @@ export function Markdown({
         [text, discord]
     )
     return (
-        <View style={{ gap: 10 }}>
-            {blocks.map((block, index) => (
-                <Block key={index} block={block} size={size} selectable={selectable} />
-            ))}
-        </View>
+        <PagesContext value={pages}>
+            <View style={{ gap: 10 }}>
+                {blocks.map((block, index) => (
+                    <Block key={index} block={block} size={size} selectable={selectable} />
+                ))}
+            </View>
+        </PagesContext>
     )
 }
 
@@ -49,7 +58,10 @@ function Words({
     readonly selectable: boolean
 }) {
     const { theme, locale, connection } = useApp()
+    const pages = use(PagesContext)
     const open = (href: string) => {
+        const page = pageOfLink(pages, href)
+        if (page !== undefined) return openSourcePage(page)
         // A path of Studio opens in Studio, on this person's own server.
         const url = href.startsWith('/') ? `${connection?.serverUrl ?? ''}${href}` : href
         if (/^https?:\/\//i.test(url)) void Linking.openURL(url).catch(() => undefined)

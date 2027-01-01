@@ -271,7 +271,7 @@ function namedParts(raw: readonly RawPart[], base: PartBase): FileDocumentPart[]
         used.add(path)
         return {
             path,
-            title: `${base.title}, ${part.label}`,
+            title: `${base.title}${part.label.startsWith('(') ? '' : ','} ${part.label}`,
             body: part.body,
         }
     })
@@ -307,7 +307,7 @@ function splitTextParts(text: string, limits: ProjectSourceLimits, base: PartBas
         if (current === '') return true
         const kept = budget.add(
             current,
-            `part ${budget.parts.length + 1}`,
+            `(${budget.parts.length + 1})`,
             `part-${pad(budget.parts.length + 1, 4)}`
         )
         current = ''
@@ -322,7 +322,7 @@ function splitTextParts(text: string, limits: ProjectSourceLimits, base: PartBas
                 if (
                     !budget.add(
                         chunk,
-                        `part ${budget.parts.length + 1}`,
+                        `(${budget.parts.length + 1})`,
                         `part-${pad(budget.parts.length + 1, 4)}`
                     )
                 ) {
@@ -344,7 +344,7 @@ function splitTextParts(text: string, limits: ProjectSourceLimits, base: PartBas
     }
     if (!stopped) flush()
     if (budget.parts.length === 0 && current !== '') {
-        budget.add(current.slice(0, perDoc), 'part 1', 'part-0001')
+        budget.add(current.slice(0, perDoc), '(1)', 'part-0001')
     }
     return {
         documents: namedParts(budget.parts, base),
@@ -414,7 +414,7 @@ function splitRowText(text: string, limits: ProjectSourceLimits, base: PartBase)
     const lines = text.split('\n')
     const budget = new PartBudget(limits)
     const label = (first: number, last: number) =>
-        first === last ? `rows ${first}` : `rows ${first}-${last}`
+        first === last ? `row ${first}` : `rows ${first}-${last}`
     const suffix = (first: number, last: number) =>
         first === last ? `rows-${pad(first, 6)}` : `rows-${pad(first, 6)}-${pad(last, 6)}`
     const done = addRowParts(budget, limits, lines[0] ?? null, lines.slice(1), label, suffix)
@@ -433,7 +433,7 @@ export function splitSheetDocuments(
     for (const [sheetIndex, sheet] of named.entries()) {
         if (stopped) break
         const label = (first: number, last: number) => {
-            const range = first === last ? `rows ${first}` : `rows ${first}-${last}`
+            const range = first === last ? `row ${first}` : `rows ${first}-${last}`
             return named.length === 1 ? range : `${sheet.title}, ${range}`
         }
         const suffix = (first: number, last: number) => {
@@ -479,7 +479,7 @@ function splitPdfPages(
     let start = 1
     let stopped = false
     const flush = (end: number) => {
-        const label = start === end ? `pages ${start}` : `pages ${start}-${end}`
+        const label = start === end ? `p. ${start}` : `p. ${start}-${end}`
         const suffix =
             start === end ? `pages-${pad(start, 4)}` : `pages-${pad(start, 4)}-${pad(end, 4)}`
         const kept = budget.add(body, label, suffix)
@@ -498,7 +498,7 @@ function splitPdfPages(
             }
             start = pageNumber
             for (const chunk of hardSplit(text, perDoc)) {
-                if (!budget.add(chunk, `pages ${pageNumber}`, `pages-${pad(pageNumber, 4)}`)) {
+                if (!budget.add(chunk, `p. ${pageNumber}`, `pages-${pad(pageNumber, 4)}`)) {
                     stopped = true
                     break
                 }

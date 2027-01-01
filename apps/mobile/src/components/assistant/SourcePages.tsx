@@ -1,5 +1,5 @@
-import type { SourcePage } from '@postdot/core'
-import { useRouter } from 'expo-router'
+import { readInPostdot, type SourcePage } from '@postdot/core'
+import { router } from 'expo-router'
 import { useState } from 'react'
 import { Linking, Pressable, Text, View } from 'react-native'
 
@@ -10,10 +10,22 @@ import { fontFor, RADIUS } from '../../lib/theme'
 import { SolarIcon } from '../Icon'
 import { SourceMark } from '../project/SourceMark'
 
+/** The reading copy of a page, at the passage that was read. */
+export const openSourcePage = (page: SourcePage) =>
+    router.push({
+        pathname: '/project-source-document',
+        params: {
+            projectId: page.projectId,
+            sourceId: page.sourceId,
+            documentId: page.id,
+            ...(page.offset === undefined ? {} : { offset: String(page.offset) }),
+            ...(page.length === undefined ? {} : { length: String(page.length) }),
+        },
+    })
+
 /** One quiet line under an answer: the pages it stands on, opened in place. */
 export function SourcePages({ pages }: { readonly pages: readonly SourcePage[] }) {
     const { say, theme, locale } = useApp()
-    const router = useRouter()
     const [open, setOpen] = useState(false)
     const [first] = pages
     if (first === undefined) return null
@@ -83,8 +95,7 @@ export function SourcePages({ pages }: { readonly pages: readonly SourcePage[] }
                         backgroundColor: theme.surface,
                     }}>
                     {pages.map(page => {
-                        const inside =
-                            page.private === true || page.kind === 'file' || page.kind === 'note'
+                        const inside = readInPostdot(page)
                         return (
                             <Pressable
                                 key={page.id}
@@ -94,20 +105,7 @@ export function SourcePages({ pages }: { readonly pages: readonly SourcePage[] }
                                 disabled={!inside && page.address === null}
                                 onPress={() =>
                                     inside
-                                        ? router.push({
-                                              pathname: '/project-source-document',
-                                              params: {
-                                                  projectId: page.projectId,
-                                                  sourceId: page.sourceId,
-                                                  documentId: page.id,
-                                                  ...(page.offset === undefined
-                                                      ? {}
-                                                      : { offset: String(page.offset) }),
-                                                  ...(page.length === undefined
-                                                      ? {}
-                                                      : { length: String(page.length) }),
-                                              },
-                                          })
+                                        ? openSourcePage(page)
                                         : void Linking.openURL(page.address!).catch(() => undefined)
                                 }
                                 style={({ pressed }) => ({

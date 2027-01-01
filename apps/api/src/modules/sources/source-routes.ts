@@ -372,7 +372,6 @@ export function registerSourceRoutes<const Routes extends Record<string, unknown
                 let normalizedAddress: string | null = null
                 let mediaAssetId: string | null = null
                 let noteText: string | null = null
-                let fileText: string | null = null
                 let fileDocuments: FileDocumentPart[] | undefined
                 let filePartial = false
                 let fallbackName = 'Source'
@@ -499,7 +498,6 @@ export function registerSourceRoutes<const Routes extends Record<string, unknown
                     address: normalizedAddress,
                     mediaAssetId,
                     noteText,
-                    fileText,
                     ...(fileDocuments === undefined ? {} : { fileDocuments, filePartial }),
                     createdByActorId: user.id,
                     now: now(),

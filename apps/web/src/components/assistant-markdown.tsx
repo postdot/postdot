@@ -1,3 +1,4 @@
+import { pageOfLink, type SourcePage } from '@postdot/core'
 import Markdown, { type AllowElement, type ExtraProps } from 'react-markdown'
 
 import { AssistantOpenButton } from '@/components/assistant-block'
@@ -6,6 +7,7 @@ import {
     assistantMarkdownOptions,
 } from '@/components/assistant-markdown-link'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
+import { sourcePageHref } from '@/lib/assistant-block-navigation'
 import { linkStudioPaths, studioAnswerLink } from '@/lib/assistant-layout'
 import { withFixedSpaces } from '@/lib/typography'
 import * as m from '@/paraglide/messages.js'
@@ -73,7 +75,14 @@ function fixSpaces(node: MarkdownElement | MarkdownRoot) {
     }
 }
 
-export function AssistantMarkdown({ text }: { readonly text: string }) {
+export function AssistantMarkdown({
+    text,
+    pages,
+}: {
+    readonly text: string
+    /** What the answer stands on: a link to a private one opens its copy in Postdot. */
+    readonly pages?: readonly SourcePage[] | undefined
+}) {
     const workspace = useAssistantWorkspace()
     return (
         <div
@@ -105,6 +114,16 @@ export function AssistantMarkdown({ text }: { readonly text: string }) {
                     a: ({ href, children, node }) => {
                         if (href && node?.properties.dataAssistantAction)
                             return <AssistantOpenButton href={href} />
+                        const page = pageOfLink(pages, href)
+                        if (page !== undefined)
+                            return (
+                                <button
+                                    type="button"
+                                    className="cursor-pointer text-start text-primary underline"
+                                    onClick={() => void workspace.openBeside(sourcePageHref(page))}>
+                                    {children}
+                                </button>
+                            )
                         return (
                             <AssistantMarkdownLink
                                 href={href}

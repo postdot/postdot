@@ -1017,7 +1017,7 @@ function SourceView({
                                                         setCitation(null)
                                                         setOpenDocumentId(document.id)
                                                     }}
-                                                    className="min-w-0 flex-1 cursor-pointer text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                                                    className="min-w-0 flex-1 cursor-pointer text-start outline-none focus-visible:ring-2 focus-visible:ring-ring">
                                                     <bdi className="break-words">
                                                         {documentTitle(document)}
                                                     </bdi>

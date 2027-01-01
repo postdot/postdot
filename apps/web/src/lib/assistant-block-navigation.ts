@@ -1,4 +1,4 @@
-import type { AssistantBlock } from '@postdot/core'
+import type { AssistantBlock, SourcePage } from '@postdot/core'
 
 export function assistantProjectPath(
     projectId: string,
@@ -12,6 +12,15 @@ export function assistantProjectPath(
     const query = search.toString()
     return `/dashboard/projects/${encodeURIComponent(projectId)}/${page}${query ? `?${query}` : ''}`
 }
+
+/** The reading copy of a page, at the passage that was read. */
+export const sourcePageHref = (page: SourcePage) =>
+    assistantProjectPath(page.projectId, 'bots', {
+        source: page.sourceId,
+        doc: page.id,
+        offset: page.offset?.toString(),
+        length: page.length?.toString(),
+    })
 
 export function assistantBlockHref(block: AssistantBlock): string | undefined {
     switch (block.kind) {

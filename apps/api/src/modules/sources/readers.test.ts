@@ -470,7 +470,7 @@ describe('source readers', () => {
         expect(longRes.documents.every(doc => doc.body.length <= 40_000)).toBe(true)
         expect(longRes.documents.map(doc => doc.body).join('\n')).toContain('zephyrfinch')
         expect(longRes.documents[1]?.path).toBe('guide.txt#part-0002')
-        expect(longRes.documents[1]?.title).toBe('guide.txt, part 2')
+        expect(longRes.documents[1]?.title).toBe('guide.txt (2)')
 
         // Beyond the per-source limit the file is read in part, and says so.
         const cutRes = await fromLibrary('guide.txt', 'text/plain', 'obj-long', longText.length, {
@@ -497,7 +497,7 @@ describe('source readers', () => {
             manyPages.byteLength
         )
         expect(pdfLong.partial).toBe(false)
-        expect(pdfLong.documents.some(doc => /pages \d+-\d+/u.test(doc.title))).toBe(true)
+        expect(pdfLong.documents.some(doc => /p\. \d+-\d+/u.test(doc.title))).toBe(true)
         expect(pdfLong.documents.map(doc => doc.body).join('\n')).toContain('uniquepage12')
 
         // A PDF without text says it is a scan, plainly.

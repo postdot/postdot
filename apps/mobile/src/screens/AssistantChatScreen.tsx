@@ -710,6 +710,7 @@ export function AssistantChatScreen({
                                         {entry.text === '' || entry.block ? null : (
                                             <Markdown
                                                 text={displayAssistantReferences(entry.text)}
+                                                pages={row.pages}
                                             />
                                         )}
                                         {row.pages === undefined ? null : (

@@ -246,7 +246,7 @@ export const ConversationLine = memo(function ConversationLine({
                     {mine ? (
                         <OwnWords message={line.text} />
                     ) : (
-                        <Markdown text={text} selectable={false} />
+                        <Markdown text={text} selectable={false} pages={line.pages} />
                     )}
                 </HeldMessage>
             </View>

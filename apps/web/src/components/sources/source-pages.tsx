@@ -1,4 +1,4 @@
-import type { SourcePage } from '@postdot/core'
+import { readInPostdot, type SourcePage } from '@postdot/core'
 import { cn } from '@postdot/ui/lib/utils'
 import { AltArrowDownIcon } from '@solar-icons/react/linear/alt-arrow-down'
 import { ArrowRightUpIcon } from '@solar-icons/react/linear/arrow-right-up'
@@ -11,7 +11,7 @@ import { useAssistantWorkspaceOptional } from '@/components/assistant-workspace-
 import { SlowLoading } from '@/components/slow-loading'
 import { SourceIcon } from '@/components/sources/source-icon'
 import { api } from '@/lib/api'
-import { assistantProjectPath } from '@/lib/assistant-block-navigation'
+import { sourcePageHref } from '@/lib/assistant-block-navigation'
 import { projectQueryKeys } from '@/lib/project-query-keys'
 import { documentTitle } from '@/lib/sources'
 import * as m from '@/paraglide/messages.js'
@@ -28,10 +28,6 @@ const titleOf = ({ kind, address, title }: SourcePage) =>
                     : '',
         title,
     })
-
-/** A source whose copy is private, or kept here: it opens inside Postdot. */
-const opensInside = (page: SourcePage) =>
-    page.private === true || page.kind === 'file' || page.kind === 'note'
 
 /**
  * One reading copy, read inside Postdot: safe Markdown, no remote image, and
@@ -151,13 +147,8 @@ export function SourcePagesLine({ pages }: { readonly pages: readonly SourcePage
                     className="flex w-full flex-col gap-4 rounded-md bg-surface-raised p-3.5 shadow-overlay">
                     {pages.map(page => {
                         const title = titleOf(page)
-                        const inside = opensInside(page) && workspace !== null
-                        const href = assistantProjectPath(page.projectId, 'bots', {
-                            source: page.sourceId,
-                            doc: page.id,
-                            ...(page.offset === undefined ? {} : { offset: String(page.offset) }),
-                            ...(page.length === undefined ? {} : { length: String(page.length) }),
-                        })
+                        const inside = readInPostdot(page) && workspace !== null
+                        const href = sourcePageHref(page)
                         return (
                             <li key={page.id} className="flex gap-3">
                                 <SourceIcon
@@ -171,7 +162,7 @@ export function SourcePagesLine({ pages }: { readonly pages: readonly SourcePage
                                             type="button"
                                             aria-label={`${m.source_read_in_postdot_button()}, ${title}`}
                                             onClick={() => void workspace.openBeside(href)}
-                                            className="cursor-pointer text-left text-sm font-medium break-words text-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+                                            className="cursor-pointer text-start text-sm font-medium break-words text-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
                                             <bdi>{title}</bdi>
                                         </button>
                                     ) : (
