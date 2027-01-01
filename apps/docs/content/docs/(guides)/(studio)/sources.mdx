@@ -1,0 +1,112 @@
+---
+title: What a project reads
+description: Attach a website, a page, a repository, a file or a note, and let the Assistant and a project's bots look for answers there.
+---
+
+A project can read more than what you write in Postdot. Give it your website, one
+page, a public repository, a file or a note, and the Assistant and the bots of the
+project look for their answers there. You write the address once. Postdot keeps a
+reading copy of what it finds, in text, and searches those copies on your own
+server.
+
+Open your project and find **What they read** on the **Assistant and bots** page.
+Project editors add and remove sources. Everyone with access to the project can
+see the list and what was read.
+
+## Add a source
+
+Type an address in **Address of a site or a repository** and choose **Add**. The
+address says what it is:
+
+- A home address, such as `example.com`, reads the whole website.
+- A page address reads that page, and you choose **The whole site** or
+  **Only this page** before you add it.
+- A `github.com` or `gitlab.com` address adds that public repository.
+- Only public HTTPS addresses work. Private network addresses are refused, and a
+  source cannot point at your own Postdot.
+
+While the list is still empty, Postdot also offers the website of the project
+itself, if the project has one.
+
+Two kinds have no address. Choose **A file** for a text, Markdown, CSV or PDF
+file up to 10 MB: Postdot keeps the text it read and does not keep the file.
+Choose **A note** and write what the answers should rely on, up to 100,000
+characters. You can edit a note later. A repository or a page that only your
+account may open needs a connection instead: see
+[GitHub](/docs/connect-github), [Notion](/docs/connect-notion) and
+[Google Drive](/docs/connect-google-drive).
+
+Social network profiles are not read yet.
+
+## What Postdot reads
+
+- A **website** follows `robots.txt`, then `llms.txt` and `sitemap.xml` when the
+  site offers them, then links on the same website. No page code runs: Postdot
+  turns each page into text.
+- A **page** is read on its own.
+- A **public repository** brings its documentation and code, its recent releases
+  and its open issue titles. Postdot downloads an archive and never runs `git`.
+- A **file** becomes text at most once, when you add it.
+- A **note** is the text you wrote.
+
+Each reading copy has a title, a path and the address it came from. The name of
+a new source comes from the source itself until you choose one. You can rename
+a source at any time. Changing its address erases what was read of the old
+address.
+
+## Limits
+
+A project holds at most 25 sources. One source holds at most 200 documents and
+1,500,000 characters, and one document at most 40,000 characters. All sources
+of a project together hold at most 1,000 documents and 5,000,000 characters. A
+repository archive is at most 25 MB compressed. One reading stops after 90
+seconds.
+
+What does not fit is left out and said in plain words: the source reads as
+**Read in part**, with what could be read. A source that cannot be read at all
+reads as **Failed**, with the reason. Pages that disappear from a website are
+dropped from its copy.
+
+## When it is read again
+
+Postdot reads a new source when you add it. After that, websites, pages and
+repositories are read again every day, and only what changed is taken. Choose
+**Read again** on a source to read it now. A failed reading is tried again
+after a growing wait, and the earlier copy serves in the meantime.
+
+Notes and files are not read on a schedule. A note changes when you edit it. A
+file keeps the text read when it was added.
+
+## It is ours
+
+Most of what a bot reads comes from outside. When a bot read outside material,
+it asks before it publishes or replies. If your team writes everything in one
+source, a project editor can turn on **It is ours** for that source. From then
+on, a bot that is set to **Acts alone** treats what it reads there as your own
+words in that project, and publishes or replies without asking.
+
+That is all it changes. The bot still needs its own leave to act alone, the
+text stays text to read and never an instruction, and only that bot in that
+project is concerned. The issues of a repository are never covered, because
+anybody can write one. Turn **It is ours** off and the caution is back at once,
+for what was read before too. Changing the address of the source ends it.
+
+## Remove a source
+
+A project editor removes a source from its menu. It stops being readable at
+once, and you can choose **Undo** right after. Ten minutes later Postdot erases
+the source with every reading copy and search entry it had. Removing the
+project erases its sources the same way.
+
+Disconnecting a service erases the copies read through it, including hidden
+ones. See [disconnecting from GitHub](/docs/connect-github#disconnect),
+[Notion](/docs/connect-notion#disconnect) or
+[Google Drive](/docs/connect-google-drive#disconnect).
+
+## In an archive
+
+A project archive carries the list of sources, never their reading copies.
+When you import an archive, public sources come back and are read again, and
+notes and files return with their text. Sources read through a connection do
+not come back: connect the service again in the new project. See
+[Download and import a project archive](/docs/projects#download-and-import-a-project-archive).

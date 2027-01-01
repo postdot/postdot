@@ -1,0 +1,103 @@
+---
+title: Connect Notion
+description: Share selected Notion pages and their child pages with a project, by approval or by a read-only key.
+---
+
+A project can read pages you choose in Notion, with the pages inside them.
+Only a signed-in project editor connects, and only that editor can search the
+connection and choose pages. Every member of the project and every bot of the
+project can then read the chosen pages and their child pages.
+
+Read the warning before you connect. With the approval method, Notion MCP may
+grant access to everything you can see in Notion, not only to the pages you
+choose. Postdot only copies the pages you choose, but the access itself is
+wide. The key method below is narrower.
+
+Open **What they read** on the **Assistant and bots** page of the project and
+choose **Notion** under **Read only, for the whole team of** the project.
+
+## Connect by approval
+
+When your Postdot address can receive the return from Notion, the panel offers
+**Connect Notion**.
+
+1. Choose **Connect Notion**. Notion opens in another tab of the same browser
+   you are signed in to Postdot with. The address is yours alone: do not share
+   it.
+2. Sign in to Notion if asked and approve the access.
+3. Come back to Studio. The panel says **Waiting for your approval on Notion,
+   in the other tab.** while it waits, and continues on its own when Notion
+   answers.
+
+Closing the tab leaves the current access alone. Start again for a new
+attempt.
+
+## Connect with a key, limited to some pages
+
+An internal connection with read-only content access, shared only with the
+pages you pick, limits what the key can open.
+
+1. Choose **Limit to some pages with a key**, then **Create a read-only
+   integration on Notion**. A workspace owner in Notion creates the connection
+   in the [Notion developer portal](https://www.notion.so/profile/integrations).
+2. Name it, for example Postdot, and give it **Read content** only. Turn write
+   and comment access off.
+3. Open its **Configuration** tab and copy its token with **Show**.
+4. Share your pages with it: on each page, open the **•••** menu at the top,
+   scroll to **Add connections**, and select the connection you made. Repeat
+   for every page root the project may read. Pages inside a shared page come
+   along.
+5. Back in Studio, paste the token under **Paste the key here** and choose
+   **Connect Notion**. The field is encrypted on the way in: the Assistant
+   never sees it, and the page clears it once accepted.
+
+Never paste a token into a conversation message. Postdot cannot verify every
+permission of a pasted key, so keep it read-only as above. Notion answers with
+an error for a page that was not shared with the connection.
+
+## Choose pages
+
+After connecting, search under **Find a page by its title** and choose **Add**
+beside each page the project may read. The pages inside a chosen page come
+with it. Database rows and file contents inside a page are not read.
+
+Only the person who connected Notion can choose its pages. Studio says so to
+everyone else. Another project editor can replace or remove the connection,
+which queues the chosen pages for a fresh reading under the new access.
+
+Chosen pages read again every day, like other sources. A page that disappears
+fails on its own. The other pages keep reading.
+
+## When the access ends
+
+When Notion asks for approval again, the panel offers **Reconnect**, with the
+words **Notion asks for your approval again. Your pages and what was read of
+them stay.** Reconnect either way. The pages stay attached and are read again.
+You may also switch to the key method, or the other way round.
+
+## Disconnect
+
+Choose **Disconnect** beside the connection. The dialog says that Postdot
+erases what it read of the chosen pages and that the posts already written
+stay. Confirm with **Disconnect**. The copies go at once, including hidden
+ones.
+
+## Remove the access in Notion [#disconnect]
+
+The access itself still exists in Notion. Remove it there too:
+
+- Open **Open Notion** in the dialog, or
+  [notion.so/my-connections](https://www.notion.so/my-connections), and remove
+  the connection.
+- For a key, open the connection in the
+  [developer portal](https://www.notion.so/profile/integrations) and delete it
+  or unshare the pages.
+
+Postdot removes its own copy only.
+
+## Ask in a conversation
+
+You can also ask the Assistant or a bot of the project to connect Notion. The
+conversation shows a card with the same steps and fields. Type a key into the
+card, never into a message: the card sends it straight to the connection and
+clears it. Approval at Notion still happens in your browser.

@@ -1,0 +1,124 @@
+---
+title: Connect GitHub
+description: Let a project read selected GitHub.com repositories, privately, with a code or a read-only key.
+---
+
+A project can read private GitHub.com repositories through a connection. Only a
+signed-in project editor connects. Before you continue, know who will read what
+you add: every member of the project and every bot of the project can read the
+repositories you add from this connection. Choose only the repositories the
+project may use. Postdot only reads. GitHub Enterprise addresses are not
+supported.
+
+Grant read access to **Contents** and **Issues**. GitHub includes **Metadata**
+with them. Postdot refuses a key or an application that reports more than that.
+
+Open **What they read** on the **Assistant and bots** page of the project and
+choose **GitHub** under **Read only, for the whole team of** the project.
+
+## Connect with a code
+
+When an installation administrator has prepared a GitHub App (see below), the
+panel offers **Connect GitHub**. It asks for approval on GitHub and mints no
+token you could copy wrong.
+
+1. Choose **Connect GitHub**. Postdot shows a short code once, with the words
+   **Enter this code on GitHub.**
+2. Choose **Copy and open GitHub**, or open
+   [github.com/login/device](https://github.com/login/device) yourself.
+3. Enter the code, sign in to GitHub if asked, and approve the application.
+4. Come back to Studio. The panel says **Waiting for your approval on GitHub.**
+   while it waits, and continues on its own when GitHub answers.
+
+Use the code only in the browser you signed in with, and only for the flow you
+started. If the code expires, Postdot says so. Ask for another one.
+
+## Connect with a key
+
+A fine-grained personal access token works whether or not an application is
+prepared. Classic tokens are refused.
+
+1. Choose **Use a key**, then **Create a key on GitHub**. The page opens filled
+   in for Postdot: reading contents and issues.
+2. At **Repository access**, choose **Only select repositories** and select the
+   repositories the project may read (or the one repository at hand).
+3. Under **Permissions**, set **Contents** and **Issues** under **Repository
+   permissions** to **Read-only**. Leave the other permissions off.
+4. Choose **Generate token** and copy the token. GitHub shows it once.
+5. Back in Studio, paste it under **Paste the key here** and choose
+   **Connect GitHub**. The field is encrypted on the way in: the Assistant
+   never sees it, and the page clears it once accepted.
+
+Never paste a token into a conversation message. Postdot checks the permissions
+GitHub reports and refuses a key that can do more than read. For a fine-grained
+token GitHub may report no permission list. In that case Postdot cannot verify
+what the key may do, so make the key read-only as above and nothing wider.
+
+## Add repositories
+
+After connecting, search under **Find a repository** and choose **Add** beside
+each repository the project may read. Private repositories are listed first.
+A repository passes to the project as a whole: its documentation and code,
+releases and open issue titles, read again every day like other sources. Other
+project editors can add any repository the connection covers.
+
+If GitHub shows no repository, the key or application opens none. Choose some
+on GitHub, then come back. If a repository stops being reachable, its source
+says it was **Not found, or not among the repositories your key opens.** The
+other sources keep reading.
+
+## When the access ends
+
+Access is renewed on its own. When renewal fails for a while, Postdot keeps
+trying and the sources wait. When GitHub refuses the access for good, the
+connection asks to be connected again: the panel offers **Reconnect** or
+**Change key**, with the words **GitHub needs a new key. Your repositories and
+what was read of them stay.**
+
+Reconnect with either method, or with another GitHub account. The connection
+keeps its sources and copies, and each visible repository is read again at
+once. The person who reconnects becomes the person who holds the connection.
+Closing a pending sign-in leaves the current access alone.
+
+## Disconnect in Postdot
+
+Choose **Disconnect** beside the connection. The dialog says that Postdot
+erases what it read of the added repositories and that the posts already
+written stay. Confirm with **Disconnect**. The copies go at once, including
+hidden ones.
+
+## Remove the access on GitHub [#disconnect]
+
+The access itself still exists on GitHub. Remove it there too:
+
+- Open **Open GitHub** in the dialog, or
+  [github.com/settings/personal-access-tokens](https://github.com/settings/personal-access-tokens),
+  and delete or narrow the token.
+- For a code connection, open your GitHub **Settings → Applications** and
+  revoke the Postdot application there.
+
+Postdot removes its own copy only. It cannot cancel the access on GitHub for
+you, because that needs the secret of the application, which this flow never
+holds.
+
+## One-time setup by your administrator
+
+A code connection needs an application of your own on GitHub:
+
+1. Create a GitHub App at
+   [github.com/settings/apps/new](https://github.com/settings/apps/new), with
+   **Repository permissions** set to **Contents: Read-only** and
+   **Issues: Read-only**, and turn on **Device Flow**.
+2. An installation administrator saves the public **Client ID** of the app
+   with `postdot github settings <client-id>`, or through
+   `PUT /api/settings/github`.
+
+The client ID is public and is not a secret. Without it, editors connect with
+a key instead.
+
+## Ask in a conversation
+
+You can also ask the Assistant or a bot of the project to connect GitHub. The
+conversation shows a card with the same steps and fields. Type a key into the
+card, never into a message: the card sends it straight to the connection and
+clears it. Approval at GitHub still happens in your browser.
