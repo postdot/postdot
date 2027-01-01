@@ -74,6 +74,21 @@
     ],
     "common_add": "Add",
     "common_loading": "Loading…",
+    "loading_slow_message": "This is taking longer than usual.",
+    "loading_many_tabs_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Postdot is open in {c} tab. Close some of them to free connections.",
+                "countPlural=other": "Postdot is open in {c} tabs. Close some of them to free connections."
+            }
+        }
+    ],
     "common_back": "Back",
     "common_view_all": "View all",
     "common_try_again": "Try again",
@@ -6847,10 +6862,12 @@
     "source_error_private_message": "Postdot only reads public addresses.",
     "source_error_file_message": "This file is no longer in the library.",
     "source_error_unknown_message": "Postdot could not read it.",
+    "source_error_no_text_message": "This PDF has no text to read. It may be a scan or images only.",
     "source_error_address_message": "This is not the address of a site or a repository.",
     "source_error_exists_message": "This address is already in the list.",
     "source_error_limit_message": "This project has all the sources it can have.",
     "source_read_again_button": "Read again",
+    "source_read_in_postdot_button": "Read in Postdot",
     "source_open_site_button": "Open the site",
     "source_open_repository_button": "Open the repository",
     "source_removed_message": "{name} is removed.",
@@ -7217,12 +7234,13 @@
     "drive_waiting_message": "Choose your files on Google, in the other tab.",
     "drive_studio_message": "Google opens from Studio, in your browser. Come back here once your files are chosen.",
     "drive_reconnect_description": "Google asks for your approval again. Your files and what was read of them stay.",
-    "drive_files_description": "Add the files that are about {project}.",
+    "drive_files_description": "Files you choose on Google are added to {project} when you come back.",
     "drive_add_all_button": "Add all",
     "drive_choose_button": "Choose other files",
     "drive_other_person_message": "Only the person who connected Google Drive can choose its files.",
     "drive_file_gone_label": "No longer there",
     "drive_not_added_message": "Not added: {names}",
+    "drive_file_large_message": "Too large at {size}, against a limit of {limit}.",
     "drive_address_message": "Google needs Postdot to have an https address with a domain name. Yours is {address}.",
     "drive_application_button": "Google application",
     "drive_application_description": "Google asks for an application of your own. You create it once, for every project.",

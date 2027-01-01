@@ -76,6 +76,23 @@
     ],
     "common_add": "Dodaj",
     "common_loading": "Ładowanie…",
+    "loading_slow_message": "To trwa dłużej niż zwykle.",
+    "loading_many_tabs_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Postdot jest otwarty w {c} karcie. Zamknij część z nich, aby zwolnić połączenia.",
+                "countPlural=few": "Postdot jest otwarty w {c} kartach. Zamknij część z nich, aby zwolnić połączenia.",
+                "countPlural=many": "Postdot jest otwarty w {c} kartach. Zamknij część z nich, aby zwolnić połączenia.",
+                "countPlural=other": "Postdot jest otwarty w {c} kartach. Zamknij część z nich, aby zwolnić połączenia."
+            }
+        }
+    ],
     "common_back": "Z powrotem",
     "common_view_all": "Zobacz wszystkie",
     "common_try_again": "Spróbuj ponownie",
@@ -7043,10 +7060,12 @@
     "source_error_private_message": "Postdot czyta tylko publiczne adresy.",
     "source_error_file_message": "Tego pliku nie ma już w bibliotece.",
     "source_error_unknown_message": "Postdot nie mógł tego przeczytać.",
+    "source_error_no_text_message": "Ten plik PDF nie zawiera tekstu do odczytu. Może to być skan lub same obrazy.",
     "source_error_address_message": "To nie jest adres strony ani repozytorium.",
     "source_error_exists_message": "Ten adres jest już na liście.",
     "source_error_limit_message": "Ten projekt ma już wszystkie możliwe źródła.",
     "source_read_again_button": "Przeczytaj ponownie",
+    "source_read_in_postdot_button": "Czytaj w Postdot",
     "source_open_site_button": "Otwórz stronę",
     "source_open_repository_button": "Otwórz repozytorium",
     "source_removed_message": "Usunięto: {name}.",
@@ -7439,12 +7458,13 @@
     "drive_waiting_message": "Wybierz pliki w Google, na innej karcie.",
     "drive_studio_message": "Google otwiera się ze Studia w przeglądarce. Wróć tutaj po wybraniu plików.",
     "drive_reconnect_description": "Google ponownie prosi o Twoją zgodę. Twoje pliki i to, co z nich przeczytano, zostają.",
-    "drive_files_description": "Dodaj pliki dotyczące projektu {project}.",
+    "drive_files_description": "Pliki wybrane w Google zostaną dodane do {project} po powrocie.",
     "drive_add_all_button": "Dodaj wszystko",
     "drive_choose_button": "Wybierz inne pliki",
     "drive_other_person_message": "Pliki może wybrać tylko osoba, która połączyła Google Drive.",
     "drive_file_gone_label": "Już go nie ma",
     "drive_not_added_message": "Nie dodano: {names}",
+    "drive_file_large_message": "Plik jest za duży: {size}, przy limicie {limit}.",
     "drive_address_message": "Postdot potrzebuje adresu https z nazwą domeny, którego wymaga Google. Twój adres to {address}.",
     "drive_application_button": "Aplikacja Google",
     "drive_application_description": "Google wymaga własnej aplikacji. Tworzysz ją raz dla wszystkich projektów.",

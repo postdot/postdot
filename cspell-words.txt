@@ -323,3 +323,7 @@ igshid
 serviceworker
 domutils
 gpjh
+zephyrfinch
+uniquepage
+longcsv
+manypages

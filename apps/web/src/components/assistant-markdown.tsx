@@ -86,6 +86,14 @@ export function AssistantMarkdown({ text }: { readonly text: string }) {
                     () => (tree: MarkdownRoot) => fixSpaces(tree),
                 ]}
                 components={{
+                    // An answer or a reading copy sits under the page heading:
+                    // its own headings go one level down, never back to the top.
+                    h1: ({ children }) => <h2>{children}</h2>,
+                    h2: ({ children }) => <h3>{children}</h3>,
+                    h3: ({ children }) => <h4>{children}</h4>,
+                    h4: ({ children }) => <h5>{children}</h5>,
+                    h5: ({ children }) => <h6>{children}</h6>,
+                    h6: ({ children }) => <h6>{children}</h6>,
                     // A wide table scrolls on its own; the conversation never does.
                     table: ({ children }) => (
                         <div className="my-3 overflow-x-auto rounded-md bg-surface-raised">

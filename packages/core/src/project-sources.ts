@@ -71,6 +71,8 @@ export const projectSourceProblems = [
     'unreadable',
     /** There is nothing to read there. */
     'empty',
+    /** A PDF without text: a scan or images only. */
+    'no_text',
     /** Read in part: the source is too large. */
     'partial',
     /** Read in part: the sources of the project reached their limit. */
@@ -148,7 +150,7 @@ export const projectSourceLimits: ProjectSourceLimits = {
     maxArchiveExtractedBytes: 50 * 1024 * 1024,
     maxArchiveEntries: 10_000,
     maxArchiveEntryBytes: 2 * 1024 * 1024,
-    maxFileBytes: 10 * 1024 * 1024,
+    maxFileBytes: 50 * 1024 * 1024,
     maxNoteChars: 100_000,
     maxPageResponseBytes: 2 * 1024 * 1024,
     maxRedirects: 5,
@@ -163,6 +165,12 @@ export const projectSourceLimits: ProjectSourceLimits = {
     maxRepoReleases: 20,
     maxFailureReasonLength: 300,
 }
+
+/**
+ * Maximum bytes for a file sent as base64 in one request. The request body is
+ * not the place for a whole book: library and Drive files may be far larger.
+ */
+export const maxPastedFileBytes = 10 * 1024 * 1024
 
 export interface ProjectSource {
     readonly id: string

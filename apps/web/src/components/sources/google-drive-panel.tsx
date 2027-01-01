@@ -1,13 +1,14 @@
 // cspell:words googledrive enableapi apiid
 import googleDriveIcon from '@iconify-icons/simple-icons/googledrive'
 import { Icon } from '@iconify/react'
-import { projectServiceNames } from '@postdot/core'
+import { projectServiceNames, projectSourceLimits } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
 import { Input } from '@postdot/ui/components/input'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useState, type ReactNode } from 'react'
 
 import { CopyableSecretBox } from '@/components/secret-box'
+import { SlowLoading } from '@/components/slow-loading'
 import {
     ApprovalButton,
     Outside,
@@ -24,6 +25,8 @@ import {
 } from '@/components/sources/service-parts'
 import { api, ApiError } from '@/lib/api'
 import { useDashboardGlobal, useDashboardUserId } from '@/lib/dashboard-context'
+import { formatBytes } from '@/lib/format'
+import { useLanguage } from '@/lib/i18n'
 import { projectQueryKeys } from '@/lib/project-query-keys'
 import type { ProjectSourceRow } from '@/lib/sources'
 import { withFixedSpaces } from '@/lib/typography'
@@ -126,7 +129,7 @@ export function GoogleDriveConnect({
     )
 }
 
-/** The files chosen at Google, last time it was open; a press adds one, or all of them. */
+/** Files chosen at Google are added on the return; a press adds one that could not be. */
 export function GoogleDriveFiles({
     connection,
     sources,
@@ -137,6 +140,7 @@ export function GoogleDriveFiles({
     readonly onChanged: () => Promise<unknown>
 }) {
     const project = useServiceProject()
+    const { locale } = useLanguage()
     const mine = useDashboardUserId() === connection.connectedBy
     const [adding, setAdding] = useState(false)
     const [problem, setProblem] = useState<string | null>(null)
@@ -195,9 +199,7 @@ export function GoogleDriveFiles({
         <div className="space-y-3">
             {trouble === null ? null : <Problem>{trouble}</Problem>}
             {found.isPending ? (
-                <p role="status" className="text-sm text-muted-foreground">
-                    {m.common_loading()}
-                </p>
+                <SlowLoading />
             ) : found.isError ? (
                 <Problem onRetry={() => void found.refetch()}>
                     {serviceRefusal(service, found.error)}
@@ -208,7 +210,7 @@ export function GoogleDriveFiles({
                         {withFixedSpaces(m.drive_files_description({ project: project.name }))}
                     </p>
                     <ul className="-mx-4 max-h-80 overflow-y-auto">
-                        {files.map(({ id, title, address, problem }) => (
+                        {files.map(({ id, title, address, size, problem }) => (
                             <li key={id} className="flex min-h-11 items-center gap-2 px-4 py-1">
                                 <span className="min-w-0 truncate text-sm">
                                     <bdi>{title ?? m.drive_file_gone_label()}</bdi>
@@ -227,7 +229,15 @@ export function GoogleDriveFiles({
                                         <span className="px-3 text-[13px] text-muted-foreground">
                                             {problem === null
                                                 ? m.service_added_label()
-                                                : m.source_error_unsupported_message()}
+                                                : problem === 'too_large' && size !== null
+                                                  ? m.drive_file_large_message({
+                                                        size: formatBytes(size, locale),
+                                                        limit: formatBytes(
+                                                            projectSourceLimits.maxFileBytes,
+                                                            locale
+                                                        ),
+                                                    })
+                                                  : m.source_error_unsupported_message()}
                                         </span>
                                     )}
                                 </span>
@@ -294,12 +304,7 @@ function Application({ onDone }: { readonly onDone: () => void }) {
     const [secret, setSecret] = useState('')
     const [pending, setPending] = useState(false)
     const [problem, setProblem] = useState<string | null>(null)
-    if (settings.isPending)
-        return (
-            <p role="status" className="text-sm text-muted-foreground">
-                {m.common_loading()}
-            </p>
-        )
+    if (settings.isPending) return <SlowLoading />
     if (settings.isError)
         return (
             <Problem onRetry={() => void settings.refetch()}>

@@ -74,6 +74,21 @@
     ],
     "common_add": "추가",
     "common_loading": "불러오는 중…",
+    "loading_slow_message": "평소보다 시간이 더 걸리고 있습니다.",
+    "loading_many_tabs_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Postdot이 {c}개 탭에서 열려 있습니다. 일부 탭을 닫아 연결을 확보하세요.",
+                "countPlural=other": "Postdot이 {c}개 탭에서 열려 있습니다. 일부 탭을 닫아 연결을 확보하세요."
+            }
+        }
+    ],
     "common_back": "뒤로",
     "common_view_all": "모두 보기",
     "common_try_again": "다시 시도",
@@ -6841,10 +6856,12 @@
     "source_error_private_message": "Postdot은 공개 주소만 읽습니다.",
     "source_error_file_message": "이 파일은 더 이상 라이브러리에 없습니다.",
     "source_error_unknown_message": "Postdot이 읽지 못했습니다.",
+    "source_error_no_text_message": "이 PDF에는 읽을 텍스트가 없습니다. 스캔본이거나 이미지만 포함되어 있을 수 있습니다.",
     "source_error_address_message": "사이트나 저장소의 주소가 아닙니다.",
     "source_error_exists_message": "이미 목록에 있는 주소입니다.",
     "source_error_limit_message": "이 프로젝트의 소스가 한도에 도달했습니다.",
     "source_read_again_button": "다시 읽기",
+    "source_read_in_postdot_button": "Postdot에서 읽기",
     "source_open_site_button": "사이트 열기",
     "source_open_repository_button": "저장소 열기",
     "source_removed_message": "{name} 항목을 뺐습니다.",
@@ -7211,12 +7228,13 @@
     "drive_waiting_message": "다른 탭의 Google에서 파일을 선택하세요.",
     "drive_studio_message": "Google이 Studio에서 브라우저로 열립니다. 파일을 선택한 후 여기로 돌아오세요.",
     "drive_reconnect_description": "Google에서 다시 동의를 요청합니다. 파일과 파일에서 읽은 내용은 그대로 유지됩니다.",
-    "drive_files_description": "{project}에 관한 파일을 추가하세요.",
+    "drive_files_description": "Google에서 선택한 파일은 돌아오면 {project}에 추가됩니다.",
     "drive_add_all_button": "모두 추가",
     "drive_choose_button": "다른 파일 선택",
     "drive_other_person_message": "Google Drive를 연결한 사람만 파일을 선택할 수 있습니다.",
     "drive_file_gone_label": "더 이상 없음",
     "drive_not_added_message": "추가되지 않음: {names}",
+    "drive_file_large_message": "파일 크기가 {size}입니다. 한도 {limit}를 초과합니다.",
     "drive_address_message": "Google에서는 Postdot에 도메인 이름이 포함된 https 주소를 요구합니다. 사용 중인 주소는 {address}입니다.",
     "drive_application_button": "Google 애플리케이션",
     "drive_application_description": "Google에서는 직접 만든 애플리케이션이 필요합니다. 모든 프로젝트에 사용할 수 있도록 한 번만 만드세요.",

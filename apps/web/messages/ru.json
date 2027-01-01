@@ -76,6 +76,23 @@
     ],
     "common_add": "Добавить",
     "common_loading": "Загрузка…",
+    "loading_slow_message": "Это занимает больше времени, чем обычно.",
+    "loading_many_tabs_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Postdot открыт в {c} вкладке. Закройте лишние, чтобы освободить подключения.",
+                "countPlural=few": "Postdot открыт в {c} вкладках. Закройте лишние, чтобы освободить подключения.",
+                "countPlural=many": "Postdot открыт в {c} вкладках. Закройте лишние, чтобы освободить подключения.",
+                "countPlural=other": "Postdot открыт в {c} вкладках. Закройте лишние, чтобы освободить подключения."
+            }
+        }
+    ],
     "common_back": "Назад",
     "common_view_all": "Показать все",
     "common_try_again": "Попробовать снова",
@@ -7043,10 +7060,12 @@
     "source_error_private_message": "Postdot читает только публичные адреса.",
     "source_error_file_message": "Этого файла больше нет в библиотеке.",
     "source_error_unknown_message": "Postdot не смог это прочитать.",
+    "source_error_no_text_message": "В этом PDF нет текста для чтения. Возможно, это скан или файл только с изображениями.",
     "source_error_address_message": "Это не адрес сайта или репозитория.",
     "source_error_exists_message": "Этот адрес уже есть в списке.",
     "source_error_limit_message": "У проекта уже предельное число источников.",
     "source_read_again_button": "Перечитать",
+    "source_read_in_postdot_button": "Читать в Postdot",
     "source_open_site_button": "Открыть сайт",
     "source_open_repository_button": "Открыть репозиторий",
     "source_removed_message": "Источник «{name}» убран.",
@@ -7439,12 +7458,13 @@
     "drive_waiting_message": "В другой вкладке выберите файлы в Google.",
     "drive_studio_message": "Google открывается из Studio в вашем браузере. Вернитесь сюда, когда выберете файлы.",
     "drive_reconnect_description": "Google снова запрашивает разрешение. Ваши файлы и прочитанные из них данные сохранятся.",
-    "drive_files_description": "Добавьте файлы о проекте {project}.",
+    "drive_files_description": "Выбранные в Google файлы добавятся в {project}, когда вы вернётесь.",
     "drive_add_all_button": "Добавить все",
     "drive_choose_button": "Выбрать другие файлы",
     "drive_other_person_message": "Файлы может выбрать только тот, кто подключил Google Drive.",
     "drive_file_gone_label": "Больше нет",
     "drive_not_added_message": "Не добавлены: {names}",
+    "drive_file_large_message": "Размер файла {size} превышает лимит {limit}.",
     "drive_address_message": "Google требует, чтобы у Postdot был адрес HTTPS с доменным именем. Ваш адрес: {address}.",
     "drive_application_button": "Приложение Google",
     "drive_application_description": "Google требует ваше приложение. Создайте его один раз и используйте во всех проектах.",

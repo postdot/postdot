@@ -43,6 +43,7 @@ import { NotionIcon, NotionPanel } from '@/components/sources/notion-panel'
 import { PrivateMark, serviceNames, type ServiceId } from '@/components/sources/service-parts'
 import { SlackIcon, SlackPanel } from '@/components/sources/slack-panel'
 import { SourceIcon } from '@/components/sources/source-icon'
+import { SourceDocumentView } from '@/components/sources/source-pages'
 import { api, formatApiError } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
 import { botWords } from '@/lib/dots'
@@ -86,12 +87,19 @@ export function ProjectSources({
     sourceId,
     service,
     refused,
+    documentId,
+    documentOffset,
+    documentLength,
 }: {
     readonly sourceId: string | undefined
     /** The service to open at first: the person comes back from its page. */
     readonly service: ServiceId | undefined
     /** Why its page sent them back without a connection. */
     readonly refused: string | undefined
+    /** A document to read inside Postdot, from a citation or the list below. */
+    readonly documentId: string | undefined
+    readonly documentOffset: number | undefined
+    readonly documentLength: number | undefined
 }) {
     useLanguage()
     const { project, access } = useProjectDashboard()
@@ -187,6 +195,9 @@ export function ProjectSources({
                 <SourceView
                     key={shown.id}
                     source={shown}
+                    citedDocumentId={documentId}
+                    citedOffset={documentOffset}
+                    citedLength={documentLength}
                     problem={problem}
                     {...actions(shown)}
                     onOurs={ours => act(() => api.setProjectSourceOurs(project.id, shown.id, ours))}
@@ -805,6 +816,9 @@ function WholeOrPage({
 function SourceView({
     source,
     problem,
+    citedDocumentId,
+    citedOffset,
+    citedLength,
     canManage,
     onRead,
     onRename,
@@ -814,6 +828,9 @@ function SourceView({
 }: SourceActions & {
     readonly source: ProjectSourceRow
     readonly problem: string | null
+    readonly citedDocumentId: string | undefined
+    readonly citedOffset: number | undefined
+    readonly citedLength: number | undefined
     readonly onOurs: (ours: boolean) => Promise<boolean>
     readonly onWrite: (text: string) => Promise<boolean>
 }) {
@@ -822,6 +839,17 @@ function SourceView({
     const { enabled } = useAssistantWorkspace()
     const [renaming, setRenaming] = useState(false)
     const [saving, setSaving] = useState(false)
+    const [openDocumentId, setOpenDocumentId] = useState<string | undefined>(citedDocumentId)
+    const [citation, setCitation] = useState<{
+        readonly offset?: number
+        readonly length?: number
+    } | null>(citedDocumentId === undefined ? null : { offset: citedOffset, length: citedLength })
+    useEffect(() => {
+        setOpenDocumentId(citedDocumentId)
+        setCitation(
+            citedDocumentId === undefined ? null : { offset: citedOffset, length: citedLength }
+        )
+    }, [citedDocumentId, citedOffset, citedLength])
     const switchId = useId()
     const place = sourcePlaceLabel(source)
     const detail = useQuery({
@@ -923,6 +951,27 @@ function SourceView({
                     </p>
                 </div>
             ) : null}
+            {openDocumentId === undefined ? null : (
+                <SourceDocumentView
+                    key={`${openDocumentId}:${citation?.offset ?? ''}:${citation?.length ?? ''}`}
+                    projectId={project.id}
+                    sourceId={source.id}
+                    documentId={openDocumentId}
+                    title={documentTitle(
+                        documents.find(document => document.id === openDocumentId) ?? {
+                            path: '',
+                            title: source.name,
+                        }
+                    )}
+                    {...(citation?.offset === undefined
+                        ? {}
+                        : { offset: citation.offset, length: citation.length })}
+                    onClose={() => {
+                        setOpenDocumentId(undefined)
+                        setCitation(null)
+                    }}
+                />
+            )}
             {source.kind === 'note' ? (
                 detail.data === undefined ? null : (
                     <NoteText
@@ -934,7 +983,7 @@ function SourceView({
                 )
             ) : detail.isPending && source.documentCount > 0 ? (
                 <SettingsLoadingState label={m.common_loading()} />
-            ) : documents.length > 0 && source.kind !== 'file' ? (
+            ) : documents.length > 0 ? (
                 <section aria-labelledby={`${switchId}-pages`} className="space-y-2">
                     <h3
                         id={`${switchId}-pages`}
@@ -943,23 +992,68 @@ function SourceView({
                     </h3>
                     <SettingsCard>
                         <ul lang={locale}>
-                            {documents.map(document => (
-                                <li key={document.id}>
-                                    <a
-                                        href={document.address}
-                                        target="_blank"
-                                        rel="noopener noreferrer nofollow"
-                                        className="flex min-h-10 items-center justify-between gap-4 px-4 py-2 text-sm outline-none hover:bg-surface-hover focus-visible:bg-surface-hover">
-                                        <bdi className="min-w-0 break-words">
-                                            {documentTitle(document)}
-                                        </bdi>
-                                        <ArrowRightUpIcon
-                                            aria-hidden="true"
-                                            className="size-4 shrink-0 text-muted-foreground rtl:-scale-x-100"
-                                        />
-                                    </a>
-                                </li>
-                            ))}
+                            {documents.map(document => {
+                                const inside =
+                                    source.connectionId !== null || source.kind === 'file'
+                                const outside = /^https?:\/\//u.test(document.address)
+                                return (
+                                    <li key={document.id}>
+                                        {inside ? (
+                                            <div
+                                                className={cn(
+                                                    'flex min-h-10 items-center gap-4 px-4 py-2 text-sm',
+                                                    openDocumentId === document.id &&
+                                                        'bg-surface-hover'
+                                                )}>
+                                                <button
+                                                    type="button"
+                                                    aria-label={`${m.source_read_in_postdot_button()}, ${documentTitle(document)}, ${source.name}`}
+                                                    aria-current={
+                                                        openDocumentId === document.id
+                                                            ? true
+                                                            : undefined
+                                                    }
+                                                    onClick={() => {
+                                                        setCitation(null)
+                                                        setOpenDocumentId(document.id)
+                                                    }}
+                                                    className="min-w-0 flex-1 cursor-pointer text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                                                    <bdi className="break-words">
+                                                        {documentTitle(document)}
+                                                    </bdi>
+                                                </button>
+                                                {outside ? (
+                                                    <a
+                                                        href={document.address}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer nofollow"
+                                                        aria-label={`${m.media_open_action()}, ${documentTitle(document)}, ${source.name}`}
+                                                        className="grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground outline-none hover:bg-surface-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+                                                        <ArrowRightUpIcon
+                                                            aria-hidden="true"
+                                                            className="size-4 shrink-0 rtl:-scale-x-100"
+                                                        />
+                                                    </a>
+                                                ) : null}
+                                            </div>
+                                        ) : (
+                                            <a
+                                                href={document.address}
+                                                target="_blank"
+                                                rel="noopener noreferrer nofollow"
+                                                className="flex min-h-10 items-center justify-between gap-4 px-4 py-2 text-sm outline-none hover:bg-surface-hover focus-visible:bg-surface-hover">
+                                                <bdi className="min-w-0 break-words">
+                                                    {documentTitle(document)}
+                                                </bdi>
+                                                <ArrowRightUpIcon
+                                                    aria-hidden="true"
+                                                    className="size-4 shrink-0 text-muted-foreground rtl:-scale-x-100"
+                                                />
+                                            </a>
+                                        )}
+                                    </li>
+                                )
+                            })}
                         </ul>
                     </SettingsCard>
                 </section>

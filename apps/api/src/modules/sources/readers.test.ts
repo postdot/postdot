@@ -338,11 +338,30 @@ describe('source readers', () => {
 
     test('reads text, CSV, and PDF files from the media library and refuses oversized or binary files', async () => {
         const minimalPdf = makePdf()
+        const paragraph =
+            'The orchard opens to local families with children on Friday afternoon. '.repeat(12)
+        const longText = [
+            ...Array.from({ length: 139 }, () => paragraph),
+            `${paragraph} zephyrfinch`,
+        ].join('\n\n')
+        const longCsv =
+            'item,price\n' + Array.from({ length: 6_000 }, (_, i) => `Ticket ${i},${i}`).join('\n')
+        const manyPages = makePdf(
+            Array.from(
+                { length: 12 },
+                (_, i) => `uniquepage${i + 1} ${'Some words about compost and mulch. '.repeat(220)}`
+            )
+        )
         const objects = new Map<string, Uint8Array>([
             ['obj-csv', new TextEncoder().encode('item,price\nTicket,12\n')],
             ['obj-pdf', minimalPdf],
             ['obj-big', new TextEncoder().encode('x'.repeat(5_000))],
             ['obj-png', new Uint8Array([0x89, 0x50, 0x4e, 0x47])],
+            ['obj-long', new TextEncoder().encode(longText)],
+            ['obj-longcsv', new TextEncoder().encode(longCsv)],
+            ['obj-manypages', manyPages],
+            ['obj-scan', makePdf([''])],
+            ['obj-huge', new TextEncoder().encode('x'.repeat(11 * 1024 * 1024))],
         ])
         const fakeMediaStore = {
             async open(key: string) {
@@ -425,6 +444,73 @@ describe('source readers', () => {
                 newId: () => 'd-big',
             })
         ).rejects.toMatchObject({ code: 'too_large' })
+
+        const fromLibrary = (
+            filename: string,
+            contentType: string,
+            objectKey: string,
+            byteSize: number,
+            limits: typeof projectSourceLimits = projectSourceLimits
+        ) =>
+            readFileSource({
+                projectId: 'p1',
+                sourceId: 's-long',
+                mediaAssetId: 'a-long',
+                subjectId: 'u1',
+                mediaAssets: makeMediaAssets(filename, contentType, objectKey, byteSize),
+                mediaStore: fakeMediaStore,
+                limits,
+                newId: () => 'd-long',
+            })
+
+        // A long text file is read whole, in parts within the per-document limit.
+        const longRes = await fromLibrary('guide.txt', 'text/plain', 'obj-long', longText.length)
+        expect(longRes.partial).toBe(false)
+        expect(longRes.documents.length).toBeGreaterThanOrEqual(3)
+        expect(longRes.documents.every(doc => doc.body.length <= 40_000)).toBe(true)
+        expect(longRes.documents.map(doc => doc.body).join('\n')).toContain('zephyrfinch')
+        expect(longRes.documents[1]?.path).toBe('guide.txt#part-0002')
+        expect(longRes.documents[1]?.title).toBe('guide.txt, part 2')
+
+        // Beyond the per-source limit the file is read in part, and says so.
+        const cutRes = await fromLibrary('guide.txt', 'text/plain', 'obj-long', longText.length, {
+            ...projectSourceLimits,
+            maxCharsPerSource: 50_000,
+        })
+        expect(cutRes.partial).toBe(true)
+        expect(cutRes.documents.reduce((sum, doc) => sum + doc.body.length, 0)).toBeLessThanOrEqual(
+            50_000
+        )
+        expect(cutRes.documents.map(doc => doc.body).join('\n')).not.toContain('zephyrfinch')
+
+        // Rows keep their header at the top of every part.
+        const csvLong = await fromLibrary('prices.csv', 'text/csv', 'obj-longcsv', longCsv.length)
+        expect(csvLong.documents.length).toBeGreaterThanOrEqual(2)
+        expect(csvLong.documents.every(doc => doc.body.startsWith('item,price'))).toBe(true)
+        expect(csvLong.documents[1]?.title).toMatch(/rows \d+-\d+/u)
+
+        // A many-page PDF is cut by page ranges that name their pages.
+        const pdfLong = await fromLibrary(
+            'book.pdf',
+            'application/pdf',
+            'obj-manypages',
+            manyPages.byteLength
+        )
+        expect(pdfLong.partial).toBe(false)
+        expect(pdfLong.documents.some(doc => /pages \d+-\d+/u.test(doc.title))).toBe(true)
+        expect(pdfLong.documents.map(doc => doc.body).join('\n')).toContain('uniquepage12')
+
+        // A PDF without text says it is a scan, plainly.
+        await expect(
+            fromLibrary('scan.pdf', 'application/pdf', 'obj-scan', 10)
+        ).rejects.toMatchObject({ code: 'no_text' })
+
+        // Over the old 10 MB limit a library file is still read.
+        const huge = await fromLibrary('huge.txt', 'text/plain', 'obj-huge', 11 * 1024 * 1024)
+        expect(huge.partial).toBe(true)
+        expect(huge.documents.reduce((sum, doc) => sum + doc.body.length, 0)).toBeLessThanOrEqual(
+            projectSourceLimits.maxCharsPerSource
+        )
 
         await expect(
             readFileSource({

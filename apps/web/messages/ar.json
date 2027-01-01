@@ -78,6 +78,25 @@
     ],
     "common_add": "إضافة",
     "common_loading": "جارٍ التحميل…",
+    "loading_slow_message": "يستغرق هذا وقتًا أطول من المعتاد.",
+    "loading_many_tabs_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=zero": "Postdot مفتوح في {c} علامة تبويب. أغلق بعضها لتحرير الاتصالات.",
+                "countPlural=one": "Postdot مفتوح في {c} علامة تبويب. أغلق بعضها لتحرير الاتصالات.",
+                "countPlural=two": "Postdot مفتوح في {c} علامتين تبويب. أغلق بعضها لتحرير الاتصالات.",
+                "countPlural=few": "Postdot مفتوح في {c} علامات تبويب. أغلق بعضها لتحرير الاتصالات.",
+                "countPlural=many": "Postdot مفتوح في {c} علامة تبويب. أغلق بعضها لتحرير الاتصالات.",
+                "countPlural=other": "Postdot مفتوح في {c} علامات تبويب. أغلق بعضها لتحرير الاتصالات."
+            }
+        }
+    ],
     "common_back": "رجوع",
     "common_view_all": "عرض الكل",
     "common_try_again": "حاول مرة أخرى",
@@ -7239,10 +7258,12 @@
     "source_error_private_message": "لا يقرأ Postdot إلا العناوين العامة.",
     "source_error_file_message": "لم يعد هذا الملف في المكتبة.",
     "source_error_unknown_message": "تعذّر على Postdot قراءته.",
+    "source_error_no_text_message": "لا يحتوي ملف PDF هذا على نص للقراءة. قد يكون مسحًا ضوئيًا أو صورًا فقط.",
     "source_error_address_message": "هذا ليس عنوان موقع أو مستودع.",
     "source_error_exists_message": "هذا العنوان موجود في القائمة.",
     "source_error_limit_message": "بلغ هذا المشروع الحد الأقصى من المصادر.",
     "source_read_again_button": "إعادة القراءة",
+    "source_read_in_postdot_button": "قراءة في Postdot",
     "source_open_site_button": "فتح الموقع",
     "source_open_repository_button": "فتح المستودع",
     "source_removed_message": "أُزيل {name}.",
@@ -7661,12 +7682,13 @@
     "drive_waiting_message": "اختر ملفاتك على Google، في علامة التبويب الأخرى.",
     "drive_studio_message": "يفتح Google من Studio في متصفحك. عُد إلى هنا بعد اختيار ملفاتك.",
     "drive_reconnect_description": "يطلب Google موافقتك مرة أخرى. تبقى ملفاتك وما قُرئ منها كما هي.",
-    "drive_files_description": "أضف الملفات التي تتحدث عن {project}.",
+    "drive_files_description": "تُضاف الملفات التي تختارها على Google إلى {project} عند عودتك.",
     "drive_add_all_button": "إضافة الكل",
     "drive_choose_button": "اختيار ملفات أخرى",
     "drive_other_person_message": "لا يستطيع اختيار ملفاته إلا من ربط Google Drive.",
     "drive_file_gone_label": "لم يعد موجودًا",
     "drive_not_added_message": "لم يُضف: {names}",
+    "drive_file_large_message": "الحجم {size} أكبر من الحد المسموح به {limit}.",
     "drive_address_message": "يطلب Google أن يكون عنوان Postdot بصيغة https ومعه اسم نطاق. عنوانك هو {address}.",
     "drive_application_button": "تطبيق Google",
     "drive_application_description": "يطلب Google تطبيقًا خاصًا بك. تنشئه مرة واحدة لجميع المشاريع.",

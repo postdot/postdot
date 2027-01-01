@@ -74,6 +74,21 @@
     ],
     "common_add": "เพิ่ม",
     "common_loading": "กำลังโหลด…",
+    "loading_slow_message": "ใช้เวลานานกว่าปกติ",
+    "loading_many_tabs_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Postdot เปิดอยู่ใน {c} แท็บ ปิดบางแท็บเพื่อให้มีการเชื่อมต่อว่างมากขึ้น",
+                "countPlural=other": "Postdot เปิดอยู่ใน {c} แท็บ ปิดบางแท็บเพื่อให้มีการเชื่อมต่อว่างมากขึ้น"
+            }
+        }
+    ],
     "common_back": "ย้อนกลับ",
     "common_view_all": "ดูทั้งหมด",
     "common_try_again": "ลองอีกครั้ง",
@@ -6841,10 +6856,12 @@
     "source_error_private_message": "Postdot อ่านเฉพาะที่อยู่สาธารณะ",
     "source_error_file_message": "ไฟล์นี้ไม่อยู่ในคลังแล้ว",
     "source_error_unknown_message": "Postdot อ่านไม่ได้",
+    "source_error_no_text_message": "PDF นี้ไม่มีข้อความให้อ่าน อาจเป็นไฟล์สแกนหรือมีแต่รูปภาพเท่านั้น",
     "source_error_address_message": "นี่ไม่ใช่ที่อยู่ของเว็บไซต์หรือที่เก็บโค้ด",
     "source_error_exists_message": "ที่อยู่นี้อยู่ในรายการแล้ว",
     "source_error_limit_message": "แหล่งข้อมูลของโปรเจกต์นี้ถึงขีดจำกัดแล้ว",
     "source_read_again_button": "อ่านซ้ำ",
+    "source_read_in_postdot_button": "อ่านใน Postdot",
     "source_open_site_button": "เปิดเว็บไซต์",
     "source_open_repository_button": "เปิดที่เก็บโค้ด",
     "source_removed_message": "นำ {name} ออกแล้ว",
@@ -7211,12 +7228,13 @@
     "drive_waiting_message": "เลือกไฟล์บน Google ในอีกแท็บหนึ่ง",
     "drive_studio_message": "Google จะเปิดจาก Studio ในเบราว์เซอร์ของคุณ กลับมาที่นี่เมื่อเลือกไฟล์เสร็จแล้ว",
     "drive_reconnect_description": "Google ขออนุญาตจากคุณอีกครั้ง ไฟล์ของคุณและข้อมูลที่อ่านจากไฟล์เหล่านั้นยังคงอยู่",
-    "drive_files_description": "เพิ่มไฟล์ที่เกี่ยวข้องกับ {project}",
+    "drive_files_description": "ไฟล์ที่เลือกบน Google จะถูกเพิ่มใน {project} เมื่อกลับมา",
     "drive_add_all_button": "เพิ่มทั้งหมด",
     "drive_choose_button": "เลือกไฟล์อื่น",
     "drive_other_person_message": "เฉพาะคนที่เชื่อมต่อ Google Drive เท่านั้นที่เลือกไฟล์ได้",
     "drive_file_gone_label": "ไม่มีแล้ว",
     "drive_not_added_message": "ไม่ได้เพิ่ม: {names}",
+    "drive_file_large_message": "ไฟล์มีขนาด {size} ซึ่งเกินขีดจำกัด {limit}",
     "drive_address_message": "Google กำหนดว่า Postdot ต้องมีที่อยู่ https ที่มีชื่อโดเมน ที่อยู่ของคุณคือ {address}",
     "drive_application_button": "แอปพลิเคชัน Google",
     "drive_application_description": "Google กำหนดให้ใช้แอปพลิเคชันของคุณเอง สร้างครั้งเดียว ใช้ได้กับทุกโปรเจกต์",

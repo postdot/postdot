@@ -22,7 +22,11 @@ import {
 import { isLocalOrPrivateHost } from '@postdot/core/server-url'
 
 import { checkMethodText } from '../methods/methods'
-import { readFileText } from '../sources/file-reader'
+import {
+    readFileDocuments,
+    splitFileTextDocuments,
+    type FileDocumentPart,
+} from '../sources/file-reader'
 import { normalizePublicSourceUrl } from '../sources/source-http'
 
 /**
@@ -43,7 +47,8 @@ export type PreparedSource =
           readonly row: ProjectArchiveSourceRow
           readonly address: string | null
           readonly noteText?: string
-          readonly fileText?: string
+          readonly fileDocuments?: readonly FileDocumentPart[]
+          readonly filePartial?: boolean
           readonly ours: boolean
       }
     | { readonly action: 'private' }
@@ -363,12 +368,22 @@ export async function prepareArchiveReading(input: {
                 const asset = mediaAssetById.get(row.media_asset_id)
                 const filename =
                     asset?.original_filename ?? entry.name.slice(entry.name.lastIndexOf('/') + 1)
-                const text = await readFileText(filename, '', entry.bytes)
+                const read = await readFileDocuments(
+                    filename,
+                    '',
+                    entry.bytes,
+                    projectSourceLimits,
+                    {
+                        path: filename,
+                        title: filename,
+                    }
+                )
                 sources.push({
                     action: 'create',
                     row,
                     address: null,
-                    fileText: text.slice(0, projectSourceLimits.maxCharsPerSource),
+                    fileDocuments: read.documents,
+                    filePartial: read.partial,
                     ours,
                 })
             } catch {
@@ -386,7 +401,26 @@ export async function prepareArchiveReading(input: {
             unavailable()
             continue
         }
-        sources.push({ action: 'create', row, address: null, fileText, ours })
+        try {
+            const read = splitFileTextDocuments(fileText, row.name, projectSourceLimits, {
+                path: 'file.md',
+                title: row.name.trim(),
+            })
+            if (read.documents.length === 0) {
+                unavailable()
+                continue
+            }
+            sources.push({
+                action: 'create',
+                row,
+                address: null,
+                fileDocuments: read.documents,
+                filePartial: read.partial,
+                ours,
+            })
+        } catch {
+            unavailable()
+        }
     }
 
     const methods: PreparedMethod[] = []

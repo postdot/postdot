@@ -195,6 +195,7 @@ export function createSourceRuntime(options: SourceRuntimeOptions) {
                 mediaStore: options.mediaStore,
                 limits,
                 newId,
+                signal,
             })
             const documents = await enforceProjectCeilings(source, read.documents)
             await options.store.replaceDocuments({

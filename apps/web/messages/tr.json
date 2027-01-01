@@ -74,6 +74,21 @@
     ],
     "common_add": "Ekle",
     "common_loading": "Yükleniyor…",
+    "loading_slow_message": "Bu işlem her zamankinden daha uzun sürüyor.",
+    "loading_many_tabs_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Postdot {c} sekmede açık. Bağlantıları boşaltmak için başka sekmeleri kapatın.",
+                "countPlural=other": "Postdot {c} sekmede açık. Bağlantıları boşaltmak için bazılarını kapatın."
+            }
+        }
+    ],
     "common_back": "Geri",
     "common_view_all": "Tümünü gör",
     "common_try_again": "Yeniden dene",
@@ -6847,10 +6862,12 @@
     "source_error_private_message": "Postdot yalnızca herkese açık adresleri okur.",
     "source_error_file_message": "Bu dosya artık kitaplıkta değil.",
     "source_error_unknown_message": "Postdot bunu okuyamadı.",
+    "source_error_no_text_message": "Bu PDF dosyasında okunacak metin yok. Taranmış bir belge olabilir veya yalnızca görsellerden oluşabilir.",
     "source_error_address_message": "Bu, bir sitenin veya deponun adresi değil.",
     "source_error_exists_message": "Bu adres zaten listede.",
     "source_error_limit_message": "Bu projenin kaynakları sınıra ulaştı.",
     "source_read_again_button": "Yeniden oku",
+    "source_read_in_postdot_button": "Postdot’ta oku",
     "source_open_site_button": "Siteyi aç",
     "source_open_repository_button": "Depoyu aç",
     "source_removed_message": "{name} kaldırıldı.",
@@ -7217,12 +7234,13 @@
     "drive_waiting_message": "Dosyalarınızı diğer sekmede, Google üzerinden seçin.",
     "drive_studio_message": "Google, tarayıcınızda Studio’dan açılır. Dosyalarınızı seçtikten sonra buraya dönün.",
     "drive_reconnect_description": "Google sizden yeniden onay ister. Dosyalarınız ve bunlardan okunan bilgiler kalır.",
-    "drive_files_description": "{project} ile ilgili dosyaları ekleyin.",
+    "drive_files_description": "Google’da seçtiğiniz dosyalar geri döndüğünüzde {project} projesine eklenir.",
     "drive_add_all_button": "Tümünü ekle",
     "drive_choose_button": "Başka dosyalar seç",
     "drive_other_person_message": "Dosyaları yalnızca Google Drive’ı bağlayan kişi seçebilir.",
     "drive_file_gone_label": "Artık mevcut değil",
     "drive_not_added_message": "Eklenmedi: {names}",
+    "drive_file_large_message": "Dosya {size} boyutunda, {limit} sınırını aşıyor.",
     "drive_address_message": "Google, Postdot için alan adı içeren bir https adresi gerektirir. Sizin adresiniz {address}.",
     "drive_application_button": "Google uygulaması",
     "drive_application_description": "Google, size ait bir uygulama ister. Tüm projeler için bunu yalnızca bir kez oluşturursunuz.",

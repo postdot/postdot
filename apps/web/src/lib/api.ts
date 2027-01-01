@@ -1602,6 +1602,16 @@ export const api = {
         return unwrap(await client.api.projects({ projectId }).sources({ sourceId }).get())
     },
 
+    async getProjectSourceDocument(projectId: string, sourceId: string, documentId: string) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .sources({ sourceId })
+                .documents({ documentId })
+                .get()
+        )
+    },
+
     async createProjectSource(
         projectId: string,
         input: {

@@ -1,4 +1,5 @@
 import type { SourcePage } from '@postdot/core'
+import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Linking, Pressable, Text, View } from 'react-native'
 
@@ -12,6 +13,7 @@ import { SourceMark } from '../project/SourceMark'
 /** One quiet line under an answer: the pages it stands on, opened in place. */
 export function SourcePages({ pages }: { readonly pages: readonly SourcePage[] }) {
     const { say, theme, locale } = useApp()
+    const router = useRouter()
     const [open, setOpen] = useState(false)
     const [first] = pages
     if (first === undefined) return null
@@ -80,66 +82,87 @@ export function SourcePages({ pages }: { readonly pages: readonly SourcePage[] }
                         borderCurve: 'continuous',
                         backgroundColor: theme.surface,
                     }}>
-                    {pages.map(page => (
-                        <Pressable
-                            key={page.id}
-                            accessibilityRole={page.address === null ? 'text' : 'link'}
-                            disabled={page.address === null}
-                            onPress={() =>
-                                void Linking.openURL(page.address!).catch(() => undefined)
-                            }
-                            style={({ pressed }) => ({
-                                flexDirection: 'row',
-                                gap: 12,
-                                opacity: pressed ? 0.6 : 1,
-                            })}>
-                            <View style={{ paddingTop: 2 }}>
-                                <SourceMark
-                                    kind={page.kind}
-                                    address={page.address}
-                                    color={theme.ink}
-                                />
-                            </View>
-                            <View style={{ flex: 1, gap: 2 }}>
-                                <Text
-                                    style={{
-                                        ...quiet,
-                                        alignSelf: 'flex-start',
-                                        color: theme.ink,
-                                        fontFamily: fontFor(500, locale),
-                                        fontSize: 15,
-                                        lineHeight: 21,
-                                        ...contentTextStyle(nameOf(page)),
-                                    }}>
-                                    {nameOf(page)}
-                                </Text>
-                                {page.sourceName === page.title ? null : (
+                    {pages.map(page => {
+                        const inside =
+                            page.private === true || page.kind === 'file' || page.kind === 'note'
+                        return (
+                            <Pressable
+                                key={page.id}
+                                accessibilityRole={
+                                    inside || page.address !== null ? 'link' : 'text'
+                                }
+                                disabled={!inside && page.address === null}
+                                onPress={() =>
+                                    inside
+                                        ? router.push({
+                                              pathname: '/project-source-document',
+                                              params: {
+                                                  projectId: page.projectId,
+                                                  sourceId: page.sourceId,
+                                                  documentId: page.id,
+                                                  ...(page.offset === undefined
+                                                      ? {}
+                                                      : { offset: String(page.offset) }),
+                                                  ...(page.length === undefined
+                                                      ? {}
+                                                      : { length: String(page.length) }),
+                                              },
+                                          })
+                                        : void Linking.openURL(page.address!).catch(() => undefined)
+                                }
+                                style={({ pressed }) => ({
+                                    flexDirection: 'row',
+                                    gap: 12,
+                                    opacity: pressed ? 0.6 : 1,
+                                })}>
+                                <View style={{ paddingTop: 2 }}>
+                                    <SourceMark
+                                        kind={page.kind}
+                                        address={page.address}
+                                        color={theme.ink}
+                                    />
+                                </View>
+                                <View style={{ flex: 1, gap: 2 }}>
                                     <Text
-                                        numberOfLines={1}
                                         style={{
                                             ...quiet,
                                             alignSelf: 'flex-start',
-                                            ...contentTextStyle(page.sourceName),
+                                            color: theme.ink,
+                                            fontFamily: fontFor(500, locale),
+                                            fontSize: 15,
+                                            lineHeight: 21,
+                                            ...contentTextStyle(nameOf(page)),
                                         }}>
-                                        {page.sourceName}
+                                        {nameOf(page)}
                                     </Text>
+                                    {page.sourceName === page.title ? null : (
+                                        <Text
+                                            numberOfLines={1}
+                                            style={{
+                                                ...quiet,
+                                                alignSelf: 'flex-start',
+                                                ...contentTextStyle(page.sourceName),
+                                            }}>
+                                            {page.sourceName}
+                                        </Text>
+                                    )}
+                                    {page.passage === '' ? null : (
+                                        <Text
+                                            style={{
+                                                ...quiet,
+                                                marginTop: 2,
+                                                ...contentTextStyle(page.passage),
+                                            }}>
+                                            {quoted(page.passage, locale)}
+                                        </Text>
+                                    )}
+                                </View>
+                                {page.address === null ? null : (
+                                    <SolarIcon name="arrowOut" color={theme.muted} size={18} />
                                 )}
-                                {page.passage === '' ? null : (
-                                    <Text
-                                        style={{
-                                            ...quiet,
-                                            marginTop: 2,
-                                            ...contentTextStyle(page.passage),
-                                        }}>
-                                        {quoted(page.passage, locale)}
-                                    </Text>
-                                )}
-                            </View>
-                            {page.address === null ? null : (
-                                <SolarIcon name="arrowOut" color={theme.muted} size={18} />
-                            )}
-                        </Pressable>
-                    ))}
+                            </Pressable>
+                        )
+                    })}
                 </View>
             ) : null}
         </View>

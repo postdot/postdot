@@ -5,7 +5,7 @@ import { projectSourceLimits, type ProjectSourceLimits } from '@postdot/core'
 import { createNetworkControlledBinaryFetcher } from '@postdot/custom-http'
 import type { ProjectServiceStore } from '@postdot/db'
 
-import { readFileText, FileSourceError } from './file-reader'
+import { FileSourceError, readFileDocuments, splitSheetDocuments } from './file-reader'
 import {
     createAccess,
     seconds,
@@ -35,21 +35,18 @@ type Sheet = {
     data?: { rowData?: { values?: { formattedValue?: string }[] }[] }[]
 }
 
-function sheetText(bytes: Uint8Array) {
+function sheetRows(bytes: Uint8Array) {
     const book = JSON.parse(new TextDecoder().decode(bytes)) as { sheets: Sheet[] }
-    return book.sheets
-        .map(sheet => {
-            const rows =
-                sheet.data?.flatMap(
-                    grid =>
-                        grid.rowData?.map(
-                            row =>
-                                row.values?.map(cell => cell.formattedValue ?? '').join('\t') ?? ''
-                        ) ?? []
-                ) ?? []
-            return [sheet.properties.title, ...rows].join('\n')
-        })
-        .join('\n\n')
+    return book.sheets.map(sheet => ({
+        title: sheet.properties.title,
+        rows:
+            sheet.data?.flatMap(
+                grid =>
+                    grid.rowData?.map(
+                        row => row.values?.map(cell => cell.formattedValue ?? '').join('\t') ?? ''
+                    ) ?? []
+            ) ?? [],
+    }))
 }
 const exportsByType = new Map([
     ['application/vnd.google-apps.document', 'text/plain'],
@@ -189,18 +186,28 @@ export function createDriveService(
             typeof data.name === 'string' && !data.name.includes(access)
                 ? data.name.trim().slice(0, 160)
                 : ''
+        const size = Number(data.size)
+        const knownSize = Number.isFinite(size) && size > 0 ? size : null
         return {
             title: title || 'Google Drive',
             address: addressPrefix + id,
             mime,
             format,
-            size: Number(data.size),
+            size: knownSize,
+            // Only a direct download has the size it will arrive with: a Google
+            // document is exported on the way, and a sheet is read another way.
+            tooLarge:
+                knownSize !== null &&
+                mime !== spreadsheet &&
+                !format &&
+                knownSize > projectSourceLimits.maxFileBytes,
             readable: mime === spreadsheet || !!format || downloads.includes(mime),
         }
     }
     async function readable(access: string, id: string, signal?: AbortSignal) {
         const file = await metadata(access, id, signal)
         if (!file.readable) throw new ServiceError('unsupported')
+        if (file.tooLarge) throw new ServiceError('too_large')
         return file
     }
     async function selection(access: string, id: string) {
@@ -210,11 +217,12 @@ export function createDriveService(
                 id,
                 title: file.title,
                 address: file.address,
-                problem: file.readable ? null : 'unsupported',
+                size: file.size,
+                problem: !file.readable ? 'unsupported' : file.tooLarge ? 'too_large' : null,
             }
         } catch (error) {
             if (error instanceof ServiceError && error.code === 'not_found')
-                return { id, title: null, address: null, problem: error.code }
+                return { id, title: null, address: null, size: null, problem: error.code }
             throw error
         }
     }
@@ -240,43 +248,49 @@ export function createDriveService(
                 mimetypes: [spreadsheet, ...exportsByType.keys(), ...downloads].join(','),
             })
         },
-        finish(
+        async finish(
             url: URL,
             user: string,
             session: string,
             allowed: (project: string) => Promise<boolean>
         ) {
-            return auth.finish(url, user, session, allowed, async (project, flow, code) => {
-                const picked = [
-                    ...new Set(url.searchParams.get('picked_file_ids')?.split(',') ?? []),
-                ]
-                if (
-                    !picked.length ||
-                    picked.length > projectSourceLimits.maxSourcesPerProject ||
-                    picked.some(id => !validId.test(id))
-                )
-                    throw new ServiceError('refused')
-                const data = await exchange(flow.clientId, {
-                    grant_type: 'authorization_code',
-                    code,
-                    code_verifier: flow.verifier,
-                    redirect_uri: auth.callback.href,
-                })
-                if (data.error) throw new ServiceError('refused')
-                const { secret, expires } = grant(data, now())
-                return connect(
-                    project,
-                    user,
-                    secret.access,
-                    'Google Drive',
-                    expires,
-                    () => allowed(project),
-                    flow.connectionId,
-                    flow.clientId,
-                    secret.refresh,
-                    { picked, rights: scope, refreshUntil: secret.refreshUntil }
-                )
-            })
+            let picked: string[] = []
+            const result = await auth.finish(
+                url,
+                user,
+                session,
+                allowed,
+                async (project, flow, code) => {
+                    picked = [...new Set(url.searchParams.get('picked_file_ids')?.split(',') ?? [])]
+                    if (
+                        !picked.length ||
+                        picked.length > projectSourceLimits.maxSourcesPerProject ||
+                        picked.some(id => !validId.test(id))
+                    )
+                        throw new ServiceError('refused')
+                    const data = await exchange(flow.clientId, {
+                        grant_type: 'authorization_code',
+                        code,
+                        code_verifier: flow.verifier,
+                        redirect_uri: auth.callback.href,
+                    })
+                    if (data.error) throw new ServiceError('refused')
+                    const { secret, expires } = grant(data, now())
+                    return connect(
+                        project,
+                        user,
+                        secret.access,
+                        'Google Drive',
+                        expires,
+                        () => allowed(project),
+                        flow.connectionId,
+                        flow.clientId,
+                        secret.refresh,
+                        { picked, rights: scope, refreshUntil: secret.refreshUntil }
+                    )
+                }
+            )
+            return { ...result, picked }
         },
         files(project: string, id: string, user: string) {
             return use(
@@ -319,7 +333,12 @@ export function createDriveService(
                     const fileId = address.slice(addressPrefix.length)
                     const file = await readable(access, fileId, signal)
                     const isSheet = file.mime === spreadsheet
-                    if (!isSheet && !file.format && file.size > limits.maxFileBytes)
+                    if (
+                        !isSheet &&
+                        !file.format &&
+                        file.size !== null &&
+                        file.size > limits.maxFileBytes
+                    )
                         throw new FileSourceError('too_large', 'This file is too large to read.')
                     const path = file.format
                         ? '/export?mimeType=' + encodeURIComponent(file.format)
@@ -340,22 +359,38 @@ export function createDriveService(
                     )
                     if (bytes.length > limits.maxFileBytes)
                         throw new FileSourceError('too_large', 'This file is too large to read.')
-                    const text = isSheet
-                        ? sheetText(bytes)
-                        : await readFileText('', file.format ?? file.mime, bytes)
-                    if (text.includes(access)) throw new ServiceError('unavailable')
-                    const body = text.slice(0, limits.maxCharsPerDocument)
+                    const read = isSheet
+                        ? splitSheetDocuments(sheetRows(bytes), limits, {
+                              path: fileId,
+                              title: file.title,
+                          })
+                        : await readFileDocuments(
+                              '',
+                              file.format ?? file.mime,
+                              bytes,
+                              limits,
+                              { path: fileId, title: file.title },
+                              signal
+                          )
+                    if (read.documents.some(part => part.body.includes(access)))
+                        throw new ServiceError('unavailable')
                     return {
-                        partial: body.length < text.length,
-                        documents: [
-                            { id: newId(), path: fileId, title: file.title, address, body },
-                        ],
+                        partial: read.partial,
+                        documents: read.documents.map((part, index) => ({
+                            id: newId(),
+                            path: part.path,
+                            title: part.title,
+                            address: index === 0 ? address : `${address}#${index + 1}`,
+                            body: part.body,
+                        })),
                     }
                 })
             } catch (error) {
                 if (error instanceof FileSourceError) throw error
                 if (error instanceof ServiceError) {
                     if (error.code === 'reconnect') throw error
+                    if (error.code === 'too_large')
+                        throw new FileSourceError('too_large', 'This file is too large to read.')
                     if (error.code === 'not_found')
                         throw new SourceHttpError(
                             'not_found',

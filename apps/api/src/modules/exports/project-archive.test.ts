@@ -1036,6 +1036,56 @@ describe('project archive', () => {
         }
     })
 
+    it('restores a long sent file whole, in parts, and exports its parts joined', async () => {
+        const { database, manualStore, workspaceId, clock } = await setup()
+        try {
+            const paragraph =
+                'The orchard opens to local families with children on Friday afternoon. '.repeat(12)
+            const text = [
+                ...Array.from({ length: 139 }, () => paragraph),
+                `${paragraph} zephyrfinch`,
+            ].join('\n\n')
+            const archive = await handBuiltArchive({
+                sources: [
+                    {
+                        id: 'sent-file',
+                        kind: 'file',
+                        name: 'guide.txt',
+                        address: null,
+                        media_asset_id: null,
+                        file_text: text,
+                        created_at: 1,
+                        updated_at: 1,
+                    },
+                ],
+            })
+            const imported = await importBytes(database, manualStore, workspaceId, archive, clock)
+            expect(imported.counts.sources).toBe(1)
+            const store = createProjectSourceStore(database)
+            const [file] = (await store.list(imported.projectId)).filter(
+                source => source.kind === 'file'
+            )
+            expect(file).toBeDefined()
+            const docs = await store.listDocuments(imported.projectId, file!.id)
+            expect(docs.length).toBeGreaterThanOrEqual(3)
+            expect(docs.every(doc => doc.charCount <= 40_000)).toBe(true)
+            expect(docs.map(doc => doc.path)).toContain('file.md#part-0002')
+            expect(await store.search(imported.projectId, 'zephyrfinch')).toHaveLength(1)
+
+            const page = await createProjectArchiveStore(database).page({
+                projectId: imported.projectId,
+                collection: 'sources',
+                after: '',
+                limit: 10,
+            })
+            const row = page.find(candidate => candidate['kind'] === 'file')
+            expect(String(row?.['file_text'])).toContain('zephyrfinch')
+            expect(String(row?.['file_text']).length).toBeGreaterThan(40_000)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
     it('validates before writing and writes nothing for an invalid archive', async () => {
         const { database, manualStore, workspaceId, clock } = await setup()
         try {

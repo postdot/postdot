@@ -1230,6 +1230,7 @@ test('Drive shares only selected files, renews offline access once and erases pr
         ['slides', 'application/vnd.google-apps.presentation'],
         ['pdf', 'application/pdf'],
         ['text', 'text/plain'],
+        ['big', 'application/pdf'],
         ['folder', 'application/vnd.google-apps.folder'],
     ])
     const ctx = await setup({
@@ -1273,11 +1274,29 @@ test('Drive shares only selected files, renews offline access once and erases pr
                 new Headers(init.headers).get('authorization') === 'Bearer ' + access &&
                 (init.method ?? 'GET') === 'GET'
             ) {
+                const filler = Array.from({ length: 2_000 }, (_, i) => ({
+                    values: [{ formattedValue: `mulch row ${i} about garden beds` }],
+                }))
                 return Response.json({
-                    sheets: ['seed', 'orchid'].map(formattedValue => ({
-                        properties: { title: 'Beds' },
-                        data: [{ rowData: [{ values: [{ formattedValue }] }] }],
-                    })),
+                    sheets: [
+                        {
+                            properties: { title: 'Beds' },
+                            data: [
+                                {
+                                    rowData: [
+                                        { values: [{ formattedValue: 'Bed\tWatering' }] },
+                                        { values: [{ formattedValue: 'seed' }] },
+                                        ...filler,
+                                        { values: [{ formattedValue: 'PrimroseRows' }] },
+                                    ],
+                                },
+                            ],
+                        },
+                        {
+                            properties: { title: 'Beds' },
+                            data: [{ rowData: [{ values: [{ formattedValue: 'orchid' }] }] }],
+                        },
+                    ],
                 })
             }
             if (
@@ -1290,7 +1309,12 @@ test('Drive shares only selected files, renews offline access once and erases pr
             const id = url.pathname.split('/')[4]!
             if (missing && id === 'doc') return new Response(access, { status: 404 })
             if (url.searchParams.has('fields'))
-                return Response.json({ id, name: id, mimeType: types.get(id) ?? 'text/plain' })
+                return Response.json({
+                    id,
+                    name: id,
+                    mimeType: types.get(id) ?? 'text/plain',
+                    ...(id === 'big' ? { size: String(60 * 1024 * 1024) } : {}),
+                })
             if (url.searchParams.get('alt') === 'media')
                 return new Response(id === 'pdf' ? makePdf() : 'Primrose')
             if (
@@ -1405,13 +1429,28 @@ test('Drive shares only selected files, renews offline access once and erases pr
             expect.arrayContaining([
                 expect.objectContaining({ id: 'doc', title: 'doc' }),
                 expect.objectContaining({ id: 'folder', title: 'folder', problem: 'unsupported' }),
+                expect.objectContaining({
+                    id: 'big',
+                    problem: 'too_large',
+                    size: 60 * 1024 * 1024,
+                }),
             ])
         )
+        // Chosen at Google means added on the return: every readable file is
+        // already a source, the folder and the oversized file are not.
+        const addedAddresses = (await ctx.store.list(project)).map(source => source.address)
+        for (const fileId of ['doc', 'sheet', 'slides', 'pdf', 'text'])
+            expect(addedAddresses).toContain(`https://drive.google.com/open?id=${fileId}`)
+        expect(addedAddresses).not.toContain('https://drive.google.com/open?id=folder')
+        expect(addedAddresses).not.toContain('https://drive.google.com/open?id=big')
         const add = (fileId: string) => call('POST', connection + '/sources', { fileId })
         expect((await add('unselected')).status).toBe(403)
         expect((await add('folder')).data).toMatchObject({ error: { code: 'unsupported' } })
+        const bigAdd = await add('big')
+        expect(bigAdd.status).toBe(413)
+        expect(bigAdd.data).toMatchObject({ error: { code: 'too_large' } })
         for (const fileId of ['doc', 'sheet', 'slides', 'pdf', 'text'])
-            expect((await add(fileId)).status).toBe(200)
+            expect((await add(fileId)).data).toMatchObject({ error: { code: 'source_exists' } })
         const runtime = createSourceRuntime({
             store: ctx.store,
             drive: ctx.drive,
@@ -1420,8 +1459,24 @@ test('Drive shares only selected files, renews offline access once and erases pr
             batchSize: 10,
         })
         expect((await runtime.pollOnce()).updated).toBe(5)
-        for (const word of ['garden', 'seed', 'orchid', 'Daffodil', 'Postdot', 'Primrose'])
-            expect(await ctx.store.search(project, word)).toMatchObject([{ private: true }])
+        for (const word of ['garden', 'seed', 'orchid', 'Daffodil', 'Postdot', 'Primrose']) {
+            const hits = await ctx.store.search(project, word)
+            expect(hits.length).toBeGreaterThan(0)
+            expect(hits.every(hit => hit.private === true)).toBe(true)
+        }
+        // The long sheet is read whole: its last row is found in a later part,
+        // under its sheet name, with the header row repeated at the top.
+        expect(await ctx.store.search(project, 'PrimroseRows')).toMatchObject([{ private: true }])
+        const sheetSource = (await ctx.store.list(project)).find(source =>
+            source.address?.endsWith('id=sheet')
+        )
+        const sheetDocs = await ctx.store.listDocuments(project, sheetSource!.id)
+        expect(sheetDocs.length).toBeGreaterThanOrEqual(3)
+        expect(sheetDocs.some(doc => doc.title.includes('Beds, rows'))).toBe(true)
+        for (const doc of sheetDocs.filter(doc => doc.title.includes('Beds, rows')).slice(1)) {
+            const copy = await ctx.store.readDocument(project, { documentId: doc.id })
+            expect(copy?.text.startsWith('Bed\tWatering')).toBe(true)
+        }
         expect(await ctx.store.containsPrivateText(project, words)).toBe(true)
         clock += 3600001
         await ctx.drive.maintain()
@@ -1443,14 +1498,132 @@ test('Drive shares only selected files, renews offline access once and erases pr
                 'connection'
             )
         ).toBe(id)
+        // Removing one file and choosing another at Google brings nothing back
+        // and adds nothing twice.
+        const docSource = (await ctx.store.list(project)).find(source =>
+            source.address?.endsWith('id=doc')
+        )
+        expect(docSource).toBeDefined()
+        expect(
+            (await call('DELETE', `/api/projects/${project}/sources/${docSource!.id}`)).status
+        ).toBe(200)
+        const again = await call('POST', root + '/authorize', {
+            shareWithProject: true,
+            connectionId: id,
+        })
+        expect(again.status).toBe(200)
+        const againUrl = new URL(String(again.data.authorizationUrl))
+        challenge = againUrl.searchParams.get('code_challenge')!
+        const back = await call(
+            'GET',
+            callback +
+                '?state=' +
+                againUrl.searchParams.get('state') +
+                '&picked_file_ids=sheet&code=ok'
+        )
+        expect(back.status).toBe(303)
+        const afterAgain = (await ctx.store.list(project)).map(source => source.address)
+        expect(afterAgain).not.toContain('https://drive.google.com/open?id=doc')
+        expect(afterAgain.filter(address => address?.endsWith('id=sheet'))).toHaveLength(1)
         missing = true
-        expect(await runtime.pollOnce()).toMatchObject({ updated: 4, failed: 1 })
+        expect(await runtime.pollOnce()).toMatchObject({ updated: 4, failed: 0 })
         expect((await ctx.drive.list(project))[0]?.state).toBe('active')
         expect((await call('DELETE', connection)).status).toBe(200)
         expect(await ctx.store.search(project, 'Primrose')).toHaveLength(0)
         expect(
             (await call('PUT', settings, { clientId: null, clientSecret: null })).data
         ).toMatchObject({ oauthAvailable: false, clientId: null })
+    } finally {
+        await closeTestDatabase(ctx.database)
+    }
+})
+
+test('a pasted long file is kept whole in parts and one part can be read back', async () => {
+    const ctx = await setup()
+    try {
+        const project = ctx.p1.id
+        const paragraph =
+            'The orchard opens to local families with children on Friday afternoon. '.repeat(12)
+        const text = [
+            ...Array.from({ length: 139 }, () => paragraph),
+            `${paragraph} zephyrfinch`,
+        ].join('\n\n')
+        const added = await ctx.call(
+            'POST',
+            `/api/projects/${project}/sources`,
+            ctx.editor.cookie,
+            { file: { name: 'guide.txt', base64: Buffer.from(text).toString('base64') } }
+        )
+        expect(added.status).toBe(201)
+        const { source } = (await added.json()) as {
+            source: { id: string; state: string }
+        }
+        expect(source.state).toBe('ready')
+        const detail = (await (
+            await ctx.call(
+                'GET',
+                `/api/projects/${project}/sources/${source.id}`,
+                ctx.editor.cookie
+            )
+        ).json()) as {
+            documents: { id: string; charCount: number }[]
+        }
+        expect(detail.documents.length).toBeGreaterThanOrEqual(3)
+        expect(detail.documents.every(doc => doc.charCount <= 40_000)).toBe(true)
+        expect(await ctx.store.search(project, 'zephyrfinch')).toHaveLength(1)
+
+        const last = detail.documents.at(-1)!
+        const copy = await ctx.call(
+            'GET',
+            `/api/projects/${project}/sources/${source.id}/documents/${last.id}`,
+            ctx.viewer.cookie
+        )
+        expect(copy.status).toBe(200)
+        expect(((await copy.json()) as { document: { body: string } }).document.body).toContain(
+            'zephyrfinch'
+        )
+        expect(
+            (
+                await ctx.call(
+                    'GET',
+                    `/api/projects/${project}/sources/${source.id}/documents/${last.id}`,
+                    ctx.other.cookie
+                )
+            ).status
+        ).toBe(404)
+        expect(
+            (
+                await ctx.call(
+                    'GET',
+                    `/api/projects/${project}/sources/${source.id}/documents/no-such-document`,
+                    ctx.editor.cookie
+                )
+            ).status
+        ).toBe(404)
+
+        const huge = await ctx.call('POST', `/api/projects/${project}/sources`, ctx.editor.cookie, {
+            file: {
+                name: 'huge.txt',
+                base64: Buffer.from('x'.repeat(1_600_000)).toString('base64'),
+            },
+        })
+        expect(huge.status).toBe(201)
+        const hugeSource = ((await huge.json()) as { source: { id: string } }).source
+        const hugeDetail = (await (
+            await ctx.call(
+                'GET',
+                `/api/projects/${project}/sources/${hugeSource.id}`,
+                ctx.editor.cookie
+            )
+        ).json()) as {
+            source: { state: string; problem: string }
+            documents: { charCount: number }[]
+        }
+        expect(hugeDetail.source).toMatchObject({ state: 'partly_read', problem: 'partial' })
+        expect(
+            hugeDetail.documents.reduce((sum, doc) => sum + doc.charCount, 0)
+        ).toBeLessThanOrEqual(1_500_000)
+        expect(hugeDetail.documents.length).toBeGreaterThanOrEqual(37)
     } finally {
         await closeTestDatabase(ctx.database)
     }

@@ -15,10 +15,16 @@ export function ProjectBotsPage({
     sourceId,
     service,
     refused,
+    documentId,
+    documentOffset,
+    documentLength,
 }: {
     readonly sourceId: string | undefined
     readonly service: ServiceId | undefined
     readonly refused: string | undefined
+    readonly documentId: string | undefined
+    readonly documentOffset: number | undefined
+    readonly documentLength: number | undefined
 }) {
     useLanguage()
     const { project } = useProjectDashboard()
@@ -26,7 +32,14 @@ export function ProjectBotsPage({
         <SettingsPage
             tabs={<ProjectSettingsTabs active="bots" />}
             title={m.nav_project_configuration()}>
-            <ProjectSources sourceId={sourceId} service={service} refused={refused} />
+            <ProjectSources
+                sourceId={sourceId}
+                service={service}
+                refused={refused}
+                documentId={documentId}
+                documentOffset={documentOffset}
+                documentLength={documentLength}
+            />
             {sourceId === undefined ? <HowTheyWrite key={project.id} /> : null}
         </SettingsPage>
     )

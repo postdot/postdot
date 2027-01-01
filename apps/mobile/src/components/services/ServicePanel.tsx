@@ -1,3 +1,4 @@
+import { projectSourceLimits } from '@postdot/core'
 import * as Clipboard from 'expo-clipboard'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { ActivityIndicator, Linking, Pressable, Text, TextInput, View } from 'react-native'
@@ -5,6 +6,7 @@ import { ActivityIndicator, Linking, Pressable, Text, TextInput, View } from 're
 import { isAuthenticationError, MobileApiError } from '../../lib/api'
 import { askBefore } from '../../lib/ask'
 import { readSignInWays } from '../../lib/browser-sign-in'
+import { formatFileSize } from '../../lib/media-library'
 import type { ProjectSource } from '../../lib/project-sources'
 import { queryKeys } from '../../lib/query-cache'
 import {
@@ -871,11 +873,17 @@ function Choose({
                         ) : null}
                         {item.gone === true ? null : isRead || item.unreadable === true ? (
                             <Words muted small>
-                                {say(
-                                    isRead
-                                        ? studioKey('service_added_label')
-                                        : studioKey('source_error_unsupported_message')
-                                )}
+                                {isRead
+                                    ? say(studioKey('service_added_label'))
+                                    : item.tooLarge === true && item.size != null
+                                      ? say(studioKey('drive_file_large_message'), {
+                                            size: formatFileSize(item.size, locale),
+                                            limit: formatFileSize(
+                                                projectSourceLimits.maxFileBytes,
+                                                locale
+                                            ),
+                                        })
+                                      : say(studioKey('source_error_unsupported_message'))}
                             </Words>
                         ) : (
                             <ActionButton

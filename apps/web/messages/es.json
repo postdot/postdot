@@ -75,6 +75,22 @@
     ],
     "common_add": "Añadir",
     "common_loading": "Cargando…",
+    "loading_slow_message": "Esto está tardando más de lo habitual.",
+    "loading_many_tabs_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Postdot está abierto en {c} pestaña. Ciérrala para liberar conexiones.",
+                "countPlural=many": "Postdot está abierto en {c} pestañas. Cierra algunas para liberar conexiones.",
+                "countPlural=other": "Postdot está abierto en {c} pestañas. Cierra algunas para liberar conexiones."
+            }
+        }
+    ],
     "common_back": "Volver",
     "common_view_all": "Ver todo",
     "common_try_again": "Intentar de nuevo",
@@ -6945,10 +6961,12 @@
     "source_error_private_message": "Postdot solo lee direcciones públicas.",
     "source_error_file_message": "Este archivo ya no está en la biblioteca.",
     "source_error_unknown_message": "Postdot no pudo leerlo.",
+    "source_error_no_text_message": "Este PDF no tiene texto que leer. Puede que sea un escaneo o que solo contenga imágenes.",
     "source_error_address_message": "Esta no es la dirección de un sitio o de un repositorio.",
     "source_error_exists_message": "Esta dirección ya está en la lista.",
     "source_error_limit_message": "Este proyecto ya tiene todas las fuentes posibles.",
     "source_read_again_button": "Volver a leer",
+    "source_read_in_postdot_button": "Leer en Postdot",
     "source_open_site_button": "Abrir el sitio",
     "source_open_repository_button": "Abrir el repositorio",
     "source_removed_message": "{name} se ha quitado.",
@@ -7328,12 +7346,13 @@
     "drive_waiting_message": "Elige tus archivos en Google, en la otra pestaña.",
     "drive_studio_message": "Google se abre desde Studio, en tu navegador. Vuelve aquí cuando hayas elegido tus archivos.",
     "drive_reconnect_description": "Google vuelve a pedirte permiso. Se conservan tus archivos y lo que se leyó de ellos.",
-    "drive_files_description": "Añade los archivos que hablen de {project}.",
+    "drive_files_description": "Los archivos que elijas en Google se añaden a {project} cuando vuelvas.",
     "drive_add_all_button": "Añadir todos",
     "drive_choose_button": "Elegir otros archivos",
     "drive_other_person_message": "Solo la persona que conectó Google Drive puede elegir los archivos.",
     "drive_file_gone_label": "Ya no está",
     "drive_not_added_message": "No se añadieron: {names}",
+    "drive_file_large_message": "Demasiado grande: {size}, cuando el límite es {limit}.",
     "drive_address_message": "Google necesita que Postdot tenga una dirección https con un nombre de dominio. La tuya es {address}.",
     "drive_application_button": "Aplicación de Google",
     "drive_application_description": "Google te pide una aplicación propia. Solo tienes que crearla una vez, para todos los proyectos.",

@@ -79,6 +79,30 @@ export const readSource = (connection: SharedConnection, projectId: string, sour
         method: 'GET',
     }) as Promise<SourceDetail>
 
+/** One reading copy with its words, to read on the phone. */
+export interface SourceDocumentBody {
+    readonly id: string
+    readonly title: string
+    readonly body: string
+}
+
+export async function readSourceDocument(
+    connection: SharedConnection,
+    projectId: string,
+    sourceId: string,
+    documentId: string
+): Promise<SourceDocumentBody> {
+    const answer = (await sharedJson(
+        connection,
+        at(
+            projectId,
+            `/${encodeURIComponent(sourceId)}/documents/${encodeURIComponent(documentId)}`
+        ),
+        { method: 'GET' }
+    )) as { readonly document: SourceDocumentBody }
+    return answer.document
+}
+
 /** Everything that changes a source goes through here. */
 export async function changeSource(
     connection: SharedConnection,
@@ -105,6 +129,7 @@ const problems: Readonly<Record<ProjectSourceProblem, StudioMessageKey>> = {
     refused: studioKey('source_error_refused_message'),
     unsupported: studioKey('source_error_unsupported_message'),
     empty: studioKey('source_error_unsupported_message'),
+    no_text: studioKey('source_error_no_text_message'),
     too_large: studioKey('source_error_large_message'),
     blocked: studioKey('source_error_private_message'),
     file_missing: studioKey('source_error_file_message'),
@@ -122,6 +147,7 @@ const refusals: Readonly<Record<string, StudioMessageKey>> = {
     unreachable_address: studioKey('source_not_added_message'),
     unsupported: studioKey('source_error_unsupported_message'),
     empty: studioKey('source_error_unsupported_message'),
+    no_text: studioKey('source_error_no_text_message'),
     too_large: studioKey('source_error_large_message'),
     unreadable: studioKey('source_error_unknown_message'),
 }
@@ -154,7 +180,7 @@ export function nearMoment(
 }
 
 export const sourceSize = ({ kind, documentCount }: ProjectSource, say: Say): string | null =>
-    documentCount === 0 || kind === 'file' || kind === 'note'
+    documentCount === 0 || kind === 'note'
         ? null
         : kind === 'repository'
           ? say('source_file_count', { count: documentCount })

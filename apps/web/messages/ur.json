@@ -74,6 +74,21 @@
     ],
     "common_add": "شامل کریں",
     "common_loading": "لوڈ ہو رہا ہے…",
+    "loading_slow_message": "اس میں معمول سے زیادہ وقت لگ رہا ہے۔",
+    "loading_many_tabs_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Postdot {c} ٹیب میں کھلا ہے۔ کچھ بند کریں تاکہ کنکشنز دستیاب ہو سکیں۔",
+                "countPlural=other": "Postdot {c} ٹیبز میں کھلا ہے۔ کچھ بند کریں تاکہ کنکشنز دستیاب ہو سکیں۔"
+            }
+        }
+    ],
     "common_back": "واپس",
     "common_view_all": "سب دکھائیں",
     "common_try_again": "دوبارہ کوشش کریں",
@@ -6847,10 +6862,12 @@
     "source_error_private_message": "Postdot صرف عوامی پتے پڑھتا ہے۔",
     "source_error_file_message": "یہ فائل اب لائبریری میں نہیں ہے۔",
     "source_error_unknown_message": "Postdot اسے نہیں پڑھ سکا۔",
+    "source_error_no_text_message": "اس PDF میں پڑھنے کے لیے متن نہیں ہے۔ یہ شاید اسکین ہو یا صرف تصاویر پر مشتمل ہو۔",
     "source_error_address_message": "یہ کسی سائٹ یا ریپوزٹری کا پتہ نہیں ہے۔",
     "source_error_exists_message": "یہ پتہ پہلے سے فہرست میں ہے۔",
     "source_error_limit_message": "اس پروجیکٹ کے ذرائع حد تک پہنچ گئے ہیں۔",
     "source_read_again_button": "دوبارہ پڑھیں",
+    "source_read_in_postdot_button": "Postdot میں پڑھیں",
     "source_open_site_button": "سائٹ کھولیں",
     "source_open_repository_button": "ریپوزٹری کھولیں",
     "source_removed_message": "{name} ہٹا دیا گیا۔",
@@ -7217,12 +7234,13 @@
     "drive_waiting_message": "دوسرے ٹیب میں Google پر اپنی فائلیں منتخب کریں۔",
     "drive_studio_message": "Google آپ کے براؤزر میں Studio سے کھلتا ہے۔ فائلیں منتخب کرنے کے بعد یہاں واپس آئیں۔",
     "drive_reconnect_description": "Google دوبارہ آپ کی اجازت مانگتا ہے۔ آپ کی فائلیں اور ان سے پڑھا گیا مواد محفوظ رہتے ہیں۔",
-    "drive_files_description": "{project} کے بارے میں فائلیں شامل کریں۔",
+    "drive_files_description": "Google سے منتخب کی گئی فائلیں آپ کے واپس آنے پر {project} میں شامل ہو جاتی ہیں۔",
     "drive_add_all_button": "سب شامل کریں",
     "drive_choose_button": "دوسری فائلیں منتخب کریں",
     "drive_other_person_message": "Google Drive منسلک کرنے والا شخص ہی فائلیں منتخب کر سکتا ہے۔",
     "drive_file_gone_label": "اب موجود نہیں",
     "drive_not_added_message": "شامل نہیں کیا گیا: {names}",
+    "drive_file_large_message": "فائل کا سائز {size} ہے، جو {limit} کی حد سے زیادہ ہے۔",
     "drive_address_message": "Google چاہتا ہے کہ Postdot کے پاس ڈومین نام والا https پتہ ہو۔ آپ کا پتہ {address} ہے۔",
     "drive_application_button": "Google ایپلیکیشن",
     "drive_application_description": "Google کو آپ کی اپنی ایپلیکیشن چاہیے۔ آپ اسے ایک بار بناتے ہیں، سب پروجیکٹس کے لیے۔",

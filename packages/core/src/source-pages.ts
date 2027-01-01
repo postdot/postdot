@@ -14,6 +14,12 @@ export interface SourcePage {
     readonly passage: string
     /** It was opened, and not only found by a search. */
     readonly opened: boolean
+    /** Read through a connection, or a library file: its copy opens inside Postdot. */
+    readonly private?: boolean
+    /** Character offset of the read passage in the document, while it is unchanged. */
+    readonly offset?: number
+    /** Length of the read passage in the document. */
+    readonly length?: number
 }
 
 /** The most pages named under one answer. */

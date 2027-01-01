@@ -29,6 +29,7 @@ const errors = {
     403: errorResponse,
     404: errorResponse,
     409: errorResponse,
+    413: errorResponse,
     503: errorResponse,
 }
 const detail = (operationId: string, summary: string) => ({
@@ -104,16 +105,18 @@ export function registerServiceRoutes<const Routes extends Record<string, unknow
                     ? 404
                     : code === 'forbidden'
                       ? 403
-                      : code === 'unavailable'
-                        ? 503
-                        : code === 'invalid_token' || code === 'excess_permissions'
-                          ? 400
-                          : 409
+                      : code === 'too_large'
+                        ? 413
+                        : code === 'unavailable'
+                          ? 503
+                          : code === 'invalid_token' || code === 'excess_permissions'
+                            ? 400
+                            : 409
             return {
                 failure: {
                     error: { code, message: 'The service could not complete this request.' },
                 },
-                code: http as 400 | 403 | 404 | 409 | 503,
+                code: http as 400 | 403 | 404 | 409 | 413 | 503,
                 project: error.project,
             }
         }
@@ -176,6 +179,51 @@ export function registerServiceRoutes<const Routes extends Record<string, unknow
             })
         options.changed?.()
         return { sourceId: source.id }
+    }
+    /**
+     * Files just chosen at Google are added here, on the server, as the person
+     * comes back: no second press, whichever tab or device they return on.
+     * Only this return's picks: reconnecting or choosing others never brings
+     * back a removed file, and what is already here is skipped. One unreadable
+     * file never stops the others; the list says which and why.
+     */
+    async function addDrivePicked(
+        service: DriveService,
+        finished: {
+            readonly project: string
+            readonly connectionId: string
+            readonly picked: readonly string[]
+        },
+        user: string
+    ) {
+        let files: Awaited<ReturnType<DriveService['files']>>['files']
+        try {
+            files = (await service.files(finished.project, finished.connectionId, user)).files
+        } catch {
+            return
+        }
+        const picked = new Set(finished.picked)
+        for (const file of files) {
+            if (
+                !picked.has(file.id) ||
+                file.problem !== null ||
+                file.title === null ||
+                file.address === null
+            )
+                continue
+            try {
+                await add(
+                    finished.project,
+                    finished.connectionId,
+                    user,
+                    'page',
+                    file.title,
+                    file.address
+                )
+            } catch (error) {
+                if (error instanceof ServiceError && error.code === 'source_limit_reached') break
+            }
+        }
     }
     const listSchema = Type.Object({
         github: Type.Object({ notice: Type.String(), deviceAvailable: Type.Boolean() }),
@@ -730,11 +778,16 @@ export function registerServiceRoutes<const Routes extends Record<string, unknow
                 set.headers['cache-control'] = 'no-store'
                 set.headers['referrer-policy'] = 'no-referrer'
                 if (!session) return status(403, denied)
-                const result = await drive(service =>
-                    service.finish(new URL(request.url), user.id, session.id, project =>
-                        editor(project, user.id)
+                const result = await drive(async service => {
+                    const finished = await service.finish(
+                        new URL(request.url),
+                        user.id,
+                        session.id,
+                        project => editor(project, user.id)
                     )
-                )
+                    await addDrivePicked(service, finished, user.id)
+                    return finished
+                })
                 if (!result.failure) options.changed?.()
                 const back = backTo('google-drive', options.drive?.returnUrl, result)
                 return back ?? status(result.code!, result.failure!)
@@ -753,6 +806,7 @@ export function registerServiceRoutes<const Routes extends Record<string, unknow
                                 id: Type.String(),
                                 title: nullable,
                                 address: nullable,
+                                size: Type.Union([Type.Integer(), Type.Null()]),
                                 problem: nullable,
                             })
                         ),

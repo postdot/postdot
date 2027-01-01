@@ -1,4 +1,5 @@
 import type { Project } from '@postdot/client'
+import { useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { FlatList, Linking, Pressable, RefreshControl, Text, View } from 'react-native'
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
@@ -73,7 +74,7 @@ export function ProjectSourceScreen({
     }, [gone, onClose])
 
     const documents =
-        source === undefined || source.kind === 'note' || source.kind === 'file'
+        source === undefined || source.kind === 'note'
             ? []
             : source.kind === 'repository'
               ? inReadingOrder(detail.data?.documents ?? [])
@@ -181,6 +182,8 @@ export function ProjectSourceScreen({
                         renderItem={({ item, index }) => (
                             <DocumentRow
                                 document={item}
+                                source={source}
+                                projectId={project.id}
                                 first={index === 0}
                                 last={index === documents.length - 1}
                             />
@@ -335,19 +338,36 @@ function Note({
 
 function DocumentRow({
     document,
+    source,
+    projectId,
     first,
     last,
 }: {
     readonly document: SourceDocument
+    readonly source: ProjectSource
+    readonly projectId: string
     readonly first: boolean
     readonly last: boolean
 }) {
     const { say, theme, locale, rtl } = useApp()
+    const router = useRouter()
+    const inside = source.connectionId != null || source.kind === 'file'
     const name = documentName(document.path, document.title, say)
     return (
         <Pressable
-            accessibilityRole="link"
-            onPress={() => void Linking.openURL(document.address).catch(() => undefined)}
+            accessibilityRole={inside ? 'button' : 'link'}
+            onPress={() =>
+                inside
+                    ? router.push({
+                          pathname: '/project-source-document',
+                          params: {
+                              projectId,
+                              sourceId: source.id,
+                              documentId: document.id,
+                          },
+                      })
+                    : void Linking.openURL(document.address).catch(() => undefined)
+            }
             style={({ pressed }) => ({
                 flexDirection: 'row',
                 alignItems: 'center',

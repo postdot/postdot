@@ -74,6 +74,21 @@
     ],
     "common_add": "追加",
     "common_loading": "読み込み中…",
+    "loading_slow_message": "いつもより時間がかかっています。",
+    "loading_many_tabs_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Postdotが{c}個のタブで開いています。いくつか閉じて、接続を解放してください。",
+                "countPlural=other": "Postdotが{c}個のタブで開いています。いくつか閉じて、接続を解放してください。"
+            }
+        }
+    ],
     "common_back": "戻る",
     "common_view_all": "すべて表示",
     "common_try_again": "もう一度試す",
@@ -6841,10 +6856,12 @@
     "source_error_private_message": "Postdotは公開アドレスのみ読みます。",
     "source_error_file_message": "このファイルはライブラリにもうありません。",
     "source_error_unknown_message": "Postdotは読み取れませんでした。",
+    "source_error_no_text_message": "このPDFには読み取れるテキストがありません。スキャンされたものか、画像のみの可能性があります。",
     "source_error_address_message": "サイトまたはリポジトリのアドレスではありません。",
     "source_error_exists_message": "このアドレスはすでに一覧にあります。",
     "source_error_limit_message": "このプロジェクトのソースは上限に達しています。",
     "source_read_again_button": "読み直す",
+    "source_read_in_postdot_button": "Postdotで読む",
     "source_open_site_button": "サイトを開く",
     "source_open_repository_button": "リポジトリを開く",
     "source_removed_message": "{name}を外しました。",
@@ -7211,12 +7228,13 @@
     "drive_waiting_message": "別のタブで、Google上のファイルを選んでください。",
     "drive_studio_message": "StudioからブラウザでGoogleが開きます。ファイルを選んだら、ここへ戻ってください。",
     "drive_reconnect_description": "Googleから再度承認を求められます。ファイルと読み取り済みの内容は保持されます。",
-    "drive_files_description": "{project}に関するファイルを追加してください。",
+    "drive_files_description": "Googleで選んだファイルは、戻ったときに{project}に追加されます。",
     "drive_add_all_button": "すべて追加",
     "drive_choose_button": "別のファイルを選択",
     "drive_other_person_message": "Google Driveを接続した人だけがファイルを選べます。",
     "drive_file_gone_label": "なくなりました",
     "drive_not_added_message": "追加されませんでした: {names}",
+    "drive_file_large_message": "サイズが{size}で、上限の{limit}を超えています。",
     "drive_address_message": "Googleでは、Postdotにドメイン名を含むhttpsアドレスが必要です。お使いのアドレスは{address}です。",
     "drive_application_button": "Googleアプリ",
     "drive_application_description": "Googleでは、独自のアプリが必要です。すべてのプロジェクト用に1回だけ作成します。",

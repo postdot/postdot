@@ -37,6 +37,9 @@ export interface Readable {
     readonly private?: boolean
     /** It holds no text. */
     readonly unreadable?: boolean
+    /** Known before reading to be over the size limit, with its size in bytes. */
+    readonly tooLarge?: boolean
+    readonly size?: number | null
     /** Chosen earlier, but missing or no longer shared: shown so its absence is said. */
     gone?: boolean
 }
@@ -152,13 +155,21 @@ export async function findDriveFiles(
             readonly id: string
             readonly title: string | null
             readonly address: string | null
+            readonly size?: number | null
             readonly problem: string | null
         }[]
     }
-    return files.map(({ id, title, address, problem }) =>
+    return files.map(({ id, title, address, size, problem }) =>
         title === null || address === null
             ? { id, name: '', address: '', unreadable: true, gone: true }
-            : { id, name: title, address, unreadable: problem !== null }
+            : {
+                  id,
+                  name: title,
+                  address,
+                  unreadable: problem !== null,
+                  tooLarge: problem === 'too_large',
+                  size: size ?? null,
+              }
     )
 }
 
