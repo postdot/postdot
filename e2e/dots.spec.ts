@@ -961,6 +961,8 @@ test('a private repository is connected on a card of the conversation', async ({
         source = null
         await page.goto(`/dashboard/projects/${projectId}/overview`)
         await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+        // Another scenario may have left a conversation open.
+        await page.getByRole('button', { name: en.assistant_new_conversation, exact: true }).click()
         const ask = page.getByRole('textbox', { name: en.assistant_placeholder })
         await ask.fill('Read my private repository')
         await ask.press('Enter')
