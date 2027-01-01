@@ -279,6 +279,28 @@ describe('TikTok worker', () => {
         expect(calls.some(call => call.method === 'PUT')).toBe(false)
     })
 
+    test('stops waiting when a TikTok upload or processing outlives its window', async () => {
+        const bytes = new Uint8Array(10).fill(1)
+        const pinned = pinnedMedia(bytes, 'video/mp4', 'video')
+        const checkpoints = new FakeCheckpoints()
+        checkpoints.checkpoint = {
+            kind: 'processing',
+            publishId: 'publish-old-1',
+            // Created long before the fixed clock of this fixture.
+            createdAt: now - 49 * 24 * 60 * 60 * 1_000,
+        }
+        const { fetcher, calls } = makeFetcher({ statusSequence: ['PROCESSING_UPLOAD'] })
+        const adapter = makeAdapter(fetcher, checkpoints)
+        const outcome = await adapter.execute(
+            makeInput({
+                media: [pinned],
+                bytesByAsset: new Map([['asset-1', bytes]]),
+            })
+        )
+        expect(outcome.type).toBe('ambiguous')
+        expect(calls).toHaveLength(0)
+    })
+
     test('defers while TikTok processes, then publishes from the checkpoint', async () => {
         const bytes = new Uint8Array(10).fill(1)
         const pinned = pinnedMedia(bytes, 'video/mp4', 'video')
