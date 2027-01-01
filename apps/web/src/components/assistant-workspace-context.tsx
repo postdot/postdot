@@ -332,6 +332,14 @@ function useWorkspace(userId: string) {
         availability === 'leader_unreachable' ||
         availability === 'runtime_unavailable' ||
         availability === 'unreachable'
+    // A finished turn may have added or removed a source: the open page's lists follow.
+    const refreshProjectSources = useCallback(() => {
+        void client.invalidateQueries({
+            predicate: query =>
+                query.queryKey[0] === 'project' &&
+                (query.queryKey.includes('sources') || query.queryKey.includes('services')),
+        })
+    }, [client])
     useEffect(() => {
         if (!watchWorkspace) return
         const refreshStatus = () =>
@@ -407,10 +415,12 @@ function useWorkspace(userId: string) {
             connection.addEventListener('history', () => {
                 resetWatchdog()
                 void refreshHistory()
+                refreshProjectSources()
             })
             connection.addEventListener('dots', () => {
                 resetWatchdog()
                 void client.invalidateQueries({ queryKey: dotsKey })
+                refreshProjectSources()
             })
             connection.addEventListener('error', onError)
             resetWatchdog()
@@ -423,7 +433,7 @@ function useWorkspace(userId: string) {
             document.removeEventListener('visibilitychange', onVisible)
             disconnect()
         }
-    }, [client, userId, watchWorkspace])
+    }, [client, userId, watchWorkspace, refreshProjectSources])
     const conversations = history.data?.conversations ?? []
     const active =
         newConversation || sharedSelection
@@ -608,9 +618,10 @@ function useWorkspace(userId: string) {
                 m.notification_assistant_done_title(),
                 m.notification_assistant_done_body()
             )
+            refreshProjectSources()
         }
         wasWorking.current = working
-    }, [working, state.running, state.failure])
+    }, [working, state.running, state.failure, refreshProjectSources])
     // The panel opens by itself when the Assistant starts using the browser
     // in this conversation. It never takes focus, it never reopens after the
     // person closed it during the same turn, and on a phone it stays a strip
