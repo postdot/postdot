@@ -6110,6 +6110,7 @@
     "project_archive_skipped_media_message": "Medien wurden nicht importiert.",
     "project_archive_skipped_feeds_message": "Feeds wurden nicht importiert.",
     "project_archive_skipped_sources_message": "Quellen wurden nicht importiert.",
+    "project_archive_skipped_sources_private_message": "Einige Quellen müssen Sie erneut verbinden.",
     "project_archive_too_large_message": "Dieses Archiv ist größer als 128 MB. Wählen Sie ein kleineres Archiv.",
     "project_archive_too_many_files_message": "Dieses Archiv enthält zu viele Dateien. Wählen Sie ein kleineres Archiv.",
     "project_archive_not_archive_message": "Diese Datei ist kein Postdot-Projektarchiv. Wählen Sie ein aus Postdot heruntergeladenes Archiv.",

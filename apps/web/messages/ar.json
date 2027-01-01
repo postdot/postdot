@@ -6488,6 +6488,7 @@
     "project_archive_skipped_media_message": "لم تُستورد الوسائط.",
     "project_archive_skipped_feeds_message": "لم تُستورد الخلاصات.",
     "project_archive_skipped_sources_message": "لم يتم استيراد المصادر.",
+    "project_archive_skipped_sources_private_message": "بعض المصادر تحتاج إلى الاتصال مرة أخرى.",
     "project_archive_too_large_message": "هذا الأرشيف أكبر من 128 MB. اختر أرشيفا أصغر.",
     "project_archive_too_many_files_message": "يحتوي هذا الأرشيف على ملفات كثيرة جدا. اختر أرشيفا أصغر.",
     "project_archive_not_archive_message": "هذا الملف ليس أرشيف مشروع Postdot. اختر أرشيفا تم تنزيله من Postdot.",

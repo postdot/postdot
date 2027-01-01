@@ -6102,6 +6102,7 @@
     "project_archive_skipped_media_message": "สื่อไม่ได้ถูกนำเข้า",
     "project_archive_skipped_feeds_message": "ฟีดไม่ได้ถูกนำเข้า",
     "project_archive_skipped_sources_message": "ไม่ได้นำเข้าแหล่งข้อมูล",
+    "project_archive_skipped_sources_private_message": "แหล่งข้อมูลบางแหล่งต้องเชื่อมต่ออีกครั้ง",
     "project_archive_too_large_message": "คลังนี้ใหญ่กว่า 128 MB โปรดเลือกคลังที่เล็กกว่า",
     "project_archive_too_many_files_message": "คลังนี้มีไฟล์มากเกินไป โปรดเลือกคลังที่เล็กกว่า",
     "project_archive_not_archive_message": "ไฟล์นี้ไม่ใช่คลังโครงการ Postdot โปรดเลือกคลังที่ดาวน์โหลดจาก Postdot",

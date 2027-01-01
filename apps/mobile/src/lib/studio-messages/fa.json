@@ -2796,6 +2796,7 @@
     "project_archive_skipped_feeds_message": "خوراک‌ها وارد نشدند.",
     "project_archive_skipped_media_message": "رسانه‌ها وارد نشدند.",
     "project_archive_skipped_sources_message": "منابع وارد نشدند.",
+    "project_archive_skipped_sources_private_message": "برخی منابع باید دوباره وصل شوند.",
     "project_archive_title": "بایگانی پروژه",
     "project_archive_too_large_message": "این بایگانی بزرگ‌تر از 128 MB است. یک بایگانی کوچک‌تر انتخاب کنید.",
     "project_archive_too_many_files_message": "این بایگانی فایل‌های زیادی دارد. یک بایگانی کوچک‌تر انتخاب کنید.",

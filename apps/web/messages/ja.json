@@ -6102,6 +6102,7 @@
     "project_archive_skipped_media_message": "メディアはインポートされませんでした。",
     "project_archive_skipped_feeds_message": "フィードはインポートされませんでした。",
     "project_archive_skipped_sources_message": "ソースはインポートされませんでした。",
+    "project_archive_skipped_sources_private_message": "一部のソースは再接続が必要です。",
     "project_archive_too_large_message": "このアーカイブは128 MBを超えています。小さいアーカイブを選んでください。",
     "project_archive_too_many_files_message": "このアーカイブにはファイルが多すぎます。小さいアーカイブを選んでください。",
     "project_archive_not_archive_message": "このファイルはPostdotのプロジェクトアーカイブではありません。Postdotからダウンロードしたアーカイブを選んでください。",

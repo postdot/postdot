@@ -6203,6 +6203,7 @@
     "project_archive_skipped_media_message": "I media non sono stati importati.",
     "project_archive_skipped_feeds_message": "I feed non sono stati importati.",
     "project_archive_skipped_sources_message": "Le fonti non sono state importate.",
+    "project_archive_skipped_sources_private_message": "Alcune fonti devono essere connesse di nuovo.",
     "project_archive_too_large_message": "Questo archivio supera i 128 MB. Scegli un archivio più piccolo.",
     "project_archive_too_many_files_message": "Questo archivio contiene troppi file. Scegli un archivio più piccolo.",
     "project_archive_not_archive_message": "Questo file non è un archivio di progetto Postdot. Scegline uno scaricato da Postdot.",
