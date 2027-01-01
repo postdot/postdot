@@ -1,4 +1,4 @@
-// cspell:words onepick mimetypes usercontent googleusercontent
+// cspell:words onepick mimetypes usercontent googleusercontent officedocument opendocument openxmlformats presentationml spreadsheetml wordprocessingml
 import { isIP } from 'node:net'
 
 import { projectSourceLimits, type ProjectSourceLimits } from '@postdot/core'
@@ -60,7 +60,24 @@ const exportsByType = new Map([
     ['application/vnd.google-apps.document', 'text/plain'],
     ['application/vnd.google-apps.presentation', 'text/plain'],
 ])
-const downloads = ['text/plain', 'text/markdown', 'text/x-markdown', 'text/csv', 'application/pdf']
+const downloads = [
+    'text/plain',
+    'text/markdown',
+    'text/x-markdown',
+    'text/csv',
+    'application/pdf',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    'application/vnd.oasis.opendocument.text',
+    'application/vnd.oasis.opendocument.spreadsheet',
+    'application/vnd.oasis.opendocument.presentation',
+    'application/epub+zip',
+    'text/html',
+    'application/xhtml+xml',
+    'application/rtf',
+    'text/rtf',
+]
 
 function grant(data: Json, now: number) {
     const ttl = seconds(data.expires_in)
@@ -605,7 +622,7 @@ export function createDriveService(
                               title: file.title,
                           })
                         : await readFileDocuments(
-                              '',
+                              file.title,
                               file.format ?? file.mime,
                               bytes,
                               limits,

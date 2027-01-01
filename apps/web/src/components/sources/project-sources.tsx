@@ -1,3 +1,4 @@
+// cspell:words officedocument opendocument openxmlformats presentationml spreadsheetml wordprocessingml
 import { projectSourceLimits, readSourceAddress } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
 import {
@@ -497,7 +498,7 @@ function SourceRow({
 }
 
 const readableFiles =
-    '.txt,.md,.markdown,.csv,.pdf,text/plain,text/markdown,text/csv,application/pdf'
+    '.txt,.md,.markdown,.csv,.pdf,.docx,.xlsx,.pptx,.odt,.ods,.odp,.epub,.html,.htm,.rtf,text/plain,text/markdown,text/csv,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.oasis.opendocument.text,application/vnd.oasis.opendocument.spreadsheet,application/vnd.oasis.opendocument.presentation,application/epub+zip,text/html,application/xhtml+xml,application/rtf,text/rtf'
 
 /** Adds a source and says what went wrong. */
 function useAdding(onAdded: () => Promise<unknown>) {
