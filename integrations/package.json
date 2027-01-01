@@ -21,7 +21,7 @@
     },
     "overrides": {
         "@n8n/node-cli": {
-            "rimraf": "6.1.4"
+            "rimraf": "6.1.6"
         },
         "@oclif/core": {
             "minimatch": "^11.0.10"
