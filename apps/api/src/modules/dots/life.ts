@@ -2039,18 +2039,22 @@ export function createDotLife(options: DotLifeOptions) {
      * pause, an absence, a spent budget nor the second look keeps one from arriving.
      */
     async function reminders(): Promise<void> {
-        if (options.runtime()?.enabled() !== true) return
         for (const item of await life.dueWakeups(now())) {
             const dot = item.asked ? await store.read(item.dotId) : null
             if (dot === null) continue
             const timeZone = await zoneOf(dot)
             const next = item.rhythm === 'once' ? null : nextTime(item, now(), timeZone)
+            // A reminder that arrives over an hour late says when it was due.
+            const text =
+                now() - item.nextAt > hour
+                    ? `${item.why} (due ${formatAssistantLocalTime(item.nextAt, timeZone)})`
+                    : item.why
             const line = await store.change(dot.id, async () =>
                 (await life.passWakeup(item.id, item.nextAt, next))
                     ? addLine(dot, {
                           kind: 'said',
                           author: 'dot',
-                          text: item.why,
+                          text,
                           cause: JSON.stringify({
                               kind: 'reminder',
                               what: '',

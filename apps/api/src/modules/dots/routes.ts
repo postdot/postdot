@@ -255,7 +255,13 @@ export function createDotRoutes(app: AuthenticatedElysia, services?: DotRoutesOp
         },
         run: (userId: string) => Promise<T>,
         /** What this asks of a bot, it does with the rights of the person: the key needs them too. */
-        through: 'bot' | null = null
+        through: 'bot' | null = null,
+        /**
+         * Only accepting a card needs a working model. Reading a bot, its memory, its waking
+         * and its cards, writing to it, pausing it and removing it do not: with no assistant
+         * configured the person can still see, export, erase and remove what is theirs.
+         */
+        needsRuntime = false
     ) {
         const userId = context.user.id
         if (!services) return problem(404, 'assistant_off', 'The assistant is not configured')
@@ -265,7 +271,7 @@ export function createDotRoutes(app: AuthenticatedElysia, services?: DotRoutesOp
                 'two_factor_setup_required',
                 'Two-factor authentication must be set up before accessing Postdot'
             )
-        if (options.runtime()?.enabled() !== true)
+        if (needsRuntime && options.runtime()?.enabled() !== true)
             return problem(404, 'assistant_off', 'The assistant is not configured')
         try {
             if (context.authMethod === 'user_api_key') {
@@ -893,7 +899,8 @@ export function createDotRoutes(app: AuthenticatedElysia, services?: DotRoutesOp
                         )
                         return cardView(card)
                     },
-                    isRecord(ctx.body) && ctx.body.allow === true ? 'bot' : null
+                    isRecord(ctx.body) && ctx.body.allow === true ? 'bot' : null,
+                    isRecord(ctx.body) && ctx.body.allow === true
                 )
         )
         .post(`${one}/cards/:card/restore`, hidden, ctx =>

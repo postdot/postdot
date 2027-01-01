@@ -477,3 +477,41 @@ test('a key can request wider permissions but only the owner can approve them', 
     expect((await call('POST', '/' + id + '/cards/' + stale, { allow: true })).status).toBe(409)
     expect(await level()).toBe('each')
 })
+
+test('with no assistant configured, the bot can be read, exported and removed, and its reminder arrives', async () => {
+    const off = await openDotWorld({ assistant: false })
+    try {
+        const place = await off.project('Rainfall')
+        const call = (method: string, path: string, body?: unknown) =>
+            off.server.request(off.ada.cookie, method, `${root}${path}`, body)
+        const made = await call('POST', '', { name: 'Jo', face: 'moss', projects: [place.id] })
+        expect(made.status).toBe(201)
+        const offId = made.body.id as string
+        expect((await call('GET', `/${offId}`)).status).toBe(200)
+        expect((await call('GET', `/${offId}/memory/export`)).status).toBe(200)
+        expect(
+            (await call('POST', `/${offId}/messages`, { text: 'Still there?' })).status
+        ).toBeLessThan(300)
+        const hour = 3_600_000
+        await off.rows.saveWakeup(offId, {
+            id: 'reminder-off',
+            rhythm: 'once',
+            minute: 0,
+            weekday: null,
+            why: 'Approve the closing posts',
+            nextAt: off.clock - 2 * hour,
+            createdAt: off.clock - 3 * hour,
+            asked: true,
+            exact: true,
+        })
+        await off.server.life.reminders()
+        const { lines } = await off.server.life.lines(off.ada.id, offId)
+        const reminder = lines.at(-1)
+        expect(reminder?.text).toContain('Approve the closing posts')
+        expect(reminder?.text).toContain('(due ')
+        expect((await call('DELETE', `/${offId}`)).status).toBe(200)
+        expect(await off.store.read(offId)).toBeNull()
+    } finally {
+        await off.close()
+    }
+})
