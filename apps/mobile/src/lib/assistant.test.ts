@@ -50,6 +50,11 @@ describe('assistantBlockKind', () => {
         expect(assistantBlockKind(new Error('boom'))).toBeNull()
         expect(assistantBlockKind(null)).toBeNull()
     })
+
+    it('does not read an unanswered request as an unconfigured assistant', () => {
+        // The transport reports a dead connection as a bare 503 of its own.
+        expect(assistantBlockKind(new MobileApiError(503, 'request_failed', ''))).toBeNull()
+    })
 })
 
 describe('mergeSharedMessages', () => {

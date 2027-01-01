@@ -347,6 +347,8 @@ function Conversation({
         transcription: status.data?.transcription,
         begin: drafts.get(bot.id),
         onProblem: setProblem,
+        draftAccount: connection !== null ? accountOf(connection) : undefined,
+        draftConversation: `bot:${bot.id}`,
     })
     const { parts, written } = message
     useEffect(() => {

@@ -63,6 +63,7 @@ import {
 } from '../lib/assistant-chat'
 import { answerComposer, takeAssistantPrompt } from '../lib/assistant-handoff'
 import { streamConversation } from '../lib/assistant-stream'
+import { accountOf } from '../lib/connection'
 import { editImage, type OpenDesign } from '../lib/image-editing'
 import { invalidateProjectQueries, queryCache, queryKeys } from '../lib/query-cache'
 import { seedComposer } from '../lib/share'
@@ -329,6 +330,8 @@ export function AssistantChatScreen({
         projectId,
         transcription: status.data?.transcription,
         onProblem: setProblem,
+        draftAccount: connection !== null ? accountOf(connection) : undefined,
+        draftConversation: `assistant:${conversationId ?? 'new'}`,
     })
     const { draft, words, written, uploading, write } = message
 

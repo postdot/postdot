@@ -62,12 +62,15 @@ export function NotificationSettingsScreen({ onClose }: { readonly onClose: () =
     )
     const again = () => queryCache.invalidate(queryKeys.userNotifications())
 
-    async function run(work: () => Promise<void>) {
+    async function run(work: () => Promise<void>, rollback?: () => void) {
         if (client === null || busy) return
         setBusy(true)
         try {
             await work()
         } catch (caught) {
+            // An optimistic change that did not land goes back at once: the
+            // re-read behind a failure keeps what is on screen, wrongly on.
+            rollback?.()
             if (isAuthenticationError(caught)) void expireSession()
             else showToast(say(alertRefusal(caught)))
         } finally {
@@ -82,19 +85,23 @@ export function NotificationSettingsScreen({ onClose }: { readonly onClose: () =
         channel: string,
         enabled: boolean
     ) => {
+        if (busy) return
         query.mutate({
             ...settings,
             preferences: withPreference(settings.preferences, eventKind, channel, enabled),
         })
-        void run(async () => {
-            // The first digest is planned for the clock of the person, not for the server's.
-            if (eventKind === 'weekly_digest' && enabled && settings.digest?.chosen === false)
-                await setDigestSchedule(client!, {
-                    ...settings.digest.schedule,
-                    timeZone: deviceTimeZone(),
-                })
-            await setPreference(client!, { eventKind, channel, enabled })
-        })
+        void run(
+            async () => {
+                // The first digest is planned for the clock of the person, not for the server's.
+                if (eventKind === 'weekly_digest' && enabled && settings.digest?.chosen === false)
+                    await setDigestSchedule(client!, {
+                        ...settings.digest.schedule,
+                        timeZone: deviceTimeZone(),
+                    })
+                await setPreference(client!, { eventKind, channel, enabled })
+            },
+            () => query.mutate(settings)
+        )
     }
     const schedule = (next: DigestSchedule) =>
         void run(async () => {

@@ -272,6 +272,8 @@ export type PushRoute =
       }
     /** The conversation of a bot, at the line it said. */
     | { readonly name: 'bot'; readonly botId: string; readonly lineId: number | null }
+    /** The performance page of a project, where the weekly digest lands. */
+    | { readonly name: 'performance'; readonly projectId: string }
     | { readonly name: 'notification-settings' }
     | { readonly name: 'queue' }
 
@@ -352,6 +354,12 @@ export function parsePushDeepLink(input: string): PushRoute | null {
         }
         return { name: 'publication', projectId, publicationId }
     }
+    if (segments.length === 4 && segments[0] === 'dashboard' && segments[1] === 'projects') {
+        if (segments[3] !== 'performance') return null
+        const projectId = decodePathSegment(segments[2]!)
+        if (projectId === null || !isWellFormedPushId(projectId)) return null
+        return { name: 'performance', projectId }
+    }
     if (segments.length === 3 && segments[0] === 'dashboard' && segments[1] === 'bots') {
         const botId = decodePathSegment(segments[2]!)
         if (botId === null || botId === 'new' || !isWellFormedPushId(botId)) return null
@@ -378,6 +386,11 @@ export function validatePushRoute(value: unknown): PushRoute | null {
     if (record.name === 'bot') {
         if (typeof record.botId !== 'string' || !isWellFormedPushId(record.botId)) return null
         return { name: 'bot', botId: record.botId, lineId: readLineId(record.lineId) }
+    }
+    if (record.name === 'performance') {
+        if (typeof record.projectId !== 'string' || !isWellFormedPushId(record.projectId))
+            return null
+        return { name: 'performance', projectId: record.projectId }
     }
     if (record.name === 'publication') {
         if (
@@ -503,7 +516,10 @@ export function resolvePendingTarget(
     visibleProjectIds: ReadonlySet<string>
 ): PendingTargetResolution {
     if (route === null) return { status: 'none' }
-    if (route.name === 'publication' && !visibleProjectIds.has(route.projectId)) {
+    if (
+        (route.name === 'publication' || route.name === 'performance') &&
+        !visibleProjectIds.has(route.projectId)
+    ) {
         return { status: 'unavailable', route }
     }
     return { status: 'open', route }

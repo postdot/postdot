@@ -1,7 +1,14 @@
 import type { AssistantReference } from '@postdot/core'
 import { detectAssistantSlashQuery } from '@postdot/core/assistant-commands'
-import { useCallback, useRef, useState, type ComponentProps, type ComponentRef } from 'react'
-import { Pressable, ScrollView, Text, type TextInput } from 'react-native'
+import {
+    useCallback,
+    useEffect,
+    useRef,
+    useState,
+    type ComponentProps,
+    type ComponentRef,
+} from 'react'
+import { AppState, Pressable, ScrollView, Text, type TextInput } from 'react-native'
 
 import { isAuthenticationError, uploadPickedMedia } from '../../lib/api'
 import {
@@ -12,8 +19,9 @@ import {
     withMention,
 } from '../../lib/assistant-chat'
 import { pickedMediaFile } from '../../lib/media-attachments'
+import type { MessageDraftScope } from '../../lib/message-draft'
 import { chooseFromPhone, takeWithCamera, type PhoneMedia } from '../../lib/phone-media'
-import { useApp } from '../../lib/state'
+import { messageDraftStore, useApp } from '../../lib/state'
 import { fontFor, RADIUS } from '../../lib/theme'
 import { MediaLibraryPickerSheet } from '../../screens/MediaScreen'
 import { SolarIcon } from '../Icon'
@@ -40,6 +48,8 @@ export function useMessageDraft({
     transcription,
     begin,
     onProblem,
+    draftAccount,
+    draftConversation,
 }: {
     /** Where pictures are kept and names are looked for. */
     readonly projectId: string | null
@@ -47,6 +57,10 @@ export function useMessageDraft({
     readonly transcription: { readonly maxSeconds: number } | undefined
     readonly begin?: MessageParts | undefined
     readonly onProblem: (problem: string | null) => void
+    /** The account whose words these are; with `draftConversation`, the unsent text is kept on the device. */
+    readonly draftAccount?: string | undefined
+    /** The conversation the words belong to. Absent for a chat with nowhere to keep them. */
+    readonly draftConversation?: string | undefined
 }) {
     const { say, t, theme, locale, client, connection, expireSession } = useApp()
     const [draft, setDraft] = useState(begin?.text ?? '')
@@ -95,11 +109,68 @@ export function useMessageDraft({
         setAttached(NOTHING)
         setMentions(NOTHING)
     }, [])
+    const scopesRef = useRef<Set<string>>(new Set())
+    const settledRef = useRef(
+        draftAccount === undefined || draftConversation === undefined || (begin?.text ?? '') !== ''
+    )
     function clear() {
         fill('')
         dropNames()
         setMention(null)
+        // The kept words go with the message: every scope this draft was
+        // saved under (a new chat is created under a real id while sending).
+        const scopes = new Set(scopesRef.current)
+        if (draftAccount !== undefined && draftConversation !== undefined)
+            scopes.add(JSON.stringify({ account: draftAccount, conversation: draftConversation }))
+        for (const raw of scopes)
+            void messageDraftStore
+                .clear(JSON.parse(raw) as MessageDraftScope)
+                .catch(() => undefined)
     }
+
+    // Unsent words are kept on the device, text only, at the post composer's
+    // pace. Words already in hand from this session (`begin`) win over the
+    // stored copy, which can lag by one debounce; either way, nothing is
+    // saved until the stored copy had its chance to come back.
+    const loadStartedRef = useRef(false)
+    useEffect(() => {
+        if (
+            draftAccount === undefined ||
+            draftConversation === undefined ||
+            loadStartedRef.current ||
+            settledRef.current
+        )
+            return
+        loadStartedRef.current = true
+        const scope = { account: draftAccount, conversation: draftConversation }
+        void messageDraftStore
+            .load(scope)
+            .then(text => {
+                if (words.current === '') {
+                    if (text !== null) fill(text)
+                } else {
+                    messageDraftStore.saveDebounced(scope, words.current)
+                }
+                settledRef.current = true
+            })
+            .catch(() => {
+                settledRef.current = true
+            })
+    }, [draftAccount, draftConversation, fill])
+    useEffect(() => {
+        if (draftAccount === undefined || draftConversation === undefined || !settledRef.current)
+            return
+        const scope = { account: draftAccount, conversation: draftConversation }
+        scopesRef.current.add(JSON.stringify(scope))
+        messageDraftStore.saveDebounced(scope, draft)
+    }, [draft, draftAccount, draftConversation])
+    useEffect(() => {
+        if (draftAccount === undefined || draftConversation === undefined) return
+        const subscription = AppState.addEventListener('change', state => {
+            if (state !== 'active') void messageDraftStore.flush().catch(() => undefined)
+        })
+        return () => subscription.remove()
+    }, [draftAccount, draftConversation])
 
     /** Writes for the person, and leaves the cursor where they go on. */
     function write(text: string, at = text.length) {
