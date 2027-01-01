@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, test } from 'bun:test'
+import { afterEach, beforeAll, describe, expect, setSystemTime, test } from 'bun:test'
 /* cspell:disable */
 import { readFileSync } from 'node:fs'
 
@@ -8,6 +8,8 @@ import { isLocaleLoaded, loadLocale } from './i18n-store.js'
 import { isRtlLocale, localeDir } from './locale-direction.js'
 
 describe('web localization foundation', () => {
+    afterEach(() => void setSystemTime())
+
     beforeAll(async () => {
         await loadLocale('fr')
         await loadLocale('es')
@@ -301,6 +303,8 @@ describe('web localization foundation', () => {
         expect(isLocaleLoaded('fr')).toBe(true)
         expect(isLocaleLoaded('en')).toBe(true)
 
+        // Another year than the current one is written out.
+        setSystemTime(Date.UTC(2026, 11, 15))
         const timestamp = Date.UTC(2027, 11, 15, 14, 30)
         expect(formatDate(timestamp, 'UTC', 'fr')).toContain('déc.')
         expect(formatDate(timestamp, 'UTC', 'en')).toContain('Dec')
