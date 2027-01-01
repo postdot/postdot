@@ -1,6 +1,6 @@
 // cspell:ignore lpignore
 import { projectServiceNames, type ProjectServiceId } from '@postdot/core'
-import { Button } from '@postdot/ui/components/button'
+import { Button, buttonVariants } from '@postdot/ui/components/button'
 import {
     Dialog,
     DialogClose,
@@ -108,12 +108,15 @@ export function useApproval(
     } | null>(null)
     const [pending, setPending] = useState(false)
     const [problem, setProblem] = useState<string | null>(null)
+    /** The page of the service, when the browser refused to open its tab. */
+    const [blocked, setBlocked] = useState<string | null>(null)
     const services = useServices(project.id, left !== null)
     const held = services.data?.connections.find(row => row.service === service)
     const grant = held?.state === 'active' ? `${held.id}:${held.expiresAt}` : undefined
     const approved = left !== null && grant !== undefined && grant !== left.grant
     const tell = useEffectEvent(() => {
         setLeft(null)
+        setBlocked(null)
         void onApproved()
     })
     useEffect(() => {
@@ -127,6 +130,7 @@ export function useApproval(
         const timer = setTimeout(
             () => {
                 setLeft(current => (current === waited ? null : current))
+                setBlocked(null)
                 setProblem(current =>
                     current === null ? approvalRefusal(service, 'refused') : current
                 )
@@ -138,12 +142,14 @@ export function useApproval(
     async function open() {
         setPending(true)
         setProblem(null)
+        setBlocked(null)
         // Opened by the press itself: a browser stops a tab that comes later.
         const tab = window.open('', '_blank')
         try {
             const { authorizationUrl, expiresAt } = await start()
             setLeft({ grant, expiresAt })
-            if (tab !== null) {
+            if (tab === null) setBlocked(authorizationUrl)
+            else {
                 tab.opener = null
                 tab.location.href = authorizationUrl
             }
@@ -155,8 +161,50 @@ export function useApproval(
             setPending(false)
         }
     }
-    return { open, waiting: left !== null, pending, problem }
+    return {
+        open,
+        waiting: left !== null,
+        pending,
+        problem,
+        blocked,
+        /** The link was followed. It serves once: the next press asks for a new one. */
+        followed: () => setBlocked(null),
+    }
 }
+
+/** Opens the page of the service; a plain link when the browser refused the tab. */
+export const ApprovalButton = ({
+    approval,
+    provider,
+    label,
+    variant,
+    disabled = false,
+}: {
+    readonly approval: ReturnType<typeof useApproval>
+    readonly provider: string
+    readonly label: string
+    readonly variant: 'default' | 'secondary' | 'ghost'
+    readonly disabled?: boolean
+}) =>
+    approval.blocked === null ? (
+        <Button
+            size="lg"
+            variant={variant}
+            disabled={approval.pending || disabled}
+            onClick={() => void approval.open()}>
+            {label}
+        </Button>
+    ) : (
+        <a
+            href={approval.blocked}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={buttonVariants({ size: 'lg' })}
+            // Once the browser has followed it: the link must still be there when it does.
+            onClick={() => setTimeout(approval.followed)}>
+            {m.service_open_keys_button({ service: provider })}
+        </a>
+    )
 
 /** Who will read it, and that nothing is written there. */
 export const ServiceScope = ({ project }: { readonly project: string }) => (

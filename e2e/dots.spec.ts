@@ -920,6 +920,49 @@ test('old words are found in a long conversation, and what is new is marked', as
     }
 })
 
+// A browser holds six connections to a site over plain HTTP, all its tabs together.
+test('a bot opens in many tabs, and a tab seen again has what was said meanwhile', async ({
+    page,
+    context,
+}) => {
+    test.setTimeout(60_000)
+    const model = await companion()
+    const { projectId, headers } = await prepare(page, model.url)
+    /** Playwright shows every tab: this one goes behind another, or comes back. */
+    const show = (tab: Page, state: 'hidden' | 'visible') =>
+        tab.evaluate(value => {
+            Object.defineProperty(document, 'visibilityState', { configurable: true, value })
+            document.dispatchEvent(new Event('visibilitychange'))
+        }, state)
+    try {
+        const made = await page.request.post('/api/assistant/dots', {
+            headers,
+            data: { name: 'Mo', face: 'moss', projects: [projectId] },
+        })
+        const { id } = (await made.json()) as { id: string }
+        const tabs: Page[] = []
+        for (let index = 0; index < 6; index++) {
+            const tab = await context.newPage()
+            await tab.goto(`/dashboard/bots/${id}`)
+            await expect(tab.getByRole('log', { name: 'Mo' })).toBeVisible({ timeout: 10_000 })
+            await show(tab, 'hidden')
+            // Longer than a tab out of sight keeps its conversation connected.
+            await tab.waitForTimeout(3_300)
+            tabs.push(tab)
+        }
+        const sent = await page.request.post(`/api/assistant/dots/${id}/messages`, {
+            headers,
+            data: { text: 'The oven is warm' },
+        })
+        expect(sent.ok()).toBe(true)
+        await show(tabs[0]!, 'visible')
+        await expect(tabs[0]!.getByRole('log', { name: 'Mo' })).toContainText('The oven is warm')
+    } finally {
+        await removeBots(page, headers)
+        model.close()
+    }
+})
+
 test('the selected project settings tab is in view on a narrow screen', async ({ page }) => {
     const { projectId } = await createAuthenticatedProject(page)
     await page.setViewportSize({ width: 390, height: 844 })
@@ -1170,11 +1213,22 @@ test('files are chosen at Google and added to what a project reads', async ({ pa
         await refused.close()
 
         refuses = false
+        // A browser that refuses the tab: the page gives the way to Google itself.
+        await page.evaluate(() => {
+            window.open = () => null
+        })
         await panel
             .getByRole('button', {
                 name: en.connect_open_again_button.replace('{provider}', 'Google'),
             })
             .click()
+        await expect(panel.getByRole('status')).toHaveText(
+            en.service_tab_blocked_message.replace('{service}', 'Google')
+        )
+        const way = panel.getByRole('link', {
+            name: en.service_open_keys_button.replace('{service}', 'Google'),
+        })
+        await Promise.all([page.waitForEvent('popup'), way.click()])
         await expect(panel.getByText('Opening hours')).toBeVisible()
         await expect(panel.getByText(en.source_error_unsupported_message)).toBeVisible()
         await audit(page, 'main')

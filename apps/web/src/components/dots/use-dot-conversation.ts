@@ -18,6 +18,7 @@ import {
     type DotConversation,
     type DotLinesPage,
 } from '@/lib/dots'
+import { usePageVisible } from '@/lib/use-page-visible'
 
 /** How many lines stay read at once, whichever way the person came: the far end is read again on the way back. */
 const mostKept = 400
@@ -117,7 +118,14 @@ export function useDotConversation(dotId: string) {
 
     const [live, setLive] = useState(quiet)
     const [connected, setConnected] = useState(true)
+    // A browser holds six connections to a site over plain HTTP, all its tabs together. Out of
+    // sight this one is kept only for an answer on its way.
+    const visible = usePageVisible()
+    const watching = visible || live.running
+    /** The bot whose stream was let go: what was said since is read again. */
+    const left = useRef<string | null>(null)
     useEffect(() => {
+        if (!watching) return
         let source: EventSource | undefined
         let retry: ReturnType<typeof setTimeout> | undefined
         let failures = 0
@@ -139,7 +147,8 @@ export function useDotConversation(dotId: string) {
             )
             source = stream
             stream.addEventListener('open', () => {
-                if (failures > 0) readAgain()
+                if (failures > 0 || left.current === dotId) readAgain()
+                left.current = null
                 failures = 0
                 setConnected(true)
                 setLive(quiet)
@@ -200,8 +209,9 @@ export function useDotConversation(dotId: string) {
             const last = source
             source = undefined
             last?.close()
+            left.current = dotId
         }
-    }, [client, dotId])
+    }, [client, dotId, watching])
 
     return { lines, readOlder, readNewer, jumpToLine, goNewest, live, connected }
 }

@@ -9,6 +9,7 @@ import { useId, useState, type ReactNode } from 'react'
 
 import { CopyableSecretBox } from '@/components/secret-box'
 import {
+    ApprovalButton,
     Outside,
     PrivateNote,
     Problem,
@@ -34,6 +35,7 @@ const connectionsAddress = 'https://myaccount.google.com/connections'
 const console = 'https://console.cloud.google.com/'
 const servicesAddress = `${console}flows/enableapi?apiid=drive.googleapis.com,picker.googleapis.com,sheets.googleapis.com`
 const consentAddress = `${console}auth/branding`
+const audienceAddress = `${console}auth/audience`
 const clientAddress = `${console}auth/clients/create`
 
 export const GoogleDriveIcon = ({ className = 'size-[18px]' }: { readonly className?: string }) => (
@@ -92,25 +94,28 @@ export function GoogleDriveConnect({
             {approval.problem === null ? null : <Problem>{approval.problem}</Problem>}
             <p role="status" className="text-sm">
                 {withFixedSpaces(
-                    approval.waiting
-                        ? m.drive_waiting_message()
-                        : connectionId === undefined
-                          ? m.drive_access_note()
-                          : m.drive_reconnect_description()
+                    approval.blocked !== null
+                        ? m.service_tab_blocked_message({ service: 'Google' })
+                        : approval.waiting
+                          ? m.drive_waiting_message()
+                          : connectionId === undefined
+                            ? m.drive_access_note()
+                            : m.drive_reconnect_description()
                 )}
             </p>
             <div className="flex flex-wrap items-center gap-2">
-                <Button
-                    size="lg"
+                <ApprovalButton
+                    approval={approval}
+                    provider="Google"
                     variant={approval.waiting ? 'secondary' : 'default'}
-                    disabled={approval.pending}
-                    onClick={() => void approval.open()}>
-                    {approval.waiting
-                        ? m.connect_open_again_button({ provider: 'Google' })
-                        : connectionId === undefined
-                          ? m.provider_connect_title({ provider: name })
-                          : m.service_reconnect_button()}
-                </Button>
+                    label={
+                        approval.waiting
+                            ? m.connect_open_again_button({ provider: 'Google' })
+                            : connectionId === undefined
+                              ? m.provider_connect_title({ provider: name })
+                              : m.service_reconnect_button()
+                    }
+                />
                 {isInstanceAdmin ? (
                     <Button size="lg" variant="ghost" onClick={() => setChanging(true)}>
                         {m.drive_application_button()}
@@ -233,7 +238,11 @@ export function GoogleDriveFiles({
             )}
             {approval.waiting ? (
                 <p role="status" className="text-sm">
-                    {withFixedSpaces(m.drive_waiting_message())}
+                    {withFixedSpaces(
+                        approval.blocked === null
+                            ? m.drive_waiting_message()
+                            : m.service_tab_blocked_message({ service: 'Google' })
+                    )}
                 </p>
             ) : null}
             <div className="flex flex-wrap items-center gap-2">
@@ -245,13 +254,13 @@ export function GoogleDriveFiles({
                         {m.drive_add_all_button()}
                     </Button>
                 ) : null}
-                <Button
-                    size="lg"
+                <ApprovalButton
+                    approval={approval}
+                    provider="Google"
                     variant={left.length > 1 ? 'ghost' : 'secondary'}
-                    disabled={approval.pending || adding}
-                    onClick={() => void approval.open()}>
-                    {m.drive_choose_button()}
-                </Button>
+                    disabled={adding}
+                    label={m.drive_choose_button()}
+                />
             </div>
         </div>
     )
@@ -334,7 +343,13 @@ function Application({ onDone }: { readonly onDone: () => void }) {
                     {withFixedSpaces(m.drive_application_services_message())}
                 </Step>
                 <Step href={consentAddress} label={m.drive_application_consent_button()}>
-                    {withFixedSpaces(m.drive_application_consent_message())}
+                    {withFixedSpaces(
+                        m.drive_application_consent_message({ product: 'Google Workspace' })
+                    )}
+                </Step>
+                <Step href={audienceAddress} label={m.drive_application_audience_button()}>
+                    <p>{withFixedSpaces(m.drive_application_audience_message())}</p>
+                    <p>{withFixedSpaces(m.drive_application_weekly_message())}</p>
                 </Step>
                 <Step href={clientAddress} label={m.drive_application_client_button()}>
                     <p>{withFixedSpaces(m.drive_application_client_message())}</p>
