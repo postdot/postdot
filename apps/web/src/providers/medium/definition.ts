@@ -37,6 +37,16 @@ export const mediumProvider = {
     authoring: { preserveEmptyHeadline: true },
     editor: 'article',
     textLimit: mediumTextLimit,
+    connectionFields: {
+        accessToken: {
+            label: m.provider_medium_access_token,
+            help: m.provider_medium_access_token_help,
+        },
+        publicationId: {
+            label: m.provider_medium_publication_id_label,
+            help: m.provider_medium_publication_id_help,
+        },
+    },
     loadConnection: () => import('./connection'),
     accountLabel: connection =>
         m.publisher_account({

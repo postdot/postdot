@@ -17,6 +17,10 @@ export const slackProvider = {
     },
     profileLabel: () => m.channel_slack_profile(),
     editor: 'plain',
+    connectionFields: {
+        botToken: { label: m.provider_slack_bot_token, help: m.provider_slack_bot_token_help },
+        channelId: { label: m.provider_slack_channel_id, help: m.provider_slack_channel_help },
+    },
     loadConnection: () => import('./connection'),
     accountLabel: connection =>
         m.publisher_channel({

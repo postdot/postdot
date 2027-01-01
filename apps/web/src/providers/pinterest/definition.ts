@@ -20,6 +20,16 @@ export const pinterestProvider = {
     profileLabel: () => m.channel_pinterest_profile(),
     authoring: { preserveEmptyHeadline: true },
     editor: 'article',
+    connectionFields: {
+        accessToken: {
+            label: m.provider_pinterest_access_token,
+            help: m.provider_pinterest_access_token_help,
+        },
+        boardId: {
+            label: m.provider_pinterest_board_id,
+            help: m.provider_pinterest_board_id_help,
+        },
+    },
     loadConnection: () => import('./connection'),
     accountLabel: connection =>
         m.publisher_account({

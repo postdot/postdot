@@ -32,6 +32,12 @@ export const tiktokProvider = {
             SELF_ONLY: locale => m.tiktok_privacy_self_label({}, { locale }),
         },
     },
+    connectionFields: {
+        accessToken: {
+            label: m.provider_tiktok_access_token,
+            help: m.provider_tiktok_access_token_help,
+        },
+    },
     loadConnection: () => import('./connection'),
     accountLabel: connection =>
         connection.destination?.name ??

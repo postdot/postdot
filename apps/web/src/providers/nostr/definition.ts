@@ -24,6 +24,13 @@ export const nostrProvider = {
      * refuses a note, so a note the counter accepts is a note that can publish.
      */
     textLimit: () => 4_000,
+    connectionFields: {
+        privateKey: {
+            label: m.provider_nostr_private_key,
+            help: m.provider_nostr_private_key_help,
+        },
+        relays: { label: m.provider_nostr_relays_label, help: m.provider_nostr_relays_help },
+    },
     loadConnection: () => import('./connection'),
     accountLabel: connection =>
         m.publisher_account({

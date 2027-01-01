@@ -160,6 +160,7 @@ export const mastodonProvider = {
             return collect(projectId, channelId)
         },
     },
+    connectionFields: { instanceUrl: { label: m.provider_instance } },
     loadConnection: () => import('./connection'),
     accountLabel: connection =>
         m.publisher_account({

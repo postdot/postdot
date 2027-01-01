@@ -309,7 +309,8 @@ function AccountCard({ block, place, onDone }: CardProps) {
     const { isInstanceAdmin } = useDashboardGlobal()
     const [copied, setCopied] = useState(false)
     const id = useId()
-    const label = providerRegistry.get(network)?.name ?? network
+    const definition = providerRegistry.get(network)
+    const label = definition?.name ?? network
     const form = presets.data?.presets.find(preset => preset.id === network)?.connection
     const ofNetwork = (channels.data?.channels ?? []).filter(
         channel =>
@@ -351,7 +352,7 @@ function AccountCard({ block, place, onDone }: CardProps) {
     }, [asked])
 
     if (place.again && account === undefined) return null
-    const fields = connectionFields(network, form?.fields ?? [])
+    const fields = connectionFields(definition?.connectionFields, form?.fields ?? [])
     // What they already said of the account is filled in; they may write over it.
     const open = fields.find(({ secret, required }) => required && !secret)?.name
     const filled =
