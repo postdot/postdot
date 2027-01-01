@@ -1,4 +1,4 @@
-import { projectSourceLimits } from '@postdot/core'
+import { projectSourceLimits, serviceOfSource, type ProjectServiceId } from '@postdot/core'
 import type { AccessStore, ProjectSourceStore } from '@postdot/db'
 import { Type } from 'typebox'
 
@@ -42,6 +42,9 @@ const driveNotice =
 const driveSettings = Type.Object({
     clientId: nullable,
     callbackUrl: Type.String(),
+    addressAccepted: Type.Boolean({
+        description: 'Whether Google sends people back to this address at all.',
+    }),
     oauthAvailable: Type.Boolean(),
 })
 const notionNotice =
@@ -84,12 +87,13 @@ export function registerServiceRoutes<const Routes extends Record<string, unknow
     const drive = <T>(run: (service: DriveService) => Promise<T>) => perform(options.drive, run)
     const notion = <T>(run: (service: NotionService) => Promise<T>) => perform(options.notion, run)
     async function perform<S, T>(service: S | undefined, run: (service: S) => Promise<T>) {
-        if (!service || options.demo) return { failure: unavailable, code: 503 as const }
+        if (!service || options.demo)
+            return { failure: unavailable, code: 503 as const, project: undefined }
         try {
             return { value: await run(service) }
         } catch (error) {
             if (!(error instanceof ServiceError))
-                return { failure: unavailable, code: 503 as const }
+                return { failure: unavailable, code: 503 as const, project: undefined }
             const code = error.code
             const http =
                 code === 'not_found'
@@ -106,8 +110,25 @@ export function registerServiceRoutes<const Routes extends Record<string, unknow
                     error: { code, message: 'The service could not complete this request.' },
                 },
                 code: http as 400 | 403 | 404 | 409 | 503,
+                project: error.project,
             }
         }
+    }
+    /** Back to the page the person came from, with what was connected or why it was not. */
+    function backTo(
+        service: ProjectServiceId,
+        studio: string | undefined,
+        result: Awaited<
+            ReturnType<typeof perform<unknown, { project: string; connectionId: string }>>
+        >
+    ) {
+        const project = result.failure ? result.project : result.value.project
+        if (project === undefined || studio === undefined) return undefined
+        const target = new URL(studioProjectPath(project) + '/sources', studio)
+        target.searchParams.set('service', service)
+        if (result.failure) target.searchParams.set('refused', result.failure.error.code)
+        else target.searchParams.set('connection', result.value.connectionId)
+        return Response.redirect(target.href, 303)
     }
     async function add(
         projectId: string,
@@ -124,7 +145,7 @@ export function registerServiceRoutes<const Routes extends Record<string, unknow
             throw new ServiceError('source_limit_reached')
         if (
             sources.some(source =>
-                address.startsWith('https://drive.google.com/')
+                serviceOfSource({ kind, address }) === 'google-drive'
                     ? source.address === address
                     : source.address?.toLowerCase() === address.toLowerCase()
             )
@@ -500,14 +521,9 @@ export function registerServiceRoutes<const Routes extends Record<string, unknow
                         editor(project, user.id)
                     )
                 )
-                if (result.failure) return status(result.code, result.failure)
-                options.changed?.()
-                const target = new URL(
-                    studioProjectPath(result.value.project) + '/sources',
-                    options.notion!.returnUrl
-                )
-                target.searchParams.set('connection', result.value.connectionId)
-                return Response.redirect(target.href, 303)
+                if (!result.failure) options.changed?.()
+                const back = backTo('notion', options.notion?.returnUrl, result)
+                return back ?? status(result.code!, result.failure!)
             }
         )
         .get(
@@ -704,14 +720,9 @@ export function registerServiceRoutes<const Routes extends Record<string, unknow
                         editor(project, user.id)
                     )
                 )
-                if (result.failure) return status(result.code, result.failure)
-                options.changed?.()
-                const target = new URL(
-                    studioProjectPath(result.value.project) + '/sources',
-                    options.drive!.returnUrl
-                )
-                target.searchParams.set('connection', result.value.connectionId)
-                return Response.redirect(target.href, 303)
+                if (!result.failure) options.changed?.()
+                const back = backTo('google-drive', options.drive?.returnUrl, result)
+                return back ?? status(result.code!, result.failure!)
             }
         )
 

@@ -1,3 +1,5 @@
+import { projectServiceNames, type ProjectServiceId } from '@postdot/core'
+
 import type { DatabaseHandle } from './client'
 import type { SecretCipher } from './encrypted-secret-crypto'
 
@@ -335,11 +337,7 @@ export function createProjectServiceStore({ sql }: DatabaseHandle, cipher: Secre
                                 .run(
                                     project,
                                     id,
-                                    service === 'google-drive'
-                                        ? 'Reconnect Google Drive.'
-                                        : service === 'notion'
-                                          ? 'Reconnect Notion.'
-                                          : 'Reconnect GitHub.'
+                                    `Reconnect ${projectServiceNames[service as ProjectServiceId]}.`
                                 )
                         }, 'immediate')
                     },

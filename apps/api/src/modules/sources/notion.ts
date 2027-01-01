@@ -108,42 +108,49 @@ export function createNotionService(
                 { resource }
             )
         },
-        async finish(
+        finish(
             url: URL,
             user: string,
             session: string,
             allowed: (project: string) => Promise<boolean>
         ) {
-            const { project, flow, code } = await authorization.finish(url, user, session, allowed)
-            const data = await exchange({
-                grant_type: 'authorization_code',
-                code,
-                code_verifier: flow.verifier,
-                client_id: flow.clientId,
-                redirect_uri: callback.href,
-            })
-            // Notion forgot this installation: the next attempt registers it again.
-            if (data.error === 'invalid_client')
-                await store.configure(service + ':' + callback.href, null)
-            if (data.error) throw new ServiceError('refused')
-            const { secret, expires } = grant(data, now())
-            const name = typeof data.workspace_name === 'string' ? data.workspace_name.trim() : ''
-            const account =
-                name && !name.includes(secret.access) && !name.includes(secret.refresh)
-                    ? name.slice(0, 160)
-                    : 'Notion'
-            const connectionId = await connect(
-                project,
+            return authorization.finish(
+                url,
                 user,
-                secret.access,
-                account,
-                expires,
-                () => allowed(project),
-                flow.connectionId,
-                flow.clientId,
-                secret.refresh
+                session,
+                allowed,
+                async (project, flow, code) => {
+                    const data = await exchange({
+                        grant_type: 'authorization_code',
+                        code,
+                        code_verifier: flow.verifier,
+                        client_id: flow.clientId,
+                        redirect_uri: callback.href,
+                    })
+                    // Notion forgot this installation: the next attempt registers it again.
+                    if (data.error === 'invalid_client')
+                        await store.configure(service + ':' + callback.href, null)
+                    if (data.error) throw new ServiceError('refused')
+                    const { secret, expires } = grant(data, now())
+                    const name =
+                        typeof data.workspace_name === 'string' ? data.workspace_name.trim() : ''
+                    const account =
+                        name && !name.includes(secret.access) && !name.includes(secret.refresh)
+                            ? name.slice(0, 160)
+                            : 'Notion'
+                    return connect(
+                        project,
+                        user,
+                        secret.access,
+                        account,
+                        expires,
+                        () => allowed(project),
+                        flow.connectionId,
+                        flow.clientId,
+                        secret.refresh
+                    )
+                }
             )
-            return { project, connectionId }
         },
         async token(
             project: string,

@@ -4,6 +4,8 @@ import {
     type ProjectSource,
     type ProjectSourceLimits,
     type ProjectSourceProblem,
+    projectServiceNames,
+    serviceOfSource,
 } from '@postdot/core'
 import type { MediaAssetStore, ProjectSourceStore, UpsertSourceDocumentInput } from '@postdot/db'
 import type { MediaStore } from '@postdot/media'
@@ -211,9 +213,8 @@ export function createSourceRuntime(options: SourceRuntimeOptions) {
         }
 
         if (source.kind === 'page' && source.credentialId !== null) {
-            const reader = source.address.startsWith('https://drive.google.com/')
-                ? options.drive
-                : options.notion
+            const reader =
+                serviceOfSource(source) === 'google-drive' ? options.drive : options.notion
             if (!reader) throw new ServiceError('reconnect')
             const read = await reader.read(
                 source.projectId,
@@ -398,11 +399,7 @@ export function createSourceRuntime(options: SourceRuntimeOptions) {
                 if (error instanceof ServiceError && error.code === 'reconnect') {
                     await options.store.recordFailure({
                         sourceId: source.id,
-                        reason: source.address?.startsWith('https://drive.google.com/')
-                            ? 'Reconnect Google Drive.'
-                            : source.kind === 'page'
-                              ? 'Reconnect Notion.'
-                              : 'Reconnect GitHub.',
+                        reason: `Reconnect ${projectServiceNames[serviceOfSource(source)]}.`,
                         problem: 'refused',
                         at: now(),
                         nextRefreshAt: null,

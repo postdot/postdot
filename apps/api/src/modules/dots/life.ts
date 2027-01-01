@@ -20,6 +20,8 @@ import {
     type SourcePage,
     holdsAddress,
     wroteWords,
+    projectServiceNames,
+    type ProjectServiceId,
 } from '@postdot/core'
 import {
     choicesOfLevel,
@@ -2214,12 +2216,7 @@ export function createDotLife(options: DotLifeOptions) {
     async function sourceReads(): Promise<void> {
         const toWake = new Set<string>()
         for (const item of await life.disconnectedServices()) {
-            const serviceName =
-                item.service === 'google-drive'
-                    ? 'Google Drive'
-                    : item.service === 'notion'
-                      ? 'Notion'
-                      : 'GitHub'
+            const serviceName = projectServiceNames[item.service as ProjectServiceId]
             const dot = await store.read(item.dotId)
             if (!dot || !(await memory.openProjects(dot)).has(item.projectId)) continue
             if (

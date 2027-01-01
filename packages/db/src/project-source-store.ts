@@ -11,7 +11,7 @@ import type {
     SourcePage,
     SourceRead,
 } from '@postdot/core'
-import { looksLikeAssistantMemoryCredential } from '@postdot/core'
+import { looksLikeAssistantMemoryCredential, serviceOfSource } from '@postdot/core'
 
 import { foldSearchText, searchTextTerms } from './assistant-search-text'
 import type { DatabaseHandle } from './client'
@@ -741,11 +741,7 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
                         .run(
                             input.credentialId,
                             input.projectId,
-                            input.kind === 'page'
-                                ? input.address?.startsWith('https://drive.google.com/')
-                                    ? 'google-drive'
-                                    : 'notion'
-                                : 'github',
+                            serviceOfSource(input),
                             input.createdByActorId
                         )
                     if (!held.changes) throw new Error('Connection unavailable')

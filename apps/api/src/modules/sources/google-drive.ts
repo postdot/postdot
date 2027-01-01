@@ -90,7 +90,8 @@ export function createDriveService(
     const { now, request, json } = serviceNetwork(options)
     const auth = serviceAuthorization(store, service, server, driveCallback, options, now)
     const host = auth.callback.hostname
-    const available =
+    /** Google sends nobody back to an address without a domain name and https, save on one's own machine. */
+    const addressAccepted =
         auth.available &&
         (['localhost', '127.0.0.1', '[::1]'].includes(host) ||
             (!isIP(host) && host.includes('.') && !host.endsWith('.local')))
@@ -114,7 +115,8 @@ export function createDriveService(
         return {
             clientId,
             callbackUrl: auth.callback.href,
-            oauthAvailable: available && !!clientId,
+            addressAccepted,
+            oauthAvailable: addressAccepted && !!clientId,
         }
     }
     async function exchange(clientId: string, params: Record<string, string>) {
@@ -178,8 +180,6 @@ export function createDriveService(
         if (data.id !== id || data.trashed) throw new ServiceError('not_found')
         const mime = String(data.mimeType)
         const format = exportsByType.get(mime)
-        if (mime !== spreadsheet && !format && !downloads.includes(mime))
-            throw new ServiceError('unsupported')
         const title =
             typeof data.name === 'string' && !data.name.includes(access)
                 ? data.name.trim().slice(0, 160)
@@ -190,17 +190,25 @@ export function createDriveService(
             mime,
             format,
             size: Number(data.size),
+            readable: mime === spreadsheet || !!format || downloads.includes(mime),
         }
+    }
+    async function readable(access: string, id: string, signal?: AbortSignal) {
+        const file = await metadata(access, id, signal)
+        if (!file.readable) throw new ServiceError('unsupported')
+        return file
     }
     async function selection(access: string, id: string) {
         try {
-            const { title, address } = await metadata(access, id)
-            return { id, title, address, problem: null }
+            const file = await metadata(access, id)
+            return {
+                id,
+                title: file.title,
+                address: file.address,
+                problem: file.readable ? null : 'unsupported',
+            }
         } catch (error) {
-            if (
-                error instanceof ServiceError &&
-                (error.code === 'not_found' || error.code === 'unsupported')
-            )
+            if (error instanceof ServiceError && error.code === 'not_found')
                 return { id, title: null, address: null, problem: error.code }
             throw error
         }
@@ -216,7 +224,7 @@ export function createDriveService(
         },
         async start(project: string, user: string, session: string, connectionId?: string) {
             const { clientId } = await settings()
-            if (!available || !clientId) throw new ServiceError('not_configured')
+            if (!addressAccepted || !clientId) throw new ServiceError('not_configured')
             if (connectionId && !(await store.connected(project, service, connectionId)))
                 throw new ServiceError('not_found')
             return auth.start(project, user, session, connectionId, clientId, [scope], {
@@ -227,41 +235,43 @@ export function createDriveService(
                 mimetypes: [spreadsheet, ...exportsByType.keys(), ...downloads].join(','),
             })
         },
-        async finish(
+        finish(
             url: URL,
             user: string,
             session: string,
             allowed: (project: string) => Promise<boolean>
         ) {
-            const { project, flow, code } = await auth.finish(url, user, session, allowed)
-            const picked = [...new Set(url.searchParams.get('picked_file_ids')?.split(',') ?? [])]
-            if (
-                !picked.length ||
-                picked.length > projectSourceLimits.maxSourcesPerProject ||
-                picked.some(id => !validId.test(id))
-            )
-                throw new ServiceError('refused')
-            const data = await exchange(flow.clientId, {
-                grant_type: 'authorization_code',
-                code,
-                code_verifier: flow.verifier,
-                redirect_uri: auth.callback.href,
+            return auth.finish(url, user, session, allowed, async (project, flow, code) => {
+                const picked = [
+                    ...new Set(url.searchParams.get('picked_file_ids')?.split(',') ?? []),
+                ]
+                if (
+                    !picked.length ||
+                    picked.length > projectSourceLimits.maxSourcesPerProject ||
+                    picked.some(id => !validId.test(id))
+                )
+                    throw new ServiceError('refused')
+                const data = await exchange(flow.clientId, {
+                    grant_type: 'authorization_code',
+                    code,
+                    code_verifier: flow.verifier,
+                    redirect_uri: auth.callback.href,
+                })
+                if (data.error) throw new ServiceError('refused')
+                const { secret, expires } = grant(data, now())
+                return connect(
+                    project,
+                    user,
+                    secret.access,
+                    'Google Drive',
+                    expires,
+                    () => allowed(project),
+                    flow.connectionId,
+                    flow.clientId,
+                    secret.refresh,
+                    { picked, rights: scope, refreshUntil: secret.refreshUntil }
+                )
             })
-            if (data.error) throw new ServiceError('refused')
-            const { secret, expires } = grant(data, now())
-            const connectionId = await connect(
-                project,
-                user,
-                secret.access,
-                'Google Drive',
-                expires,
-                () => allowed(project),
-                flow.connectionId,
-                flow.clientId,
-                secret.refresh,
-                { picked, rights: scope, refreshUntil: secret.refreshUntil }
-            )
-            return { project, connectionId }
         },
         files(project: string, id: string, user: string) {
             return use(
@@ -286,7 +296,7 @@ export function createDriveService(
                 id,
                 async (access, _internal, picked) => {
                     if (!picked.includes(fileId)) throw new ServiceError('forbidden')
-                    return metadata(access, fileId)
+                    return readable(access, fileId)
                 },
                 user
             )
@@ -302,7 +312,7 @@ export function createDriveService(
             try {
                 return await use(project, id, async access => {
                     const fileId = address.slice(addressPrefix.length)
-                    const file = await metadata(access, fileId, signal)
+                    const file = await readable(access, fileId, signal)
                     const isSheet = file.mime === spreadsheet
                     if (!isSheet && !file.format && file.size > limits.maxFileBytes)
                         throw new FileSourceError('too_large', 'This file is too large to read.')

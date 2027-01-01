@@ -1027,11 +1027,13 @@ describe('Notion project pages', () => {
             expect(ctx.notionReplica('http://lan.local').available).toBe(false)
             const expired = await begin()
             clock += 600001
-            expect((await request('GET', expired + '&code=example')).status).toBe(409)
+            expect((await request('GET', expired + '&code=example')).location).toEndWith(
+                '/sources?service=notion&refused=expired'
+            )
             const denied = await begin()
-            expect((await request('GET', denied + '&error=access_denied')).data).toMatchObject({
-                error: { code: 'refused' },
-            })
+            expect((await request('GET', denied + '&error=access_denied')).location).toEndWith(
+                '/sources?service=notion&refused=refused'
+            )
             const path = (await begin()) + '&code=example'
             expect(registrations).toBe(1)
             expect((await request('GET', path, undefined, ctx.other.cookie)).status).toBe(403)
@@ -1331,9 +1333,10 @@ test('Drive shares only selected files, renews offline access once and erases pr
             oauthAvailable: true,
             callbackUrl: origin + callback,
         })
-        expect((await ctx.driveReplica('https://192.168.1.1').settings()).oauthAvailable).toBe(
-            false
-        )
+        expect(await ctx.driveReplica('https://192.168.1.1').settings()).toMatchObject({
+            addressAccepted: false,
+            oauthAvailable: false,
+        })
         expect(
             (await call('POST', root + '/authorize', { shareWithProject: true }, ctx.viewer.cookie))
                 .status
@@ -1362,7 +1365,9 @@ test('Drive shares only selected files, renews offline access once and erases pr
                 [...types.keys()].join(',')
             )
         }
-        expect((await call('GET', (await start()) + '&code=wide')).status).toBe(400)
+        expect((await call('GET', (await start()) + '&code=wide')).location).toEndWith(
+            '/sources?service=google-drive&refused=excess_permissions'
+        )
         const path = (await start()) + '&code=ok'
         expect((await call('GET', path, undefined, ctx.other.cookie)).status).toBe(403)
         const result = await call('GET', path)
@@ -1394,7 +1399,7 @@ test('Drive shares only selected files, renews offline access once and erases pr
         expect((await call('GET', connection + '/files')).data.files).toEqual(
             expect.arrayContaining([
                 expect.objectContaining({ id: 'doc', title: 'doc' }),
-                expect.objectContaining({ id: 'folder', problem: 'unsupported' }),
+                expect.objectContaining({ id: 'folder', title: 'folder', problem: 'unsupported' }),
             ])
         )
         const add = (fileId: string) => call('POST', connection + '/sources', { fileId })
@@ -1422,7 +1427,7 @@ test('Drive shares only selected files, renews offline access once and erases pr
         expect((await call('GET', connection + '/files')).data.files).toEqual(
             expect.arrayContaining([
                 expect.objectContaining({ id: 'doc', title: 'doc' }),
-                expect.objectContaining({ id: 'folder', problem: 'unsupported' }),
+                expect.objectContaining({ id: 'folder', title: 'folder', problem: 'unsupported' }),
             ])
         )
         clock += 3600001

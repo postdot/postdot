@@ -12,6 +12,16 @@ import { ServiceError } from './service'
 const digest = async (state: string) =>
     Buffer.from(await digestAuthorizationState(state)).toString('hex')
 
+interface Flow {
+    readonly session: string
+    readonly clientId: string
+    readonly state: string
+    readonly callbackUri: string
+    readonly verifier: string
+    /** The connection that is given again. */
+    readonly connectionId?: string | undefined
+}
+
 export function serviceAuthorization(
     store: ProjectServiceStore,
     service: string,
@@ -72,7 +82,8 @@ export function serviceAuthorization(
             url: URL,
             user: string,
             session: string,
-            allowed: (project: string) => Promise<boolean>
+            allowed: (project: string) => Promise<boolean>,
+            connect: (project: string, flow: Flow, code: string) => Promise<string>
         ) {
             if (url.origin + url.pathname !== callback.href) throw new ServiceError('forbidden')
             const state = url.searchParams.get('state')
@@ -83,13 +94,7 @@ export function serviceAuthorization(
             const flow = await store.locked(project, service, pending.id, async record => {
                 const { row } = record
                 if (row?.state !== 'pending') throw new ServiceError('expired')
-                const data = JSON.parse(await record.read()) as {
-                    session: string
-                    clientId: string
-                    state: string
-                    callbackUri: string
-                    verifier: string
-                }
+                const data = JSON.parse(await record.read()) as Flow
                 if (
                     row.connected_by !== user ||
                     data.session !== session ||
@@ -98,23 +103,32 @@ export function serviceAuthorization(
                 )
                     throw new ServiceError('forbidden')
                 await record.remove()
-                if (Number(row.expires_at) <= now()) throw new ServiceError('expired')
-                return { ...data, connectionId: row.replace_id ?? undefined }
+                return {
+                    ...data,
+                    connectionId: row.replace_id ?? undefined,
+                    expired: Number(row.expires_at) <= now(),
+                }
             })
             if (!(await allowed(project))) throw new ServiceError('forbidden')
-            let code
             try {
-                code = validateAuthorizationResponse({
-                    authorizationServer,
-                    clientId: flow.clientId,
-                    parameters: url,
-                    expectedState: flow.state,
-                }).get('code')
-            } catch {
-                throw new ServiceError('refused')
+                if (flow.expired) throw new ServiceError('expired')
+                let code
+                try {
+                    code = validateAuthorizationResponse({
+                        authorizationServer,
+                        clientId: flow.clientId,
+                        parameters: url,
+                        expectedState: flow.state,
+                    }).get('code')
+                } catch {
+                    throw new ServiceError('refused')
+                }
+                if (!code) throw new ServiceError('refused')
+                return { project, connectionId: await connect(project, flow, code) }
+            } catch (error) {
+                if (error instanceof ServiceError) error.project = project
+                throw error
             }
-            if (!code) throw new ServiceError('refused')
-            return { project, flow, code }
         },
     }
 }

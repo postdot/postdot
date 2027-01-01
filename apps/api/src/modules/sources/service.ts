@@ -31,6 +31,8 @@ export class ServiceError extends Error {
     ) {
         super(code)
     }
+    /** The project the person was sent from: what went wrong is told there. */
+    project?: string
 }
 export function seconds(value: unknown) {
     return typeof value === 'number' &&
