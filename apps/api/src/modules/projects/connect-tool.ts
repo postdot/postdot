@@ -27,7 +27,11 @@ import {
  */
 export const askConnectionToolName = 'ask_connection'
 
-const services: Readonly<Record<string, string>> = { github: 'GitHub', notion: 'Notion' }
+const services: Readonly<Record<string, string>> = {
+    github: 'GitHub',
+    notion: 'Notion',
+    'google-drive': 'Google Drive',
+}
 
 const serviceOf = (wanted: string) => {
     const word = wanted.trim().toLowerCase()
@@ -52,7 +56,7 @@ const shown = (what: string) =>
 export const askConnectionTool: AssistantToolSpec<unknown> = {
     name: askConnectionToolName,
     description:
-        'Show a card in the conversation where the person connects something safely: GitHub (private repositories), Notion, or an account that posts on any network. Use it when they want to connect one, or when something private has to be read. The card explains how to get the key and takes it; never ask for a key in a message.',
+        'Show a card in the conversation where the person connects something safely: GitHub (private repositories), Notion, Google Drive, or an account that posts on any network. Use it when they want to connect one, or when something private has to be read. The card explains how to get the key and takes it; never ask for a key in a message.',
     parameters: {
         type: 'object',
         properties: {
@@ -60,7 +64,7 @@ export const askConnectionTool: AssistantToolSpec<unknown> = {
             what: {
                 type: 'string',
                 maxLength: 60,
-                description: `github, notion, or the network (${networkExamples}, etc.).`,
+                description: `github, notion, google-drive, or the network (${networkExamples}, etc.).`,
             },
             repository: {
                 type: 'string',
@@ -106,7 +110,7 @@ export const askConnectionTool: AssistantToolSpec<unknown> = {
             if (known !== undefined && known.state !== 'failed')
                 return `${about} is already among the sources of ${project.name} (id ${known.id}, ${known.state}). Nothing to connect.`
             return display(
-                `${shown(about === undefined ? services[service]! : `GitHub and read ${about}`)}${about === undefined ? ` You do not know which ${service === 'github' ? 'repository' : 'page'} it is: they choose it on this same card once connected. Say that in a few words, and never that you will look for it.` : ''}`,
+                `${shown(about === undefined ? services[service]! : `GitHub and read ${about}`)}${service === 'google-drive' ? ' They choose files at Google.' : about === undefined ? ` You do not know which ${service === 'github' ? 'repository' : 'page'} it is: they choose it on this same card once connected. Say that in a few words, and never that you will look for it.` : ''}`,
                 {
                     ...card,
                     what: service,
@@ -128,7 +132,7 @@ export const askConnectionTool: AssistantToolSpec<unknown> = {
                 : resolveNetworkProfile(wanted, named?.profileId)
         if (!builtInProviderIds.has(network))
             throw new AssistantToolError(
-                `Say what to connect: github, notion, or a network such as ${networkExamples}.`
+                `Say what to connect: github, notion, google-drive, or a network such as ${networkExamples}.`
             )
         const label = platformLabel(network) ?? network
         const there = channels.filter(

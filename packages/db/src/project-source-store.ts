@@ -736,12 +736,16 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
                 if (input.credentialId != null) {
                     const held = await sql
                         .statement(
-                            "update project_services set state=state where id=?1 and project_id=?2 and state='active' and service=?3 and (service<>'notion' or connected_by=?4)"
+                            "update project_services set state=state where id=?1 and project_id=?2 and state='active' and service=?3 and (service='github' or connected_by=?4)"
                         )
                         .run(
                             input.credentialId,
                             input.projectId,
-                            input.kind === 'page' ? 'notion' : 'github',
+                            input.kind === 'page'
+                                ? input.address?.startsWith('https://drive.google.com/')
+                                    ? 'google-drive'
+                                    : 'notion'
+                                : 'github',
                             input.createdByActorId
                         )
                     if (!held.changes) throw new Error('Connection unavailable')

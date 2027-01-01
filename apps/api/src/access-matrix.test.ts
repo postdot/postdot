@@ -302,8 +302,8 @@ const unprovenWriteReasonPatterns: ReadonlyArray<{
         reason: 'Requires binary upload, external DNS/HTTPS fetch, or media store setup',
     },
     {
-        match: /\/services\/(?:github|notion)\//,
-        reason: 'Requires an exchange with GitHub or Notion, covered by source-routes.test.ts',
+        match: /\/services\/(?:github|notion|google-drive)\//,
+        reason: 'Requires an exchange with GitHub, Notion or Google Drive, covered by source-routes.test.ts',
     },
     {
         match: /\/review\/|\/share\/|\/demo\//,

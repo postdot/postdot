@@ -51,6 +51,12 @@ export const cliCoveredOperationIds: readonly string[] = [
     'getGitHubSettings',
     'saveGitHubSettings',
     'listProjectServices',
+    'getGoogleDriveSettings',
+    'saveGoogleDriveSettings',
+    'startGoogleDriveAuthorization',
+    'listGoogleDriveFiles',
+    'addGoogleDriveSource',
+    'deleteGoogleDriveConnection',
     'connectNotionToken',
     'startNotionAuthorization',
     'searchNotionPages',
@@ -545,6 +551,7 @@ export const cliCoveredOperationIds: readonly string[] = [
 
 /** Operations with no CLI command, each with the reason it stays out. */
 export const cliExcludedOperationIds: Readonly<Record<string, string>> = {
+    finishGoogleDriveAuthorization: 'The browser returns from Google with the original session.',
     finishNotionAuthorization: 'The browser returns from Notion with the original session.',
     listGitHubConnections: 'Compatibility alias for listProjectServices.',
     checkBackup:

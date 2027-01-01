@@ -2,11 +2,16 @@ import { projectSourceLimits } from '@postdot/core'
 import type { AccessStore, ProjectSourceStore } from '@postdot/db'
 import { Type } from 'typebox'
 
-import { preserveAuthenticatedRoutes, sessionSecurity } from '../../plugins/auth'
+import {
+    preserveAuthenticatedRoutes,
+    sessionSecurity,
+    widenAuthenticatedElysia,
+} from '../../plugins/auth'
 import { studioProjectPath } from '../assistant/tool-support'
 import { errorResponse } from '../projects/models'
 import type { AuthenticatedElysia } from '../projects/types'
 import { repositoryPattern, type GitHubService } from './github'
+import { driveCallback, filePattern, type DriveService } from './google-drive'
 import { callbackPath, type NotionService } from './notion'
 import { normalize, pageAddress, pagePattern } from './notion-reader'
 import { ServiceError } from './service'
@@ -32,6 +37,13 @@ const detail = (operationId: string, summary: string) => ({
 })
 const notice =
     'Every project member and bot can read the repositories you add. Choose only the repositories you want to share and grant read access to Contents and Issues. GitHub Enterprise addresses are unsupported.'
+const driveNotice =
+    'Choose files in Google Drive. Google allows changes to those files. Postdot only reads them. Every project member and bot can read the files you add.'
+const driveSettings = Type.Object({
+    clientId: nullable,
+    callbackUrl: Type.String(),
+    oauthAvailable: Type.Boolean(),
+})
 const notionNotice =
     'Notion MCP may grant access to everything you can see. Only you can select pages. Every project member and bot can read the pages you select and their child pages. For narrower access, share specific pages with a read-only internal integration and use its secret instead.'
 const tokenRoute = (operationId: string, summary: string, description: string) => ({
@@ -56,6 +68,7 @@ export function registerServiceRoutes<const Routes extends Record<string, unknow
     app: AuthenticatedElysia<Routes>,
     options: {
         github: GitHubService | undefined
+        drive: DriveService | undefined
         notion: NotionService | undefined
         access: AccessStore
         sources: ProjectSourceStore
@@ -68,6 +81,7 @@ export function registerServiceRoutes<const Routes extends Record<string, unknow
     const editor = (projectId: string, user: string) =>
         access.canAccessProject(projectId, user, 'editor')
     const execute = <T>(run: (github: GitHubService) => Promise<T>) => perform(options.github, run)
+    const drive = <T>(run: (service: DriveService) => Promise<T>) => perform(options.drive, run)
     const notion = <T>(run: (service: NotionService) => Promise<T>) => perform(options.notion, run)
     async function perform<S, T>(service: S | undefined, run: (service: S) => Promise<T>) {
         if (!service || options.demo) return { failure: unavailable, code: 503 as const }
@@ -108,7 +122,13 @@ export function registerServiceRoutes<const Routes extends Record<string, unknow
         const sources = await options.sources.list(projectId)
         if (sources.length >= projectSourceLimits.maxSourcesPerProject)
             throw new ServiceError('source_limit_reached')
-        if (sources.some(source => source.address?.toLowerCase() === address.toLowerCase()))
+        if (
+            sources.some(source =>
+                address.startsWith('https://drive.google.com/')
+                    ? source.address === address
+                    : source.address?.toLowerCase() === address.toLowerCase()
+            )
+        )
             throw new ServiceError('source_exists')
         const source = await options.sources.create({
             projectId,
@@ -125,6 +145,7 @@ export function registerServiceRoutes<const Routes extends Record<string, unknow
     }
     const listSchema = Type.Object({
         github: Type.Object({ notice: Type.String(), deviceAvailable: Type.Boolean() }),
+        'google-drive': Type.Object({ notice: Type.String(), oauthAvailable: Type.Boolean() }),
         notion: Type.Object({ notice: Type.String(), oauthAvailable: Type.Boolean() }),
         deviceAvailable: Type.Boolean(),
         notice: Type.String(),
@@ -150,6 +171,10 @@ export function registerServiceRoutes<const Routes extends Record<string, unknow
                 github: { notice, deviceAvailable },
                 notice,
                 deviceAvailable,
+                'google-drive': {
+                    notice: driveNotice,
+                    oauthAvailable: (await options.drive?.settings())?.oauthAvailable ?? false,
+                },
                 notion: {
                     notice: notionNotice,
                     oauthAvailable: options.notion?.available ?? false,
@@ -576,5 +601,199 @@ export function registerServiceRoutes<const Routes extends Record<string, unknow
                 return result.failure ? status(result.code, result.failure) : result.value
             }
         )
-    return preserveAuthenticatedRoutes<Routes & (typeof routes)['~Routes']>(routes)
+
+    const driveRoutes = widenAuthenticatedElysia(routes)
+        .get(
+            '/api/settings/google-drive',
+            {
+                auth: true,
+                response: { 200: driveSettings, ...errors },
+                detail: detail(
+                    'getGoogleDriveSettings',
+                    'Read the Google Drive client ID and return address'
+                ),
+            },
+            async ({ user, status }) => {
+                if (!(await access.isInstanceAdmin(user.id))) return status(403, denied)
+                const result = await drive(service => service.settings())
+                return result.failure ? status(result.code, result.failure) : result.value
+            }
+        )
+        .put(
+            '/api/settings/google-drive',
+            {
+                auth: true,
+                body: Type.Union([
+                    Type.Object({
+                        clientId: Type.String({ pattern: '^[a-zA-Z0-9._-]{1,256}$' }),
+                        clientSecret: Type.String({
+                            writeOnly: true,
+                            minLength: 1,
+                            maxLength: 512,
+                        }),
+                    }),
+                    Type.Object({ clientId: Type.Null(), clientSecret: Type.Null() }),
+                ]),
+                response: { 200: driveSettings, ...errors },
+                detail: detail(
+                    'saveGoogleDriveSettings',
+                    'Set or clear the installation’s Google Drive application'
+                ),
+            },
+            async ({ user, status, body }) => {
+                if (!(await access.isInstanceAdmin(user.id))) return status(403, denied)
+                const result = await drive(service =>
+                    service.configure(body.clientId === null ? null : body)
+                )
+                return result.failure ? status(result.code, result.failure) : result.value
+            }
+        )
+        .post(
+            '/api/projects/:projectId/services/google-drive/authorize',
+            {
+                auth: true,
+                params: project,
+                body: Type.Object({
+                    shareWithProject: Type.Literal(true, { description: driveNotice }),
+                    connectionId: Type.Optional(id),
+                }),
+                response: {
+                    200: Type.Object({
+                        authorizationUrl: Type.String(),
+                        expiresAt: Type.Integer(),
+                    }),
+                    ...errors,
+                },
+                detail: {
+                    ...detail(
+                        'startGoogleDriveAuthorization',
+                        'Connect Google Drive with your current session'
+                    ),
+                    description: driveNotice,
+                    security: sessionSecurity,
+                },
+            },
+            async ({ session, user, status, set, params, body }) => {
+                set.headers['cache-control'] = 'no-store'
+                if (!session || !(await editor(params.projectId, user.id)))
+                    return status(403, denied)
+                const result = await drive(service =>
+                    service.start(params.projectId, user.id, session.id, body.connectionId)
+                )
+                return result.failure ? status(result.code, result.failure) : result.value
+            }
+        )
+        .get(
+            driveCallback,
+            {
+                auth: true,
+                detail: {
+                    ...detail(
+                        'finishGoogleDriveAuthorization',
+                        'Return to the project after Google Drive authorization'
+                    ),
+                    security: sessionSecurity,
+                },
+            },
+            async ({ request, session, user, status, set }) => {
+                set.headers['cache-control'] = 'no-store'
+                set.headers['referrer-policy'] = 'no-referrer'
+                if (!session) return status(403, denied)
+                const result = await drive(service =>
+                    service.finish(new URL(request.url), user.id, session.id, project =>
+                        editor(project, user.id)
+                    )
+                )
+                if (result.failure) return status(result.code, result.failure)
+                options.changed?.()
+                const target = new URL(
+                    studioProjectPath(result.value.project) + '/sources',
+                    options.drive!.returnUrl
+                )
+                target.searchParams.set('connection', result.value.connectionId)
+                return Response.redirect(target.href, 303)
+            }
+        )
+
+        .get(
+            '/api/projects/:projectId/services/google-drive/:connectionId/files',
+            {
+                auth: true,
+                params: connection,
+                response: {
+                    200: Type.Object({
+                        files: Type.Array(
+                            Type.Object({
+                                id: Type.String(),
+                                title: nullable,
+                                address: nullable,
+                                problem: nullable,
+                            })
+                        ),
+                    }),
+                    ...errors,
+                },
+                detail: {
+                    ...detail(
+                        'listGoogleDriveFiles',
+                        'List files selected in the last Google Picker visit'
+                    ),
+                    security: sessionSecurity,
+                },
+            },
+            async ({ session, user, params, status, set }) => {
+                set.headers['cache-control'] = 'no-store'
+                if (!session || !(await editor(params.projectId, user.id)))
+                    return status(403, denied)
+                const result = await drive(service =>
+                    service.files(params.projectId, params.connectionId, user.id)
+                )
+                return result.failure ? status(result.code, result.failure) : result.value
+            }
+        )
+        .post(
+            '/api/projects/:projectId/services/google-drive/:connectionId/sources',
+            {
+                auth: true,
+                params: connection,
+                body: Type.Object({ fileId: Type.String({ pattern: filePattern }) }),
+                response: { 200: Type.Object({ sourceId: id }), ...errors },
+                detail: {
+                    ...detail('addGoogleDriveSource', 'Share a Google Drive file with the project'),
+                    security: sessionSecurity,
+                },
+            },
+            async ({ session, user, params, status, body }) => {
+                const { projectId, connectionId } = params
+                if (!session || !(await editor(projectId, user.id))) return status(403, denied)
+                const result = await drive(async service => {
+                    const page = await service.attach(projectId, connectionId, user.id, body.fileId)
+                    return add(projectId, connectionId, user.id, 'page', page.title, page.address)
+                })
+                return result.failure ? status(result.code, result.failure) : result.value
+            }
+        )
+        .delete(
+            '/api/projects/:projectId/services/google-drive/:connectionId',
+            {
+                auth: true,
+                params: connection,
+                response: { 200: Type.Object({ removed: Type.Boolean() }), ...errors },
+                detail: detail(
+                    'deleteGoogleDriveConnection',
+                    'Erase this connection and its reading copies. Revoke the grant separately in Google Drive.'
+                ),
+            },
+            async ({ user, params, status }) => {
+                if (!(await editor(params.projectId, user.id))) return status(403, denied)
+                const result = await drive(async service => {
+                    await service.remove(params.projectId, params.connectionId)
+                    return { removed: true }
+                })
+                return result.failure ? status(result.code, result.failure) : result.value
+            }
+        )
+    return preserveAuthenticatedRoutes<
+        Routes & (typeof routes)['~Routes'] & (typeof driveRoutes)['~Routes']
+    >(driveRoutes)
 }

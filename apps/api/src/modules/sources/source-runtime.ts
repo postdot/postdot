@@ -10,6 +10,7 @@ import type { MediaStore } from '@postdot/media'
 
 import { FileSourceError, readFileSource } from './file-reader'
 import type { GitHubService } from './github'
+import type { DriveService } from './google-drive'
 import type { NotionService } from './notion'
 import { readRepositorySource } from './repo-reader'
 import { ServiceError } from './service'
@@ -31,6 +32,7 @@ import { ArchiveSecurityError } from './tar-stream'
 export interface SourceRuntimeOptions {
     readonly store: ProjectSourceStore
     readonly github?: GitHubService
+    readonly drive?: DriveService
     readonly notion?: NotionService
     readonly http: SourceHttpClient
     readonly mediaAssets?: Pick<MediaAssetStore, 'getAsset'>
@@ -209,8 +211,11 @@ export function createSourceRuntime(options: SourceRuntimeOptions) {
         }
 
         if (source.kind === 'page' && source.credentialId !== null) {
-            if (!options.notion) throw new ServiceError('reconnect')
-            const read = await options.notion.read(
+            const reader = source.address.startsWith('https://drive.google.com/')
+                ? options.drive
+                : options.notion
+            if (!reader) throw new ServiceError('reconnect')
+            const read = await reader.read(
                 source.projectId,
                 source.credentialId,
                 source.address,
@@ -373,6 +378,7 @@ export function createSourceRuntime(options: SourceRuntimeOptions) {
         const at = now()
         await options.github?.maintain()
         await options.notion?.maintain()
+        await options.drive?.maintain()
         await options.store.eraseRemoved(at - sourceRemovalGraceMs)
         const claimed = await options.store.claimDue(at, batchSize, limits.readingLeaseMs)
         let updated = 0
@@ -392,7 +398,11 @@ export function createSourceRuntime(options: SourceRuntimeOptions) {
                 if (error instanceof ServiceError && error.code === 'reconnect') {
                     await options.store.recordFailure({
                         sourceId: source.id,
-                        reason: source.kind === 'page' ? 'Reconnect Notion.' : 'Reconnect GitHub.',
+                        reason: source.address?.startsWith('https://drive.google.com/')
+                            ? 'Reconnect Google Drive.'
+                            : source.kind === 'page'
+                              ? 'Reconnect Notion.'
+                              : 'Reconnect GitHub.',
                         problem: 'refused',
                         at: now(),
                         nextRefreshAt: null,

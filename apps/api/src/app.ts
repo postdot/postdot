@@ -302,6 +302,7 @@ import { createReviewPageRoutes } from './modules/review/routes'
 import { createSharePageRoutes } from './modules/share/routes'
 import type { OidcSettingsService } from './modules/sign-in/oidc-settings'
 import type { GitHubService } from './modules/sources/github'
+import type { DriveService } from './modules/sources/google-drive'
 import type { NotionService } from './modules/sources/notion'
 import { createSourceHttpClient, type SourceHttpClient } from './modules/sources/source-http'
 import { sourceShellCommand } from './modules/sources/source-shell'
@@ -532,6 +533,7 @@ export interface PostdotAppOptions {
     readonly feedResolveHostname?: CustomHttpEgressOptions['resolveHostname']
     readonly sourceResolveHostname?: CustomHttpEgressOptions['resolveHostname']
     readonly github?: GitHubService
+    readonly drive?: DriveService
     readonly notion?: NotionService
     readonly sourceOwnOrigins?: readonly string[]
     /** Reads the public accounts a method is drawn from. */
@@ -726,6 +728,7 @@ function createDomainApp({
     sourceResolveHostname,
     sourceOwnOrigins,
     github,
+    drive,
     notion,
     onSourceChanged,
     onConnectionLinkConnected,
@@ -1344,6 +1347,7 @@ function createDomainApp({
                 sourceResolveHostname,
                 sourceOwnOrigins: sourceOwnOrigins ?? accountOrigins,
                 github,
+                drive,
                 notion,
                 onSourceChanged,
                 webhookSender,
@@ -1521,6 +1525,7 @@ export function createApp({
     sourceOwnOrigins,
     accountHttp,
     github,
+    drive,
     notion,
     onSourceChanged,
     webhookSender,
@@ -2176,6 +2181,7 @@ export function createApp({
         sourceResolveHostname,
         sourceOwnOrigins,
         github,
+        drive,
         notion,
         onSourceChanged,
         ...(dots === undefined

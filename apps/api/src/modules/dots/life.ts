@@ -2214,6 +2214,12 @@ export function createDotLife(options: DotLifeOptions) {
     async function sourceReads(): Promise<void> {
         const toWake = new Set<string>()
         for (const item of await life.disconnectedServices()) {
+            const serviceName =
+                item.service === 'google-drive'
+                    ? 'Google Drive'
+                    : item.service === 'notion'
+                      ? 'Notion'
+                      : 'GitHub'
             const dot = await store.read(item.dotId)
             if (!dot || !(await memory.openProjects(dot)).has(item.projectId)) continue
             if (
@@ -2221,9 +2227,9 @@ export function createDotLife(options: DotLifeOptions) {
                     id: 'reconnect:' + item.connectionId + ':' + dot.id,
                     kind: 'source',
                     projectId: item.projectId,
-                    subject: item.service === 'notion' ? 'Notion' : 'GitHub',
+                    subject: serviceName,
                     body:
-                        (item.service === 'notion' ? 'Notion' : 'GitHub') +
+                        serviceName +
                         ' access ended. Ask a project editor to reconnect the existing connection. Its sources and copies stay in place. Do not retry or ask for a token.',
                     outside: null,
                     happenedAt: now(),

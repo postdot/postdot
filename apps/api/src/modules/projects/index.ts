@@ -175,6 +175,7 @@ import { registerRecoveryRoutes } from '../recovery/routes'
 import { registerOidcSettingsRoutes } from '../sign-in/oidc-routes'
 import type { OidcSettingsService } from '../sign-in/oidc-settings'
 import type { GitHubService } from '../sources/github'
+import type { DriveService } from '../sources/google-drive'
 import type { NotionService } from '../sources/notion'
 import { registerServiceRoutes } from '../sources/service-routes'
 import { registerSourceRoutes } from '../sources/source-routes'
@@ -423,6 +424,7 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     /** Resolution for the feed add-time egress check; real DNS when absent. */
     readonly feedResolveHostname?: CustomHttpEgressOptions['resolveHostname']
     readonly github?: GitHubService
+    readonly drive?: DriveService
     readonly notion?: NotionService
     readonly sourceStore?: ProjectSourceStore
     readonly sourceResolveHostname?: CustomHttpEgressOptions['resolveHostname']
@@ -1235,6 +1237,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
         access: options.access,
         sources: sourceStore,
         github: options.github,
+        drive: options.drive,
         notion: options.notion,
         changed: options.onSourceChanged,
         now: options.now ?? Date.now,

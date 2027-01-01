@@ -330,6 +330,7 @@ test('rotates every stored secret so its own store reads it with only the new ke
         await before.transcription.write('transcription-secret')
         await before.webSearch.write('web-search-secret')
         const secret = crypto.randomUUID()
+        await before.services.saveApplication('google-drive', 'client', secret)
         const serviceId = await before.services.create({
             project: project.project.id,
             user: 'person',
@@ -398,6 +399,9 @@ test('rotates every stored secret so its own store reads it with only the new ke
         })
 
         const after = stores({ keyId: 'rotated', key: newKey })
+        expect((await after.services.application('google-drive'))?.clientSecret === secret).toBe(
+            true
+        )
         expect(await after.email.read()).toBe('mail-secret')
         expect(await after.oidc.read()).toBe('sign-in-secret')
         expect(await after.assistant.read()).toBe('assistant-secret')
@@ -450,6 +454,7 @@ test('rotates every stored secret so its own store reads it with only the new ke
         })
         const there = stores(adopted)
         expect(await there.email.read()).toBeNull()
+        expect(await there.services.application('google-drive')).toBeNull()
         expect(await there.services.list(project.project.id)).toEqual([])
         expect(await there.connections.readConnection('connection')).toBeNull()
         const states = await database.sql

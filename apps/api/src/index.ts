@@ -169,6 +169,7 @@ import type { ConnectionHealthRuntime } from './modules/publishers/connection-he
 import { createPublisherRuntime } from './modules/publishers/runtime'
 import { createOidcSettingsService } from './modules/sign-in/oidc-settings'
 import { createGitHubService } from './modules/sources/github'
+import { createDriveService } from './modules/sources/google-drive'
 import { createNotionService } from './modules/sources/notion'
 import { createSourceHttpClient } from './modules/sources/source-http'
 import { createSourceRuntime } from './modules/sources/source-runtime'
@@ -1491,6 +1492,11 @@ export async function assembleProductionApp(
         createSecretCipher({ domain: 'postdot.project-service', ...secretKey })
     )
     const github = createGitHubService(services, { ownOrigins: sourceOwnOrigins })
+    const drive = createDriveService(services, {
+        ownOrigins: sourceOwnOrigins,
+        apiOrigin: config.auth.baseURL,
+        webOrigin: config.web.origin,
+    })
     const notion = createNotionService(services, {
         ownOrigins: sourceOwnOrigins,
         apiOrigin: config.auth.baseURL,
@@ -1498,6 +1504,7 @@ export async function assembleProductionApp(
     })
     sourceRefreshRuntime = createSourceRuntime({
         github,
+        drive,
         notion,
         store: createProjectSourceStore(database),
         http: createSourceHttpClient({ ownOrigins: sourceOwnOrigins }),
@@ -1517,6 +1524,7 @@ export async function assembleProductionApp(
     })
     const baseApp = createApp({
         github,
+        drive,
         notion,
         onSourceChanged: () => sourceRefreshRuntime?.nudge(),
         sourceOwnOrigins,
