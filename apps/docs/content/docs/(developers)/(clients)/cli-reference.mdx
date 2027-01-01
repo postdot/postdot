@@ -1101,14 +1101,21 @@ postdot google-drive connect --project "$PROJECT_ID" --session-file cookie.txt -
 postdot google-drive files CONNECTION_ID --project "$PROJECT_ID" --session-file cookie.txt
 postdot google-drive add CONNECTION_ID FILE_ID --project "$PROJECT_ID" --session-file cookie.txt
 postdot google-drive remove CONNECTION_ID --project "$PROJECT_ID"
+postdot slack list --project "$PROJECT_ID"
+postdot slack connect --project "$PROJECT_ID" --session-file cookie.txt --share-with-project --token
+postdot slack channels CONNECTION_ID --project "$PROJECT_ID" [--cursor CURSOR]
+postdot slack add CONNECTION_ID CHANNEL_ID --project "$PROJECT_ID"
+postdot slack remove CONNECTION_ID --project "$PROJECT_ID"
 ```
 
-`connect` accepts `--token` or `--token-stdin` for GitHub and Notion. `--connection <id>`
-reconnects in place. Without a token, `connect` prints the address to open in
-the browser signed in with the same session, or, for GitHub, the device code to enter.
-Remove the access at the service too. See [Connect GitHub](/docs/connect-github),
-[Connect Notion](/docs/connect-notion) and
-[Connect Google Drive](/docs/connect-google-drive).
+`connect` accepts `--token` or `--token-stdin` for GitHub, Notion and Slack. Slack takes
+a token only. `--connection <id>` reconnects in place. Without a token, GitHub and Notion
+`connect` print the address to open in the browser signed in with the same session, or,
+for GitHub, the device code to enter. Listing Slack channels and adding one use your
+profile or key, like listing and removing. Remove the access at the service too. See
+[Connect GitHub](/docs/connect-github), [Connect Notion](/docs/connect-notion),
+[Connect Google Drive](/docs/connect-google-drive) and
+[Connect Slack](/docs/connect-slack).
 
 Installation administrators prepare the applications:
 `postdot github settings [clientId] [--clear]` sets the public GitHub App client ID, and
@@ -1227,6 +1234,7 @@ CLI; see [Operations](/docs/operations#reset-two-factor-authentication-for-an-ac
 | `github`                       | Connect a GitHub.com repository connection, list its repositories, share them with the project, and remove the connection.                                                                                                             |
 | `notion`                       | Connect a Notion connection, find pages by title, share pages with the project, and remove the connection.                                                                                                                             |
 | `google-drive`                 | Connect a Google Drive connection, list the files from your last visit, share files with the project, and remove the connection.                                                                                                       |
+| `slack`                        | Connect a Slack reading bot by token, list the channels it belongs to, share channels with the project, and remove the connection.                                                                                                     |
 | `posts`                        | Inspect sources, save source content, and add destination drafts.                                                                                                                                                                      |
 | `publications`                 | Manage approvals, tags and first comments, inspect adoption options, rebase drafts, and confirm destinations.                                                                                                                          |
 | `analytics`                    | Read project metrics, read current or historical Bluesky, DEV Community, Mastodon, Facebook, Instagram, X and LinkedIn metrics, and request collection.                                                                                |

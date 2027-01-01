@@ -18,9 +18,9 @@ choose **Google Drive** under **Read only, for the whole team of** the project.
 
 ## Why your own application
 
-Google does not let Postdot arrive with a ready-made application. Each
-installation registers its own, once, for every project. The client secret
-stays on your Postdot server, encrypted. The Assistant never sees it.
+Google asks every installation to register its own application. You
+create it once, and it serves every project. The client secret stays on
+your Postdot server, encrypted. The Assistant never sees it.
 
 An installation administrator prepares it. When it is missing, the Google
 Drive panel shows the three steps below, with the address Google must return
@@ -60,7 +60,7 @@ homepage and a privacy policy for the application.
 
 ## The address Google accepts
 
-Google returns people to the exact address Studio shows. It must defend a real
+Google returns people to the exact address Studio shows. It must use a real
 domain name over HTTPS, with scheme, host, port and path taken as written.
 `localhost` and loopback addresses over HTTP work only on the same machine.
 Plain HTTP on your network, raw IP addresses, one-word names and `.local`
@@ -76,7 +76,7 @@ not open everything inside it: choose files one by one, up to 25 in one visit.
 Google may remember files granted to the same application on an earlier visit,
 so Postdot offers only the latest selection again.
 
-Postdot uses that access to read only. It downloads and exports what you add
+Postdot only reads with that access. It downloads and exports what you add
 and never creates, changes or deletes a file in Drive.
 
 ## Choose files
@@ -90,7 +90,8 @@ while it waits.
 The files from your last visit are listed under **Add the files that are
 about** the project. Choose **Add** beside a file, or **Add all**. Choose
 **Choose other files** to pick again. Only the person who connected Google
-Drive can choose its files.
+Drive can choose its files. A file that is no longer at Google stays in the
+list, named **No longer there**, and cannot be added.
 
 Docs and Slides are read as text. Sheets gives the values shown on each tab,
 including hidden sheets. Text, Markdown, CSV and PDF files are read as files.
@@ -114,7 +115,7 @@ Publish the application (step 4 above) and the weekly ending stops.
 Choose **Disconnect** beside the connection. The dialog says that Postdot
 erases what it read of the added files and that the posts already written
 stay. Confirm with **Disconnect**. The copies go at once, including hidden
-ones.
+ones. Disconnecting stays possible after the access has ended.
 
 ## Remove the access at Google [#disconnect]
 
