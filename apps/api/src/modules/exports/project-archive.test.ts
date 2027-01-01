@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'bun:test'
 
 import { createZipWriter, ProjectArchiveVersionError, readZipEntries } from '@postdot/core'
-import { createManualStore, createProjectArchiveStore } from '@postdot/db'
+import {
+    createManualStore,
+    createProjectArchiveStore,
+    createProjectGuidelineStore,
+    createProjectMethodsStore,
+    createProjectSourceStore,
+} from '@postdot/db'
 import { closeTestDatabase, openTestDatabase, seedTestWorkspace } from '@postdot/db/testing'
 import type { MediaStore } from '@postdot/media'
 
@@ -68,6 +74,14 @@ async function setup() {
     let now = 1_800_000_000_000
     const manualStore = createManualStore(database, { now: () => (now += 1_000) })
     const workspaceId = await seedTestWorkspace(database)
+    // The person who imports: guidelines and methods name their keeper by user id.
+    await database.sql
+        .statement(
+            `insert into "user" (id, name, email, email_verified, created_at, updated_at)
+             values ('archivist', 'Archivist', 'archivist@postdot.test', 1, 1, 1)
+             on conflict do nothing`
+        )
+        .run()
     const { project, actor } = await manualStore.createProject({
         workspaceId,
         name: 'Archive source',
@@ -159,22 +173,78 @@ describe('project archive', () => {
                 .run(project.id)
             await database.sql
                 .statement(
-                    `insert into project_sources (id, project_id, kind, name, address, created_by_actor_id, created_at, updated_at)
-                 values ('source', ?1, 'page', 'Garden', 'https://garden.example', ?2, 1, 1)`
+                    `insert into project_sources (id, project_id, kind, name, address, created_by_actor_id, created_at, updated_at, ours_at, ours_by_actor_id, auto_named)
+                 values ('source', ?1, 'page', 'Garden', 'https://garden.example', ?2, 1, 1, 500, ?2, 0)`
                 )
                 .run(project.id, actor.id)
             await database.sql
                 .statement(
-                    `insert into project_methods (id, project_id, origin, name, serves, lines, state, created_at, updated_at)
-                 values ('method', ?1, 'project', 'Harvest report', 'News', '[]', 'kept', 1, 1)`
+                    `insert into project_sources (id, project_id, kind, name, address, credential_id, created_by_actor_id, created_at, updated_at)
+                 values ('private-source', ?1, 'page', 'Private handbook', 'https://vault.example/secret-page', 'connection-1', ?2, 2, 2)`
+                )
+                .run(project.id, actor.id)
+            await database.sql
+                .statement(
+                    `insert into project_sources (id, project_id, kind, name, created_by_actor_id, created_at, updated_at)
+                 values ('note-source', ?1, 'note', 'Field notes', ?2, 3, 3)`
+                )
+                .run(project.id, actor.id)
+            await database.sql
+                .statement(
+                    `insert into project_source_documents (id, project_id, source_id, path, address, title, body, terms, char_count, byte_size, content_hash, updated_at)
+                 values ('note-doc', ?1, 'note-source', 'note.md', 'note://note-source', 'Field notes', 'Harvest notes words', 'harvest notes words', 19, 19, 'hash', 3)`
                 )
                 .run(project.id)
             await database.sql
                 .statement(
-                    `insert into project_guidelines (id, project_id, topic, statement, source, created_at, updated_at)
-                 values ('guide', ?1, 'tone', 'Write in a warm voice', 'studio', 1, 1)`
+                    `insert into "media_assets" ("id", "project_id", "original_filename", "state", "created_by_actor_id", "created_at", "updated_at")
+                 values ('asset-1', ?1, 'guide.txt', 'ready', ?2, 4, 4)`
+                )
+                .run(project.id, actor.id)
+            await database.sql
+                .statement(
+                    `insert into project_sources (id, project_id, kind, name, media_asset_id, created_by_actor_id, created_at, updated_at)
+                 values ('file-source', ?1, 'file', 'guide.txt', 'asset-1', ?2, 4, 4)`
+                )
+                .run(project.id, actor.id)
+            await database.sql
+                .statement(
+                    `insert into project_methods (id, project_id, origin, name, serves, lines, state, portraits, created_at, updated_at)
+                 values ('method', ?1, 'project', 'Harvest report', 'News', ?2, 'kept', '[]', 5, 5)`
+                )
+                .run(
+                    project.id,
+                    JSON.stringify(['Name the harvest first', 'Close with what changed'])
+                )
+            await database.sql
+                .statement(
+                    `insert into project_methods (id, project_id, key, origin, name, serves, lines, state, portraits, created_at, updated_at)
+                 values ('builtin', ?1, 'developers', 'postdot', '', 'the readers are developers', '[]', 'kept', '[]', 6, 6)`
                 )
                 .run(project.id)
+            await database.sql
+                .statement(
+                    `insert into project_methods (id, project_id, origin, name, serves, lines, state, portraits, created_at, updated_at)
+                 values ('waiting', ?1, 'person', 'Waiting idea', 'News', ?2, 'waiting', '[]', 7, 7)`
+                )
+                .run(project.id, JSON.stringify(['A line one', 'A line two']))
+            await database.sql
+                .statement(
+                    `insert into project_guidelines (id, project_id, topic, statement, source, basis, origins, revision, created_at, updated_at)
+                 values ('guide', ?1, 'tone', 'Write in a warm voice', 'studio', 'warm voice', ?2, 2, 8, 8)`
+                )
+                .run(
+                    project.id,
+                    JSON.stringify([
+                        {
+                            postId: 'post-0',
+                            publicationId: 'pub-9',
+                            title: 'Post 0',
+                            way: 'Final',
+                            at: 42,
+                        },
+                    ])
+                )
             for (let index = 0; index < 3; index += 1) {
                 await database.sql
                     .statement(
@@ -201,13 +271,19 @@ describe('project archive', () => {
             }
 
             const media = memoryMediaStore()
+            media.objects.set(
+                'obj-1',
+                new TextEncoder().encode('Library guide words for the harvest.')
+            )
             const store = createProjectArchiveStore(database)
             const chunks: Uint8Array[] = []
             const { manifest } = await writeProjectArchive({
                 projectId: project.id,
                 store,
                 media,
-                mediaObjects: [],
+                mediaObjects: [
+                    { assetId: 'asset-1', fileName: 'guide.txt', objectKey: 'obj-1', byteSize: 37 },
+                ],
                 write: async chunk => {
                     chunks.push(chunk)
                 },
@@ -218,12 +294,11 @@ describe('project archive', () => {
             expect(manifest.counts.posts).toBe(3)
             expect(manifest.counts.tags).toBe(1)
             expect(manifest.counts.postTags).toBe(3)
-            expect([...manifest.skipped].sort()).toEqual([
-                'categories',
-                'feedItems',
-                'feeds',
-                'mediaAssets',
-            ])
+            expect(manifest.counts.sources).toBe(4)
+            expect(manifest.counts.methods).toBe(2)
+            expect(manifest.counts.guidelines).toBe(1)
+            expect(manifest.counts.mediaAssets).toBe(1)
+            expect([...manifest.skipped].sort()).toEqual(['categories', 'feedItems', 'feeds'])
 
             const archive = new Uint8Array(chunks.reduce((sum, chunk) => sum + chunk.byteLength, 0))
             let offset = 0
@@ -247,19 +322,91 @@ describe('project archive', () => {
                 })(),
                 now: clock,
             })
-            expect(imported.counts).toMatchObject({ tags: 1, posts: 3, postTags: 3 })
+            expect(imported.counts).toMatchObject({
+                tags: 1,
+                posts: 3,
+                postTags: 3,
+                sources: 3,
+                methods: 2,
+                guidelines: 1,
+            })
             expect(imported.projectId).not.toBe(project.id)
-            expect(imported.skipped).toContain('sources')
+            expect(imported.skipped).toContain('sourcesPrivate')
+            expect(imported.skipped).not.toContain('sources')
             const entries = await readZipEntries([archive])
             const contents = entries.map(entry => new TextDecoder().decode(entry.bytes)).join('')
             expect(contents).toContain('https://garden.example')
-            expect(contents).not.toContain('Harvest report')
-            expect(contents).not.toContain('Write in a warm voice')
-            for (const table of ['project_sources', 'project_methods', 'project_guidelines']) {
-                expect(
-                    await database.sql.statement(`select project_id from ${table}`).all()
-                ).toEqual([{ project_id: project.id }])
-            }
+            expect(contents).toContain('Harvest notes words')
+            expect(contents).toContain('Harvest report')
+            expect(contents).toContain('Write in a warm voice')
+            // The private source travelled by name only: no address, no connection.
+            expect(contents).toContain('Private handbook')
+            expect(contents).not.toContain('https://vault.example/secret-page')
+            expect(contents).not.toContain('connection-1')
+            expect(contents).not.toContain('Waiting idea')
+
+            const sourceStore = createProjectSourceStore(database)
+            const importedSources = await sourceStore.list(imported.projectId)
+            expect(importedSources.map(source => source.kind).sort()).toEqual([
+                'file',
+                'note',
+                'page',
+            ])
+            const page = importedSources.find(source => source.kind === 'page')
+            expect(page?.address).toBe('https://garden.example/')
+            expect(page?.state).toBe('reading')
+            expect(page?.oursAt).not.toBeNull()
+            expect(page?.credentialId).toBeNull()
+            const note = importedSources.find(source => source.kind === 'note')
+            expect(
+                note === undefined ? null : await sourceStore.noteText(imported.projectId, note.id)
+            ).toBe('Harvest notes words')
+            const fileSource = importedSources.find(source => source.kind === 'file')
+            expect(fileSource?.mediaAssetId).toBeNull()
+            const importedDocuments = await sourceStore.listAllProjectDocuments(imported.projectId)
+            expect(
+                importedDocuments.find(document => document.sourceId === fileSource?.id)?.body
+            ).toContain('Library guide words')
+            // The original project keeps its own rows, private source included.
+            expect(await sourceStore.list(project.id)).toHaveLength(4)
+
+            const importedMethods = await createProjectMethodsStore(database).list(
+                imported.projectId
+            )
+            expect(importedMethods).toHaveLength(2)
+            expect(importedMethods.find(method => method.key === 'developers')).toMatchObject({
+                origin: 'postdot',
+                name: '',
+                lines: [],
+            })
+            expect(importedMethods.find(method => method.key === null)).toMatchObject({
+                origin: 'project',
+                name: 'Harvest report',
+                lines: ['Name the harvest first', 'Close with what changed'],
+            })
+
+            const importedGuidelines = await createProjectGuidelineStore(database).list(
+                imported.projectId
+            )
+            expect(importedGuidelines).toHaveLength(1)
+            expect(importedGuidelines[0]).toMatchObject({
+                topic: 'tone',
+                statement: 'Write in a warm voice',
+                channelIds: null,
+                sourceRef: null,
+                basisMessageId: null,
+            })
+            const origin = importedGuidelines[0]?.origins[0]
+            expect(origin?.publicationId).toBeNull()
+            expect(origin?.postId).not.toBe('post-0')
+            const importedPostIds = (
+                await database.sql
+                    .statement<{ readonly id: string }, [string]>(
+                        'select "id" from "posts" where "project_id" = ?1'
+                    )
+                    .all(imported.projectId)
+            ).map(row => row.id)
+            expect(importedPostIds).toContain(origin?.postId)
 
             const posts = await database.sql
                 .statement<{ readonly count: number }, [string]>(
@@ -689,6 +836,159 @@ describe('project archive', () => {
                 importBytes(database, manualStore, workspaceId, archive, clock)
             ).rejects.toThrow()
             expect(await projectCount(database)).toBe(before)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('refuses a hand-made archive whose source points at a private address', async () => {
+        const { database, manualStore, workspaceId, clock } = await setup()
+        try {
+            const before = await projectCount(database)
+            const archive = await handBuiltArchive({
+                sources: [
+                    { id: 'ok', kind: 'page', name: 'Garden', address: 'https://garden.example' },
+                    {
+                        id: 'bad',
+                        kind: 'site',
+                        name: 'Metadata',
+                        address: 'http://169.254.169.254/latest/meta-data',
+                    },
+                ],
+            })
+            await expect(
+                importBytes(database, manualStore, workspaceId, archive, clock)
+            ).rejects.toThrow(ProjectArchiveImportError)
+            expect(await projectCount(database)).toBe(before)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('refuses a hand-made archive with a note longer than a note may be', async () => {
+        const { database, manualStore, workspaceId, clock } = await setup()
+        try {
+            const before = await projectCount(database)
+            const archive = await handBuiltArchive({
+                sources: [
+                    {
+                        id: 'long-note',
+                        kind: 'note',
+                        name: 'Long',
+                        note_text: 'x'.repeat(100_001),
+                    },
+                ],
+            })
+            await expect(
+                importBytes(database, manualStore, workspaceId, archive, clock)
+            ).rejects.toThrow(ProjectArchiveImportError)
+            expect(await projectCount(database)).toBe(before)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('refuses a hand-made archive naming a built-in method it does not know', async () => {
+        const { database, manualStore, workspaceId, clock } = await setup()
+        try {
+            const before = await projectCount(database)
+            const archive = await handBuiltArchive({
+                methods: [
+                    {
+                        id: 'method-1',
+                        key: 'no_such_method',
+                        origin: 'postdot',
+                        name: '',
+                        serves: '',
+                        lines: '[]',
+                        state: 'kept',
+                        portraits: '[]',
+                    },
+                ],
+            })
+            await expect(
+                importBytes(database, manualStore, workspaceId, archive, clock)
+            ).rejects.toThrow(ProjectArchiveImportError)
+            expect(await projectCount(database)).toBe(before)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('refuses a hand-made archive carrying more sources than a project may hold', async () => {
+        const { database, manualStore, workspaceId, clock } = await setup()
+        try {
+            const before = await projectCount(database)
+            const archive = await handBuiltArchive({
+                sources: Array.from({ length: 26 }, (_, index) => ({
+                    id: `site-${index}`,
+                    kind: 'site',
+                    name: `Site ${index}`,
+                    address: `https://site${index}.example`,
+                })),
+            })
+            await expect(
+                importBytes(database, manualStore, workspaceId, archive, clock)
+            ).rejects.toThrow(ProjectArchiveImportError)
+            expect(await projectCount(database)).toBe(before)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('imports the rest and names a hand-made private source as one to connect again', async () => {
+        const { database, manualStore, workspaceId, clock } = await setup()
+        try {
+            const archive = await handBuiltArchive({
+                sources: [
+                    {
+                        id: 'garden',
+                        kind: 'page',
+                        name: 'Garden',
+                        address: 'https://garden.example',
+                    },
+                    { id: 'secret', kind: 'page', name: 'Secret handbook', private: 1 },
+                ],
+            })
+            const imported = await importBytes(database, manualStore, workspaceId, archive, clock)
+            expect(imported.counts.sources).toBe(1)
+            expect(imported.skipped).toContain('sourcesPrivate')
+            const sources = await createProjectSourceStore(database).list(imported.projectId)
+            expect(sources.map(source => source.name)).toEqual(['Garden'])
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('still imports an older archive whose sources carry no words', async () => {
+        const { database, manualStore, workspaceId, clock } = await setup()
+        try {
+            const archive = await handBuiltArchive({
+                posts: [
+                    {
+                        id: 'post-1',
+                        title: 'Old',
+                        source_content: validContent('Old'),
+                        created_at: 10,
+                        updated_at: 10,
+                    },
+                ],
+                sources: [
+                    {
+                        id: 'old-note',
+                        kind: 'note',
+                        name: 'Old note',
+                        address: null,
+                        media_asset_id: null,
+                        created_at: 1,
+                        updated_at: 1,
+                    },
+                ],
+            })
+            const imported = await importBytes(database, manualStore, workspaceId, archive, clock)
+            expect(imported.counts.posts).toBe(1)
+            expect(imported.counts.sources).toBeUndefined()
+            expect(imported.skipped).toContain('sources')
         } finally {
             await closeTestDatabase(database)
         }

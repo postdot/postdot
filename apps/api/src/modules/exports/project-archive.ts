@@ -984,17 +984,17 @@ export async function importProjectArchive(
             const entry = entries.find(candidate =>
                 candidate.name.startsWith(`media/${row.media_asset_id}/`)
             )
-            if (
-                asset === undefined ||
-                entry === undefined ||
-                entry.bytes.length > projectSourceLimits.maxFileBytes
-            ) {
+            if (entry === undefined || entry.bytes.length > projectSourceLimits.maxFileBytes) {
                 preparedSources.push({ action: 'unavailable' })
                 skippedUnavailableSources = true
                 continue
             }
             try {
-                const text = await readFileText(asset.original_filename, '', entry.bytes)
+                // An export names the entry by the asset's file name; the media
+                // row itself is not a collection an archive carries.
+                const filename =
+                    asset?.original_filename ?? entry.name.slice(entry.name.lastIndexOf('/') + 1)
+                const text = await readFileText(filename, '', entry.bytes)
                 preparedSources.push({
                     action: 'create',
                     row,
