@@ -1935,10 +1935,12 @@ export function createDotLife(options: DotLifeOptions) {
             else drive({ ...turn, attempts: turn.attempts + 1 })
         }
         // Nobody knows whether the action of such a card happened: it is said, never tried again.
-        for (const card of await life.interruptedCards(now() - 5 * minute)) {
-            await life.settleCard(card.id, 'failed', 'interrupted')
-            await cardFailed(card, 'Postdot stopped in the middle: check whether it happened.')
-        }
+        for (const card of await life.interruptedCards(now() - 5 * minute))
+            await cardFailed(
+                card,
+                'Postdot stopped in the middle: check whether it happened.',
+                'interrupted'
+            )
     }
 
     // ---------------------------------------------------------------- what wakes it
@@ -1981,17 +1983,22 @@ export function createDotLife(options: DotLifeOptions) {
             if (dot === null) continue
             const timeZone = await zoneOf(dot)
             const next = item.rhythm === 'once' ? null : nextTime(item, now(), timeZone)
-            if (!(await life.passWakeup(item.id, item.nextAt, next))) continue
             const late = now() - item.nextAt > hour
-            await life.happened(dot.id, {
-                id: `wake:${item.id}:${item.nextAt}`,
-                kind: 'wake',
-                projectId: null,
-                subject: item.why,
-                body: `The moment you chose came: ${quote(item.why, 200)}.${late ? ` It was due on ${formatAssistantLocalTime(item.nextAt, timeZone)}, when Postdot was not running.` : ''}`,
-                outside: null,
-                happenedAt: item.nextAt,
+            // Passed and told in one commit: a stop between the two would lose the moment.
+            const passed = await store.change(dot.id, async () => {
+                if (!(await life.passWakeup(item.id, item.nextAt, next))) return false
+                await life.happened(dot.id, {
+                    id: `wake:${item.id}:${item.nextAt}`,
+                    kind: 'wake',
+                    projectId: null,
+                    subject: item.why,
+                    body: `The moment you chose came: ${quote(item.why, 200)}.${late ? ` It was due on ${formatAssistantLocalTime(item.nextAt, timeZone)}, when Postdot was not running.` : ''}`,
+                    outside: null,
+                    happenedAt: item.nextAt,
+                })
+                return true
             })
+            if (!passed) continue
         }
     }
 
@@ -2409,19 +2416,35 @@ export function createDotLife(options: DotLifeOptions) {
         void wake(card.dotId)
     }
 
-    async function cardFailed(card: DotCardRecord, why: string): Promise<void> {
+    /**
+     * Settles a card as failed and tells the bot, in one commit when the settle is still ours to
+     * make (`answer` given): a stop between the two would leave a failed card nobody explains.
+     * Without `answer` the card was settled by the caller already and only the telling is done.
+     */
+    async function cardFailed(card: DotCardRecord, why: string, answer?: string): Promise<void> {
         const dot = await store.read(card.dotId)
         if (dot === null) return
         const summary = await cardSummary(card)
-        await life.happened(card.dotId, {
-            id: `card:${card.id}`,
-            kind: 'card_failed',
-            projectId: card.projectId,
-            subject: shorten(summary, 120),
-            body: `They accepted your card, ${summary}, and it could not be done: ${plain(why)} Look at what changed, then propose again if it still makes sense.`,
-            outside: null,
-            happenedAt: now(),
-        })
+        const body = `They accepted your card, ${summary}, and it could not be done: ${plain(why)} Look at what changed, then propose again if it still makes sense.`
+        const insert = () =>
+            life.happened(card.dotId, {
+                id: `card:${card.id}`,
+                kind: 'card_failed',
+                projectId: card.projectId,
+                subject: shorten(summary, 120),
+                body,
+                outside: null,
+                happenedAt: now(),
+            })
+        if (answer === undefined) await insert()
+        else {
+            const settled = await store.change(card.dotId, async () => {
+                if ((await life.settleCard(card.id, 'failed', answer)) === 0) return false
+                await insert()
+                return true
+            })
+            if (!settled) return
+        }
         changed(dot, 'lines')
         void wake(card.dotId)
     }
@@ -2586,8 +2609,7 @@ export function createDotLife(options: DotLifeOptions) {
                     error instanceof AssistantToolError
                         ? error.message
                         : 'Postdot could not complete this action.'
-                await life.settleCard(cardId, 'failed', why.slice(0, 1_000))
-                await cardFailed(card, why)
+                await cardFailed(card, why, why.slice(0, 1_000))
             }
             changed(dot, 'lines')
             return (await life.card(dotId, cardId))!
@@ -2663,8 +2685,7 @@ export function createDotLife(options: DotLifeOptions) {
                 error instanceof AssistantToolError
                     ? error.message
                     : 'Postdot could not complete this action.'
-            await life.settleCard(cardId, 'failed', why.slice(0, 1_000))
-            await cardFailed(card, why)
+            await cardFailed(card, why, why.slice(0, 1_000))
         }
         changed(dot, 'lines')
         return (await life.card(dotId, cardId))!
