@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 
 import { createProjectSourceStore } from '@postdot/db'
 
+import { readCause } from '../dots/life'
 import { openDotWorld, type DotWorld, type Reply } from '../dots/life-fixture'
 
 /** Connecting by talking: a card takes the key, and the bot goes on once it is connected. */
@@ -86,9 +87,15 @@ describe('a private repository', () => {
         await settle()
         expect(turns()).not.toContain('first reading')
         await run("update project_sources set state = 'ready' where id = ?1", source.id)
+        world.mind = ({ results }) =>
+            results.length === 0 ? { call: 'tell', args: { text: 'I have read it.' } } : 'Done.'
         await world.server.life.pass()
         await settle()
         expect(turns()).toContain('The first reading of source acme/studio')
+        // What Studio and the phone say above the message: they know every reason they get.
+        const told = (await world.server.life.lines(world.ada.id, dotId)).lines.at(-1)!
+        expect(readCause(told.cause)).toEqual({ kind: 'source', what: 'acme/studio' })
+        expect(readCause('{"kind":"something new","what":"x"}')).toBeNull()
 
         world.seen.length = 0
         await world.server.life.pass()

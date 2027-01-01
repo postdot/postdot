@@ -20,7 +20,7 @@ import {
 } from '@postdot/db'
 
 import { decideAction } from '../assistant/action-decision'
-import { resolveAssistantToolProject } from '../assistant/assistant-tools'
+import { projectOfCall } from '../assistant/assistant-tools'
 import type { Companion, CompanionDecision } from '../assistant/companion'
 import { readsOutside } from '../assistant/lent-tab-tools'
 import { isRecord, type AssistantApi } from '../assistant/tool-support'
@@ -114,13 +114,19 @@ export function withinProjects(
                 return api.call(method, path)
             const projects = await open()
             if (url.pathname === '/api/projects' && method === 'GET') {
-                const response = await api.call(method, path)
+                const response = await api.call(method, '/api/projects')
                 const listed = isRecord(response.body) ? response.body.projects : undefined
+                // One that the person named and that is theirs: a card may open it to the dot.
+                const named = url.searchParams.get('named')?.toLowerCase()
                 return {
                     status: response.status,
                     body: {
                         projects: (Array.isArray(listed) ? listed : []).filter(
-                            item => isRecord(item) && projects.has(String(item.id))
+                            item =>
+                                isRecord(item) &&
+                                (named === undefined
+                                    ? projects.has(String(item.id))
+                                    : String(item.name).toLowerCase() === named)
                         ),
                     },
                 }
@@ -372,9 +378,14 @@ export function createDotHands(options: {
             because.length === 0
                 ? ''
                 : 'You ask because of what you read; the card tells them what it was and what they can do about it. '
+        const [opened] = snapshot.targets
+        const theirs =
+            call.name === createProjectToolName && opened !== undefined && opened.id !== 'new'
+                ? `${opened.title} exists already, only not among your projects: the card lets you work there, and nothing is created. Say that in one short sentence, without any other reason. `
+                : ''
         return {
             kind: 'answer',
-            text: `${
+            text: `${theirs}${
                 snapshot.browserSubmit === undefined
                     ? ''
                     : 'Leave the page as it is until they answer: anything you do on it takes this card back. '
@@ -429,7 +440,7 @@ export function createDotHands(options: {
             )
                 await options.readElsewhere(turn, call)
             if (answersThem.has(call.name)) {
-                const { id } = await resolveAssistantToolProject(api, call.arguments.project)
+                const { id } = await projectOfCall(api, call)
                 const leave = await dotPermissions(options.database, dotId, now).read(
                     dot.userId,
                     id
@@ -452,7 +463,7 @@ export function createDotHands(options: {
                 }
             }
             if (!tool.write) return { kind: 'run' }
-            const project = await resolveAssistantToolProject(api, call.arguments.project)
+            const project = await projectOfCall(api, call)
             const said = alone ? '' : await options.said(dot, turn)
             if (writes.has(call.name) && !usesDashes(said))
                 call = {

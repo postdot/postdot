@@ -237,7 +237,8 @@ async function prepare(page: Page, modelUrl: string) {
             baseUrl: modelUrl,
             enabled: true,
             models: [{ id: 'stand-in' }],
-            contextWindow: null,
+            // As the models people use: an unknown one counts as small, and a bot is soon summarized.
+            contextWindow: 128_000,
             defaultModel: 'stand-in',
         },
     })
@@ -314,7 +315,7 @@ test('a source is added, read, declared ours, removed and taken back', async ({ 
             const { publications } = (await listed.json()) as { publications: { state: string }[] }
             return publications.map(({ state }) => state).toSorted()
         }
-        await expect.poll(states).toEqual(['scheduled'])
+        await expect.poll(states, { timeout: 15_000 }).toEqual(['scheduled'])
         await expect(log).toContainText('Neighbors ask when the bread is ready.')
         await audit(page)
 

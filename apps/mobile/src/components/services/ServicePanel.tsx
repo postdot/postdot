@@ -1,10 +1,9 @@
 import * as Clipboard from 'expo-clipboard'
-import { useEffect, useEffectEvent, useState, type ReactNode } from 'react'
-import { ActivityIndicator, Linking, Text, TextInput, View } from 'react-native'
+import { useEffect, useEffectEvent, useState } from 'react'
+import { ActivityIndicator, Linking, Pressable, Text, TextInput, View } from 'react-native'
 
 import { isAuthenticationError } from '../../lib/api'
 import { askBefore } from '../../lib/ask'
-import { botWords } from '../../lib/bot-words'
 import type { ProjectSource } from '../../lib/project-sources'
 import { queryKeys } from '../../lib/query-cache'
 import {
@@ -128,6 +127,7 @@ export function ServicePanel({
                 <Connect
                     project={project}
                     service={service}
+                    about={about}
                     held={held}
                     device={service === 'github' && query.data.deviceAvailable}
                     busy={busy}
@@ -244,28 +244,6 @@ export function Trouble({
     )
 }
 
-function Step({ number, children }: { readonly number: number; readonly children: ReactNode }) {
-    const { theme, locale } = useApp()
-    return (
-        <View style={{ flexDirection: 'row', gap: 12 }}>
-            <View
-                style={{
-                    width: 26,
-                    height: 26,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    borderRadius: RADIUS,
-                    backgroundColor: theme.recessed,
-                }}>
-                <Text style={{ color: theme.ink, fontFamily: fontFor(500, locale), fontSize: 14 }}>
-                    {number}
-                </Text>
-            </View>
-            <View style={{ flex: 1, gap: 10, alignItems: 'flex-start' }}>{children}</View>
-        </View>
-    )
-}
-
 /** Where a key goes, said where it is typed. */
 export function PrivateNote() {
     const { say, theme, locale } = useApp()
@@ -291,6 +269,7 @@ export function PrivateNote() {
 function Connect({
     project,
     service,
+    about,
     held,
     device,
     busy,
@@ -299,35 +278,31 @@ function Connect({
 }: {
     readonly project: { readonly id: string; readonly name: string }
     readonly service: ServiceId
+    /** The repository it is for. */
+    readonly about: string | undefined
     readonly held: ServiceConnection | undefined
     readonly device: boolean
     readonly busy: boolean
     readonly onKey: (key: string) => Promise<boolean>
     readonly onConnected: () => void
 }) {
-    const { say, t } = useApp()
+    const { say, t, theme, locale } = useApp()
     const [key, setKey] = useState('')
     const [withKey, setWithKey] = useState(false)
     const github = service === 'github'
     const open = (url: string) =>
         void Linking.openURL(url).catch(() => showToast(t('pub_action_failed')))
-    const words = { bots: botWords(say).bots, project: project.name }
     return (
-        <View style={{ gap: 16 }}>
-            <Words muted small>
-                {held === undefined
-                    ? say(
-                          github
-                              ? studioKey('github_connect_description')
-                              : studioKey('notion_connect_description'),
-                          words
-                      )
-                    : say(
-                          github
-                              ? studioKey('github_reconnect_description')
-                              : studioKey('notion_reconnect_description')
-                      )}
-            </Words>
+        <View style={{ gap: 12 }}>
+            {held === undefined ? null : (
+                <Words small>
+                    {say(
+                        github
+                            ? studioKey('github_reconnect_description')
+                            : studioKey('notion_reconnect_description')
+                    )}
+                </Words>
+            )}
             {device && !withKey ? (
                 <WithCode
                     projectId={project.id}
@@ -337,62 +312,55 @@ function Connect({
                 />
             ) : (
                 <>
-                    <Step number={1}>
-                        <Words>
+                    <Pressable
+                        accessibilityRole="link"
+                        onPress={() => open(github ? newKeyAddress : integrationsAddress)}
+                        style={({ pressed }) => ({
+                            justifyContent: 'center',
+                            minHeight: 48,
+                            opacity: pressed ? 0.6 : 1,
+                        })}>
+                        <Text
+                            style={{
+                                color: theme.accent,
+                                fontFamily: fontFor(500, locale),
+                                fontSize: 16,
+                                lineHeight: 22,
+                            }}>
                             {say(
-                                github
-                                    ? studioKey('github_key_create_message')
-                                    : studioKey('notion_key_create_message')
-                            )}
-                        </Words>
-                        <ActionButton
-                            variant="secondary"
-                            label={say(
                                 github
                                     ? studioKey('github_key_create_button')
                                     : studioKey('notion_key_create_button')
                             )}
-                            onPress={() => open(github ? newKeyAddress : integrationsAddress)}
-                        />
-                    </Step>
-                    {github ? null : (
-                        <Step number={2}>
-                            <Words>{say('notion_key_share_message')}</Words>
-                        </Step>
-                    )}
-                    <Step number={github ? 2 : 3}>
-                        <View style={{ alignSelf: 'stretch', gap: 10 }}>
-                            <TextField
-                                label={say(
-                                    github
-                                        ? studioKey('service_key_label')
-                                        : studioKey('notion_key_label')
-                                )}
-                                value={key}
-                                onChangeText={setKey}
-                                placeholder={github ? 'github_pat_…' : 'ntn_…'}
-                                secureTextEntry
-                                autoComplete="off"
-                                editable={!busy}
-                                ltr
-                            />
-                            <ActionButton
-                                label={
-                                    held === undefined
-                                        ? say('provider_connect_title', {
-                                              provider: serviceNames[service],
-                                          })
-                                        : say('service_reconnect_button')
-                                }
-                                loading={busy}
-                                disabled={busy || key.trim() === ''}
-                                onPress={() =>
-                                    void onKey(key.trim()).then(done => done && setKey(''))
-                                }
-                            />
-                            <PrivateNote />
-                        </View>
-                    </Step>
+                        </Text>
+                        <Words muted small>
+                            {github
+                                ? about === undefined
+                                    ? say('github_key_create_message')
+                                    : say('github_key_one_message', { repository: about })
+                                : say('notion_key_share_message')}
+                        </Words>
+                    </Pressable>
+                    <TextField
+                        label={say('service_key_label')}
+                        value={key}
+                        onChangeText={setKey}
+                        secureTextEntry
+                        autoComplete="off"
+                        editable={!busy}
+                        ltr
+                    />
+                    <ActionButton
+                        label={
+                            held === undefined
+                                ? say('provider_connect_title', { provider: serviceNames[service] })
+                                : say('service_reconnect_button')
+                        }
+                        loading={busy}
+                        disabled={busy || key.trim() === ''}
+                        onPress={() => void onKey(key.trim()).then(done => done && setKey(''))}
+                    />
+                    <PrivateNote />
                 </>
             )}
         </View>

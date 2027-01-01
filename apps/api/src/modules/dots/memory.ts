@@ -711,8 +711,14 @@ export function createDotMemory(options: DotMemoryOptions) {
                 const shares = [...(await openProjects(other)).keys()].some(id => projects.has(id))
                 others.push({ name: other.name, purpose: shares ? other.purpose : null })
             }
+            // Said only when they name it: a bot knows nothing of what else its person does.
+            const theirs = dot.allProjects ? all : await openProjects({ ...dot, allProjects: true })
+            const elsewhere = [...theirs]
+                .filter(([id, name]) => !all.has(id) && containsTerm(input.subject, name))
+                .map(([, name]) => name)
             return renderDotContext({
                 dot,
+                elsewhere,
                 person: (await store.personName(dot.userId)) ?? 'the person',
                 projects,
                 directions,

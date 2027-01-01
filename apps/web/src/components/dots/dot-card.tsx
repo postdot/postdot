@@ -66,6 +66,8 @@ const plainly: Readonly<Record<string, () => string>> = {
 /** What an action is called above what it touches, when its button does not say it all. */
 function titleOf(card: DotCard, locale: string): string | null {
     if (card.tool in plainly) return null
+    if (card.tool === 'create_project' && card.snapshot.targets[0]?.id !== 'new')
+        return m.dot_card_join_project_label()
     if (card.tool !== 'edit_draft') return assistantActionLabel(card.tool)
     // What changes for the person, not which record is edited.
     const at = card.snapshot.targets.find(target => target.scheduledAt != null)?.scheduledAt

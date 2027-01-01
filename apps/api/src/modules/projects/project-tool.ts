@@ -7,7 +7,7 @@ import {
     isRecord,
     newOrganizerTarget,
     ok,
-    projectParameter,
+    organizerTarget,
     records,
     requiredText,
     studioProjectPath,
@@ -55,6 +55,23 @@ export async function captureProjectSnapshot(
     const listed = records((await ok(api, 'GET', '/api/projects')).projects)
     if (listed.some(item => String(item.name).toLowerCase() === name.toLowerCase()))
         throw new AssistantToolError(`There is already a project named ${name}. Work there.`)
+    // Theirs, and not one of the bot: the card opens it to the bot instead of making a second one.
+    const [theirs] = records(
+        (await ok(api, 'GET', `/api/projects?named=${encode(name)}`)).projects
+    ).filter(item => String(item.name).toLowerCase() === name.toLowerCase())
+    if (theirs !== undefined)
+        return {
+            project,
+            targets: [
+                organizerTarget({
+                    id: requiredText(theirs.id, 'a project id'),
+                    name: String(theirs.name),
+                    revision: null,
+                    updatedAt: null,
+                    detail: 'project',
+                }),
+            ],
+        }
     return { project, targets: [newOrganizerTarget(name)], summaryLines: addresses }
 }
 
@@ -69,11 +86,11 @@ export const isCreatedProject = (value: unknown): value is CreatedProjectResult 
 export const createProjectTool: AssistantToolSpec<CreatedProjectResult> = {
     name: createProjectToolName,
     description:
-        'Open a new Postdot project for another activity of theirs. A project has its own channels, posts, sources and voice, so one activity with its own readers means one project. Call it as soon as they speak of another activity to communicate on, or bring something that belongs to another one: they need not know that projects exist. A card shows it, and it is created when they accept. One call for each project.',
+        'Open a new Postdot project for another activity of theirs. A project has its own channels, posts, sources and voice, so one activity with its own readers means one project. Call it as soon as they speak of another activity to communicate on, or bring something that belongs to another one: they need not know that projects exist. When they name a project that is not among yours, call it with that name too: if it exists, the card lets you work there instead of making another, so never say that it does not exist. A card shows it, and it is done when they accept. One call for each project.',
     parameters: {
         type: 'object',
         properties: {
-            project: projectParameter,
+            project: { type: 'string', description: 'Leave it out.' },
             name: { type: 'string', minLength: 1, maxLength: nameMax },
             sources: {
                 type: 'array',
@@ -83,13 +100,19 @@ export const createProjectTool: AssistantToolSpec<CreatedProjectResult> = {
                     'Addresses they gave which are about this activity: its site, its repository.',
             },
         },
-        required: ['project', 'name'],
+        required: ['name'],
         additionalProperties: false,
     },
     approval: true,
     write: true,
     async run(input, api, snapshot) {
         const { name, addresses } = wanted(input)
+        const [target] = snapshot?.targets ?? []
+        if (target !== undefined && target.id !== 'new')
+            return {
+                createdProjectId: target.id,
+                text: `${target.title} (id ${target.id}) existed already: you work there too from now on. Go on there with what they asked.`,
+            }
         const { project } = await ok(api, 'POST', '/api/projects', {
             name,
             ...(snapshot === undefined ? {} : { timeZone: snapshot.project.timeZone }),

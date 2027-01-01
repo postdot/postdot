@@ -164,6 +164,11 @@ export function ProjectBotsScreen({
                                             <ServiceMark service={open.service} color={theme.ink} />
                                             <View style={{ flex: 1 }}>
                                                 <Name>{serviceNames[open.service]}</Name>
+                                                <Muted>
+                                                    {say('service_scope_label', {
+                                                        project: project.name,
+                                                    })}
+                                                </Muted>
                                             </View>
                                             <Pressable
                                                 accessibilityRole="button"

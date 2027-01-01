@@ -16,6 +16,7 @@ import {
     SecretInput,
     serviceNames,
     ServiceProjectProvider,
+    ServiceScope,
     serviceRefusal,
     useServices,
     type ServiceConnection,
@@ -78,21 +79,22 @@ function Frame({
     icon,
     title,
     about,
-    project,
+    scope,
     children,
 }: {
     readonly icon: ReactNode
     readonly title: string
     /** The repository it is for. */
     readonly about?: string | undefined
-    readonly project: string
+    /** Who will read it. */
+    readonly scope?: ReactNode
     readonly children?: ReactNode
 }) {
     return (
         <section
             aria-label={about === undefined ? title : `${title}, ${about}`}
-            className="max-w-[34rem] min-w-0 space-y-3 rounded-md bg-surface-raised p-4">
-            <header className="flex items-center gap-2.5">
+            className="max-w-[30rem] min-w-0 space-y-3 rounded-md bg-surface-raised p-4">
+            <header className="flex items-start gap-2.5">
                 {icon}
                 <p className="min-w-0 flex-1 truncate text-sm font-medium">
                     {title}
@@ -101,10 +103,8 @@ function Frame({
                             {about}
                         </bdi>
                     )}
+                    {scope}
                 </p>
-                <bdi className="max-w-[40%] truncate text-[13px] text-muted-foreground">
-                    {project}
-                </bdi>
             </header>
             {children}
         </section>
@@ -223,7 +223,7 @@ function ServiceCard({
                 icon={service === 'github' ? <GitHubIcon /> : <NotionIcon />}
                 title={name}
                 about={about}
-                project={projectName}>
+                scope={<ServiceScope project={projectName} />}>
                 {services.isError || sources.isError ? (
                     <Problem
                         onRetry={() => {
@@ -254,13 +254,19 @@ function ServiceCard({
                                 size="sm"
                                 className="h-auto p-0 pointer-coarse:min-h-10"
                                 onClick={() => setChoosing(true)}>
-                                {m.common_add()}
+                                {service === 'github'
+                                    ? m.github_find_label()
+                                    : m.notion_find_label()}
                             </Button>
                         ) : null}
                     </Done>
                 ) : connection?.state !== 'active' ? (
                     service === 'github' ? (
-                        <GitHubConnect connectionId={connection?.id} onConnected={connected} />
+                        <GitHubConnect
+                            about={about}
+                            connectionId={connection?.id}
+                            onConnected={connected}
+                        />
                     ) : (
                         <NotionConnect connectionId={connection?.id} onConnected={connected} />
                     )
@@ -288,7 +294,7 @@ function ServiceCard({
 
 /** An account that posts: with a key typed here, or approved on the page of the network. */
 function AccountCard({ block, place, onDone }: CardProps) {
-    const { projectId, projectName, what: network, askedAt } = block
+    const { projectId, what: network, askedAt } = block
     const client = useQueryClient()
     const channels = useQuery(projectResourceQueries.channels(projectId))
     const connections = useQuery(projectResourceQueries.connections(projectId))
@@ -409,8 +415,7 @@ function AccountCard({ block, place, onDone }: CardProps) {
                     channel={{ id: network, name: label, profileId: network, imageUrl: null }}
                 />
             }
-            title={label}
-            project={projectName}>
+            title={label}>
             {failed !== null ? (
                 <Problem
                     onRetry={() => {
@@ -476,7 +481,6 @@ function AccountCard({ block, place, onDone }: CardProps) {
                                     dir="ltr"
                                     autoComplete="off"
                                     spellCheck={false}
-                                    className="h-9"
                                     disabled={pending}
                                     aria-describedby={
                                         field.help === undefined ? undefined : `${fieldId}-help`
@@ -499,7 +503,7 @@ function AccountCard({ block, place, onDone }: CardProps) {
                         )
                     })}
                     {problem === null ? null : <Problem>{problem}</Problem>}
-                    <Button type="submit" disabled={pending || values === null}>
+                    <Button type="submit" size="lg" disabled={pending || values === null}>
                         {m.provider_connect_title({ provider: label })}
                     </Button>
                     {fields.some(({ secret }) => secret) ? <PrivateNote /> : null}

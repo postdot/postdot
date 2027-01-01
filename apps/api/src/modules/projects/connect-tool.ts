@@ -106,7 +106,7 @@ export const askConnectionTool: AssistantToolSpec<unknown> = {
             if (known !== undefined && known.state !== 'failed')
                 return `${about} is already among the sources of ${project.name} (id ${known.id}, ${known.state}). Nothing to connect.`
             return display(
-                shown(about === undefined ? services[service]! : `GitHub and read ${about}`),
+                `${shown(about === undefined ? services[service]! : `GitHub and read ${about}`)}${about === undefined ? ` You do not know which ${service === 'github' ? 'repository' : 'page'} it is: they choose it on this same card once connected. Say that in a few words, and never that you will look for it.` : ''}`,
                 {
                     ...card,
                     what: service,

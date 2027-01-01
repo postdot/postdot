@@ -318,7 +318,9 @@ below. It changes styling of existing surfaces, not page layouts or workflows.
 - Controls: fields use the field surface and its inset shadow as their default
   boundary. A visible border is reserved for focus, invalid state, or a real
   control grouping. Repeated form controls in one row share the same control
-  height and must not be vertically displaced by optional helper copy. A
+  height and must not be vertically displaced by optional helper copy. A field is
+  40 px, so the button beside it is `size="lg"`; every browser audit fails on a
+  row that differs (`e2e/support/accessibility.ts`). A
   secondary action should use the same shared control geometry as its peers;
   media-library actions use a padded, rounded region rather than a border-only
   strip.

@@ -6,19 +6,17 @@ import { useDeferredValue, useState } from 'react'
 
 import {
     KeyForm,
+    MakeKey,
     Outside,
     Problem,
     ServicePanel,
     serviceRefusal,
-    Step,
-    Steps,
     useServiceProject,
     useServices,
     type ServiceConnection,
 } from '@/components/sources/service-parts'
 import { api } from '@/lib/api'
 import { useDashboardUserId } from '@/lib/dashboard-context'
-import { botWords } from '@/lib/dots'
 import { projectQueryKeys } from '@/lib/project-query-keys'
 import type { ProjectSourceRow } from '@/lib/sources'
 import { withFixedSpaces } from '@/lib/typography'
@@ -106,29 +104,21 @@ export function NotionConnect({
         }
     }
     return (
-        <div className="space-y-4">
-            <p className="text-[13px] text-muted-foreground">
-                {connectionId === undefined
-                    ? withFixedSpaces(
-                          m.notion_connect_description({
-                              bots: botWords().bots,
-                              project: project.name,
-                          })
-                      )
-                    : m.notion_reconnect_description()}
-                {hosted ? ` ${withFixedSpaces(m.notion_access_note())}` : null}
-            </p>
+        <div className="space-y-3">
+            {connectionId === undefined ? null : (
+                <p className="text-sm">{m.notion_reconnect_description()}</p>
+            )}
             {hosted ? (
-                <div className="space-y-3">
+                <>
                     {problem === null ? null : <Problem>{problem}</Problem>}
-                    {address === null ? null : (
-                        <p role="status" className="text-sm">
-                            {m.notion_waiting_message()}
-                        </p>
-                    )}
-                    <div className="flex flex-wrap gap-2">
+                    <p role="status" className="text-sm">
+                        {withFixedSpaces(
+                            address === null ? m.notion_access_note() : m.notion_waiting_message()
+                        )}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
                         {address === null ? (
-                            <Button disabled={pending} onClick={() => void open()}>
+                            <Button size="lg" disabled={pending} onClick={() => void open()}>
                                 {connectionId === undefined
                                     ? m.provider_connect_title({ provider: 'Notion' })
                                     : m.service_reconnect_button()}
@@ -138,33 +128,25 @@ export function NotionConnect({
                                 {m.connect_open_again_button({ provider: 'Notion' })}
                             </Outside>
                         )}
-                        <Button variant="ghost" onClick={() => setWithKey(true)}>
+                        <Button size="lg" variant="ghost" onClick={() => setWithKey(true)}>
                             {m.notion_key_instead_button()}
                         </Button>
                     </div>
-                </div>
+                </>
             ) : (
-                <Steps>
-                    <Step number={1}>
-                        <p>{withFixedSpaces(m.notion_key_create_message())}</p>
-                        <Outside href={integrationsAddress}>{m.notion_key_create_button()}</Outside>
-                    </Step>
-                    <Step number={2}>
-                        <p>{withFixedSpaces(m.notion_key_share_message())}</p>
-                    </Step>
-                    <Step number={3}>
-                        <KeyForm
-                            service="notion"
-                            label={m.notion_key_label()}
-                            placeholder="ntn_…"
-                            reconnect={connectionId !== undefined}
-                            onKey={async key => {
-                                await api.connectNotionToken(project.id, key, connectionId)
-                                await onConnected()
-                            }}
-                        />
-                    </Step>
-                </Steps>
+                <>
+                    <MakeKey href={integrationsAddress} label={m.notion_key_create_button()}>
+                        {withFixedSpaces(m.notion_key_share_message())}
+                    </MakeKey>
+                    <KeyForm
+                        service="notion"
+                        reconnect={connectionId !== undefined}
+                        onKey={async key => {
+                            await api.connectNotionToken(project.id, key, connectionId)
+                            await onConnected()
+                        }}
+                    />
+                </>
             )}
         </div>
     )
@@ -226,7 +208,6 @@ export function NotionPages({
                 type="search"
                 aria-label={m.notion_find_label()}
                 placeholder={m.notion_find_label()}
-                className="h-9"
                 value={words}
                 onChange={event => setWords(event.target.value)}
             />
