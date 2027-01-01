@@ -183,6 +183,9 @@ export function createNotionService(
                 client_id: flow.clientId,
                 redirect_uri: callback.href,
             })
+            // Notion forgot this installation: the next attempt registers it again.
+            if (data.error === 'invalid_client')
+                await store.configure(service + ':' + callback.href, null)
             if (data.error) throw new ServiceError('refused')
             const { secret, expires } = grant(data, now())
             const name = typeof data.workspace_name === 'string' ? data.workspace_name.trim() : ''
