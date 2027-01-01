@@ -530,6 +530,8 @@ export interface PostdotAppOptions {
     readonly clientGroups?: ClientGroupsStore
     readonly webhooks?: WebhookStore
     readonly webhookPrivateDestinations?: readonly PrivateDestinationRule[]
+    /** Private destinations an administrator allows the browser to open, when they listed any. */
+    readonly browserPrivateDestinations?: readonly PrivateDestinationRule[]
     readonly webhookResolveHostname?: CustomHttpEgressOptions['resolveHostname']
     readonly feedResolveHostname?: CustomHttpEgressOptions['resolveHostname']
     readonly sourceResolveHostname?: CustomHttpEgressOptions['resolveHostname']
@@ -1523,6 +1525,7 @@ export function createApp({
     clientGroups,
     webhooks,
     webhookPrivateDestinations,
+    browserPrivateDestinations,
     webhookResolveHostname,
     feedResolveHostname,
     sourceResolveHostname,
@@ -1841,6 +1844,11 @@ export function createApp({
             browser: settings.browser,
             browserEnabled: browserLabsEnabled,
             browserReadiness,
+            browserPrivateDestinations,
+            browserOwnOrigins: sourceOwnOrigins ?? accountOrigins,
+            ...(sourceResolveHostname === undefined
+                ? {}
+                : { browserResolveHostname: sourceResolveHostname }),
             lentTabs,
             guidelines,
             voice,

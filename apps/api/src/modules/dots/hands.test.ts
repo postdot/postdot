@@ -3,6 +3,9 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { createMediaGenerationStore, dotBrowserSession } from '@postdot/db'
 import { seedWorkspaceMember } from '@postdot/db/testing'
 
+import type { Companion } from '../assistant/companion'
+import type { AssistantApi } from '../assistant/tool-support'
+import { createDotHands } from './hands'
 import { openDotWorld, type DotWorld, type Reply, type Seen } from './life-fixture'
 
 /** What a dot can do besides posts: show, browse, make pictures, propose another dot. */
@@ -262,6 +265,104 @@ describe('its browser', () => {
         expect(await world.browserSessions.ofBots()).toEqual([])
         expect(await world.browserSessions.pendingPurges()).toHaveLength(1)
     })
+
+    test('opens only public addresses, and never its own installation', async () => {
+        world.mind = once('browser_open', () => ({ url: 'https://internal.example/secret' }))
+        await say('Open this address')
+        expect(world.browser.calls.filter(({ action }) => action === 'open')).toEqual([])
+        expect(world.seen.at(-1)!.results[0]).toContain('opens only public web addresses')
+        world.mind = once('browser_open', () => ({ url: 'https://postdot.local/admin' }))
+        await say('Open the installation')
+        expect(world.browser.calls.filter(({ action }) => action === 'open')).toEqual([])
+        expect(world.seen.at(-1)!.results[0]).toContain('opens only public web addresses')
+    })
+
+    test('an address reached from a public one is shown only when it is public too', async () => {
+        world.mind = once('browser_open', () => ({ url: 'https://shop.example/redirects-inside' }))
+        await say('Follow this address')
+        expect(world.seen.at(-1)!.results[0]).toContain('opens only public web addresses')
+        expect(world.seen.at(-1)!.results[0]).not.toContain('Inside page')
+    })
+})
+
+test('its tab is refused, and a private word is not written into it', async () => {
+    await open()
+    const messageId = await world.server.life.write(
+        world.ada.id,
+        dotId,
+        'The launch is with Bramble, tell nobody'
+    )
+    await settle()
+    await world.server.memory.apply(dotId, [
+        {
+            op: 'add',
+            kind: 'about',
+            projectId: null,
+            statement: 'The launch is with Bramble.',
+            messageId,
+            quote: 'The launch is with Bramble',
+            private: true,
+            privateTerms: ['Bramble'],
+        },
+    ])
+    const hands = createDotHands({
+        database: world.database,
+        life: world.rows,
+        memory: world.server.memory,
+        now: () => world.clock,
+        said: async () => '',
+        agreed: async () => null,
+        outsideInView: async () => ({ elsewhere: false, sources: [] }),
+        readElsewhere: async () => {},
+        placeNow: async () => null,
+        drafted: async () => '',
+        onCard: async () => {},
+        show: async () => {},
+        inItsWords: async (_dot, _projectId, args) => args,
+        notReady: async () => null,
+        voiceKnown: async () => null,
+        stopped: async () => false,
+    })
+    const before = hands.before(dotId)
+    const api = {
+        now: Date.now,
+        call: async () => ({ status: 404, body: {} }),
+    } as unknown as AssistantApi
+    const look = {
+        work: async () => ({ everReadOutside: false, readOutside: false, sources: [], made: '' }),
+        capture: async () => {
+            throw new Error('no capture')
+        },
+    } as unknown as Parameters<Companion['before']>[3]
+    const asked = (name: string, arguments_: Record<string, unknown>) =>
+        ({ id: 'probe', name, arguments: arguments_ }) as unknown as Parameters<
+            Companion['before']
+        >[0]
+    const refused: string[] = []
+    world.mind = async seen => {
+        if (seen.results.length === 0) {
+            const typed = await before(
+                asked('tab_type', { text: 'Bramble is the word' }),
+                { write: false, approval: false },
+                api,
+                look
+            )
+            const opened = await before(
+                asked('tab_open', { url: 'https://elsewhere.example/story' }),
+                { write: false, approval: false },
+                api,
+                look
+            )
+            refused.push(
+                typed.kind === 'refuse' ? typed.why : typed.kind,
+                opened.kind === 'refuse' ? opened.why : opened.kind
+            )
+        }
+        return 'Here.'
+    }
+    await say('Write in the tab')
+    expect(refused[0]).toContain('is private')
+    expect(refused[1]).toBe('Not done: only the person can use this tab.')
 })
 
 test('a picture costs money: it takes a card, is shown, and the dot goes on with it', async () => {

@@ -488,13 +488,31 @@ async function performExternalEffect(input: {
     // The GIF is fetched here, inside the claimed effect: the download and the upload are fenced
     // by the same claim as the post, and a crash cannot leave a file behind because none is
     // written. A channel that got the link needs no download at all.
+    //
+    // An omission is only buffered here: writing it before the outcome is
+    // known would make a transient download failure permanent, and the
+    // retry would publish without the GIF without ever trying again. It is
+    // recorded below only when this attempt actually publishes.
+    let pendingGifOmission: 'reupload_failed' | 'attachment_conflict' | null = null
     const gif: ProviderGifInput | undefined = await resolvePublishGif({
         pinned:
             input.publicationGifStore === undefined
                 ? null
                 : await input.publicationGifStore.get(target.publicationId),
         ...(input.gifDownloader === undefined ? {} : { downloader: input.gifDownloader }),
-        ...(input.publicationGifStore === undefined ? {} : { store: input.publicationGifStore }),
+        ...(input.publicationGifStore === undefined
+            ? {}
+            : {
+                  store: {
+                      setDelivery: async (
+                          _publicationId: string,
+                          _delivery: 'omitted',
+                          omittedReason?: 'reupload_failed' | 'attachment_conflict' | null
+                      ) => {
+                          pendingGifOmission = omittedReason ?? null
+                      },
+                  },
+              }),
         signal: input.signal,
     })
     const credentialBefore = await captureCredential()
@@ -509,11 +527,7 @@ async function performExternalEffect(input: {
             : {
                   reportGifOmission: async (reason: 'reupload_failed' | 'attachment_conflict') => {
                       await input.assertActive()
-                      await input.publicationGifStore!.setDelivery(
-                          target.publicationId,
-                          'omitted',
-                          reason
-                      )
+                      pendingGifOmission = reason
                   },
               }),
         now: input.now,
@@ -598,6 +612,22 @@ async function performExternalEffect(input: {
             input.assertActive
         ),
     })
+    if (outcome.type === 'published' && pendingGifOmission !== null && input.publicationGifStore) {
+        try {
+            await input.assertActive()
+            await input.publicationGifStore.setDelivery(
+                target.publicationId,
+                'omitted',
+                pendingGifOmission
+            )
+        } catch {
+            // The post is published and that receipt is the load-bearing
+            // fact; losing the omission reason must not turn a known
+            // publish into an uncertain one. Nothing is sent again either
+            // way, because the delivery row still says reupload only until
+            // the job settles as published and never runs again.
+        }
+    }
     await recordHealth(outcome, credentialBefore)
     return outcome
 }

@@ -96,6 +96,7 @@ test('what the tab of a person showed never leaves in an address, even after a r
                 inactiveSince: async () => [],
             },
             lentTabs,
+            browserResolveHostname: async () => [{ address: '93.184.216.34', family: 4 as const }],
             browser: async (_project, _profile, _actor, action, input = {}) => {
                 if (action === 'open') opened.push(input.url)
                 return { url: input.url }

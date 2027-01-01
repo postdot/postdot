@@ -154,7 +154,10 @@ export async function assessPinnedTargetMedia(
         )
     }
 
-    const totalBytesByMessage = new Map<TargetMediaReference, number>()
+    // Keyed by media field and thread position, the unit the limit
+    // describes. Keying by the reference object itself would total every
+    // picture alone, since each reference is a fresh object.
+    const totalBytesByMessage = new Map<string, number>()
     const assessedFamilies: {
         bindingId: string
         threadPosition: number | null
@@ -263,7 +266,8 @@ export async function assessPinnedTargetMedia(
             )
         }
 
-        const totalBytes = totalBytesByMessage.get(reference) ?? 0
+        const totalKey = `${reference.bindingId}:${reference.threadPosition}`
+        const totalBytes = totalBytesByMessage.get(totalKey) ?? 0
         const nextTotalBytes = totalBytes + (representation.byteSize ?? 0)
         if (capability?.maxTotalBytes !== undefined && nextTotalBytes > capability.maxTotalBytes) {
             issues.push(
@@ -274,7 +278,7 @@ export async function assessPinnedTargetMedia(
                 )
             )
         }
-        totalBytesByMessage.set(reference, nextTotalBytes)
+        totalBytesByMessage.set(totalKey, nextTotalBytes)
     }
 
     const familyIssue = assessMediaFamilies(profile, assessedFamilies)
@@ -324,7 +328,7 @@ export async function resolveTargetMedia(
     }
 
     const resolved: ResolvedTargetMedia[] = []
-    const totalBytesByMessage = new Map<TargetMediaReference, number>()
+    const totalBytesByMessage = new Map<string, number>()
     for (const reference of references) {
         const capability = profile.capabilities.mediaFields.find(
             candidate => candidate.bindingId === reference.bindingId
@@ -364,14 +368,15 @@ export async function resolveTargetMedia(
             )
         }
 
-        const totalBytes = totalBytesByMessage.get(reference) ?? 0
+        const totalKey = `${reference.bindingId}:${reference.threadPosition}`
+        const totalBytes = totalBytesByMessage.get(totalKey) ?? 0
         const nextTotalBytes = totalBytes + (representation.byteSize ?? 0)
         if (capability?.maxTotalBytes !== undefined && nextTotalBytes > capability.maxTotalBytes) {
             throw mediaContentError(
                 `Media field ${reference.bindingId} exceeds its total byte limit`
             )
         }
-        totalBytesByMessage.set(reference, nextTotalBytes)
+        totalBytesByMessage.set(totalKey, nextTotalBytes)
 
         resolved.push({ reference, representation, accessibilityText })
     }

@@ -20,7 +20,16 @@ import { permissionsForCapabilities } from '../projects/api-key-permissions'
 import { createPublisherRuntime } from '../publishers/runtime'
 import { AssistantBrowserError, type AssistantBrowserCommandOptions } from './browser'
 import { createAssistantDueRuntime } from './due-runtime'
-import { createAssistantRuntime } from './runtime'
+import { createAssistantRuntime as createRuntime } from './runtime'
+
+/** Every name these tests open resolves to one public address. */
+const createAssistantRuntime: typeof createRuntime = options =>
+    createRuntime({
+        ...options,
+        browserResolveHostname:
+            options.browserResolveHostname ??
+            (async () => [{ address: '93.184.216.34', family: 4 as const }]),
+    })
 import { defaultAssistantLimits } from './settings'
 
 /** The server driving the runs in these tests, so its lease is the one they hold. */

@@ -46,6 +46,11 @@ import {
 } from '@postdot/core/assistant-permissions'
 import { namesSite } from '@postdot/core/page-actions'
 import { asksToDestroy } from '@postdot/core/page-risk'
+import {
+    createCustomHttpEndpointAuthorizer,
+    type CustomHttpEgressOptions,
+    type PrivateDestinationRule,
+} from '@postdot/custom-http'
 // Type-only: erased at build time, so pi is not loaded until first use.
 import { dotOfBrowserSession } from '@postdot/db'
 import type {
@@ -306,6 +311,11 @@ export interface AssistantRuntimeOptions {
     /** Labs gate for the Assistant browser: checked before offering tools and on every call. */
     readonly browserEnabled?: () => Promise<boolean>
     readonly browserReadiness?: () => Promise<BrowserReadiness>
+    /** Private destinations an administrator allows the browser to open, when they listed any. */
+    readonly browserPrivateDestinations?: readonly PrivateDestinationRule[]
+    /** This installation's own addresses, which the browser never opens. */
+    readonly browserOwnOrigins?: readonly string[]
+    readonly browserResolveHostname?: CustomHttpEgressOptions['resolveHostname']
     /** The tab the person lent from their own browser (SPEC-031), offered only while Labs allows it. */
     readonly lentTabs?: LentTabs
     /** The dots, whose conversations run here with their own rules (ADR-118). */
@@ -665,6 +675,44 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
     const index = options.conversations
     const search = options.search
     const owner = options.instanceId ?? randomUUID()
+    const browserAuthorizer = createCustomHttpEndpointAuthorizer({
+        privateDestinations: options.browserPrivateDestinations ?? [],
+        ...(options.browserResolveHostname === undefined
+            ? {}
+            : { resolveHostname: options.browserResolveHostname }),
+    })
+    const browserOwnHosts = new Set(
+        (options.browserOwnOrigins ?? [options.origin]).map(origin => {
+            try {
+                return new URL(origin).hostname.replace(/\.$/, '').toLowerCase()
+            } catch {
+                return origin.replace(/\.$/, '').toLowerCase()
+            }
+        })
+    )
+    /** Whether the browser may open this address: a public one, never this installation's own. */
+    async function publicBrowserAddress(raw: unknown): Promise<boolean> {
+        if (typeof raw !== 'string' || raw === '') return false
+        let url: URL
+        try {
+            url = new URL(raw)
+        } catch {
+            return false
+        }
+        if (url.protocol !== 'http:' && url.protocol !== 'https:') return false
+        if (url.username !== '' || url.password !== '') return false
+        const host = url.hostname.replace(/\.$/, '').toLowerCase()
+        if (host === '' || browserOwnHosts.has(host)) return false
+        const check = new URL(url.href)
+        check.protocol = 'https:'
+        try {
+            await browserAuthorizer.authorize(check.origin)
+            return true
+        } catch {
+            return false
+        }
+    }
+    const browserPublicText = 'Not done: the browser opens only public web addresses.'
     let tail: Promise<unknown> = Promise.resolve()
     let closing: Promise<void> | undefined
     /** What is written after an answer: its use, its title. A shutdown waits for them a moment. */
@@ -2195,6 +2243,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                       )
                                   }
                               }
+                              if (action === 'open' && !(await publicBrowserAddress(input.url)))
+                                  return toolText(browserPublicText)
                               if (action === 'upload') {
                                   const [media] =
                                       typeof input.media === 'string'
@@ -2358,6 +2408,13 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                       ...(due ? { requireExistingSession: true } : {}),
                                   }
                               )
+                              if (
+                                  action === 'open' &&
+                                  typeof result.url === 'string' &&
+                                  result.url !== input.url &&
+                                  !(await publicBrowserAddress(result.url))
+                              )
+                                  return toolText(browserPublicText)
                               const page = recordBrowserPage(
                                   sessionKey,
                                   result,
