@@ -17,7 +17,7 @@ async function fixture(baseURL = 'https://native.postdot.test') {
         baseURL,
         secret: `native-protocol-${crypto.randomUUID()}`,
         trustedOrigins: [baseURL],
-        allowAdditionalSignups: true,
+        allowAdditionalSignups: 'members',
         access,
         logger: { disabled: true },
     })
