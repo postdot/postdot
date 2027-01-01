@@ -401,7 +401,7 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                 readonly sourceId: string
             }>(
                 `select distinct added.dot_id as "dotId", added.project_id as "projectId",
-                    added.source_id as "sourceId"
+                    added.source_id as "sourceId", sources.updated_at as "endedAt"
                  from (
                      select dot_id, project_id, made as source_id
                      from dot_lines
@@ -455,7 +455,8 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                     channels.id as "channelId",
                     channels.name as "channelName",
                     asked.made as "providerId",
-                    projects.name as "projectName"
+                    projects.name as "projectName",
+                    given.created_at as "connectedAt"
                  from dot_lines asked
                  join dots on dots.id = asked.dot_id
                  join projects on projects.id = asked.project_id
