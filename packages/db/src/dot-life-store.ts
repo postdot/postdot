@@ -406,12 +406,11 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                      select dot_id, project_id, made as source_id
                      from dot_lines
                      where kind = 'did' and body = 'add_source' and made is not null
-                        and project_id is not null and said_at >= ?1
+                        and project_id is not null
                      union all
                      select dot_id, project_id, answer as source_id
                      from dot_cards
                      where tool = 'add_source' and state = 'done' and answer is not null
-                        and decided_at >= ?1
                      union all
                      select asked.dot_id, asked.project_id, given.id as source_id
                      from dot_lines asked
@@ -423,7 +422,6 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                          and given.credential_id = service.id
                          and given.created_at >= asked.said_at
                      where asked.kind = 'did' and asked.body = 'ask_connection'
-                        and asked.said_at >= ?1
                  ) added
                  join dots on dots.id = added.dot_id
                  join project_sources sources
@@ -435,7 +433,8 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                  left join dot_happenings told
                      on told.dot_id = added.dot_id
                      and told.id = 'source-read:' || added.source_id
-                 where told.id is null
+                 where told.id is null and sources.updated_at >= ?1
+                 order by sources.updated_at
                  limit 50`,
                 since
             ),
@@ -478,7 +477,8 @@ export function createDotLifeStore({ sql }: DatabaseHandle) {
                      on told.dot_id = asked.dot_id
                      and told.id = 'channel-connected:' || given.id
                  where asked.kind = 'did' and asked.body = 'ask_connection'
-                    and asked.said_at >= ?1 and told.id is null
+                    and given.created_at >= ?1 and told.id is null
+                 order by given.created_at
                  limit 50`,
                 since
             ),

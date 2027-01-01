@@ -488,4 +488,73 @@ describe('what an answer stands on', () => {
         await sources.remove(garden.id, source, world.clock)
         expect(await read()).toEqual([])
     })
+
+    test('a source asked for ten days ago and read two days ago is still reported on the next pass', async () => {
+        const source = await site()
+        const dayMs = 86_400_000
+        const now = world.clock
+        // The bot added the source ten days ago, before a stop longer than a day; the reading
+        // finished two days ago, on the far side of that stop.
+        await world.database.sql
+            .statement(
+                `update project_sources set updated_at = ?1, created_at = ?2
+                 where id = ?3 and project_id = ?4`
+            )
+            .run(now - 2 * dayMs, now - 10 * dayMs, source, garden.id)
+        await world.rows.addLine({
+            dotId,
+            kind: 'did',
+            author: 'dot',
+            text: 'add_source',
+            cause: null,
+            projectId: garden.id,
+            turnId: null,
+            cardId: null,
+            callId: null,
+            saidAt: now - 10 * dayMs,
+            made: [source],
+        })
+        const seen: string[] = []
+        world.mind = ({ turn }) => {
+            seen.push(turn)
+            return 'Here it is.'
+        }
+        await world.server.life.pass()
+        await settle()
+        expect(seen.join('\n')).toContain('first reading of source')
+        expect(await world.rows.waitingHappenings(dotId)).toEqual([])
+    })
+
+    test('a source whose reading ended forty days ago is not reported', async () => {
+        const source = await site()
+        const dayMs = 86_400_000
+        const now = world.clock
+        await world.database.sql
+            .statement(
+                `update project_sources set updated_at = ?1, created_at = ?2
+                 where id = ?3 and project_id = ?4`
+            )
+            .run(now - 40 * dayMs, now - 41 * dayMs, source, garden.id)
+        await world.rows.addLine({
+            dotId,
+            kind: 'did',
+            author: 'dot',
+            text: 'add_source',
+            cause: null,
+            projectId: garden.id,
+            turnId: null,
+            cardId: null,
+            callId: null,
+            saidAt: now - 41 * dayMs,
+            made: [source],
+        })
+        const seen: string[] = []
+        world.mind = ({ turn }) => {
+            seen.push(turn)
+            return 'Here it is.'
+        }
+        await world.server.life.pass()
+        await settle()
+        expect(seen.join('\n')).not.toContain('first reading of source')
+    })
 })

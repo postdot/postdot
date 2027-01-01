@@ -2251,7 +2251,7 @@ export function createDotLife(options: DotLifeOptions) {
             )
                 toWake.add(dot.id)
         }
-        for (const item of await life.addedSourcesFinished(now() - day)) {
+        for (const item of await life.addedSourcesFinished(now() - 30 * day)) {
             const dot = await store.read(item.dotId)
             if (dot === null) continue
             if (!(await memory.openProjects(dot)).has(item.projectId)) continue
@@ -2282,7 +2282,7 @@ export function createDotLife(options: DotLifeOptions) {
     /** An account a bot asked the person to connect is connected: wake the bot to go on. */
     async function connectedChannels(): Promise<void> {
         const toWake = new Set<string>()
-        for (const item of await life.accountsConnected(now() - day)) {
+        for (const item of await life.accountsConnected(now() - 30 * day)) {
             const dot = await store.read(item.dotId)
             if (dot === null) continue
             if (!(await memory.openProjects(dot)).has(item.projectId)) continue
