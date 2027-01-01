@@ -273,7 +273,10 @@ describe('a post that is late', () => {
     })
 })
 
-async function insertTikTokCheckpoint(fixture: Fixture, jobId: string): Promise<void> {
+async function insertTikTokCheckpoint(
+    fixture: Awaited<ReturnType<typeof setup>>,
+    jobId: string
+): Promise<void> {
     const revision = await fixture.database.sql
         .statement<{ id: string }, [string, string]>(
             'select id from publication_execution_revisions where project_id = ?1 and job_id = ?2'
