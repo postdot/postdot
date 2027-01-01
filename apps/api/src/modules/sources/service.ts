@@ -7,10 +7,16 @@ export interface ServiceOptions {
     ownOrigins?: readonly string[]
 }
 export type Json = Record<string, unknown>
-export type Grant = { access: string; refresh: string | null; refreshUntil: number | null }
+export type Grant = {
+    access: string
+    refresh: string | null
+    refreshUntil: number | null
+    picked?: string[]
+}
 export class ServiceError extends Error {
     constructor(
         readonly code:
+            | 'unsupported'
             | 'unavailable'
             | 'invalid_token'
             | 'excess_permissions'
@@ -25,6 +31,8 @@ export class ServiceError extends Error {
     ) {
         super(code)
     }
+    /** The project the person was sent from: what went wrong is told there. */
+    project?: string
 }
 export function seconds(value: unknown) {
     return typeof value === 'number' &&
@@ -70,7 +78,7 @@ export function createAccess(
     store: ProjectServiceStore,
     service: string,
     now: () => number,
-    refresh: (client: string, token: string) => Promise<Json>,
+    refresh: (client: string, token: string, refreshUntil: number | null) => Promise<Json>,
     grant: (data: Json, now: number) => { secret: Grant; expires: number | null }
 ) {
     async function obtain(project: string, id: string, user?: string) {
@@ -86,7 +94,7 @@ export function createAccess(
             const current = JSON.parse(await record.read()) as Grant
             const expires = row.expires_at === null ? Infinity : Number(row.expires_at)
             if (expires > now() + (current.refresh ? 60_000 : 0))
-                return { access: current.access, internal: !row?.client_id }
+                return { access: current.access, picked: current.picked, internal: !row?.client_id }
             if (
                 !current.refresh ||
                 !row.client_id ||
@@ -94,7 +102,12 @@ export function createAccess(
             )
                 return lost()
             function temporary() {
-                if (expires > now()) return { access: current.access, internal: !row?.client_id }
+                if (expires > now())
+                    return {
+                        access: current.access,
+                        picked: current.picked,
+                        internal: !row?.client_id,
+                    }
                 throw new ServiceError('unavailable')
             }
             if (Number(row.poll_at) > now()) return temporary()
@@ -103,7 +116,7 @@ export function createAccess(
             await record.wait(now() + delay, delay)
             let data: Json
             try {
-                data = await refresh(row.client_id, current.refresh)
+                data = await refresh(row.client_id, current.refresh, current.refreshUntil)
             } catch {
                 return temporary()
             }
@@ -132,25 +145,25 @@ export function createAccess(
                 !(await record.save(
                     row.account,
                     row.rights,
-                    JSON.stringify(next.secret),
+                    JSON.stringify({ ...current, ...next.secret }),
                     next.expires
                 ))
             )
                 throw new ServiceError('not_found')
-            return { access: next.secret.access, internal: false }
+            return { access: next.secret.access, picked: current.picked, internal: false }
         })
     }
 
     async function use<T>(
         project: string,
         id: string,
-        run: (access: string, internal: boolean) => Promise<T>,
+        run: (access: string, internal: boolean, picked: readonly string[]) => Promise<T>,
         user?: string,
         retry = true
     ): Promise<T> {
-        const { access, internal } = await obtain(project, id, user)
+        const { access, internal, picked } = await obtain(project, id, user)
         try {
-            return await run(access, internal)
+            return await run(access, internal, picked ?? [])
         } catch (error) {
             if (!(error instanceof ServiceError) || error.code !== 'invalid_token') throw error
             const changed = await store.locked(project, service, id, async record => {
@@ -177,10 +190,16 @@ export function createAccess(
             allowed: () => Promise<boolean>,
             connectionId?: string,
             client: string | null = null,
-            refresh: string | null = null
+            refresh: string | null = null,
+            extra: { picked?: string[]; rights?: string; refreshUntil?: number | null } = {}
         ) {
             if (!(await allowed())) throw new ServiceError('forbidden')
-            const secret = JSON.stringify({ access, refresh, refreshUntil: null })
+            const secret = JSON.stringify({
+                access,
+                refresh,
+                refreshUntil: extra.refreshUntil ?? null,
+                picked: extra.picked,
+            })
             if (connectionId) {
                 const replaced = await store.locked(project, service, connectionId, record =>
                     record.replace({
@@ -188,7 +207,7 @@ export function createAccess(
                         account,
                         expires,
                         secret,
-                        rights: null,
+                        rights: extra.rights ?? null,
                         client,
                         now: now(),
                     })
@@ -203,7 +222,7 @@ export function createAccess(
                 client,
                 account,
                 expires,
-                rights: null,
+                rights: extra.rights ?? null,
                 secret,
             })
         },

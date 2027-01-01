@@ -189,6 +189,15 @@ export const storedSecretGroups: readonly StoredSecretGroup[] = [
         columns: [column('', 'assistant-api-key')],
     },
     {
+        table: 'service_settings',
+        domain: 'postdot.project-service',
+        key: 'encryption_key_id',
+        version: null,
+        identity: ['service'],
+        recordId: 'service',
+        columns: [column('', 'application', '$client_id')],
+    },
+    {
         table: 'project_services',
         domain: 'postdot.project-service',
         key: 'encryption_key_id',

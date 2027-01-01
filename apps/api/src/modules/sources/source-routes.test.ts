@@ -1,3 +1,4 @@
+// cspell:words onepick
 import { describe, expect, test } from 'bun:test'
 
 import { createAuth } from '@postdot/auth'
@@ -18,8 +19,9 @@ import { writeProjectArchive } from '../exports/project-archive'
 import { canApiKeyAccessRequest, permissionsForCapabilities } from '../projects/api-key-permissions'
 import { createPublisherRuntime } from '../publishers/runtime'
 import { createGitHubService } from './github'
+import { createDriveService } from './google-drive'
 import { createNotionService } from './notion'
-import { fakeNetwork, makeTarGz } from './reader-fixture'
+import { fakeNetwork, makePdf, makeTarGz } from './reader-fixture'
 import { createSourceHttpClient } from './source-http'
 import { createSourceRuntime } from './source-runtime'
 
@@ -53,12 +55,16 @@ async function setup(githubOptions: Parameters<typeof createGitHubService>[1] = 
             })
         )
     const replica = () => createGitHubService(services(), githubOptions)
+    const driveReplica = (apiOrigin = origin) =>
+        createDriveService(services(), { ...githubOptions, apiOrigin, webOrigin: origin })
+    const drive = driveReplica()
     const notionReplica = (apiOrigin = origin) =>
         createNotionService(services(), { ...githubOptions, apiOrigin, webOrigin: origin })
     const notion = notionReplica()
     const github = replica()
     const app = createApp({
         github,
+        drive,
         notion,
         database,
         access,
@@ -126,7 +132,9 @@ async function setup(githubOptions: Parameters<typeof createGitHubService>[1] = 
         p1,
         github,
         replica,
+        drive,
         notion,
+        driveReplica,
         notionReplica,
         editor,
         viewer,
@@ -1019,11 +1027,13 @@ describe('Notion project pages', () => {
             expect(ctx.notionReplica('http://lan.local').available).toBe(false)
             const expired = await begin()
             clock += 600001
-            expect((await request('GET', expired + '&code=example')).status).toBe(409)
+            expect((await request('GET', expired + '&code=example')).location).toEndWith(
+                '/sources?service=notion&refused=expired'
+            )
             const denied = await begin()
-            expect((await request('GET', denied + '&error=access_denied')).data).toMatchObject({
-                error: { code: 'refused' },
-            })
+            expect((await request('GET', denied + '&error=access_denied')).location).toEndWith(
+                '/sources?service=notion&refused=refused'
+            )
             const path = (await begin()) + '&code=example'
             expect(registrations).toBe(1)
             expect((await request('GET', path, undefined, ctx.other.cookie)).status).toBe(403)
@@ -1195,4 +1205,248 @@ describe('Notion project pages', () => {
             await closeTestDatabase(ctx.database)
         }
     })
+})
+
+test('Drive shares only selected files, renews offline access once and erases private copies on removal', async () => {
+    let clock = now
+    let challenge = ''
+    let renewals = 0
+    let missing = false
+    const scope = 'https://www.googleapis.com/auth/drive.file'
+    const clientSecret = crypto.randomUUID()
+    const access = crypto.randomUUID()
+    const refresh = crypto.randomUUID()
+    const words =
+        'The evening garden opens to local families with children this coming Friday afternoon'
+    const callback = '/api/services/google-drive/callback'
+    const types = new Map([
+        ['doc', 'application/vnd.google-apps.document'],
+        ['sheet', 'application/vnd.google-apps.spreadsheet'],
+        ['slides', 'application/vnd.google-apps.presentation'],
+        ['pdf', 'application/pdf'],
+        ['text', 'text/plain'],
+        ['folder', 'application/vnd.google-apps.folder'],
+    ])
+    const ctx = await setup({
+        now: () => clock,
+        fetcher: async (input, init) => {
+            const url = new URL(String(input))
+            if (init?.redirect !== 'error') throw new Error('Redirects must be refused')
+            if (url.href === 'https://oauth2.googleapis.com/token') {
+                const form = new URLSearchParams(String(init.body))
+                if (
+                    form.get('client_secret') !== clientSecret ||
+                    form.get('client_id') !== 'client'
+                )
+                    throw new Error('Wrong client')
+                if (form.get('grant_type') === 'refresh_token') {
+                    if (form.get('refresh_token') !== refresh) throw new Error('Lost renewal')
+                    renewals++
+                    if (renewals === 1) throw new Error(access)
+                    if (renewals === 3)
+                        return Response.json({ error: 'invalid_grant' }, { status: 400 })
+                    return Response.json({ access_token: access, expires_in: 3600 })
+                }
+                if (
+                    form.get('redirect_uri') !== origin + callback ||
+                    new Bun.CryptoHasher('sha256')
+                        .update(form.get('code_verifier') ?? '')
+                        .digest('base64url') !== challenge
+                )
+                    throw new Error('Wrong return')
+                return Response.json({
+                    access_token: access,
+                    refresh_token: refresh,
+                    expires_in: 3600,
+                    scope: form.get('code') === 'wide' ? scope + ' email' : scope,
+                })
+            }
+            if (
+                url.origin === 'https://sheets.googleapis.com' &&
+                url.pathname === '/v4/spreadsheets/sheet' &&
+                url.searchParams.get('fields')?.includes('formattedValue') &&
+                new Headers(init.headers).get('authorization') === 'Bearer ' + access &&
+                (init.method ?? 'GET') === 'GET'
+            ) {
+                return Response.json({
+                    sheets: ['seed', 'orchid'].map(formattedValue => ({
+                        properties: { title: 'Beds' },
+                        data: [{ rowData: [{ values: [{ formattedValue }] }] }],
+                    })),
+                })
+            }
+            if (
+                url.origin !== 'https://www.googleapis.com' ||
+                !url.pathname.startsWith('/drive/v3/files/') ||
+                new Headers(init.headers).get('authorization') !== 'Bearer ' + access ||
+                (init.method ?? 'GET') !== 'GET'
+            )
+                throw new Error('Unexpected request')
+            const id = url.pathname.split('/')[4]!
+            if (missing && id === 'doc') return new Response(access, { status: 404 })
+            if (url.searchParams.has('fields'))
+                return Response.json({ id, name: id, mimeType: types.get(id) ?? 'text/plain' })
+            if (url.searchParams.get('alt') === 'media')
+                return new Response(id === 'pdf' ? makePdf() : 'Primrose')
+            if (
+                url.pathname.endsWith('/export') &&
+                url.searchParams.get('mimeType') === 'text/plain'
+            )
+                return new Response(id === 'doc' ? words : 'Daffodil')
+            throw new Error('Unexpected download')
+        },
+    })
+    try {
+        const project = ctx.p1.id
+        const services = '/api/projects/' + project + '/services'
+        const root = services + '/google-drive'
+        const settings = '/api/settings/google-drive'
+        const call = async (
+            method: string,
+            path: string,
+            body?: unknown,
+            cookie = ctx.editor.cookie
+        ) => {
+            const response = await ctx.call(method, path, cookie, body)
+            const text = await response.text()
+            const location = response.headers.get('location') ?? ''
+            expect(
+                [access, refresh, clientSecret].some(value => (text + location).includes(value))
+            ).toBe(false)
+            return {
+                status: response.status,
+                location,
+                data: text ? (JSON.parse(text) as Record<string, unknown>) : {},
+            }
+        }
+        await ctx.database.sql
+            .statement(`update "user" set role='user' where id=?1`)
+            .run(ctx.viewer.userId)
+        await ctx.access.updateInstanceMembership({
+            actorUserId: ctx.editor.userId,
+            userId: ctx.viewer.userId,
+            role: 'member',
+        })
+        const app = { clientId: 'client', clientSecret }
+        expect((await call('PUT', settings, app, ctx.viewer.cookie)).status).toBe(403)
+        expect((await call('PUT', settings, app)).data).toMatchObject({
+            oauthAvailable: true,
+            callbackUrl: origin + callback,
+        })
+        expect(await ctx.driveReplica('https://192.168.1.1').settings()).toMatchObject({
+            addressAccepted: false,
+            oauthAvailable: false,
+        })
+        expect(
+            (await call('POST', root + '/authorize', { shareWithProject: true }, ctx.viewer.cookie))
+                .status
+        ).toBe(403)
+        const start = async (connectionId?: string) => {
+            const response = await call('POST', root + '/authorize', {
+                shareWithProject: true,
+                connectionId,
+            })
+            expect(response.status).toBe(200)
+            const url = new URL(String(response.data.authorizationUrl))
+            expect(url.origin).toBe('https://accounts.google.com')
+            expect(Object.fromEntries(url.searchParams)).toMatchObject({
+                trigger_onepick: 'true',
+                prompt: 'consent',
+                scope,
+                access_type: 'offline',
+                code_challenge_method: 'S256',
+            })
+            challenge = url.searchParams.get('code_challenge')!
+            return (
+                callback +
+                '?state=' +
+                url.searchParams.get('state') +
+                '&picked_file_ids=' +
+                [...types.keys()].join(',')
+            )
+        }
+        expect((await call('GET', (await start()) + '&code=wide')).location).toEndWith(
+            '/sources?service=google-drive&refused=excess_permissions'
+        )
+        const path = (await start()) + '&code=ok'
+        expect((await call('GET', path, undefined, ctx.other.cookie)).status).toBe(403)
+        const result = await call('GET', path)
+        expect(result.status).toBe(303)
+        const id = new URL(result.location).searchParams.get('connection')!
+        expect((await call('GET', path)).status).toBe(409)
+        const connection = root + '/' + id
+        const manage = permissionsForCapabilities(['project:manage'])
+        expect(canApiKeyAccessRequest('PUT', settings, manage)).toBe(false)
+        expect(
+            canApiKeyAccessRequest('PUT', settings, permissionsForCapabilities(['instance:admin']))
+        ).toBe(true)
+        expect(canApiKeyAccessRequest('POST', root + '/authorize', manage)).toBe(false)
+        expect(canApiKeyAccessRequest('GET', connection + '/files', manage)).toBe(false)
+        expect(canApiKeyAccessRequest('POST', connection + '/sources', manage)).toBe(false)
+        expect(canApiKeyAccessRequest('DELETE', connection, manage)).toBe(true)
+        expect((await call('GET', services)).data).toMatchObject({
+            'google-drive': { oauthAvailable: true },
+            connections: [{ id, service: 'google-drive', method: 'oauth', rights: scope }],
+        })
+        await ctx.access.grantProjectUserAccess({
+            projectId: project,
+            userId: ctx.other.userId,
+            role: 'editor',
+        })
+        expect((await call('GET', connection + '/files', undefined, ctx.other.cookie)).status).toBe(
+            403
+        )
+        expect((await call('GET', connection + '/files')).data.files).toEqual(
+            expect.arrayContaining([
+                expect.objectContaining({ id: 'doc', title: 'doc' }),
+                expect.objectContaining({ id: 'folder', title: 'folder', problem: 'unsupported' }),
+            ])
+        )
+        const add = (fileId: string) => call('POST', connection + '/sources', { fileId })
+        expect((await add('unselected')).status).toBe(403)
+        expect((await add('folder')).data).toMatchObject({ error: { code: 'unsupported' } })
+        for (const fileId of ['doc', 'sheet', 'slides', 'pdf', 'text'])
+            expect((await add(fileId)).status).toBe(200)
+        const runtime = createSourceRuntime({
+            store: ctx.store,
+            drive: ctx.drive,
+            http: createSourceHttpClient({ ownOrigins: [] }),
+            now: () => clock,
+            batchSize: 10,
+        })
+        expect((await runtime.pollOnce()).updated).toBe(5)
+        for (const word of ['garden', 'seed', 'orchid', 'Daffodil', 'Postdot', 'Primrose'])
+            expect(await ctx.store.search(project, word)).toMatchObject([{ private: true }])
+        expect(await ctx.store.containsPrivateText(project, words)).toBe(true)
+        clock += 3600001
+        await ctx.drive.maintain()
+        expect((await ctx.drive.list(project))[0]?.state).toBe('active')
+        clock += 30001
+        await Promise.all([ctx.drive.maintain(), ctx.driveReplica().maintain()])
+        expect(renewals).toBe(2)
+        expect((await call('GET', connection + '/files')).data.files).toEqual(
+            expect.arrayContaining([
+                expect.objectContaining({ id: 'doc', title: 'doc' }),
+                expect.objectContaining({ id: 'folder', title: 'folder', problem: 'unsupported' }),
+            ])
+        )
+        clock += 3600001
+        await ctx.drive.maintain()
+        expect((await ctx.drive.list(project))[0]?.state).toBe('reconnect')
+        expect(
+            new URL((await call('GET', (await start(id)) + '&code=ok')).location).searchParams.get(
+                'connection'
+            )
+        ).toBe(id)
+        missing = true
+        expect(await runtime.pollOnce()).toMatchObject({ updated: 4, failed: 1 })
+        expect((await ctx.drive.list(project))[0]?.state).toBe('active')
+        expect((await call('DELETE', connection)).status).toBe(200)
+        expect(await ctx.store.search(project, 'Primrose')).toHaveLength(0)
+        expect(
+            (await call('PUT', settings, { clientId: null, clientSecret: null })).data
+        ).toMatchObject({ oauthAvailable: false, clientId: null })
+    } finally {
+        await closeTestDatabase(ctx.database)
+    }
 })

@@ -977,3 +977,105 @@ test('a private repository is connected on a card of the conversation', async ({
         model.close()
     }
 })
+
+test('files are chosen at Google and added to what a project reads', async ({ page }) => {
+    test.setTimeout(60_000)
+    const { projectId } = await createAuthenticatedProject(page)
+    const headers = { origin: process.env.POSTDOT_E2E_ORIGIN! }
+    const settings = '/api/settings/google-drive'
+    const panel = page.getByRole('region', { name: 'Google Drive', exact: true })
+    const choose = panel.getByRole('button', { name: 'Connect Google Drive' })
+    const me = (await (await page.request.get('/api/auth/get-session')).json()) as {
+        user: { id: string }
+    }
+    // Google itself is played here: first it sends the person back with a refusal.
+    let refuses = true
+    let connected = false
+    await page.context().route('https://accounts.google.com/**', async route => {
+        const asked = new URL(route.request().url()).searchParams
+        if (refuses)
+            return route.fulfill({
+                status: 302,
+                headers: {
+                    location: `${asked.get('redirect_uri')}?error=access_denied&state=${asked.get('state')}`,
+                },
+            })
+        connected = true
+        await route.fulfill({ contentType: 'text/html', body: '<title>Google</title>' })
+    })
+    await page.route(`**/api/projects/${projectId}/services`, async route => {
+        const answer = await route.fetch()
+        const body = await answer.json()
+        await route.fulfill({
+            json: {
+                ...body,
+                connections: connected
+                    ? [
+                          {
+                              id: 'held',
+                              service: 'google-drive',
+                              connectedBy: me.user.id,
+                              method: 'oauth',
+                              account: 'Google Drive',
+                              rights: null,
+                              state: 'active',
+                              expiresAt: 1,
+                          },
+                      ]
+                    : [],
+            },
+        })
+    })
+    await page.route('**/services/google-drive/held/files', route =>
+        route.fulfill({
+            json: {
+                files: ['Opening hours', 'Prices', 'Poster.png'].map(title => ({
+                    id: title,
+                    title,
+                    address: `https://drive.google.com/open?id=${title}`,
+                    problem: title === 'Poster.png' ? 'unsupported' : null,
+                })),
+            },
+        })
+    )
+    const added: unknown[] = []
+    await page.route('**/services/google-drive/held/sources', async route => {
+        added.push(route.request().postDataJSON())
+        await route.fulfill({ json: { sourceId: 'one' } })
+    })
+    try {
+        await page.goto(`/dashboard/projects/${projectId}/bots`)
+        await page.getByRole('button', { name: 'Google Drive', exact: true }).click()
+        // The application is missing: an administrator makes it there.
+        await expect(panel).toContainText('/api/services/google-drive/callback')
+        await panel.getByLabel(en.provider_apps_client_id).fill('oven-client')
+        const secret = panel.getByLabel(en.provider_apps_client_secret)
+        await expect(secret).toHaveAttribute('type', 'password')
+        await secret.fill('kept-on-the-server')
+        await audit(page, 'main')
+        await panel.getByRole('button', { name: en.common_save, exact: true }).click()
+        await expect(choose).toBeVisible()
+        expect(await (await page.request.get(settings)).text()).not.toContain('kept-on-the-server')
+
+        // Refused at Google, the other tab says so on the page of the project.
+        const [refused] = await Promise.all([page.waitForEvent('popup'), choose.click()])
+        await expect(
+            refused.getByRole('region', { name: 'Google Drive', exact: true }).getByRole('alert')
+        ).toHaveText(en.service_refused_message.replace('{service}', 'Google Drive'))
+        await refused.close()
+
+        refuses = false
+        await panel
+            .getByRole('button', {
+                name: en.connect_open_again_button.replace('{provider}', 'Google'),
+            })
+            .click()
+        await expect(panel.getByText('Opening hours')).toBeVisible()
+        await expect(panel.getByText(en.source_error_unsupported_message)).toBeVisible()
+        await audit(page, 'main')
+        await panel.getByRole('button', { name: en.drive_add_all_button, exact: true }).click()
+        await expect.poll(() => added).toEqual([{ fileId: 'Opening hours' }, { fileId: 'Prices' }])
+    } finally {
+        await page.request.put(settings, { headers, data: { clientId: null, clientSecret: null } })
+    }
+})

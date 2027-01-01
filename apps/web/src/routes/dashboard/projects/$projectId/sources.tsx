@@ -1,24 +1,25 @@
+import { isProjectServiceId, type ProjectServiceId } from '@postdot/core'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 
-/** The sources moved to the page of the Assistant and the bots: an address kept somewhere follows. */
+/**
+ * The sources moved to the page of the Assistant and the bots: an address kept somewhere follows.
+ * A service sends people back here too, with what was connected or why it was not.
+ */
 export const Route = createFileRoute('/dashboard/projects/$projectId/sources')({
     validateSearch: (
         search: Record<string, unknown>
-    ): { source?: string; connection?: string } => ({
+    ): { source?: string; service?: ProjectServiceId; refused?: string } => ({
         ...(typeof search.source === 'string' && search.source !== ''
             ? { source: search.source }
             : {}),
-        // Notion was just approved: its pages are chosen next.
-        ...(typeof search.connection === 'string' ? { connection: search.connection } : {}),
+        ...(isProjectServiceId(search.service) ? { service: search.service } : {}),
+        ...(typeof search.refused === 'string' ? { refused: search.refused } : {}),
     }),
-    beforeLoad: ({ params, search: { source, connection } }) => {
+    beforeLoad: ({ params, search }) => {
         throw redirect({
             to: '/dashboard/projects/$projectId/bots',
             params,
-            search: {
-                ...(source === undefined ? {} : { source }),
-                ...(connection === undefined ? {} : { service: 'notion' as const }),
-            },
+            search,
             replace: true,
         })
     },

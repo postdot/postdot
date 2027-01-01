@@ -6,10 +6,10 @@ import { join } from 'node:path'
 import { mockCliApi } from './mock-cli-api'
 import { createProgram } from './program'
 
-test.each(['github', 'notion'])(
+test.each(['github', 'notion', 'google-drive'])(
     '%s authorization uses a personal session and sends no saved key or cookie to output',
     async provider => {
-        const route = provider === 'github' ? 'github/device' : 'notion/authorize'
+        const route = provider === 'github' ? 'github/device' : provider + '/authorize'
         const authorizationUrl = 'https://mcp.notion.com/authorize'
         const directory = mkdtempSync(join(tmpdir(), 'postdot-services-'))
         const file = join(directory, 'session')
@@ -32,7 +32,7 @@ test.each(['github', 'notion'])(
                     request.redirect === 'error' &&
                     body.connectionId === 'existing' &&
                     body.shareWithProject === true
-                if (provider === 'notion')
+                if (provider !== 'github')
                     return Response.json({ authorizationUrl, expiresAt: 1000 })
                 return Response.json({
                     flowId: 'flow',

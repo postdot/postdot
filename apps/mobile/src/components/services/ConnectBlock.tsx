@@ -1,4 +1,9 @@
-import type { AssistantBlock, BlockPlace } from '@postdot/core'
+import {
+    isProjectServiceId,
+    serviceOfSource,
+    type AssistantBlock,
+    type BlockPlace,
+} from '@postdot/core'
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 import { Text, View } from 'react-native'
 
@@ -52,7 +57,7 @@ export function ConnectBlock({
         if (news !== null && hears) tell(news)
     }, [news, hears])
     const props = { block, place, onDone: setNews }
-    return block.what === 'github' || block.what === 'notion' ? (
+    return isProjectServiceId(block.what) ? (
         <ServiceCard {...props} service={block.what} />
     ) : (
         <AccountCard {...props} />
@@ -157,7 +162,7 @@ function ServiceCard({
         source =>
             source.connectionId != null &&
             (about === undefined
-                ? source.createdAt >= askedAt && (source.kind === 'page') === (service === 'notion')
+                ? source.createdAt >= askedAt && serviceOfSource(source) === service
                 : same(source.address, repositoryAddress(about)))
     )
     const reading = given.some(({ state }) => state === 'reading')

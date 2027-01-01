@@ -109,3 +109,29 @@ export function fakeNetwork(
         requester,
     }
 }
+
+export function makePdf() {
+    // Minimal valid 1-page PDF containing "Hello Postdot PDF"
+    const pdfParts = [
+        '%PDF-1.4\n',
+        '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n',
+        '2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n',
+        '3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >> endobj\n',
+        '4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n',
+        '5 0 obj << /Length 49 >> stream\nBT /F1 12 Tf 20 100 Td (Hello Postdot PDF) Tj ET\nendstream endobj\n',
+    ]
+    const pdfOffsets: number[] = []
+    let pdfPos = pdfParts[0]!.length
+    for (let i = 1; i < pdfParts.length; i += 1) {
+        pdfOffsets.push(pdfPos)
+        pdfPos += pdfParts[i]!.length
+    }
+    return new TextEncoder().encode(
+        pdfParts.join('') +
+            'xref\n0 6\n0000000000 65535 f \n' +
+            pdfOffsets.map(o => `${String(o).padStart(10, '0')} 00000 n \n`).join('') +
+            `trailer << /Size 6 /Root 1 0 R >>` +
+            `\n` +
+            `startxref\n${pdfPos}\n%%EOF\n`
+    )
+}

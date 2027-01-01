@@ -1,4 +1,10 @@
-import { looksLikeAssistantMemoryCredential, readSourceAddress } from '@postdot/core'
+import {
+    isProjectServiceId,
+    looksLikeAssistantMemoryCredential,
+    projectServiceNames,
+    readSourceAddress,
+    type ProjectServiceId,
+} from '@postdot/core'
 
 import { platformLabel } from '../../providers/diagnostic-hosts'
 import { networkExamples } from '../../providers/network-words'
@@ -27,11 +33,13 @@ import {
  */
 export const askConnectionToolName = 'ask_connection'
 
-const services: Readonly<Record<string, string>> = { github: 'GitHub', notion: 'Notion' }
-
-const serviceOf = (wanted: string) => {
-    const word = wanted.trim().toLowerCase()
-    return Object.hasOwn(services, word) ? word : undefined
+/** "Google Drive", "google_drive" and "google-drive" are the same to whoever asks. */
+const serviceOf = (wanted: string): ProjectServiceId | undefined => {
+    const word = wanted
+        .trim()
+        .toLowerCase()
+        .replaceAll(/[\s_]+/gu, '-')
+    return isProjectServiceId(word) ? word : undefined
 }
 
 /** A repository as it is named everywhere: owner/name. */
@@ -52,7 +60,7 @@ const shown = (what: string) =>
 export const askConnectionTool: AssistantToolSpec<unknown> = {
     name: askConnectionToolName,
     description:
-        'Show a card in the conversation where the person connects something safely: GitHub (private repositories), Notion, or an account that posts on any network. Use it when they want to connect one, or when something private has to be read. The card explains how to get the key and takes it; never ask for a key in a message.',
+        'Show a card in the conversation where the person connects something safely: GitHub (private repositories), Notion, Google Drive, or an account that posts on any network. Use it when they want to connect one, or when something private has to be read. The card explains how to get the key and takes it; never ask for a key in a message.',
     parameters: {
         type: 'object',
         properties: {
@@ -60,7 +68,7 @@ export const askConnectionTool: AssistantToolSpec<unknown> = {
             what: {
                 type: 'string',
                 maxLength: 60,
-                description: `github, notion, or the network (${networkExamples}, etc.).`,
+                description: `github, notion, google-drive, or the network (${networkExamples}, etc.).`,
             },
             repository: {
                 type: 'string',
@@ -95,7 +103,7 @@ export const askConnectionTool: AssistantToolSpec<unknown> = {
             const { sources, canManage } = await listProjectSources(api, project)
             if (!canManage)
                 throw new AssistantToolError(
-                    `Only an editor of ${project.name} can connect ${services[service]}.`
+                    `Only an editor of ${project.name} can connect ${projectServiceNames[service]}.`
                 )
             const about = service === 'github' ? repositoryName(input.repository) : undefined
             const known = sources.find(
@@ -106,7 +114,7 @@ export const askConnectionTool: AssistantToolSpec<unknown> = {
             if (known !== undefined && known.state !== 'failed')
                 return `${about} is already among the sources of ${project.name} (id ${known.id}, ${known.state}). Nothing to connect.`
             return display(
-                `${shown(about === undefined ? services[service]! : `GitHub and read ${about}`)}${about === undefined ? ` You do not know which ${service === 'github' ? 'repository' : 'page'} it is: they choose it on this same card once connected. Say that in a few words, and never that you will look for it.` : ''}`,
+                `${shown(about === undefined ? projectServiceNames[service] : `GitHub and read ${about}`)}${service === 'google-drive' ? ' They choose the files at Google, then add them on this same card. Say that in a few words, and never that you will look for them.' : about === undefined ? ` You do not know which ${service === 'github' ? 'repository' : 'page'} it is: they choose it on this same card once connected. Say that in a few words, and never that you will look for it.` : ''}`,
                 {
                     ...card,
                     what: service,
@@ -128,7 +136,7 @@ export const askConnectionTool: AssistantToolSpec<unknown> = {
                 : resolveNetworkProfile(wanted, named?.profileId)
         if (!builtInProviderIds.has(network))
             throw new AssistantToolError(
-                `Say what to connect: github, notion, or a network such as ${networkExamples}.`
+                `Say what to connect: github, notion, google-drive, or a network such as ${networkExamples}.`
             )
         const label = platformLabel(network) ?? network
         const there = channels.filter(

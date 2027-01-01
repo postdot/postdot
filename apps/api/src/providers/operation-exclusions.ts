@@ -7,6 +7,12 @@
  * instead of quietly missing a tool. Delete an entry when the operation joins the catalog.
  */
 export const mcpExcludedOperationIds: Readonly<Record<string, string>> = {
+    saveGoogleDriveSettings:
+        'Only an administrator enters the Google client secret outside a conversation.',
+    startGoogleDriveAuthorization: 'The editor opens Google Picker in their own session.',
+    finishGoogleDriveAuthorization: 'Google returns to the connecting browser.',
+    listGoogleDriveFiles: 'Only the connecting person sees unshared selections.',
+    addGoogleDriveSource: 'Only the connecting person may share a file.',
     connectNotionToken: 'A signed-in person enters a private integration secret.',
     startNotionAuthorization: 'A signed-in person authorizes their own workspace.',
     finishNotionAuthorization: 'Notion returns the person to their original browser session.',

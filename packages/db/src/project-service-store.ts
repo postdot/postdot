@@ -1,3 +1,5 @@
+import { projectServiceNames, type ProjectServiceId } from '@postdot/core'
+
 import type { DatabaseHandle } from './client'
 import type { SecretCipher } from './encrypted-secret-crypto'
 
@@ -28,6 +30,37 @@ export function createProjectServiceStore({ sql }: DatabaseHandle, cipher: Secre
         purpose: [project, service],
     })
     return {
+        async application(service: string) {
+            const row = await sql
+                .statement<{
+                    client_id: string
+                    encryption_key_id: string
+                    nonce: Uint8Array
+                    ciphertext: Uint8Array
+                }>('select * from service_settings where service=?1 and ciphertext is not null')
+                .get(service)
+            if (!row) return null
+            const clientSecret = await cipher.decrypt(
+                { recordId: service, purpose: ['application', row.client_id] },
+                {
+                    version: 1,
+                    keyId: row.encryption_key_id,
+                    nonce: row.nonce,
+                    ciphertext: row.ciphertext,
+                }
+            )
+            return { clientId: row.client_id, clientSecret }
+        },
+        async saveApplication(service: string, clientId: string, clientSecret: string) {
+            const box = await cipher.encrypt(
+                { recordId: service, purpose: ['application', clientId] },
+                clientSecret
+            )
+            await sql
+                .statement(`insert into service_settings(service,client_id,encryption_key_id,nonce,ciphertext) values(?1,?2,?3,?4,?5)
+            on conflict(service) do update set client_id=excluded.client_id,encryption_key_id=excluded.encryption_key_id,nonce=excluded.nonce,ciphertext=excluded.ciphertext`)
+                .run(service, clientId, box.keyId, box.nonce, box.ciphertext)
+        },
         async registration(service: string, register: () => Promise<string>) {
             return sql.exclusive('service-registration:' + service, async () => {
                 const current = await sql
@@ -304,7 +337,7 @@ export function createProjectServiceStore({ sql }: DatabaseHandle, cipher: Secre
                                 .run(
                                     project,
                                     id,
-                                    service === 'notion' ? 'Reconnect Notion.' : 'Reconnect GitHub.'
+                                    `Reconnect ${projectServiceNames[service as ProjectServiceId]}.`
                                 )
                         }, 'immediate')
                     },

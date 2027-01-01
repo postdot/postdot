@@ -1,11 +1,13 @@
+import { projectServiceNames, serviceOfSource, type ProjectServiceId } from '@postdot/core'
+
 import { MobileApiError, sharedJson, type SharedConnection } from './api'
 import { sourceRefusal, type ProjectSource } from './project-sources'
 import { queryCache, queryKeys } from './query-cache'
 import { studioKey, type Say, type StudioMessageKey } from './studio-messages'
 
-/** GitHub and Notion, connected to a project (ADR-124, ADR-125), as Studio shows them. */
-export const serviceNames = { github: 'GitHub', notion: 'Notion' } as const
-export type ServiceId = keyof typeof serviceNames
+/** What is connected to a project to be read there (ADR-124, ADR-125), as Studio shows it. */
+export const serviceNames = projectServiceNames
+export type ServiceId = ProjectServiceId
 
 export interface ServiceConnection {
     readonly id: string
@@ -13,6 +15,7 @@ export interface ServiceConnection {
     readonly connectedBy: string
     readonly account: string | null
     readonly state: string
+    readonly expiresAt: number | null
 }
 export interface ProjectServices {
     readonly deviceAvailable: boolean
@@ -31,6 +34,8 @@ export interface Readable {
     readonly name: string
     readonly address: string
     readonly private?: boolean
+    /** It holds no text. */
+    readonly unreadable?: boolean
 }
 
 const at = (projectId: string, path = '') =>
@@ -79,7 +84,7 @@ export const pollDevice = (
 
 export const repositoryAddress = (name: string) => `https://github.com/${name}`
 
-/** What the connection opens: every repository of a key, or the pages with these words. */
+/** What the connection opens: every repository of a key, the files chosen, or the pages with these words. */
 export async function findReadable(
     connection: SharedConnection,
     projectId: string,
@@ -94,6 +99,21 @@ export async function findReadable(
             `${base}/pages?query=${encodeURIComponent(words)}`
         )) as { readonly pages: readonly { id: string; title: string; address: string }[] }
         return pages.map(({ id, title, address }) => ({ id, name: title, address }))
+    }
+    if (held.service === 'google-drive') {
+        const { files } = (await read(connection, `${base}/files`)) as {
+            readonly files: readonly {
+                readonly id: string
+                readonly title: string | null
+                readonly address: string | null
+                readonly problem: string | null
+            }[]
+        }
+        return files.flatMap(({ id, title, address, problem }) =>
+            title === null || address === null
+                ? []
+                : [{ id, name: title, address, unreadable: problem !== null }]
+        )
     }
     const found: Readable[] = []
     for (let page: number | null = 1; page !== null && page <= 10;) {
@@ -126,7 +146,11 @@ export async function addReadable(
         await write(
             connection,
             at(projectId, `/${held.service}/${encodeURIComponent(held.id)}/sources`),
-            held.service === 'notion' ? { pageId: id } : { repository: id }
+            held.service === 'notion'
+                ? { pageId: id }
+                : held.service === 'google-drive'
+                  ? { fileId: id }
+                  : { repository: id }
         )
     } finally {
         queryCache.invalidate(queryKeys.projectSources(projectId))
@@ -151,6 +175,7 @@ const refusals: Readonly<Record<string, StudioMessageKey>> = {
 export function serviceRefusal(service: ServiceId, error: unknown, say: Say): string {
     const code = error instanceof MobileApiError ? error.code : ''
     if (service === 'github' && code === 'not_found') return say('github_not_shared_message')
+    if (service === 'google-drive' && code === 'forbidden') return say('drive_other_person_message')
     const key = refusals[code]
     return key === undefined
         ? say(sourceRefusal(error))
@@ -168,7 +193,7 @@ export function needsService({
     if (state !== 'failed') return null
     if (connectionId != null)
         return problem === 'refused'
-            ? { service: kind === 'page' ? 'notion' : 'github', expired: true }
+            ? { service: serviceOfSource({ kind, address }), expired: true }
             : null
     return problem === 'repository_missing' && address?.startsWith('https://github.com/') === true
         ? { service: 'github', expired: false }

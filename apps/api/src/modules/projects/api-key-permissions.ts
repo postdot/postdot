@@ -577,7 +577,7 @@ export function requiredApiKeyCapability(
             return null
         }
         if (
-            segments[2] === 'github' &&
+            (segments[2] === 'github' || segments[2] === 'google-drive') &&
             segments.length === 3 &&
             ['GET', 'PUT'].includes(normalizedMethod)
         )
@@ -852,7 +852,7 @@ export function requiredApiKeyCapability(
         return 'project:read'
     if (
         resource === 'services' &&
-        detail[0] === 'notion' &&
+        (detail[0] === 'notion' || detail[0] === 'google-drive') &&
         detail.length === 2 &&
         normalizedMethod === 'DELETE'
     )

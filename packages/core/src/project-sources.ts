@@ -9,6 +9,31 @@
 export const projectSourceKinds = ['site', 'page', 'repository', 'file', 'note'] as const
 export type ProjectSourceKind = (typeof projectSourceKinds)[number]
 
+/** What is connected to a project to be read there, by the name people know. */
+export const projectServiceNames = {
+    github: 'GitHub',
+    notion: 'Notion',
+    'google-drive': 'Google Drive',
+} as const
+export type ProjectServiceId = keyof typeof projectServiceNames
+
+export const isProjectServiceId = (value: unknown): value is ProjectServiceId =>
+    typeof value === 'string' && Object.hasOwn(projectServiceNames, value)
+
+/** The service a source is read through, once it has a connection. */
+export const serviceOfSource = ({
+    kind,
+    address,
+}: {
+    readonly kind: string
+    readonly address?: string | null
+}): ProjectServiceId =>
+    kind !== 'page'
+        ? 'github'
+        : address?.startsWith('https://drive.google.com/') === true
+          ? 'google-drive'
+          : 'notion'
+
 export const projectSourceStates = ['reading', 'ready', 'partly_read', 'failed'] as const
 export type ProjectSourceState = (typeof projectSourceStates)[number]
 

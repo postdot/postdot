@@ -14,9 +14,11 @@ import * as m from '@/paraglide/messages.js'
 export function ProjectBotsPage({
     sourceId,
     service,
+    refused,
 }: {
     readonly sourceId: string | undefined
     readonly service: ServiceId | undefined
+    readonly refused: string | undefined
 }) {
     useLanguage()
     const { project } = useProjectDashboard()
@@ -24,7 +26,7 @@ export function ProjectBotsPage({
         <SettingsPage
             tabs={<ProjectSettingsTabs active="bots" />}
             title={m.nav_project_configuration()}>
-            <ProjectSources sourceId={sourceId} service={service} />
+            <ProjectSources sourceId={sourceId} service={service} refused={refused} />
             {sourceId === undefined ? <HowTheyWrite key={project.id} /> : null}
         </SettingsPage>
     )

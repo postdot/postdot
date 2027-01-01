@@ -20,6 +20,8 @@ import {
     type SourcePage,
     holdsAddress,
     wroteWords,
+    projectServiceNames,
+    type ProjectServiceId,
 } from '@postdot/core'
 import {
     choicesOfLevel,
@@ -241,6 +243,24 @@ export interface DotLifeOptions {
     readonly now?: () => number
     readonly createId?: () => string
     readonly onError?: (error: unknown) => void
+}
+
+const plainly = ' Tell them plainly if they need to know.'
+
+/** What is private at GitHub, Notion or Google is connected on a card; its address alone opens nothing. */
+function connectHint(address: string | null, problem: string | null): string {
+    const host = address === null ? '' : new URL(address).hostname
+    const what =
+        host === 'github.com' && problem === 'repository_missing'
+            ? `"github" and repository "${address!.slice('https://github.com/'.length)}"`
+            : ['docs.google.com', 'drive.google.com'].includes(host)
+              ? '"google-drive"'
+              : ['notion.so', 'www.notion.so'].includes(host)
+                ? '"notion"'
+                : undefined
+    return what === undefined
+        ? plainly
+        : ` It is probably private: say so and call ask_connection with what ${what}, so they can connect it on a card.`
 }
 
 export function createDotLife(options: DotLifeOptions) {
@@ -2214,6 +2234,7 @@ export function createDotLife(options: DotLifeOptions) {
     async function sourceReads(): Promise<void> {
         const toWake = new Set<string>()
         for (const item of await life.disconnectedServices()) {
+            const serviceName = projectServiceNames[item.service as ProjectServiceId]
             const dot = await store.read(item.dotId)
             if (!dot || !(await memory.openProjects(dot)).has(item.projectId)) continue
             if (
@@ -2221,9 +2242,9 @@ export function createDotLife(options: DotLifeOptions) {
                     id: 'reconnect:' + item.connectionId + ':' + dot.id,
                     kind: 'source',
                     projectId: item.projectId,
-                    subject: item.service === 'notion' ? 'Notion' : 'GitHub',
+                    subject: serviceName,
                     body:
-                        (item.service === 'notion' ? 'Notion' : 'GitHub') +
+                        serviceName +
                         ' access ended. Ask a project editor to reconnect the existing connection. Its sources and copies stay in place. Do not retry or ask for a token.',
                     outside: null,
                     happenedAt: now(),
@@ -2241,7 +2262,7 @@ export function createDotLife(options: DotLifeOptions) {
             const label = source.autoNamed ? (source.address ?? source.id) : source.name
             const body =
                 source.state === 'failed'
-                    ? `The first reading of source ${plain(label)} (id ${source.id}) failed (${source.problem ?? 'unknown'}): ${plain(source.failureReason ?? 'Postdot could not read it')}.${source.problem === 'repository_missing' && source.credentialId === null && source.address?.startsWith('https://github.com/') ? ` It is probably private: say so and call ask_connection with what "github" and repository "${source.address.slice('https://github.com/'.length)}", so they can connect it on a card.` : ' Tell them plainly if they need to know.'}`
+                    ? `The first reading of source ${plain(label)} (id ${source.id}) failed (${source.problem ?? 'unknown'}): ${plain(source.failureReason ?? 'Postdot could not read it')}.${source.credentialId === null ? connectHint(source.address, source.problem) : plainly}`
                     : source.state === 'partly_read'
                       ? `The first reading of source ${plain(label)} (id ${source.id}) finished partly (${source.documentCount} ${source.documentCount === 1 ? 'document' : 'documents'}): ${plain(source.failureReason ?? source.problem ?? 'the source was too large to read whole')}.`
                       : `The first reading of source ${plain(label)} (id ${source.id}) finished: ${source.documentCount} ${source.documentCount === 1 ? 'document' : 'documents'} ready to search.`

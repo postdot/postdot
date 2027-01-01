@@ -21,7 +21,15 @@ import { RestartIcon } from '@solar-icons/react/linear/restart'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import {
+    useEffect,
+    useId,
+    useRef,
+    useState,
+    type ComponentType,
+    type FormEvent,
+    type ReactNode,
+} from 'react'
 
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import {
@@ -29,9 +37,10 @@ import {
     SettingsErrorState,
     SettingsLoadingState,
 } from '@/components/settings-layout'
-import { GitHubPanel } from '@/components/sources/github-panel'
+import { GitHubIcon, GitHubPanel } from '@/components/sources/github-panel'
+import { GoogleDriveIcon, GoogleDrivePanel } from '@/components/sources/google-drive-panel'
 import { NotionIcon, NotionPanel } from '@/components/sources/notion-panel'
-import { PrivateMark, type ServiceId } from '@/components/sources/service-parts'
+import { PrivateMark, serviceNames, type ServiceId } from '@/components/sources/service-parts'
 import { SourceIcon } from '@/components/sources/source-icon'
 import { api, formatApiError } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
@@ -51,7 +60,16 @@ import {
 import { withFixedSpaces } from '@/lib/typography'
 import * as m from '@/paraglide/messages.js'
 
-const panels = { github: GitHubPanel, notion: NotionPanel } as const
+const panels = {
+    github: GitHubPanel,
+    notion: NotionPanel,
+    'google-drive': GoogleDrivePanel,
+} as const
+const serviceIcons: Readonly<Record<ServiceId, ComponentType<{ readonly className?: string }>>> = {
+    github: GitHubIcon,
+    notion: NotionIcon,
+    'google-drive': GoogleDriveIcon,
+}
 
 /** How long a removed source keeps its line, with the way to take it back. */
 const undoMs = 12_000
@@ -64,10 +82,13 @@ const undoMs = 12_000
 export function ProjectSources({
     sourceId,
     service,
+    refused,
 }: {
     readonly sourceId: string | undefined
     /** The service to open at first: the person comes back from its page. */
     readonly service: ServiceId | undefined
+    /** Why its page sent them back without a connection. */
+    readonly refused: string | undefined
 }) {
     useLanguage()
     const { project, access } = useProjectDashboard()
@@ -97,7 +118,8 @@ export function ProjectSources({
     const [open, setOpen] = useState<{
         readonly service: ServiceId
         readonly reconnect?: string
-    } | null>(service === undefined ? null : { service })
+        readonly refused?: string | undefined
+    } | null>(service === undefined ? null : { service, refused })
     const forget = (id: string) => setRemoved(rows => rows.filter(row => row.id !== id))
 
     /** Does something to a source and reads the list again; says what went wrong. */
@@ -243,6 +265,7 @@ export function ProjectSources({
                             key={`${open?.service}:${open?.reconnect}`}
                             sources={sources}
                             reconnect={open?.reconnect}
+                            refused={open?.refused}
                             onChanged={refresh}
                             onClose={() => setOpen(null)}
                         />
@@ -717,26 +740,20 @@ function AddWords({
                         <NotesMinimalisticIcon aria-hidden="true" />
                         {m.source_note_label()}
                     </Button>
-                    <Button
-                        variant="ghost"
-                        className="text-muted-foreground aria-expanded:text-foreground"
-                        aria-expanded={open === 'github'}
-                        onClick={() => onService('github')}>
-                        <SourceIcon
-                            kind="repository"
-                            address="https://github.com/"
-                            className="size-4"
-                        />
-                        GitHub
-                    </Button>
-                    <Button
-                        variant="ghost"
-                        className="text-muted-foreground aria-expanded:text-foreground"
-                        aria-expanded={open === 'notion'}
-                        onClick={() => onService('notion')}>
-                        <NotionIcon className="size-4" />
-                        Notion
-                    </Button>
+                    {(Object.keys(serviceIcons) as ServiceId[]).map(service => {
+                        const Mark = serviceIcons[service]
+                        return (
+                            <Button
+                                key={service}
+                                variant="ghost"
+                                className="text-muted-foreground aria-expanded:text-foreground"
+                                aria-expanded={open === service}
+                                onClick={() => onService(service)}>
+                                <Mark className="size-4" />
+                                {serviceNames[service]}
+                            </Button>
+                        )
+                    })}
                 </div>
             )}
         </div>

@@ -1,4 +1,10 @@
-import type { ProjectSourceKind, ProjectSourceProblem, ProjectSourceState } from '@postdot/core'
+import {
+    projectServiceNames,
+    serviceOfSource,
+    type ProjectSourceKind,
+    type ProjectSourceProblem,
+    type ProjectSourceState,
+} from '@postdot/core'
 
 import { MobileApiError, sharedJson, type SharedConnection } from './api'
 import { dayKeyInTimeZone } from './date-time'
@@ -158,6 +164,9 @@ export const sourceSize = ({ kind, documentCount }: ProjectSource, say: Say): st
 export function sourcePlace({ kind, address }: ProjectSource, say: Say): string {
     if (kind === 'file') return say('source_file_label')
     if (kind === 'note' || address === null) return say('source_note_label')
+    // Its address is a number: the name of the service says more.
+    if (kind === 'page' && serviceOfSource({ kind, address }) === 'google-drive')
+        return projectServiceNames['google-drive']
     const [, host = address, path = ''] = /^https:\/\/([^/?#]+)([^?#]*)/iu.exec(address) ?? []
     return kind === 'page' ? `${host}${path}`.replace(/\/$/u, '') : host
 }
@@ -189,7 +198,7 @@ export function sourceState(
             problem:
                 source.connectionId != null && problem === 'refused'
                     ? say('service_expired_label', {
-                          service: kind === 'page' ? 'Notion' : 'GitHub',
+                          service: projectServiceNames[serviceOfSource(source)],
                       })
                     : source.connectionId == null &&
                         problem === 'repository_missing' &&

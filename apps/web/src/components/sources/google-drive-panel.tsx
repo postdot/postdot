@@ -1,0 +1,367 @@
+// cspell:words googledrive enableapi apiid
+import googleDriveIcon from '@iconify-icons/simple-icons/googledrive'
+import { Icon } from '@iconify/react'
+import { projectServiceNames } from '@postdot/core'
+import { Button } from '@postdot/ui/components/button'
+import { Input } from '@postdot/ui/components/input'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useId, useState, type ReactNode } from 'react'
+
+import { CopyableSecretBox } from '@/components/secret-box'
+import {
+    Outside,
+    PrivateNote,
+    Problem,
+    SecretInput,
+    ServicePanel,
+    serviceRefusal,
+    useApproval,
+    useServiceProject,
+    useServices,
+    type ServiceConnection,
+    type ServicePanelProps,
+} from '@/components/sources/service-parts'
+import { api } from '@/lib/api'
+import { useDashboardGlobal, useDashboardUserId } from '@/lib/dashboard-context'
+import { projectQueryKeys } from '@/lib/project-query-keys'
+import type { ProjectSourceRow } from '@/lib/sources'
+import { withFixedSpaces } from '@/lib/typography'
+import * as m from '@/paraglide/messages.js'
+
+const service = 'google-drive'
+const name = projectServiceNames[service]
+const connectionsAddress = 'https://myaccount.google.com/connections'
+const console = 'https://console.cloud.google.com/'
+const servicesAddress = `${console}flows/enableapi?apiid=drive.googleapis.com,picker.googleapis.com,sheets.googleapis.com`
+const consentAddress = `${console}auth/branding`
+const clientAddress = `${console}auth/clients/create`
+
+export const GoogleDriveIcon = ({ className = 'size-[18px]' }: { readonly className?: string }) => (
+    <Icon icon={googleDriveIcon} aria-hidden="true" className={`shrink-0 ${className}`} />
+)
+
+/** Connects Google Drive to the project, then takes the files chosen at Google. */
+export function GoogleDrivePanel({ sources, onChanged, ...panel }: ServicePanelProps) {
+    return (
+        <ServicePanel
+            {...panel}
+            service={service}
+            icon={<GoogleDriveIcon />}
+            manageAddress={connectionsAddress}
+            sources={sources}
+            onChanged={onChanged}
+            connect={props => <GoogleDriveConnect {...props} />}
+            choose={connection => (
+                <GoogleDriveFiles
+                    key={connection.id}
+                    connection={connection}
+                    sources={sources}
+                    onChanged={onChanged}
+                />
+            )}
+        />
+    )
+}
+
+export function GoogleDriveConnect({
+    connectionId,
+    onConnected,
+}: {
+    readonly connectionId: string | undefined
+    readonly onConnected: () => Promise<unknown>
+}) {
+    const project = useServiceProject()
+    const { isInstanceAdmin } = useDashboardGlobal()
+    const services = useServices(project.id)
+    const [changing, setChanging] = useState(false)
+    const approval = useApproval(
+        service,
+        () => api.startGoogleDrive(project.id, connectionId),
+        onConnected
+    )
+    if (services.data?.['google-drive'].oauthAvailable !== true || changing)
+        return isInstanceAdmin ? (
+            <Application onDone={() => setChanging(false)} />
+        ) : (
+            <p className="text-sm">
+                {withFixedSpaces(m.channel_platform_setup_missing({ platform: name }))}
+            </p>
+        )
+    return (
+        <div className="space-y-3">
+            {approval.problem === null ? null : <Problem>{approval.problem}</Problem>}
+            <p role="status" className="text-sm">
+                {withFixedSpaces(
+                    approval.waiting
+                        ? m.drive_waiting_message()
+                        : connectionId === undefined
+                          ? m.drive_access_note()
+                          : m.drive_reconnect_description()
+                )}
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+                <Button
+                    size="lg"
+                    variant={approval.waiting ? 'secondary' : 'default'}
+                    disabled={approval.pending}
+                    onClick={() => void approval.open()}>
+                    {approval.waiting
+                        ? m.connect_open_again_button({ provider: 'Google' })
+                        : connectionId === undefined
+                          ? m.provider_connect_title({ provider: name })
+                          : m.service_reconnect_button()}
+                </Button>
+                {isInstanceAdmin && !approval.waiting ? (
+                    <Button size="lg" variant="ghost" onClick={() => setChanging(true)}>
+                        {m.drive_application_button()}
+                    </Button>
+                ) : null}
+            </div>
+        </div>
+    )
+}
+
+/** The files chosen at Google, last time it was open; a press adds one, or all of them. */
+export function GoogleDriveFiles({
+    connection,
+    sources,
+    onChanged,
+}: {
+    readonly connection: ServiceConnection
+    readonly sources: readonly ProjectSourceRow[]
+    readonly onChanged: () => Promise<unknown>
+}) {
+    const project = useServiceProject()
+    const mine = useDashboardUserId() === connection.connectedBy
+    const [adding, setAdding] = useState(false)
+    const [problem, setProblem] = useState<string | null>(null)
+    const found = useQuery({
+        queryKey: [...projectQueryKeys.services(project.id), connection.id, 'files'],
+        queryFn: () => api.listGoogleDriveFiles(project.id, connection.id),
+        enabled: mine,
+    })
+    const approval = useApproval(
+        service,
+        () => api.startGoogleDrive(project.id, connection.id),
+        () => found.refetch()
+    )
+    if (!mine)
+        return (
+            <p className="text-sm text-muted-foreground">
+                {withFixedSpaces(m.drive_other_person_message())}
+            </p>
+        )
+    const files = (found.data?.files ?? []).filter(({ title }) => title !== null)
+    const held = (address: string | null) => sources.some(source => source.address === address)
+    const left = files.filter(({ address, problem }) => problem === null && !held(address))
+    async function add(ids: readonly string[]) {
+        setAdding(true)
+        setProblem(null)
+        try {
+            for (const id of ids) await api.addGoogleDriveSource(project.id, connection.id, id)
+        } catch (error) {
+            project.onRefused(error)
+            setProblem(serviceRefusal(service, error))
+        } finally {
+            await onChanged()
+            setAdding(false)
+        }
+    }
+    const trouble = problem ?? approval.problem
+    return (
+        <div className="space-y-3">
+            {trouble === null ? null : <Problem>{trouble}</Problem>}
+            {found.isPending ? (
+                <p role="status" className="text-sm text-muted-foreground">
+                    {m.common_loading()}
+                </p>
+            ) : found.isError ? (
+                <Problem onRetry={() => void found.refetch()}>
+                    {serviceRefusal(service, found.error)}
+                </Problem>
+            ) : (
+                <>
+                    <p className="text-[13px] text-muted-foreground">
+                        {withFixedSpaces(m.drive_files_description({ project: project.name }))}
+                    </p>
+                    <ul className="-mx-4 max-h-80 overflow-y-auto">
+                        {files.map(({ id, title, address, problem }) => (
+                            <li key={id} className="flex min-h-11 items-center gap-2 px-4 py-1">
+                                <span className="min-w-0 truncate text-sm">
+                                    <bdi>{title}</bdi>
+                                </span>
+                                <span className="ms-auto shrink-0">
+                                    {problem === null && !held(address) ? (
+                                        <Button
+                                            variant="secondary"
+                                            size="sm"
+                                            aria-label={`${m.common_add()}, ${title}`}
+                                            disabled={adding}
+                                            onClick={() => void add([id])}>
+                                            {m.common_add()}
+                                        </Button>
+                                    ) : (
+                                        <span className="px-3 text-[13px] text-muted-foreground">
+                                            {problem === null
+                                                ? m.service_added_label()
+                                                : m.source_error_unsupported_message()}
+                                        </span>
+                                    )}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                </>
+            )}
+            {approval.waiting ? (
+                <p role="status" className="text-sm">
+                    {withFixedSpaces(m.drive_waiting_message())}
+                </p>
+            ) : null}
+            <div className="flex flex-wrap items-center gap-2">
+                {left.length > 1 ? (
+                    <Button
+                        size="lg"
+                        disabled={adding}
+                        onClick={() => void add(left.map(({ id }) => id))}>
+                        {m.drive_add_all_button()}
+                    </Button>
+                ) : null}
+                <Button
+                    size="lg"
+                    variant={left.length > 1 ? 'ghost' : 'secondary'}
+                    disabled={approval.pending || adding}
+                    onClick={() => void approval.open()}>
+                    {m.drive_choose_button()}
+                </Button>
+            </div>
+        </div>
+    )
+}
+
+const Step = ({
+    href,
+    label,
+    children,
+}: {
+    readonly href: string
+    readonly label: string
+    readonly children: ReactNode
+}) => (
+    <li className="space-y-1.5 ps-1 marker:text-muted-foreground">
+        <Outside href={href}>{label}</Outside>
+        <div className="space-y-2 text-[13px] text-muted-foreground">{children}</div>
+    </li>
+)
+
+/** The application Google asks of every installation: made once, by an administrator, where it is missed. */
+function Application({ onDone }: { readonly onDone: () => void }) {
+    const project = useServiceProject()
+    const client = useQueryClient()
+    const settings = useQuery({
+        queryKey: ['google-drive-application'],
+        queryFn: () => api.readGoogleDriveApplication(),
+    })
+    const id = useId()
+    const [typed, setTyped] = useState<string | null>(null)
+    const [secret, setSecret] = useState('')
+    const [pending, setPending] = useState(false)
+    const [problem, setProblem] = useState<string | null>(null)
+    if (settings.isPending)
+        return (
+            <p role="status" className="text-sm text-muted-foreground">
+                {m.common_loading()}
+            </p>
+        )
+    if (settings.isError)
+        return (
+            <Problem onRetry={() => void settings.refetch()}>
+                {serviceRefusal(service, settings.error)}
+            </Problem>
+        )
+    const { addressAccepted, callbackUrl, clientId } = settings.data
+    if (!addressAccepted)
+        return (
+            <p className="text-sm">
+                {withFixedSpaces(m.drive_address_message({ address: new URL(callbackUrl).origin }))}
+            </p>
+        )
+    const identifier = (typed ?? clientId ?? '').trim()
+    const complete = identifier !== '' && secret.trim() !== ''
+    async function save() {
+        setPending(true)
+        setProblem(null)
+        try {
+            await api.saveGoogleDriveApplication(identifier, secret.trim())
+            setSecret('')
+            await client.invalidateQueries({ queryKey: ['google-drive-application'] })
+            await client.invalidateQueries({ queryKey: projectQueryKeys.services(project.id) })
+            onDone()
+        } catch (error) {
+            setProblem(serviceRefusal(service, error))
+        } finally {
+            setPending(false)
+        }
+    }
+    return (
+        <form
+            className="space-y-4"
+            onSubmit={event => {
+                event.preventDefault()
+                if (complete) void save()
+            }}>
+            <p className="text-sm">{withFixedSpaces(m.drive_application_description())}</p>
+            <ol className="list-decimal space-y-3 ps-5 text-sm">
+                <Step href={servicesAddress} label={m.drive_application_services_button()}>
+                    {withFixedSpaces(m.drive_application_services_message())}
+                </Step>
+                <Step href={consentAddress} label={m.drive_application_consent_button()}>
+                    {withFixedSpaces(m.drive_application_consent_message())}
+                </Step>
+                <Step href={clientAddress} label={m.drive_application_client_button()}>
+                    <p>{withFixedSpaces(m.drive_application_client_message())}</p>
+                    <CopyableSecretBox text={callbackUrl} buttonProps={{ variant: 'secondary' }}>
+                        {callbackUrl}
+                    </CopyableSecretBox>
+                </Step>
+            </ol>
+            <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                    <label htmlFor={`${id}-id`} className="block text-sm">
+                        {m.provider_apps_client_id()}
+                    </label>
+                    <Input
+                        id={`${id}-id`}
+                        dir="ltr"
+                        autoComplete="off"
+                        spellCheck={false}
+                        value={typed ?? clientId ?? ''}
+                        onChange={event => setTyped(event.target.value)}
+                    />
+                </div>
+                <div className="space-y-1.5">
+                    <label htmlFor={`${id}-secret`} className="block text-sm">
+                        {m.provider_apps_client_secret()}
+                    </label>
+                    <SecretInput
+                        id={`${id}-secret`}
+                        value={secret}
+                        onChange={event => setSecret(event.target.value)}
+                    />
+                </div>
+            </div>
+            {problem === null ? null : <Problem>{problem}</Problem>}
+            <div className="flex flex-wrap items-center gap-2">
+                <Button type="submit" size="lg" disabled={!complete || pending}>
+                    {m.common_save()}
+                </Button>
+                {clientId === null ? null : (
+                    <Button type="button" size="lg" variant="ghost" onClick={onDone}>
+                        {m.common_cancel()}
+                    </Button>
+                )}
+            </div>
+            <PrivateNote />
+        </form>
+    )
+}

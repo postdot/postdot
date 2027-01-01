@@ -4,6 +4,7 @@ import { ActivityIndicator, Linking, Pressable, Text, TextInput, View } from 're
 
 import { isAuthenticationError } from '../../lib/api'
 import { askBefore } from '../../lib/ask'
+import { readSignInWays } from '../../lib/browser-sign-in'
 import type { ProjectSource } from '../../lib/project-sources'
 import { queryKeys } from '../../lib/query-cache'
 import {
@@ -91,16 +92,17 @@ export function ServicePanel({
     }
     const add = (
         to: Pick<ServiceConnection, 'id' | 'service'>,
-        item: Pick<Readable, 'id' | 'address'>
+        ...items: readonly Pick<Readable, 'id' | 'address'>[]
     ) =>
         run(async () => {
-            await addReadable(
-                connection!,
-                project.id,
-                to,
-                item.id,
-                sources.find(({ address }) => same(address, item.address))
-            )
+            for (const item of items)
+                await addReadable(
+                    connection!,
+                    project.id,
+                    to,
+                    item.id,
+                    sources.find(({ address }) => same(address, item.address))
+                )
             onGiven?.()
         })
     async function connected() {
@@ -123,7 +125,24 @@ export function ServicePanel({
     return (
         <View style={{ gap: 14 }}>
             {problem === null ? null : <Trouble>{problem}</Trouble>}
-            {!active ? (
+            {!active && service === 'google-drive' ? (
+                <InStudio
+                    project={project}
+                    held={held}
+                    label={
+                        held === undefined
+                            ? say('provider_connect_title', { provider: serviceNames[service] })
+                            : say('service_reconnect_button')
+                    }
+                    onLook={() => void query.refresh()}
+                    onApproved={() => void run(connected)}>
+                    {say(
+                        held === undefined
+                            ? studioKey('drive_access_note')
+                            : studioKey('drive_reconnect_description')
+                    )}
+                </InStudio>
+            ) : !active ? (
                 <Connect
                     project={project}
                     service={service}
@@ -164,16 +183,19 @@ export function ServicePanel({
                     held={held}
                     sources={sources}
                     busy={busy}
-                    onAdd={item => void add(held, item)}
+                    onAdd={(...items) => void add(held, ...items)}
+                    onLook={() => void query.refresh()}
                 />
             )}
             {active && about === undefined ? (
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                    <ActionButton
-                        variant="ghost"
-                        label={say('service_other_key_button')}
-                        onPress={() => setAgain(true)}
-                    />
+                    {service === 'google-drive' ? null : (
+                        <ActionButton
+                            variant="ghost"
+                            label={say('service_other_key_button')}
+                            onPress={() => setAgain(true)}
+                        />
+                    )}
                     <ActionButton
                         variant="ghost"
                         label={say('service_disconnect_button')}
@@ -367,6 +389,74 @@ function Connect({
     )
 }
 
+/**
+ * Google comes back to the browser it was opened from, signed in to Studio: the app opens that page
+ * there, and sees the connection once it is given.
+ */
+function InStudio({
+    project,
+    held,
+    label,
+    quiet = false,
+    children,
+    onLook,
+    onApproved,
+}: {
+    readonly project: { readonly id: string }
+    readonly held: ServiceConnection | undefined
+    readonly label: string
+    readonly quiet?: boolean
+    readonly children?: string
+    readonly onLook: () => void
+    readonly onApproved: () => void
+}) {
+    const { say, t, connection } = useApp()
+    const grant = held?.state === 'active' ? `${held.id}:${held.expiresAt}` : null
+    /** What the connection was when the person left; undefined while nobody is waited for. */
+    const [left, setLeft] = useState<string | null | undefined>(undefined)
+    const waiting = left !== undefined
+    const approved = waiting && grant !== null && grant !== left
+    const look = useEffectEvent(onLook)
+    const tell = useEffectEvent(() => {
+        setLeft(undefined)
+        onApproved()
+    })
+    useEffect(() => {
+        if (!waiting) return
+        const timer = setInterval(() => look(), 3_000)
+        return () => clearInterval(timer)
+    }, [waiting])
+    useEffect(() => {
+        if (approved) tell()
+    }, [approved])
+    async function open() {
+        try {
+            const studio =
+                (await readSignInWays(connection!.serverUrl)).studioUrl ?? connection!.serverUrl
+            await Linking.openURL(
+                `${studio}/dashboard/projects/${encodeURIComponent(project.id)}/bots?service=google-drive`
+            )
+            setLeft(grant)
+        } catch {
+            showToast(t('pub_action_failed'))
+        }
+    }
+    return (
+        <View style={{ gap: 12 }}>
+            {waiting ? (
+                <Words>{say('drive_studio_message')}</Words>
+            ) : children === undefined ? null : (
+                <Words>{children}</Words>
+            )}
+            <ActionButton
+                variant={quiet || waiting ? 'secondary' : 'primary'}
+                label={label}
+                onPress={() => void open()}
+            />
+        </View>
+    )
+}
+
 /** A short code typed on GitHub, when an administrator prepared the application. */
 function WithCode({
     projectId,
@@ -492,21 +582,25 @@ function Choose({
     sources,
     busy,
     onAdd,
+    onLook,
 }: {
     readonly project: { readonly id: string; readonly name: string }
     readonly service: ServiceId
     readonly held: ServiceConnection
     readonly sources: readonly ProjectSource[]
     readonly busy: boolean
-    readonly onAdd: (item: Readable) => void
+    readonly onAdd: (...items: readonly Readable[]) => void
+    readonly onLook: () => void
 }) {
     const { say, t, theme, locale, connection } = useApp()
     const [words, setWords] = useState('')
     const [found, setFound] = useState<readonly Readable[] | null>(null)
     const [problem, setProblem] = useState<string | null>(null)
     const github = service === 'github'
-    // GitHub gives its whole list; Notion is asked for a title, once the typing pauses.
-    const asked = github ? '' : words.trim()
+    const drive = service === 'google-drive'
+    const whole = github || drive
+    // GitHub and Google Drive give their whole list; Notion is asked for a title, once the typing pauses.
+    const asked = whole ? '' : words.trim()
     const look = useEffectEvent(async (current: () => boolean) => {
         try {
             const items = await findReadable(connection!, project.id, held, asked)
@@ -519,16 +613,21 @@ function Choose({
     })
     useEffect(() => {
         let over = false
-        const timer = setTimeout(() => void look(() => !over), github ? 0 : 400)
+        const timer = setTimeout(() => void look(() => !over), whole ? 0 : 400)
         return () => {
             over = true
             clearTimeout(timer)
         }
-    }, [asked, held.id, github])
+    }, [asked, held.id, held.expiresAt, whole])
     const shown = (found ?? []).filter(
-        ({ name }) => !github || name.toLowerCase().includes(words.trim().toLowerCase())
+        ({ name }) => !whole || name.toLowerCase().includes(words.trim().toLowerCase())
     )
     const label = say(github ? studioKey('github_find_label') : studioKey('notion_find_label'))
+    const isHeld = (item: Readable) => {
+        const source = sources.find(({ address }) => same(address, item.address))
+        return source !== undefined && (source.connectionId != null || source.state !== 'failed')
+    }
+    const left = shown.filter(item => item.unreadable !== true && !isHeld(item))
     return (
         <View style={{ gap: 10 }}>
             <Words muted small>
@@ -537,13 +636,15 @@ function Choose({
                     : say(
                           github
                               ? studioKey('github_repositories_description')
-                              : studioKey('notion_pages_description'),
+                              : drive
+                                ? studioKey('drive_files_description')
+                                : studioKey('notion_pages_description'),
                           {
                               project: project.name,
                           }
                       )}
             </Words>
-            {github && (found?.length ?? 0) <= 8 ? null : (
+            {whole && (found?.length ?? 0) <= 8 ? null : (
                 <TextInput
                     accessibilityLabel={label}
                     placeholder={label}
@@ -567,10 +668,7 @@ function Choose({
             {problem === null ? null : <Trouble>{problem}</Trouble>}
             {found === null && problem === null ? <LoadingRow label={t('common_loading')} /> : null}
             {shown.slice(0, 40).map(item => {
-                const source = sources.find(({ address }) => same(address, item.address))
-                const isRead =
-                    source !== undefined &&
-                    (source.connectionId != null || source.state !== 'failed')
+                const isRead = isHeld(item)
                 return (
                     <View
                         key={item.id}
@@ -591,9 +689,13 @@ function Choose({
                             }}>
                             {item.name}
                         </Text>
-                        {isRead ? (
+                        {isRead || item.unreadable === true ? (
                             <Words muted small>
-                                {say('service_added_label')}
+                                {say(
+                                    isRead
+                                        ? studioKey('service_added_label')
+                                        : studioKey('source_error_unsupported_message')
+                                )}
                             </Words>
                         ) : (
                             <ActionButton
@@ -611,6 +713,23 @@ function Choose({
                 <Words muted small>
                     {say('search_empty')}
                 </Words>
+            ) : null}
+            {drive && left.length > 1 ? (
+                <ActionButton
+                    label={say('drive_add_all_button')}
+                    disabled={busy}
+                    onPress={() => onAdd(...left)}
+                />
+            ) : null}
+            {drive ? (
+                <InStudio
+                    quiet
+                    project={project}
+                    held={held}
+                    label={say('drive_choose_button')}
+                    onLook={onLook}
+                    onApproved={() => {}}
+                />
             ) : null}
         </View>
     )
