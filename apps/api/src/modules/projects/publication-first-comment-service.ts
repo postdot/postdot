@@ -47,25 +47,21 @@ export function createPublicationFirstCommentService(options: {
     const access = createAccessStore(options.database)
     const manual = createManualStore(options.database)
     const now = options.now ?? Date.now
-    async function get(
-        projectId: string,
-        publicationId: string,
-        subjectId: string
-    ): Promise<PublicationFirstCommentResponse | null> {
+    async function loadState(projectId: string, publicationId: string, subjectId: string) {
         const editor = await manual.getPublicationEditorState(projectId, publicationId, subjectId)
-        if (!editor) return null
+        if (!editor) return { kind: 'not_found' as const }
         const row = await store.get(projectId, publicationId, subjectId)
         const execution = editor.profile.profile.execution
         const nativeProvider =
             execution.kind === 'built_in' ? (commentPolicy(execution.contractId)?.id ?? null) : null
         const capability = commentPolicy(row?.providerId ?? nativeProvider ?? undefined)
-        if (!capability) return null
+        if (!capability) return { kind: 'unsupported' as const }
         const providerId = capability.id
         const supported =
             nativeProvider !== null &&
             nativeProvider === providerId &&
             editor.publication.deliveryMode === 'automatic'
-        if ((!supported && row === null) || !providerId) return null
+        if ((!supported && row === null) || !providerId) return { kind: 'unsupported' as const }
         const canManage = await access.canAccessProject(projectId, subjectId, 'editor')
         const canConfigure =
             canManage && supported && (await store.canConfigure(projectId, publicationId))
@@ -78,28 +74,39 @@ export function createPublicationFirstCommentService(options: {
                       )
                       .get(projectId, row.actorId)
         return {
-            providerId,
-            textLimit: capability.textLimit,
-            instanceOrigin: row?.instanceOrigin ?? null,
-            firstComment:
-                row === null
-                    ? null
-                    : {
-                          id: row.id,
-                          text: row.text,
-                          delaySeconds: row.delaySeconds,
-                          state: row.state,
-                          revision: row.revision,
-                          dueAt: row.dueAt,
-                          createdAt: row.createdAt,
-                          updatedAt: row.updatedAt,
-                          externalUrl: row.externalUrl,
-                          lastError: row.lastError,
-                          authorName: author?.name ?? '',
-                      },
-            canManage,
-            canConfigure,
+            kind: 'ready' as const,
+            state: {
+                providerId,
+                textLimit: capability.textLimit,
+                instanceOrigin: row?.instanceOrigin ?? null,
+                firstComment:
+                    row === null
+                        ? null
+                        : {
+                              id: row.id,
+                              text: row.text,
+                              delaySeconds: row.delaySeconds,
+                              state: row.state,
+                              revision: row.revision,
+                              dueAt: row.dueAt,
+                              createdAt: row.createdAt,
+                              updatedAt: row.updatedAt,
+                              externalUrl: row.externalUrl,
+                              lastError: row.lastError,
+                              authorName: author?.name ?? '',
+                          },
+                canManage,
+                canConfigure,
+            } satisfies PublicationFirstCommentResponse,
         }
+    }
+    async function get(
+        projectId: string,
+        publicationId: string,
+        subjectId: string
+    ): Promise<PublicationFirstCommentResponse | null> {
+        const loaded = await loadState(projectId, publicationId, subjectId)
+        return loaded.kind === 'ready' ? loaded.state : null
     }
     async function perform(
         work: PublicationFirstComment,
@@ -187,8 +194,9 @@ export function createPublicationFirstCommentService(options: {
                 subjectId: string
             }
         ) {
-            const current = await get(input.projectId, input.publicationId, input.subjectId)
-            if (!current) return { kind: 'not_found' } as const
+            const loaded = await loadState(input.projectId, input.publicationId, input.subjectId)
+            if (loaded.kind !== 'ready') return loaded
+            const current = loaded.state
             if (
                 !current.canConfigure ||
                 providerEngagement(current.providerId)?.textValid(input.text) !== true

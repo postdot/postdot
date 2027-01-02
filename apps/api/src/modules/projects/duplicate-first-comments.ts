@@ -36,7 +36,7 @@ export async function copyFirstComments(
             delaySeconds: comment.delaySeconds,
             expectedRevision: 0,
         })
-        if (result.kind !== 'not_found' && result.kind !== 'conflict') copied += 1
+        if (result.kind === 'saved') copied += 1
     }
     return copied
 }

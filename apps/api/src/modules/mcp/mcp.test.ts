@@ -1747,3 +1747,92 @@ it('lets an agent make a design from words and look at it', async () => {
         await closeTestDatabase(f.database)
     }
 }, 20_000)
+
+it('introspects key scope, lists accepted arguments on unknown keys, and refuses manual first comments with 409', async () => {
+    const f = await setup()
+    const { client, connected } = await connect(
+        f.app,
+        await f.apiKey({ name: 'Honest MCP agent', projectIds: null }),
+        '/mcp'
+    )
+    try {
+        await connected
+        const found = await client.callTool({
+            name: 'find_tools',
+            arguments: { query: 'api key scope permissions' },
+        })
+        expect(found.isError).toBe(false)
+        expect(textOf(found)).toContain('get_current_api_key_access')
+
+        const keyInfo = await client.callTool({
+            name: 'run_read_tool',
+            arguments: { name: 'get_current_api_key_access', arguments: {} },
+        })
+        expect(keyInfo.isError).toBe(false)
+        expect(textOf(keyInfo)).toContain('Honest MCP agent')
+
+        const badArg = await client.callTool({
+            name: 'create_project_channel',
+            arguments: { bogusField: true },
+        })
+        expect(badArg.isError).toBe(true)
+        expect(textOf(badArg)).toContain('Unknown argument: bogusField')
+        expect(textOf(badArg)).toContain('Accepted arguments:')
+
+        const projectId = await f.project('Atelier')
+        const createdChannel = await client.callTool({
+            name: 'create_project_channel',
+            arguments: { projectId, name: 'Mastodon' },
+        })
+        const channelId = (JSON.parse(textOf(createdChannel)) as { channel: { id: string } })
+            .channel.id
+        const createdPost = await client.callTool({
+            name: 'create_post',
+            arguments: {
+                projectId,
+                sourceContent: { body: { format: 'plain_text', text: 'Hello' }, media: [] },
+                publications: [{ channelId, deliveryMode: 'manual' }],
+            },
+        })
+        const publicationId = (
+            JSON.parse(textOf(createdPost)) as { publications: { id: string }[] }
+        ).publications[0]!.id
+        const manualFirstComment = await client.callTool({
+            name: 'save_publication_first_comment',
+            arguments: {
+                projectId,
+                publicationId,
+                text: 'Follow up',
+                delaySeconds: 0,
+                expectedRevision: 0,
+                confirm: true,
+            },
+        })
+        expect(manualFirstComment.isError).toBe(true)
+        expect(JSON.parse(textOf(manualFirstComment))).toMatchObject({
+            error: {
+                code: 'conflict',
+                message:
+                    'Prepared first comments require automatic delivery on a connected channel that supports them',
+            },
+        })
+        const missingFirstComment = await client.callTool({
+            name: 'save_publication_first_comment',
+            arguments: {
+                projectId,
+                publicationId: '00000000-0000-4000-8000-000000000000',
+                text: 'Follow up',
+                delaySeconds: 0,
+                expectedRevision: 0,
+                confirm: true,
+            },
+        })
+        expect(missingFirstComment.isError).toBe(true)
+        expect(JSON.parse(textOf(missingFirstComment))).toMatchObject({
+            error: { code: 'not_found', message: 'Publication not found' },
+        })
+    } finally {
+        await client.close()
+        await closeTestDatabase(f.database)
+    }
+})
