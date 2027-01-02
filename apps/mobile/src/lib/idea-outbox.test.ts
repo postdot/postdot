@@ -52,4 +52,24 @@ describe('ideas written without a network', () => {
         await outbox.flush('ana', send)
         expect(seen).toEqual(['refused', 'fine', 'refused'])
     })
+
+    test('preserves the same clientRequestId across lost-answer retries', async () => {
+        const outbox = createIdeaOutbox(memory())
+        await outbox.keep({
+            account: 'ana',
+            projectId: 'p',
+            text: 'offline thought',
+            clientRequestId: 'req-12345678',
+        })
+        const keys: (string | undefined)[] = []
+        await outbox.flush('ana', async item => {
+            keys.push(item.clientRequestId)
+            throw new Error('lost response')
+        })
+        await outbox.flush('ana', async item => {
+            keys.push(item.clientRequestId)
+            return true
+        })
+        expect(keys).toEqual(['req-12345678', 'req-12345678'])
+    })
 })

@@ -34,6 +34,7 @@ export function LanguageOptions() {
                     label={option.label}
                     icon={<LanguageFlag flag={option.flag} />}
                     selected={option.value === locale}
+                    selectionStyle="fill"
                     showChevron={false}
                     onPress={() => setLocale(option.value)}
                 />

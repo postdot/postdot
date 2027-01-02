@@ -104,6 +104,7 @@ export function registerPostIdeaRoutes<const Routes extends Record<string, unkno
                     tagIds: Type.Optional(
                         Type.Array(Type.String({ minLength: 1 }), { maxItems: 20 })
                     ),
+                    clientRequestId: Type.Optional(Type.String({ minLength: 8, maxLength: 128 })),
                 }),
                 response: {
                     201: ideaSchema,
@@ -136,6 +137,7 @@ export function registerPostIdeaRoutes<const Routes extends Record<string, unkno
                     title: body.title,
                     sourceContent: body.sourceContent,
                     tagIds: body.tagIds,
+                    clientRequestId: body.clientRequestId,
                 })
                 if (idea === null) {
                     return status(404, {

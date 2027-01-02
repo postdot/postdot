@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { TextInput, View } from 'react-native'
 
 import { createIdea, isUnanswered } from '../lib/api'
+import { newIdeaRequestId } from '../lib/idea-outbox'
 import { refusalWord } from '../lib/refusals'
 import { useApp } from '../lib/state'
 import type { StudioMessageKey } from '../lib/studio-messages'
@@ -30,11 +31,13 @@ export function IdeaCaptureSheet({
     const [text, setText] = useState(initialText)
     const [busy, setBusy] = useState(false)
     const [failed, setFailed] = useState<StudioMessageKey | null>(null)
+    const requestIdRef = useRef<string | null>(null)
 
     useEffect(() => {
         if (!visible) return
         setText(initialText)
         setFailed(null)
+        requestIdRef.current = null
     }, [visible, initialText])
 
     async function save() {
@@ -42,15 +45,20 @@ export function IdeaCaptureSheet({
         if (value === '' || client === null || projectId === null || busy) return
         setBusy(true)
         setFailed(null)
+        const requestId = (requestIdRef.current ??= newIdeaRequestId())
         try {
-            await createIdea(client, projectId, value)
+            await createIdea(client, projectId, value, requestId)
+            requestIdRef.current = null
             showToast(t('ideas_saved_message'))
             onClose()
         } catch (caught) {
             // No answer is not a refusal: the idea is safe here until there is one.
-            if (!isUnanswered(caught)) setFailed(refusalWord(caught))
-            else {
-                await keepIdea(value)
+            if (!isUnanswered(caught)) {
+                requestIdRef.current = null
+                setFailed(refusalWord(caught))
+            } else {
+                await keepIdea(value, requestId)
+                requestIdRef.current = null
                 showToast(t('idea_kept_offline'))
                 onClose()
             }
@@ -65,7 +73,10 @@ export function IdeaCaptureSheet({
                 <TextInput
                     accessibilityLabel={t('ideas_capture_label')}
                     value={text}
-                    onChangeText={setText}
+                    onChangeText={nextText => {
+                        setText(nextText)
+                        requestIdRef.current = null
+                    }}
                     placeholder={t('ideas_capture_placeholder')}
                     placeholderTextColor={theme.muted}
                     autoFocus

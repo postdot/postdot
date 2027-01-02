@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+
 import {
     createPost,
     DomainInvariantError,
@@ -30,6 +32,15 @@ export interface CreateIdeaInput {
     readonly title?: string | null
     readonly sourceContent: SourceContent
     readonly tagIds?: readonly string[]
+    /** Caller-supplied idempotency key so retrying after a lost response returns the same idea. */
+    readonly clientRequestId?: string
+}
+
+function deterministicIdeaId(projectId: string, actorId: string, clientRequestId: string): string {
+    const hex = createHash('sha256')
+        .update(`postdot:idea:v1\0${projectId}\0${actorId}\0${clientRequestId}`)
+        .digest('hex')
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-5${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`
 }
 
 export interface IdeaRecord {
@@ -93,6 +104,23 @@ export function createPostIdeaStore(database: DatabaseHandle, options: PostIdeaS
                created_at as createdAt, updated_at as updatedAt
         from projects where id = ?1
     `)
+    const loadIdeaByIdStatement = sql.statement<IdeaPostRow, [projectId: string, postId: string]>(`
+        select posts.id, posts.project_id as projectId, posts.title,
+               posts.source_content as sourceContentJson, posts.source_revision as sourceRevision,
+               posts.created_by_actor_id as createdByActorId,
+               posts.assignee_user_id as assigneeUserId,
+               posts.created_at as createdAt, posts.updated_at as updatedAt,
+               coalesce(
+                   (
+                       select ${jsonGroupArrayTextSql(sql.dialect, 'pt.tag_id')}
+                       from post_tags pt
+                       where pt.project_id = posts.project_id and pt.post_id = posts.id
+                   ),
+                   '[]'
+               ) as tagIdsJson
+        from posts
+        where posts.project_id = ?1 and posts.id = ?2
+    `)
     const loadPostStatement = sql.statement<PostRow, [string, string]>(`
         select ${postColumns} from posts where project_id = ?1 and id = ?2
     `)
@@ -119,7 +147,8 @@ export function createPostIdeaStore(database: DatabaseHandle, options: PostIdeaS
         `insert into posts
              (id, project_id, title, source_content, source_revision,
               created_by_actor_id, created_at, updated_at)
-         values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)`
+         values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)
+         on conflict (id) do nothing`
     )
     const insertPostTagStatement = sql.statement<
         void,
@@ -180,6 +209,18 @@ export function createPostIdeaStore(database: DatabaseHandle, options: PostIdeaS
                 const projectRow = await loadProjectStatement.get(projectId)
                 if (projectRow === null) return null
 
+                const clientRequestId = input.clientRequestId?.trim()
+                const ideaId =
+                    clientRequestId && clientRequestId.length > 0
+                        ? deterministicIdeaId(projectId, actor.id, clientRequestId)
+                        : options.createId()
+                if (clientRequestId && clientRequestId.length > 0) {
+                    const existing = await loadIdeaByIdStatement.get(projectId, ideaId)
+                    if (existing !== null) {
+                        return { post: toPost(existing), tagIds: parseTagIds(existing.tagIdsJson) }
+                    }
+                }
+
                 const tagIds =
                     input.tagIds === undefined
                         ? []
@@ -196,14 +237,14 @@ export function createPostIdeaStore(database: DatabaseHandle, options: PostIdeaS
 
                 const now = requireTimestamp(options.now(), 'now')
                 const post = createPost({
-                    id: options.createId(),
+                    id: ideaId,
                     project: toProject(projectRow),
                     createdBy: toActor(actor),
                     title: input.title,
                     sourceContent: input.sourceContent,
                     now,
                 })
-                await insertPostStatement.run(
+                const inserted = await insertPostStatement.run(
                     post.id,
                     post.projectId,
                     post.title,
@@ -212,6 +253,12 @@ export function createPostIdeaStore(database: DatabaseHandle, options: PostIdeaS
                     actor.id,
                     now
                 )
+                if (inserted.changes === 0) {
+                    const winner = await loadIdeaByIdStatement.get(projectId, ideaId)
+                    if (winner !== null) {
+                        return { post: toPost(winner), tagIds: parseTagIds(winner.tagIdsJson) }
+                    }
+                }
                 for (const tagId of tagIds) {
                     await insertPostTagStatement.run(projectId, post.id, tagId, now)
                 }

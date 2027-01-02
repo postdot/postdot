@@ -270,6 +270,18 @@ export type PushRoute =
           readonly projectId: string
           readonly publicationId: string
       }
+    /** A post referenced by a mention notification; resolved to its lead publication on open. */
+    | {
+          readonly name: 'post'
+          readonly projectId: string
+          readonly postId: string
+      }
+    /** A channel connection that needs attention. */
+    | {
+          readonly name: 'channels'
+          readonly projectId: string | null
+          readonly channelId: string | null
+      }
     /** The conversation of a bot, at the line it said. */
     | { readonly name: 'bot'; readonly botId: string; readonly lineId: number | null }
     /** The performance page of a project, where the weekly digest lands. */
@@ -318,9 +330,11 @@ export function parsePushDeepLink(input: string): PushRoute | null {
     if (/[\s\\]/.test(trimmed)) return null
     let pathname: string
     let query: URLSearchParams
+    let hash = ''
     if (trimmed.startsWith('/')) {
         pathname = trimmed.split(/[?#]/)[0]!
         query = new URLSearchParams(/\?([^#]*)/.exec(trimmed)?.[1] ?? '')
+        hash = /#(.*)$/.exec(trimmed)?.[1] ?? ''
     } else {
         let url: URL
         try {
@@ -335,30 +349,60 @@ export function parsePushDeepLink(input: string): PushRoute | null {
         const hostPath = scheme === 'postdot:' && url.hostname !== '' ? `/${url.hostname}` : ''
         pathname = `${hostPath}${url.pathname}`
         query = url.searchParams
+        hash = url.hash.startsWith('#') ? url.hash.slice(1) : url.hash
     }
     if (pathname.length > 1 && pathname.endsWith('/')) pathname = pathname.slice(0, -1)
     if (pathname === '' || pathname === '/') return { name: 'queue' }
     const segments = pathname.split('/').slice(1)
     if (segments.some(segment => segment.length === 0)) return null
     if (segments.length === 5 && segments[0] === 'dashboard' && segments[1] === 'projects') {
-        if (segments[3] !== 'publications') return null
         const projectId = decodePathSegment(segments[2]!)
-        const publicationId = decodePathSegment(segments[4]!)
+        const itemId = decodePathSegment(segments[4]!)
         if (
             projectId === null ||
-            publicationId === null ||
+            itemId === null ||
             !isWellFormedPushId(projectId) ||
-            !isWellFormedPushId(publicationId)
+            !isWellFormedPushId(itemId)
         ) {
             return null
         }
-        return { name: 'publication', projectId, publicationId }
+        if (segments[3] === 'publications') {
+            return { name: 'publication', projectId, publicationId: itemId }
+        }
+        if (segments[3] === 'posts') {
+            return { name: 'post', projectId, postId: itemId }
+        }
+        return null
     }
     if (segments.length === 4 && segments[0] === 'dashboard' && segments[1] === 'projects') {
-        if (segments[3] !== 'performance') return null
         const projectId = decodePathSegment(segments[2]!)
         if (projectId === null || !isWellFormedPushId(projectId)) return null
-        return { name: 'performance', projectId }
+        if (segments[3] === 'performance') return { name: 'performance', projectId }
+        if (segments[3] === 'channels') {
+            let channelId: string | null = null
+            if (hash !== '') {
+                const decodedHash = decodePathSegment(hash)
+                if (decodedHash === null || !isWellFormedPushId(decodedHash)) return null
+                channelId = decodedHash
+            }
+            return { name: 'channels', projectId, channelId }
+        }
+        return null
+    }
+    if (segments.length === 2 && segments[0] === 'dashboard' && segments[1] === 'channels') {
+        const rawProject = query.get('project')
+        let projectId: string | null = null
+        if (rawProject !== null && rawProject !== '') {
+            if (!isWellFormedPushId(rawProject)) return null
+            projectId = rawProject
+        }
+        let channelId: string | null = null
+        if (hash !== '') {
+            const decodedHash = decodePathSegment(hash)
+            if (decodedHash === null || !isWellFormedPushId(decodedHash)) return null
+            channelId = decodedHash
+        }
+        return { name: 'channels', projectId, channelId }
     }
     if (segments.length === 3 && segments[0] === 'dashboard' && segments[1] === 'bots') {
         const botId = decodePathSegment(segments[2]!)
@@ -406,6 +450,34 @@ export function validatePushRoute(value: unknown): PushRoute | null {
             projectId: record.projectId,
             publicationId: record.publicationId,
         }
+    }
+    if (record.name === 'post') {
+        if (
+            typeof record.projectId !== 'string' ||
+            typeof record.postId !== 'string' ||
+            !isWellFormedPushId(record.projectId) ||
+            !isWellFormedPushId(record.postId)
+        ) {
+            return null
+        }
+        return { name: 'post', projectId: record.projectId, postId: record.postId }
+    }
+    if (record.name === 'channels') {
+        const projectId = record.projectId === null ? null : record.projectId
+        const channelId = record.channelId === null ? null : record.channelId
+        if (
+            projectId !== null &&
+            (typeof projectId !== 'string' || !isWellFormedPushId(projectId))
+        ) {
+            return null
+        }
+        if (
+            channelId !== null &&
+            (typeof channelId !== 'string' || !isWellFormedPushId(channelId))
+        ) {
+            return null
+        }
+        return { name: 'channels', projectId, channelId }
     }
     return null
 }
@@ -517,7 +589,14 @@ export function resolvePendingTarget(
 ): PendingTargetResolution {
     if (route === null) return { status: 'none' }
     if (
-        (route.name === 'publication' || route.name === 'performance') &&
+        (route.name === 'publication' || route.name === 'post' || route.name === 'performance') &&
+        !visibleProjectIds.has(route.projectId)
+    ) {
+        return { status: 'unavailable', route }
+    }
+    if (
+        route.name === 'channels' &&
+        route.projectId !== null &&
         !visibleProjectIds.has(route.projectId)
     ) {
         return { status: 'unavailable', route }

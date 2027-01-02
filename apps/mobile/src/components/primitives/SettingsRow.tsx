@@ -19,6 +19,7 @@ export function SettingsRow({
     icon,
     onPress,
     selected = false,
+    selectionStyle = 'check',
     destructive = false,
     disabled = false,
     showChevron,
@@ -29,6 +30,7 @@ export function SettingsRow({
     readonly icon?: ReactNode
     readonly onPress?: () => void
     readonly selected?: boolean
+    readonly selectionStyle?: 'check' | 'fill'
     readonly destructive?: boolean
     readonly disabled?: boolean
     readonly showChevron?: boolean
@@ -63,7 +65,12 @@ export function SettingsRow({
                 paddingHorizontal: 16,
                 paddingVertical: 6,
                 opacity: disabled ? 0.45 : 1,
-                backgroundColor: pressed && interactive ? theme.recessed : 'transparent',
+                backgroundColor:
+                    pressed && interactive
+                        ? theme.recessed
+                        : selected && selectionStyle === 'fill'
+                          ? theme.selected
+                          : 'transparent',
             })}>
             {icon !== undefined ? (
                 <View style={{ width: 24, alignItems: 'center' }}>{icon}</View>
@@ -94,7 +101,7 @@ export function SettingsRow({
                     </Text>
                 </View>
             ) : null}
-            {selected ? (
+            {selected && selectionStyle === 'check' ? (
                 <SolarIcon name="check" color={theme.accent} size={20} />
             ) : chevron ? (
                 <SolarIcon

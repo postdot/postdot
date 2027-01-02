@@ -124,6 +124,7 @@ export function registerPostCommentRoutes<const Routes extends Record<string, un
                         Type.Union([Type.String({ minLength: 1 }), Type.Null()])
                     ),
                     mentionUserIds: mentionBody,
+                    clientRequestId: Type.Optional(Type.String({ minLength: 8, maxLength: 128 })),
                 }),
                 response: {
                     201: Type.Object({ comment: postCommentSchema }),
@@ -161,6 +162,7 @@ export function registerPostCommentRoutes<const Routes extends Record<string, un
                         body.mentionUserIds,
                         user.id
                     ),
+                    clientRequestId: body.clientRequestId,
                 })
                 if (result.kind === 'not_found') {
                     return status(404, {

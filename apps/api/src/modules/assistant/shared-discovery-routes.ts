@@ -272,9 +272,14 @@ export function registerSharedAssistantDiscoveryRoutes<
                 query: Type.Object({
                     channel: Type.Optional(sharedId),
                     archived: Type.Optional(Type.Boolean()),
+                    cursor: Type.Optional(Type.String({ minLength: 1, maxLength: 200 })),
+                    limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 100 })),
                 }),
                 response: {
-                    200: Type.Object({ conversations: Type.Array(sharedListedConversationSchema) }),
+                    200: Type.Object({
+                        conversations: Type.Array(sharedListedConversationSchema),
+                        nextCursor: Type.Union([Type.String(), Type.Null()]),
+                    }),
                     401: errorResponse,
                     403: sharedForbidden,
                     503: errorResponse,
@@ -301,7 +306,7 @@ export function registerSharedAssistantDiscoveryRoutes<
                 if (missing) return status(503, sharedUnavailable)
                 const refused = sharedProjectRefusal(params.projectId, apiKeyProjectIds)
                 if (refused !== undefined) return status(403, refused)
-                const rows = await conversations.list(
+                const page = await conversations.listPage(
                     sharedActorOf({
                         userId: user.id,
                         apiKeyId,
@@ -314,9 +319,14 @@ export function registerSharedAssistantDiscoveryRoutes<
                         ...(query.archived === undefined
                             ? {}
                             : { includeArchived: query.archived }),
+                        ...(query.cursor === undefined ? {} : { cursor: query.cursor }),
+                        ...(query.limit === undefined ? {} : { limit: query.limit }),
                     }
                 )
-                return { conversations: (rows ?? []).map(row => presentConversation(row)) }
+                return {
+                    conversations: (page?.conversations ?? []).map(row => presentConversation(row)),
+                    nextCursor: page?.nextCursor ?? null,
+                }
             }
         )
         .get(

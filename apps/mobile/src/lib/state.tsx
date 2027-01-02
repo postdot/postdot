@@ -19,6 +19,7 @@ import {
     createMobileClient,
     isAuthenticationError,
     listProjects,
+    listPublicationsPage,
     isUnanswered,
     signOut as signOutRequest,
     unwrap,
@@ -118,7 +119,7 @@ interface AppState {
     /** Reads the projects again after one of them changed. */
     renewProjects(): Promise<void>
     /** Keeps an idea on the phone until the server answers. */
-    keepIdea(text: string): Promise<void>
+    keepIdea(text: string, clientRequestId?: string): Promise<void>
     /** The ideas of this project still on the phone. */
     waitingIdeas(): Promise<readonly string[]>
     /** Signs out. The address of the server stays. */
@@ -196,6 +197,7 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
         readonly projectId: string
         readonly publicationId: string
     } | null>(null)
+    const postDeepLinkGenRef = useRef(0)
     const [deepLinkNotice, setDeepLinkNoticeState] = useState<MessageKey | null>(null)
     const [projectsReady, setProjectsReady] = useState(false)
     // The session ends once, even though a stale secret fails every screen
@@ -459,7 +461,7 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
             if (reachability.isUnreachable()) return
             void ideaOutbox.flush(accountOf(connection), async idea => {
                 try {
-                    await createIdea(client, idea.projectId, idea.text)
+                    await createIdea(client, idea.projectId, idea.text, idea.clientRequestId)
                     invalidateProjectQueries(idea.projectId)
                     return true
                 } catch (caught) {
@@ -473,9 +475,14 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
     }, [client, connection])
 
     const keepIdea = useCallback(
-        async (text: string) => {
+        async (text: string, clientRequestId?: string) => {
             if (connection === null || projectId === null) return
-            await ideaOutbox.keep({ account: accountOf(connection), projectId, text })
+            await ideaOutbox.keep({
+                account: accountOf(connection),
+                projectId,
+                text,
+                ...(clientRequestId === undefined ? {} : { clientRequestId }),
+            })
         },
         [connection, projectId]
     )
@@ -585,6 +592,7 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
         // addressed to the account leaving this device. (A forced expiry
         // keeps it, so signing back in still opens the publication.)
         setPendingTarget(null)
+        postDeepLinkGenRef.current += 1
         setPendingPublication(null)
         setDeepLinkNoticeState(null)
         await Promise.all([
@@ -598,6 +606,7 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
     }, [connection, client, pushBridge])
 
     const clearPendingPublication = useCallback(() => {
+        postDeepLinkGenRef.current += 1
         setPendingPublication(null)
     }, [])
 
@@ -634,11 +643,59 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
         }
         const route = resolution.route
         if (route.name === 'publication') {
+            postDeepLinkGenRef.current += 1
             if (route.projectId !== projectId) void setProjectId(route.projectId)
             setPendingPublication({
                 projectId: route.projectId,
                 publicationId: route.publicationId,
             })
+        } else if (route.name === 'post') {
+            if (route.projectId !== projectId) void setProjectId(route.projectId)
+            if (client !== null) {
+                const generation = ++postDeepLinkGenRef.current
+                void listPublicationsPage(client, route.projectId, {
+                    postId: route.postId,
+                    limit: 1,
+                    includeSummary: false,
+                })
+                    .then(result => {
+                        if (postDeepLinkGenRef.current !== generation) return
+                        const lead = result.publications[0]
+                        if (lead !== undefined) {
+                            setPendingPublication({
+                                projectId: route.projectId,
+                                publicationId: lead.id,
+                            })
+                        } else {
+                            try {
+                                router.push('/ideas')
+                            } catch {
+                                // Navigation is not mounted yet; the default screen is up.
+                            }
+                        }
+                    })
+                    .catch(() => {
+                        if (postDeepLinkGenRef.current !== generation) return
+                        setDeepLinkNoticeState('deep_link_unavailable')
+                    })
+            }
+        } else if (route.name === 'channels') {
+            postDeepLinkGenRef.current += 1
+            if (route.projectId !== null && route.projectId !== projectId) {
+                void setProjectId(route.projectId)
+            }
+            try {
+                if (route.channelId !== null) {
+                    router.push({
+                        pathname: '/channels',
+                        params: { connect: route.channelId },
+                    })
+                } else {
+                    router.push('/channels')
+                }
+            } catch {
+                // Navigation is not mounted yet; the default screen is up.
+            }
         } else if (route.name === 'performance') {
             if (route.projectId !== projectId) void setProjectId(route.projectId)
             try {
