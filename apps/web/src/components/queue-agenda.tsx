@@ -1504,23 +1504,28 @@ function RowMenu(props: {
 }) {
     // Mounting a Base UI DropdownMenu + floating-ui tree for every idle row
     // costs ~1s of mount/unmount work at 1,000+ loaded rows. Keep a plain
-    // IconButton until the user hovers, focuses, or clicks the row menu.
-    const [engaged, setEngaged] = useState<'idle' | 'ready' | 'open'>('idle')
-    if (engaged === 'idle') {
+    // IconButton until the user activates the row menu (no hover/focus swap,
+    // which would unmount the button between pointerenter and click).
+    const [opened, setOpened] = useState(false)
+    if (!opened) {
         return (
             <IconButton
                 data-publication-row-actions="true"
                 label={m.queue_row_actions({ title: props.title })}
-                onClick={() => setEngaged('open')}
-                onFocus={() => setEngaged('ready')}
-                onPointerEnter={() => setEngaged('ready')}
+                onClick={() => setOpened(true)}
+                onKeyDown={event => {
+                    if (event.key === 'ArrowDown') {
+                        event.preventDefault()
+                        setOpened(true)
+                    }
+                }}
                 size="icon-sm"
                 variant="ghost">
                 <MenuDotsVerticalIcon aria-hidden="true" />
             </IconButton>
         )
     }
-    return <RowMenuLoaded {...props} initialOpen={engaged === 'open'} />
+    return <RowMenuLoaded {...props} initialOpen />
 }
 
 function RowMenuLoaded({
