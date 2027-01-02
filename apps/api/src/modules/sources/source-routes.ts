@@ -199,10 +199,14 @@ function safeOriginalHeaders(
     }
 }
 
-function ifRangeMatches(ifRange: string | null, etag: string, lastModified: string): boolean {
+function ifRangeMatches(
+    ifRange: string | null,
+    etag: string | null,
+    lastModified: string
+): boolean {
     if (ifRange === null) return true
     const trimmed = ifRange.trim()
-    return trimmed === etag || trimmed === lastModified
+    return (etag !== null && trimmed === etag) || trimmed === lastModified
 }
 
 export interface SourceRouteOptions {
@@ -740,8 +744,7 @@ export function registerSourceRoutes<const Routes extends Record<string, unknown
                     const expectedLastModified = new Date(original.updatedAt).toUTCString()
                     const honorRange =
                         parsedRange !== null &&
-                        (expectedEtag === null ||
-                            ifRangeMatches(ifRange, expectedEtag, expectedLastModified))
+                        ifRangeMatches(ifRange, expectedEtag, expectedLastModified)
                     const effectiveRange = honorRange ? parsedRange : null
                     const opened = await options.mediaAssets.openAssetContent(
                         params.projectId,
@@ -804,6 +807,8 @@ export function registerSourceRoutes<const Routes extends Record<string, unknown
                                     ...(opened.contentRange
                                         ? { 'content-range': opened.contentRange }
                                         : {}),
+                                    'content-security-policy': "default-src 'none'; sandbox",
+                                    'x-content-type-options': 'nosniff',
                                     'cache-control': 'private, no-store',
                                 },
                             })

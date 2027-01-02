@@ -691,7 +691,7 @@ export function createDriveService(
                 if (
                     !isGoogleNative &&
                     typeof streamOptions.rangeHeader === 'string' &&
-                    /^bytes=\d*-\d*$/i.test(streamOptions.rangeHeader.trim())
+                    /^bytes=(?:\d+-\d*|-\d+)$/i.test(streamOptions.rangeHeader.trim())
                 ) {
                     extraHeaders.range = streamOptions.rangeHeader.trim()
                 }
@@ -701,8 +701,18 @@ export function createDriveService(
                     streamOptions.signal,
                     extraHeaders
                 )
-                if (response.status === 404) throw new ServiceError('not_found')
-                if (response.status === 403) throw new ServiceError('access_denied')
+                if (response.status === 401) {
+                    void response.body?.cancel().catch(() => undefined)
+                    throw new ServiceError('invalid_token')
+                }
+                if (response.status === 404) {
+                    void response.body?.cancel().catch(() => undefined)
+                    throw new ServiceError('not_found')
+                }
+                if (response.status === 403) {
+                    void response.body?.cancel().catch(() => undefined)
+                    throw new ServiceError('access_denied')
+                }
                 if (response.status === 416) {
                     void response.body?.cancel().catch(() => undefined)
                     return {
@@ -715,7 +725,10 @@ export function createDriveService(
                         acceptRanges: !isGoogleNative,
                     }
                 }
-                if (!response.ok || response.body === null) throw new ServiceError('unavailable')
+                if (!response.ok || response.body === null) {
+                    void response.body?.cancel().catch(() => undefined)
+                    throw new ServiceError('unavailable')
+                }
                 const lengthHeader = response.headers.get('content-length')
                 const parsedLength =
                     lengthHeader !== null && /^\d+$/.test(lengthHeader)

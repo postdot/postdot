@@ -374,4 +374,95 @@ describe('source original streaming and page citations', () => {
             await db.close()
         }
     })
+
+    test('does not forward malformed bytes=- Range to Drive and maps Drive 401 to reconnect_required', async () => {
+        const db = await openTestDatabase()
+        try {
+            const { project } = await seedTestProject(db.database, {
+                name: 'Alpha',
+                subjectId: 'viewer-1',
+                displayName: 'Viewer',
+            })
+            const access = createAccessStore(db.database)
+            const sources = createProjectSourceStore(db.database)
+            const cipher = createSecretCipher({
+                domain: 'postdot.project-service',
+                keyId: 'test',
+                key: new Uint8Array(32).fill(6),
+            })
+            const serviceStore = createProjectServiceStore(db.database, cipher)
+
+            await db.database.sql
+                .statement(
+                    `insert into "user" (id, name, email, email_verified, created_at, updated_at) values (?1, ?2, ?3, 1, ?4, ?4)`
+                )
+                .run('viewer-1', 'Viewer', 'viewer@example.test', 1_000)
+            const conn = await serviceStore.create({
+                project: project.id,
+                service: 'google-drive',
+                account: 'Google Drive',
+                rights: 'https://www.googleapis.com/auth/drive.file',
+                secret: JSON.stringify({
+                    access: 'drive-token',
+                    refresh: 'drive-refresh',
+                    refreshUntil: null,
+                }),
+                expires: Date.now() + 3600_000,
+                client: 'client-1',
+                user: 'viewer-1',
+            })
+
+            let seenRange: string | null = null
+            const drive = createDriveService(serviceStore, {
+                apiOrigin: 'http://localhost:3000',
+                webOrigin: 'http://localhost:3000',
+                fetcher: async (input, init) => {
+                    const url = String(input)
+                    if (url.includes('fields=id,name,mimeType,trashed,size')) {
+                        return Response.json({
+                            id: 'fileAuth1',
+                            name: 'deck.pdf',
+                            mimeType: 'application/pdf',
+                            trashed: false,
+                            size: '100',
+                        })
+                    }
+                    seenRange = new Headers(init?.headers).get('range')
+                    return new Response('unauthorized', { status: 401 })
+                },
+            })
+
+            const src = await sources.create({
+                id: 'src-drive-auth',
+                projectId: project.id,
+                kind: 'page',
+                name: 'deck.pdf',
+                address: 'https://drive.google.com/open?id=fileAuth1',
+                credentialId: conn,
+                createdByActorId: 'viewer-1',
+                now: Date.now(),
+            })
+
+            const app = registerSourceRoutes(createAuthApp('viewer-1') as never, {
+                store: sources,
+                access: {
+                    ...access,
+                    canAccessProject: async (pid: string, uid: string) =>
+                        pid === project.id && uid === 'viewer-1',
+                },
+                drive,
+            })
+            const res = await app.handle(
+                new Request(
+                    `http://localhost/api/projects/${project.id}/sources/${src.id}/original`,
+                    { headers: { range: 'bytes=-' } }
+                )
+            )
+            expect(seenRange).toBeNull()
+            expect(res.status).toBe(409)
+            expect(await res.json()).toMatchObject({ error: { code: 'reconnect_required' } })
+        } finally {
+            await db.close()
+        }
+    })
 })
