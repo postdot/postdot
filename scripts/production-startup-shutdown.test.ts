@@ -232,23 +232,26 @@ test('the production bundle releases its runtime marker when a termination lands
         // identity), a hard SIGKILL leaves the marker behind and the next start
         // on the same host safely reclaims it because the kernel released the hold lock.
         if (process.platform === 'linux') {
+            const waitHealthy = async () => {
+                const deadline = Date.now() + readinessDeadlineMs
+                let code: number | undefined
+                while (Date.now() < deadline) {
+                    try {
+                        const response = await fetch(`${resources.apiOrigin}/health`, {
+                            signal: AbortSignal.timeout(1_000),
+                        })
+                        code = response.status
+                        if (response.body !== null) void response.body.cancel().catch(() => {})
+                    } catch {}
+                    if (code === 200) return code
+                    await Bun.sleep(25)
+                }
+                return code
+            }
+
             const third = spawnBundle(bundlePath, resources.dataDirectory, environment)
             children.push(third)
-            const thirdReadyDeadline = Date.now() + readinessDeadlineMs
-            let thirdStatus: number | undefined
-            while (Date.now() < thirdReadyDeadline) {
-                try {
-                    const response = await fetch(`${resources.apiOrigin}/health`, {
-                        signal: AbortSignal.timeout(1_000),
-                    })
-                    thirdStatus = response.status
-                    const body = response.body
-                    if (body !== null) void body.cancel().catch(() => {})
-                } catch {}
-                if (thirdStatus === 200) break
-                await Bun.sleep(25)
-            }
-            expect(thirdStatus).toBe(200)
+            expect(await waitHealthy()).toBe(200)
             expect(await Bun.file(marker).exists()).toBe(true)
             third.child.kill('SIGKILL')
             await Promise.race([third.exited, Bun.sleep(exitDeadlineMs)])
@@ -256,21 +259,7 @@ test('the production bundle releases its runtime marker when a termination lands
 
             const fourth = spawnBundle(bundlePath, resources.dataDirectory, environment)
             children.push(fourth)
-            const fourthReadyDeadline = Date.now() + readinessDeadlineMs
-            let fourthStatus: number | undefined
-            while (Date.now() < fourthReadyDeadline) {
-                try {
-                    const response = await fetch(`${resources.apiOrigin}/health`, {
-                        signal: AbortSignal.timeout(1_000),
-                    })
-                    fourthStatus = response.status
-                    const body = response.body
-                    if (body !== null) void body.cancel().catch(() => {})
-                } catch {}
-                if (fourthStatus === 200) break
-                await Bun.sleep(25)
-            }
-            expect(fourthStatus).toBe(200)
+            expect(await waitHealthy()).toBe(200)
             expect(await readMarkerPid(marker)).toBe(fourth.child.pid)
             fourth.child.kill('SIGTERM')
             const fourthExitCode = await Promise.race([

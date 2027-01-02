@@ -206,10 +206,27 @@ describe('runtime quiescence lock', () => {
             expect(existsSync(lockPath)).toBe(true)
             expect(existsSync(holdPath)).toBe(true)
 
-            // While the child is still alive on the same host, takeover is refused.
+            // While the child is still alive on the same host, takeover is refused,
+            // even if the marker has the caller's own PID (reused container PID) or
+            // an extreme wall-clock timestamp (clock jumped forward or backward).
             expect(() => acquireRuntimeQuiescenceLock(databasePath, 'server', { bootId })).toThrow(
                 'already held'
             )
+            const liveMarker = JSON.parse(await Bun.file(lockPath).text()) as Record<
+                string,
+                unknown
+            >
+            for (const mutated of [
+                { ...liveMarker, pid: process.pid },
+                { ...liveMarker, acquiredAt: '1970-01-01T00:00:00.000Z' },
+                { ...liveMarker, acquiredAt: '2099-01-01T00:00:00.000Z' },
+            ]) {
+                writeFileSync(lockPath, JSON.stringify(mutated))
+                expect(() =>
+                    acquireRuntimeQuiescenceLock(databasePath, 'server', { bootId })
+                ).toThrow('already held')
+            }
+            writeFileSync(lockPath, JSON.stringify(liveMarker))
 
             // Hard-kill the child so it cannot run release().
             child.kill('SIGKILL')
@@ -218,7 +235,9 @@ describe('runtime quiescence lock', () => {
 
             const stale = JSON.parse(await Bun.file(lockPath).text()) as Record<string, unknown>
 
-            // Same host bootId + kernel hold released by the OS => safe takeover.
+            // Even if a restarted container reuses the exact same PID (e.g. PID 1),
+            // same host bootId + released kernel hold => safe takeover.
+            writeFileSync(lockPath, JSON.stringify({ ...stale, pid: process.pid }))
             const reclaimed = acquireRuntimeQuiescenceLock(databasePath, 'server', { bootId })
             let released = false
             try {

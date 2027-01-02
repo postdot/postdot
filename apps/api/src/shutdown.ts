@@ -145,34 +145,31 @@ export function createShutdownHandler(
         let serverStopped = false
         let drainTimedOut = false
 
+        const drainSteps: readonly (readonly [string, () => Promise<void> | void])[] = [
+            ['runtime-startup-cancel', () => dependencies.cancelRuntimeStartup?.()],
+            ['streams-close', () => dependencies.closeStreams?.()],
+            ['worker-stop', () => dependencies.stopWorker()],
+            ['media-maintenance-stop', () => dependencies.stopMediaMaintenance()],
+            ['commit-observer-clear', () => dependencies.clearCommitObserver()],
+            ['notification-projection-stop', () => dependencies.stopNotificationProjection()],
+            ['realtime-stop', () => dependencies.stopRealtime()],
+            [
+                'server-stop',
+                async () => {
+                    await dependencies.stopServer()
+                    serverStopped = true
+                },
+            ],
+            ...(dependencies.flushTelemetry
+                ? ([['telemetry-flush', () => dependencies.flushTelemetry?.()]] as const)
+                : []),
+        ]
+
         const runDrain = async () => {
-            dependencies.cancelRuntimeStartup?.()
-            if (drainTimedOut) return
-            step = 'streams-close'
-            dependencies.closeStreams?.()
-            if (drainTimedOut) return
-            step = 'worker-stop'
-            await dependencies.stopWorker()
-            if (drainTimedOut) return
-            step = 'media-maintenance-stop'
-            await dependencies.stopMediaMaintenance()
-            if (drainTimedOut) return
-            step = 'commit-observer-clear'
-            dependencies.clearCommitObserver()
-            if (drainTimedOut) return
-            step = 'notification-projection-stop'
-            await dependencies.stopNotificationProjection()
-            if (drainTimedOut) return
-            step = 'realtime-stop'
-            await dependencies.stopRealtime()
-            if (drainTimedOut) return
-            step = 'server-stop'
-            await dependencies.stopServer()
-            serverStopped = true
-            if (drainTimedOut) return
-            if (dependencies.flushTelemetry) {
-                step = 'telemetry-flush'
-                await dependencies.flushTelemetry()
+            for (const [name, action] of drainSteps) {
+                if (drainTimedOut) return
+                step = name
+                await action()
             }
         }
 

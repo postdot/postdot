@@ -205,7 +205,7 @@ function readHostBootId(): string | null {
     if (process.platform !== 'linux') return null
     try {
         const value = readFileSync(LINUX_BOOT_ID_PATH, 'utf8').trim()
-        return value.length > 0 ? value : null
+        return value || null
     } catch {
         return null
     }
@@ -231,19 +231,14 @@ function acquireKernelHoldWithRetry(
         }
         const hold = tryAcquireKernelHold(holdFilename)
         if (hold !== null) return hold
-        // When a marker already exists on disk, SQLITE_BUSY means a live owner
-        // holds the lock — fail immediately instead of waiting. Only retry
-        // transient fresh-file / release-window contention when no marker exists.
+        // Marker on disk + SQLITE_BUSY means a live owner holds the lock: fail at once.
         if (existsSync(lockFilename)) return null
     }
     return null
 }
 
 function tryAcquireKernelHold(holdFilename: string): Database | null {
-    // Ensure newly created hold files have restricted 0600 permissions like the marker.
-    const fd = openSync(holdFilename, 'a', 0o600)
-    closeSync(fd)
-
+    closeSync(openSync(holdFilename, 'a', 0o600))
     let database: Database | undefined
     try {
         database = new Database(holdFilename)
@@ -254,54 +249,41 @@ function tryAcquireKernelHold(holdFilename: string): Database | null {
     } catch (error) {
         try {
             database?.close()
-        } catch {
-            // Best-effort close on failed acquisition.
+        } catch {}
+        const code = errorCode(error)
+        const message = error instanceof Error ? error.message : String(error)
+        if (
+            code === 'SQLITE_BUSY' ||
+            code === 'SQLITE_LOCKED' ||
+            /database(?: table)? is locked/i.test(message)
+        ) {
+            return null
         }
-        if (isSqliteBusyError(error)) return null
-        throw new Error(
-            `Cannot open Postdot runtime hold lock at ${holdFilename}: ${error instanceof Error ? error.message : String(error)}`,
-            { cause: error }
-        )
+        throw new Error(`Cannot open Postdot runtime hold lock at ${holdFilename}: ${message}`, {
+            cause: error,
+        })
     }
-}
-
-function isSqliteBusyError(error: unknown): boolean {
-    if (typeof error !== 'object' || error === null) return false
-    const code = 'code' in error && typeof error.code === 'string' ? error.code : ''
-    if (code === 'SQLITE_BUSY' || code === 'SQLITE_LOCKED') return true
-    const message = error instanceof Error ? error.message : ''
-    return /database is locked|database table is locked/i.test(message)
 }
 
 function releaseKernelHold(database: Database, holdFilename: string, removeFile: boolean): void {
     if (removeFile) {
         try {
             rmSync(holdFilename, { force: true })
-        } catch {
-            // Best-effort cleanup of the sidecar hold file.
-        }
+        } catch {}
     }
     try {
         database.close()
-    } catch {
-        // Best-effort close on release.
-    }
+    } catch {}
 }
 
 function canSafelyReclaimMarker(lockFilename: string, currentBootId: string | null): boolean {
     if (currentBootId === null) return false
-    let parsed: unknown
     try {
-        parsed = JSON.parse(readFileSync(lockFilename, 'utf8'))
+        const parsed: unknown = JSON.parse(readFileSync(lockFilename, 'utf8'))
+        return isRecord(parsed) && parsed.kernelLock === true && parsed.bootId === currentBootId
     } catch {
         return false
     }
-    if (!isRecord(parsed)) return false
-    return (
-        parsed.kernelLock === true &&
-        typeof parsed.bootId === 'string' &&
-        parsed.bootId === currentBootId
-    )
 }
 
 function replaceMarkerAtomically(lockFilename: string, serialized: string): void {
@@ -314,24 +296,18 @@ function replaceMarkerAtomically(lockFilename: string, serialized: string): void
         closeSync(descriptor)
         descriptor = undefined
         renameSync(tempFilename, lockFilename)
-        fsyncDirectory(dirname(lockFilename))
+        try {
+            const dirFd = openSync(dirname(lockFilename), 'r')
+            try {
+                fsyncSync(dirFd)
+            } finally {
+                closeSync(dirFd)
+            }
+        } catch {}
     } catch (error) {
         if (descriptor !== undefined) closeSync(descriptor)
         rmSync(tempFilename, { force: true })
         throw error
-    }
-}
-
-function fsyncDirectory(directory: string): void {
-    try {
-        const descriptor = openSync(directory, 'r')
-        try {
-            fsyncSync(descriptor)
-        } finally {
-            closeSync(descriptor)
-        }
-    } catch {
-        // Some filesystems disallow fsync on directory descriptors.
     }
 }
 
