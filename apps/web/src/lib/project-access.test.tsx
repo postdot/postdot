@@ -32,6 +32,7 @@ const realFetch = globalThis.fetch
 const realEventSource = globalThis.EventSource
 let membershipCalls = 0
 let membershipStatus = 200
+let eventSourceBehavior: 'open' | 'error' = 'open'
 
 class FakeEventSource {
     private readonly listeners = new Map<string, Set<(event: MessageEvent<string>) => void>>()
@@ -42,10 +43,10 @@ class FakeEventSource {
         const listeners = this.listeners.get(type) ?? new Set()
         listeners.add(listener)
         this.listeners.set(type, listeners)
-        if (type === 'open') {
+        if (type === eventSourceBehavior) {
             queueMicrotask(() => {
                 if (this.listeners.get(type)?.has(listener))
-                    listener(new MessageEvent('open', { data: '' }))
+                    listener(new MessageEvent(type, { data: '' }))
             })
         }
     }
@@ -96,7 +97,19 @@ afterEach(async () => {
     globalThis.EventSource = realEventSource
     membershipCalls = 0
     membershipStatus = 200
+    eventSourceBehavior = 'open'
 })
+
+function QuietProbe({
+    projectId,
+    initialRole = 'owner',
+}: {
+    projectId: string
+    initialRole?: 'owner' | 'editor'
+}) {
+    const access = useProjectAccess(projectId, initialRole)
+    return <span data-status={access.status}>{access.status}</span>
+}
 
 function Probe({
     projectId,
@@ -170,6 +183,16 @@ describe('project access verification loop', () => {
         stubFetchAndEventSource()
         membershipStatus = 404
         await renderProbe(<Probe projectId="project-1" />, 'project-1')
+        await settle()
+        expect(container!.querySelector('[data-status]')?.textContent).toBe('denied')
+        expect(membershipCalls).toBe(1)
+    })
+
+    test('a refused SSE handshake before first open verifies membership and denies access', async () => {
+        stubFetchAndEventSource()
+        eventSourceBehavior = 'error'
+        membershipStatus = 404
+        await renderProbe(<QuietProbe projectId="project-1" />, 'project-1')
         await settle()
         expect(container!.querySelector('[data-status]')?.textContent).toBe('denied')
         expect(membershipCalls).toBe(1)

@@ -188,13 +188,14 @@ test('several objects are resized as one picture', async ({ page }) => {
     const width = field(editor, en.image_width_label)
     const before = Number(await width.inputValue())
     await page.keyboard.press('Control+a')
+    await expect(width).toBeHidden()
     await page.mouse.move(...at(140, 40))
     await page.mouse.down()
     await page.mouse.move(...at(280, 80), { steps: 6 })
     await page.mouse.up()
     await page.keyboard.press('Escape')
     await page.mouse.click(...at(-100))
-    expect(Number(await width.inputValue()) / before).toBeCloseTo(1.5, 1)
+    await expect.poll(async () => Number(await width.inputValue()) / before).toBeCloseTo(1.5, 1)
 })
 
 /** The color drawn at a point of the view. */

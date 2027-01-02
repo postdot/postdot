@@ -194,9 +194,7 @@ jobs:
                   if [[ -n "${{ github.event.pull_request.base.sha }}" ]]; then
                       args+=(--affected)
                   fi
-                  bunx turbo run format --summarize "${args[@]}"
-                  bunx turbo run lint --summarize "${args[@]}"
-                  bunx turbo run typecheck --summarize "${args[@]}"
+                  bunx turbo run format lint typecheck --summarize "${args[@]}"
 
             # The per-task timings this job cannot show: turbo replays a finished task's
             # output in one block, so the log dates the replay, not the task. The summary
@@ -375,7 +373,9 @@ jobs:
             # durations (a JSON reporter artifact) rather than a scaling from shard
             # totals. This is not the round's critical path either: Static checks
             # medians 486 s against these shards' 260 s mean.
-            PWTEST_SHARD_WEIGHTS: '50:61:54:64:62:56:48'
+            # Rebalanced from 12 recent successful runs (shard 2 median 455 s vs
+            # shard 5 median 318 s, 137 s spread) to pull the critical-path shard down.
+            PWTEST_SHARD_WEIGHTS: '46:52:58:68:72:52:47'
         strategy:
             fail-fast: false
             matrix:
@@ -446,20 +446,18 @@ jobs:
               uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
               with:
                   path: ~/.cache/ms-playwright
-                  key: playwright-shell-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}
+                  key: playwright-full-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}
 
-            - name: Install Playwright Chromium headless shell
+            - name: Install Playwright Chromium and headless shell
               if: steps.playwright-cache.outputs.cache-hit != 'true'
-              run: npx --no-install playwright install --only-shell chromium
+              run: |
+                  npx --no-install playwright install --only-shell chromium
+                  npx --no-install playwright install --no-shell chromium
 
             - name: Editor lab browser tests
               env:
                   TMPDIR: /dev/shm
               run: npx --no-install playwright test e2e/editor-experiment.spec.ts
-
-            # The headless shell cannot load an extension.
-            - name: Install Playwright Chromium
-              run: npx --no-install playwright install --no-shell chromium
 
             - name: Browser extension test
               env:

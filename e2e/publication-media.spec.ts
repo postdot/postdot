@@ -1015,6 +1015,7 @@ test('persists mixed and media-only publications through the dashboard', async (
     await channelScheduleTime.fill(defaultChannelTime.replace(':00', ':30'))
     await channelScheduleTime.press('Tab')
     await page.keyboard.press('Escape')
+    await expect(channelSchedulePicker).toHaveCount(0)
 
     await page.setViewportSize({ width: 390, height: 844 })
     await expect(page.getByRole('button', { name: channelName, exact: true })).toBeVisible()
@@ -1219,13 +1220,13 @@ test('persists mixed and media-only publications through the dashboard', async (
         .filter({ hasText: editedMediaFilename })
         .first()
     await expect(attachmentCard).toHaveCount(1)
-    await attachmentSearch.fill('')
     await attachmentCard.locator('[data-media-preview="true"]').click()
     await expect(attachmentCard.locator('[data-media-selection-toggle="true"]')).toHaveAttribute(
         'aria-pressed',
         'true'
     )
     await expect(attachmentCard).toHaveAttribute('data-media-selection-active', 'true')
+    await attachmentSearch.fill('')
     await page.keyboard.press('Escape')
     await expect(attachmentLibrary).toHaveCount(0)
     await expect(
@@ -1242,6 +1243,7 @@ test('persists mixed and media-only publications through the dashboard', async (
     )
     await expect(reopenedMediaToggle).toHaveAttribute('aria-pressed', 'false')
     await reopenedMediaToggle.focus()
+    await expect(reopenedMediaToggle).toBeFocused()
     await reopenedMediaToggle.press('Space')
     await expect(reopenedMediaToggle).toHaveAttribute('aria-pressed', 'true')
     await expect(
