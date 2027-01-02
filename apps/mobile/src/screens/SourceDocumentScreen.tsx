@@ -9,6 +9,7 @@ import { LoadError } from '../components/LoadError'
 import { LoadingRow } from '../components/ui'
 import { readSourceDocument } from '../lib/project-sources'
 import { queryKeys } from '../lib/query-cache'
+import { prepareSourceDocument } from '../lib/source-document'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
 import { fontFor, RADIUS } from '../lib/theme'
@@ -37,15 +38,10 @@ export function SourceDocumentScreen({
             : `${queryKeys.projectSource(project.id, sourceId)}:document:${documentId}`,
         () => readSourceDocument(connection!, project.id, sourceId, documentId)
     )
-    const body = query.data?.body
-    const slice =
-        offset !== undefined && body !== undefined && offset >= 0 && offset < body.length
-            ? {
-                  before: body.slice(0, offset),
-                  passage: body.slice(offset, offset + (length ?? 0)),
-                  after: body.slice(offset + (length ?? 0)),
-              }
-            : null
+    const rawBody = query.data?.body
+    const prepared = rawBody === undefined ? null : prepareSourceDocument(rawBody, offset, length)
+    const body = prepared?.body
+    const slice = prepared?.slice ?? null
     const scroll = useRef<ScrollViewInstance>(null)
     const [passageY, setPassageY] = useState<number | null>(null)
     const positioned = useRef(false)
