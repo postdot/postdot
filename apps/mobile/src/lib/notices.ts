@@ -87,7 +87,6 @@ export type NoticeDestination =
     | {
           readonly kind: 'channel'
           readonly projectId: string
-          readonly channelId: string | null
       }
     | {
           readonly kind: 'webhook'
@@ -96,7 +95,7 @@ export type NoticeDestination =
       }
 
 export function noticeDestination(
-    notice: Pick<Notice, 'kind' | 'projectId' | 'subject'>
+    notice: Pick<Notice, 'projectId' | 'subject'>
 ): NoticeDestination | null {
     if (notice.projectId === null) return null
     if (notice.subject?.type === 'publication') {
@@ -106,11 +105,10 @@ export function noticeDestination(
             publicationId: notice.subject.id,
         }
     }
-    if (notice.subject?.type === 'channel' || notice.kind === 'connection_needs_attention') {
+    if (notice.subject?.type === 'channel') {
         return {
             kind: 'channel',
             projectId: notice.projectId,
-            channelId: notice.subject?.type === 'channel' ? notice.subject.id : null,
         }
     }
     if (notice.subject?.type === 'webhook_subscription') {

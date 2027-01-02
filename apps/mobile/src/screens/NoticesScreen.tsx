@@ -31,8 +31,17 @@ import { circle, fontFor } from '../lib/theme'
 
 /** What happened while the person was away, across their projects. */
 export function NoticesScreen({ onClose }: { readonly onClose: () => void }) {
-    const { say, t, theme, client, expireSession, openPublication, projectId, setProjectId } =
-        useApp()
+    const {
+        say,
+        t,
+        theme,
+        client,
+        expireSession,
+        openPublication,
+        projectId,
+        projects,
+        setProjectId,
+    } = useApp()
     const router = useRouter()
     const query = useNotices()
     const calling = (useBots().data?.dots ?? []).filter(botCalls)
@@ -92,12 +101,13 @@ export function NoticesScreen({ onClose }: { readonly onClose: () => void }) {
             openPublication(destination.projectId, destination.publicationId)
             return
         }
+        if (!projects.some(project => project.id === destination.projectId)) return
         if (destination.projectId !== projectId) void setProjectId(destination.projectId)
         if (destination.kind === 'channel') {
-            router.push('/channels')
+            router.navigate('/channels')
             return
         }
-        router.push({ pathname: '/webhook', params: { webhookId: destination.webhookId } })
+        router.navigate({ pathname: '/webhook', params: { webhookId: destination.webhookId } })
     }
 
     return (

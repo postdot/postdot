@@ -56,10 +56,9 @@ it('appends an older page without showing a notice twice', () => {
     expect(merged.map(({ id }) => id)).toEqual(['a', 'b', 'c'])
 })
 
-it('routes publication, channel, connection and webhook notices to their screens', () => {
+it('routes publication, channel and webhook notices to their screens', () => {
     expect(
         noticeDestination({
-            kind: 'post_comment_mention',
             projectId: 'proj-1',
             subject: { type: 'publication', id: 'pub-1' },
         })
@@ -67,22 +66,13 @@ it('routes publication, channel, connection and webhook notices to their screens
 
     expect(
         noticeDestination({
-            kind: 'connection_needs_attention',
             projectId: 'proj-1',
             subject: { type: 'channel', id: 'ch-1' },
         })
-    ).toEqual({ kind: 'channel', projectId: 'proj-1', channelId: 'ch-1' })
+    ).toEqual({ kind: 'channel', projectId: 'proj-1' })
 
     expect(
         noticeDestination({
-            kind: 'connection_needs_attention',
-            projectId: 'proj-1',
-        })
-    ).toEqual({ kind: 'channel', projectId: 'proj-1', channelId: null })
-
-    expect(
-        noticeDestination({
-            kind: 'webhook_paused',
             projectId: 'proj-1',
             subject: { type: 'webhook_subscription', id: 'wh-1' },
         })
@@ -90,7 +80,6 @@ it('routes publication, channel, connection and webhook notices to their screens
 
     expect(
         noticeDestination({
-            kind: 'connection_needs_attention',
             projectId: null,
             subject: { type: 'channel', id: 'ch-1' },
         })

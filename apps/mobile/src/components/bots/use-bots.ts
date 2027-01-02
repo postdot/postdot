@@ -143,9 +143,6 @@ export function BotsLive() {
                         return { taken: true, lineId: found }
                     }
                     const written = await writeToBot(connection, botId, { text, language })
-                    if (typeof written.lineId !== 'number') {
-                        throw new Error('Bot message was not stored')
-                    }
                     queryCache.invalidate(queryKeys.bot(botId))
                     return { taken: true, lineId: written.lineId }
                 } catch (caught) {
