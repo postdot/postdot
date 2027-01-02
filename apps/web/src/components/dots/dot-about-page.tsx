@@ -42,7 +42,6 @@ import { useEffect, useId, useState, type ReactNode } from 'react'
 import { AssistantModelPicker } from '@/components/assistant-model-picker'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { FaceOf } from '@/components/dot-face'
-import { DotMissing, useDotProjects } from '@/components/dots/dot-conversation-page'
 import {
     DotFacePicker,
     DotLevelPicker,
@@ -50,6 +49,7 @@ import {
     DotSegments,
 } from '@/components/dots/dot-create-page'
 import { RemoveDot } from '@/components/dots/dot-remove'
+import { DotMissing, useDotProjects } from '@/components/dots/dot-shared'
 import { listGuidelines, projectGuidelinesKey } from '@/components/methods/how-they-write'
 import {
     SettingsCard,
