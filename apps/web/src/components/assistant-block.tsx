@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 
 import { AssistantChoices } from '@/components/assistant-choices'
+import { AssistantOpenButton } from '@/components/assistant-open-button'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { ApplyToComposerButton } from '@/components/composer-assistant-actions'
 import { ConnectCard } from '@/components/connect-card'
@@ -474,9 +475,6 @@ function BlockContent({
         </>
     )
 }
-
-import { AssistantOpenButton } from '@/components/assistant-open-button'
-export { AssistantOpenButton }
 
 function PreviewBlock({
     block,

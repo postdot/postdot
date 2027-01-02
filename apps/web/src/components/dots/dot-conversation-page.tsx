@@ -98,7 +98,6 @@ import { createDateTimeFormatter, formatList } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { getModifierKey } from '@/lib/shortcuts'
 import * as m from '@/paraglide/messages.js'
-export { DotMissing, useDotProjects } from '@/components/dots/dot-shared'
 
 export function DotConversationPage({
     dotId,

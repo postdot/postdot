@@ -73,3 +73,62 @@ for (const overBudget of [false, true]) {
         }
     })
 }
+
+it('fails --check when a guarded route exceeds its gzip budget', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'postdot-route-budget-'))
+    const dist = join(directory, 'apps/web/dist')
+    try {
+        await mkdir(join(dist, '.vite'), { recursive: true })
+        await writeFile(
+            join(dist, '.vite/manifest.json'),
+            JSON.stringify({
+                'index.html': { file: 'entry.js', isEntry: true, imports: ['shared'] },
+                'src/routes/login.tsx?tsr-split=component': {
+                    file: 'login.js',
+                    imports: ['shared'],
+                },
+                'src/routes/dashboard/projects/$projectId/queue.tsx?tsr-split=component': {
+                    file: 'queue.js',
+                    imports: ['shared'],
+                },
+                'src/routes/dashboard/projects/$projectId/overview.tsx?tsr-split=component': {
+                    file: 'overview.js',
+                    imports: ['shared'],
+                },
+                'src/routes/dashboard/bots/$dotId.about.tsx?tsr-split=component': {
+                    file: 'bot-about.js',
+                    imports: ['shared'],
+                },
+                'src/routes/dashboard/projects/$projectId/bots.tsx?tsr-split=component': {
+                    file: 'project-bots.js',
+                    imports: ['shared'],
+                },
+                shared: { file: 'shared.js' },
+            })
+        )
+        await writeFile(join(dist, 'entry.js'), 'entry')
+        await writeFile(join(dist, 'login.js'), 'login')
+        await writeFile(join(dist, 'queue.js'), 'queue')
+        await writeFile(join(dist, 'overview.js'), 'overview')
+        await writeFile(join(dist, 'bot-about.js'), randomBytes(460 * 1024))
+        await writeFile(join(dist, 'project-bots.js'), 'project-bots')
+        await writeFile(join(dist, 'shared.js'), 'shared')
+        const child = Bun.spawn(
+            [
+                process.execPath,
+                join(import.meta.dir, 'measure-footprint.ts'),
+                '--web-only',
+                '--check',
+            ],
+            { cwd: directory, stdout: 'pipe', stderr: 'pipe' }
+        )
+        const output = await new Response(child.stdout).text()
+        expect(await child.exited).toBe(1)
+        const report = JSON.parse(output)
+        expect(report.withinBudget).toBe(false)
+        expect(report.routes.botAbout.withinBudget).toBe(false)
+        expect(report.routes.projectBots.withinBudget).toBe(true)
+    } finally {
+        await rm(directory, { recursive: true, force: true })
+    }
+})
