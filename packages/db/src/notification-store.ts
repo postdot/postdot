@@ -159,11 +159,11 @@ export function createNotificationStore(
     const access = createAccessStore(database)
     const contextScopeCtes = `
         with selected_notifications as materialized (
-            select selected.value as id
+            select distinct selected.value as id
             from ${jsonEachTextFromSql(sql.dialect, '?2', 'selected')}
         ),
         allowed_projects as materialized (
-            select allowed.value as id
+            select distinct allowed.value as id
             from ${jsonEachTextFromSql(sql.dialect, '?3', 'allowed')}
         )
     `

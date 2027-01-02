@@ -1153,7 +1153,6 @@ export function PublicationQueuePage({
                     />
                 ) : (
                     <QueueAgenda
-                        key={`${filter}:${view}:${sort}`}
                         error={actionError}
                         actions={agendaActions}
                         channelOrder={channelOrder}
