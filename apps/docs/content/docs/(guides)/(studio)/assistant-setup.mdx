@@ -122,14 +122,17 @@ so the totals survive restarts and cover chat and automation runs alike.
 
 Set the caps that fit your installation:
 
-| Cap                               | Effect                                                            |
-| --------------------------------- | ----------------------------------------------------------------- |
-| **Installation tokens per month** | Stops new turns for everyone once this month's total reaches it.  |
-| **Tokens per person each month**  | Stops new turns for one person once their month reaches it.       |
-| **Tokens per automation run**     | Meters each automation run against this many tokens.              |
-| **Images per month**              | Refuses new image generations once this month's count reaches it. |
+| Cap                               | Effect                                                                                    |
+| --------------------------------- | ----------------------------------------------------------------------------------------- |
+| **Installation tokens per month** | Stops new turns for everyone once this month's total reaches it.                          |
+| **Tokens per person each month**  | Stops new turns for one person once their month reaches it.                               |
+| **Tokens per automation run**     | Meters each automation run against this many tokens.                                      |
+| **Images per month**              | Refuses new image generations once this month's count reaches it.                         |
+| **Bots per person**               | The most bots one person may have (default 5, allowed range 1 to 50). Existing bots stay. |
 
-Leave a field empty for no limit. Enter a whole number of 1 or more to set one.
+For the four token and image caps, leave a field empty for no limit, or enter a
+whole number of 1 or more. **Bots per person** always takes a whole number from
+1 to 50.
 Postdot checks the monthly caps before a new turn starts. A turn that would exceed
 a cap never reaches the model. The person gets a message that an administrator can
 raise the budget in settings. The image cap counts billable generations started this
@@ -181,19 +184,19 @@ last runtime error.
 Environment variables seed initial settings. Values saved later in Studio, the API, MCP, or the
 CLI replace them. Compose examples are in `compose.env.example`.
 
-| Variable                                   | Purpose                                                                                                                                                                  |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `POSTDOT_ASSISTANT_PROVIDER`               | `openai-compatible`, `openai`, `anthropic`, `google`, or `openrouter`.                                                                                                   |
-| `POSTDOT_ASSISTANT_BASE_URL`               | Server address for an OpenAI-compatible provider. When `POSTDOT_ASSISTANT_MODEL` is set and you omit the provider, Postdot infers `openai-compatible` from this address. |
-| `POSTDOT_ASSISTANT_MODEL`                  | Model ID to seed as the initial Assistant model. Set a provider or compatible server address with it.                                                                    |
-| `POSTDOT_ASSISTANT_API_KEY`                | Initial provider key.                                                                                                                                                    |
-| `POSTDOT_ASSISTANT_CONTEXT_WINDOW`         | Initial model context size in tokens; minimum 4,000.                                                                                                                     |
-| `POSTDOT_ASSISTANT_TRANSCRIPTION_PROVIDER` | `openai` or `openai-compatible`.                                                                                                                                         |
-| `POSTDOT_ASSISTANT_TRANSCRIPTION_BASE_URL` | Address for an OpenAI-compatible transcription server.                                                                                                                   |
-| `POSTDOT_ASSISTANT_TRANSCRIPTION_MODEL`    | Initial transcription model ID.                                                                                                                                          |
-| `POSTDOT_ASSISTANT_TRANSCRIPTION_API_KEY`  | Initial transcription key.                                                                                                                                               |
-| `POSTDOT_ASSISTANT_DIRECTORY`              | Conversation file directory; defaults to `assistant` beside the database.                                                                                                |
-| `POSTDOT_ASSISTANT_INTERNAL_URL`           | This server's private origin for PostgreSQL and S3 conversation relay.                                                                                                   |
+| Variable                                   | Purpose                                                                                                                                                                                              |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POSTDOT_ASSISTANT_PROVIDER`               | `openai-compatible`, `openai`, `anthropic`, `google`, `openrouter`, `opencode`, `opencode-go`, `mistral`, `meta`, `deepseek`, `groq`, `minimax`, `moonshotai`, `vercel-ai-gateway`, `xai`, or `zai`. |
+| `POSTDOT_ASSISTANT_BASE_URL`               | Server address for an OpenAI-compatible provider. When `POSTDOT_ASSISTANT_MODEL` is set and you omit the provider, Postdot infers `openai-compatible` from this address.                             |
+| `POSTDOT_ASSISTANT_MODEL`                  | Model ID to seed as the initial Assistant model. Set a provider or compatible server address with it.                                                                                                |
+| `POSTDOT_ASSISTANT_API_KEY`                | Initial provider key.                                                                                                                                                                                |
+| `POSTDOT_ASSISTANT_CONTEXT_WINDOW`         | Initial model context size in tokens; minimum 4,000.                                                                                                                                                 |
+| `POSTDOT_ASSISTANT_TRANSCRIPTION_PROVIDER` | `openai` or `openai-compatible`.                                                                                                                                                                     |
+| `POSTDOT_ASSISTANT_TRANSCRIPTION_BASE_URL` | Address for an OpenAI-compatible transcription server.                                                                                                                                               |
+| `POSTDOT_ASSISTANT_TRANSCRIPTION_MODEL`    | Initial transcription model ID.                                                                                                                                                                      |
+| `POSTDOT_ASSISTANT_TRANSCRIPTION_API_KEY`  | Initial transcription key.                                                                                                                                                                           |
+| `POSTDOT_ASSISTANT_DIRECTORY`              | Conversation file directory; defaults to `assistant` beside the database.                                                                                                                            |
+| `POSTDOT_ASSISTANT_INTERNAL_URL`           | This server's private origin for PostgreSQL and S3 conversation relay.                                                                                                                               |
 
 Dictation's maximum recording length defaults to 120 seconds and can be changed in Assistant
 settings. The deployment does not seed this limit. For web search variables, see the

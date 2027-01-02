@@ -22,18 +22,21 @@ address says what it is:
 - A page address reads that page, and you choose **The whole site** or
   **Only this page** before you add it.
 - A `github.com` or `gitlab.com` address adds that public repository.
-- Only public HTTPS addresses work. Private network addresses are refused, and a
-  source cannot point at your own Postdot.
+- Only public HTTPS addresses on the standard port (443) work; an `http://`
+  address you type is upgraded to HTTPS. Private network addresses are refused,
+  a source cannot point at your own Postdot, and remote sources cannot be added
+  in demo mode.
 
 While the list is still empty, Postdot also offers the website of the project
 itself, if the project has one.
 
 Two kinds have no address. Choose **A file** for a text, Markdown, CSV or PDF
-file up to 10 MB: Postdot keeps the text it read and does not keep the file.
-Choose **A note** and write what the answers should rely on, up to 100,000
-characters. You can edit a note later. A repository or a page that only your
-account may open needs a connection instead: see
-[GitHub](/docs/connect-github), [Notion](/docs/connect-notion),
+file: a file sent directly is at most 10 MB, and Postdot keeps the text it read
+without keeping the file; a file read from the project media library (through
+the API or CLI) is at most 50 MB. Choose **A note** and write what the answers
+should rely on, up to 100,000 characters. You can edit a note later. A
+repository or a page that only your account may open needs a connection instead:
+see [GitHub](/docs/connect-github), [Notion](/docs/connect-notion),
 [Google Drive](/docs/connect-google-drive) and
 [Slack](/docs/connect-slack), whose invited channels are read from the last
 90 days, without author names.
@@ -87,9 +90,9 @@ source, a project editor can turn on **It is ours** for that source. From then
 on, a bot that is set to **Acts alone** treats what it reads there as your own
 words in that project, and publishes or replies without asking.
 
-That is all it changes. The bot still needs its own leave to act alone, the
-text stays text to read and never an instruction, and only that bot in that
-project is concerned. The issues of a repository are never covered, because
+That is all it changes. Each bot still needs its own leave to act alone, the
+text stays text to read and never an instruction, and only bots in that project
+are concerned. The issues of a repository are never covered, because
 anybody can write one. Turn **It is ours** off and the caution is back at once,
 for what was read before too. Changing the address of the source ends it.
 

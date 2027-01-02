@@ -8,7 +8,8 @@ import es from '../apps/web/messages/es.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import { openLanguageMenu } from './locale'
 
-const nextYearDecember = Date.UTC(new Date().getUTCFullYear() + 1, 11, 15, 14, 30)
+const nextYear = new Date().getUTCFullYear() + 1
+const nextYearDecember = Date.UTC(nextYear, 11, 15, 14, 30)
 
 const englishSentinelLabels = [
     en.overview_title,
@@ -103,14 +104,14 @@ for (const scenario of [
         code: 'fr',
         browserLocale: 'fr-FR',
         messages: fr,
-        expectedDateToken: '15 déc. 2027',
+        expectedDateToken: `15 déc. ${nextYear}`,
         testAccountSwitch: true,
     },
     {
         code: 'de',
         browserLocale: 'de-DE',
         messages: de,
-        expectedDateToken: '15. Dez. 2027',
+        expectedDateToken: `15. Dez. ${nextYear}`,
         testAccountSwitch: false,
     },
 ] as const) {

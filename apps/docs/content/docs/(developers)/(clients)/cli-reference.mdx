@@ -1073,11 +1073,14 @@ creates the imported project.
 
 ### What a project reads and its service connections
 
-`postdot sources list|add|get|rename|refresh|remove|restore|ours` manages what a project
+`postdot sources list|add|get|read|rename|refresh|remove|restore|ours` manages what a project
 reads. `sources add` takes an address, `--file <path>` for a text, Markdown, CSV or PDF
-file, or `--kind note --text <text>`. Without `--kind`, the address says whether it is a
-whole website, one page or a public repository. `sources ours [--off]` says that your
-team writes everything in a source. See [What a project reads](/docs/sources).
+file (up to 10 MB), `--kind file --media-asset <id>` for a file from the project media
+library (up to 50 MB), or `--kind note --text <text>`. Without `--kind`, the address says
+whether it is a whole website, one page or a public repository. `sources read --source <id>
+--document <id>` prints the stored text of one document in a source. `sources ours [--off]`
+says that your team writes everything in a source (for API keys, this requires
+`automation:write`). See [What a project reads](/docs/sources).
 
 The service groups read repositories, pages or files through a connection that every
 member and bot of the project may read. Listing needs `project:read`. Browsing,
@@ -1109,9 +1112,9 @@ postdot slack remove CONNECTION_ID --project "$PROJECT_ID"
 ```
 
 `connect` accepts `--token` or `--token-stdin` for GitHub, Notion and Slack. Slack takes
-a token only. `--connection <id>` reconnects in place. Without a token, GitHub and Notion
-`connect` print the address to open in the browser signed in with the same session, or,
-for GitHub, the device code to enter. Listing Slack channels and adding one use your
+a token only. `--connection <id>` reconnects in place. Without a token, GitHub, Notion and
+Google Drive `connect` print the address to open in the browser signed in with the same
+session, or, for GitHub, the device code to enter. Listing Slack channels and adding one use your
 profile or key, like listing and removing. Remove the access at the service too. See
 [Connect GitHub](/docs/connect-github), [Connect Notion](/docs/connect-notion),
 [Connect Google Drive](/docs/connect-google-drive) and
@@ -1141,7 +1144,8 @@ switch or a spent budget answers 429 and is recorded in `runs`.
 Installation administrators read this month's assistant token usage and image generation
 count with `postdot settings assistant usage`. `postdot settings assistant budgets set --confirm`
 saves the caps: `--monthly-installation-cap <tokens|none>`, `--monthly-user-cap <tokens|none>`,
-`--per-run-cap <tokens|none>` and `--monthly-image-cap <count|none>` (`none` means unlimited),
+`--per-run-cap <tokens|none>`, `--monthly-image-cap <count|none>` (`none` means unlimited),
+and `--bots-per-person <count>` (from 1 to 50),
 plus `--pause-automations` or `--resume-automations` for the automations kill switch. New turns
 are refused once a monthly token cap is reached; reaching the image cap refuses a new image
 generation before any provider spend.
@@ -1223,21 +1227,22 @@ CLI; see [Operations](/docs/operations#reset-two-factor-authentication-for-an-ac
 
 ## Project and publication operations
 
-| Command group                  | Available actions                                                                                                                                                                                                                      |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `instance`                     | Check `health`, `readiness`, `recovery-status`, and `version`. Inspect pending `retirements` with an API key.                                                                                                                          |
-| `search`, `categories`, `tags` | Find project content and visible people (`--kind person` or `content`), manage installation categories, and manage project tags.                                                                                                       |
-| `projects`                     | Create projects, set time zones or categories, and manage members, invitations, user grants, and team grants.                                                                                                                          |
-| `workspaces`                   | Manage workspace members, teams, invitations, and shared channels.                                                                                                                                                                     |
-| `publishers`                   | Connect DEV Community, Discord, Telegram, a custom HTTP endpoint, Discourse, Ghost, Hashnode, Matrix, Micropub, Misskey, Pixelfed, Slack, Threads, or WordPress. Supply credentials through the command's `-file` or `-stdin` options. |
-| `sources`                      | List, add, inspect, rename, refresh, remove, restore, and mark as yours the sources a project reads.                                                                                                                                   |
-| `github`                       | Connect a GitHub.com repository connection, list its repositories, share them with the project, and remove the connection.                                                                                                             |
-| `notion`                       | Connect a Notion connection, find pages by title, share pages with the project, and remove the connection.                                                                                                                             |
-| `google-drive`                 | Connect a Google Drive connection, list the files from your last visit, share files with the project, and remove the connection.                                                                                                       |
-| `slack`                        | Connect a Slack reading bot by token, list the channels it belongs to, share channels with the project, and remove the connection.                                                                                                     |
-| `posts`                        | Inspect sources, save source content, and add destination drafts.                                                                                                                                                                      |
-| `publications`                 | Manage approvals, tags and first comments, inspect adoption options, rebase drafts, and confirm destinations.                                                                                                                          |
-| `analytics`                    | Read project metrics, read current or historical Bluesky, DEV Community, Mastodon, Facebook, Instagram, X and LinkedIn metrics, and request collection.                                                                                |
+| Command group                  | Available actions                                                                                                                                                                                                                                 |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `instance`                     | Check `health`, `readiness`, `recovery-status`, and `version`. Inspect pending `retirements` with an API key.                                                                                                                                     |
+| `search`, `categories`, `tags` | Find project content and visible people (`--kind person` or `content`), manage installation categories, and manage project tags.                                                                                                                  |
+| `projects`                     | Create projects, set time zones or categories, manage `methods` (`list\|add\|edit\|remove`), and manage members, invitations, user grants, and team grants.                                                                                       |
+| `bots`                         | List, create, show, edit, pause, resume, and remove your bots, and manage their cards, memory, permissions, wakeups, messages, and answers.                                                                                                       |
+| `workspaces`                   | Manage workspace members, teams, invitations, and shared channels.                                                                                                                                                                                |
+| `publishers`                   | Connect daily.dev, DEV Community, Discord, Telegram, a custom HTTP endpoint, Discourse, Ghost, Hashnode, Matrix, Micropub, Misskey, Pixelfed, Slack, Threads, or WordPress. Supply credentials through the command's `-file` or `-stdin` options. |
+| `sources`                      | List, add, inspect, read, rename, refresh, remove, restore, and mark as yours the sources a project reads.                                                                                                                                        |
+| `github`                       | Connect a GitHub.com repository connection, list its repositories, share them with the project, and remove the connection.                                                                                                                        |
+| `notion`                       | Connect a Notion connection, find pages by title, share pages with the project, and remove the connection.                                                                                                                                        |
+| `google-drive`                 | Connect a Google Drive connection, list the files from your last visit, share files with the project, and remove the connection.                                                                                                                  |
+| `slack`                        | Connect a Slack reading bot by token, list the channels it belongs to, share channels with the project, and remove the connection.                                                                                                                |
+| `posts`                        | Inspect sources, save source content, and add destination drafts.                                                                                                                                                                                 |
+| `publications`                 | Manage approvals, tags and first comments, inspect adoption options, rebase drafts, and confirm destinations.                                                                                                                                     |
+| `analytics`                    | Read project metrics, read current or historical Bluesky, daily.dev, DEV Community, Mastodon, Facebook, Instagram, X and LinkedIn metrics, and request collection.                                                                                |
 
 Use `--help` after the command for its flags and required confirmation. The
 server validates permissions, revision checks, and delivery timing. After

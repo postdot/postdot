@@ -23,9 +23,9 @@ create it once, and it serves every project. The client secret stays on
 your Postdot server, encrypted. The Assistant never sees it.
 
 An installation administrator prepares it. When it is missing, the Google
-Drive panel shows the three steps below, with the address Google must return
-people to. Editors who are not administrators see that Google Drive needs a
-one-time setup on this installation.
+Drive panel shows four steps, with the address Google must return people to.
+Editors who are not administrators see that Google Drive needs a one-time setup
+on this installation.
 
 1. Choose **Turn on three Google services**. In
    [Google Cloud](https://console.cloud.google.com/), open the Google Drive
@@ -36,15 +36,16 @@ one-time setup on this installation.
    choose **Get Started** if prompted. Enter an app name and a user support
    email. Choose **Internal** when everyone who connects shares your Google
    Workspace organization, and **External** otherwise. Add contact information,
-   accept the Google API Services User Data Policy, and choose **Create**. For
-   an external app, add the editors' Google addresses under **Audience → Test
-   users → Add users**.
+   accept the Google API Services User Data Policy, and choose **Create**.
 3. Still in the consent setup, open **Data Access → Add or Remove Scopes** and
    select only `https://www.googleapis.com/auth/drive.file`. Choose **Update**
    and **Save**.
-4. Publish the application: **Audience → Publish app**, so it moves to **In
-   production**. In test mode, Google ends the access every week, seven days
-   after each consent. Each editor then reconnects, and the files stay.
+4. For an external app in test mode, add each Google account that will connect
+   under **Audience → Test users → Add users** (the panel shows this as its
+   third step). To stop Google from ending access every week, seven days after
+   each consent, publish the application under **Audience → Publish app** so it
+   moves to **In production**. In test mode, each editor reconnects every week,
+   and the files stay.
 5. Choose **Create a client**. In
    [Google Auth platform → Clients](https://console.cloud.google.com/auth/clients/create),
    choose **Create Client**, application type **Web application**, a name, and
@@ -63,9 +64,10 @@ homepage and a privacy policy for the application.
 Google returns people to the exact address Studio shows. It must use a real
 domain name over HTTPS, with scheme, host, port and path taken as written.
 `localhost` and loopback addresses over HTTP work only on the same machine.
-Plain HTTP on your network, raw IP addresses, one-word names and `.local`
-names are refused. When your address cannot work, Studio says that Google
-needs Postdot to have an https address with a domain name, and names yours.
+Studio checks the host and refuses raw IP addresses, one-word names and
+`.local` names, saying that Google needs Postdot to have an https address with
+a domain name. Plain HTTP on a real domain passes Studio's check and is refused
+by Google later.
 
 ## What drive.file allows
 
@@ -87,15 +89,16 @@ with. Approve the consent, choose up to 25 files in the picker, and come back
 to Studio. Studio says **Choose your files on Google, in the other tab.**
 while it waits.
 
-The files from your last visit are listed under **Add the files that are
-about** the project. Choose **Add** beside a file, or **Add all**. Choose
-**Choose other files** to pick again. Only the person who connected Google
-Drive can choose its files. A file that is no longer at Google stays in the
-list, named **No longer there**, and cannot be added.
+The files from your last visit appear in the panel, which notes that files you
+choose on Google are added to the project when you come back. Choose **Add**
+beside a file, or **Add all**. Choose **Choose other files** to pick again.
+Only the person who connected Google Drive can choose its files. A file that is
+no longer at Google stays in the list, named **No longer there**, and cannot be
+added.
 
 Docs and Slides are read as text. Sheets gives the values shown on each tab,
 including hidden sheets. Text, Markdown, CSV and PDF files are read as files.
-One file is at most 10 MB. Folders and shortcut files are not read.
+One file is at most 50 MB. Folders and shortcut files are not read.
 
 Added files read again every day, like other sources. A file that disappears
 fails on its own.
