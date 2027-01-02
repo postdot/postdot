@@ -62,15 +62,15 @@ import {
     type LineRange,
 } from '@/components/dots/dot-line-window'
 import { RemoveDot } from '@/components/dots/dot-remove'
+import { DotMissing, useDotProjects } from '@/components/dots/dot-shared'
 import { useFoundWords } from '@/components/dots/found-words'
 import { useDotConversation, useOnline } from '@/components/dots/use-dot-conversation'
-import { EmptyState } from '@/components/empty-state'
 import { VersionsLeftAnswers } from '@/components/post-versions'
 import { SourcePagesLine } from '@/components/sources/source-pages'
 import { api } from '@/lib/api'
 import { assistantActionLabel } from '@/lib/assistant-action-labels'
 import { assistantProjectPath } from '@/lib/assistant-block-navigation'
-import { useDashboardGlobal, useIsLabsFeatureEnabled } from '@/lib/dashboard-context'
+import { useIsLabsFeatureEnabled } from '@/lib/dashboard-context'
 import { readDashboardScope } from '@/lib/dashboard-scope'
 import { formatViewerDateTime, getBrowserTimeZone } from '@/lib/date-time'
 import {
@@ -80,7 +80,6 @@ import {
     dotRequest,
     DotRequestError,
     dotsKey,
-    newBotLabel,
     readLinesAround,
     sameCause,
     shownLines,
@@ -99,15 +98,6 @@ import { createDateTimeFormatter, formatList } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { getModifierKey } from '@/lib/shortcuts'
 import * as m from '@/paraglide/messages.js'
-
-/** The projects the dot takes care of, among those the person can open. */
-export function useDotProjects(dot: Dot | undefined) {
-    const { projects } = useDashboardGlobal()
-    if (dot === undefined) return []
-    return dot.projects === 'all'
-        ? projects
-        : projects.filter(project => dot.projects.includes(project.id))
-}
 
 export function DotConversationPage({
     dotId,
@@ -138,33 +128,6 @@ export function DotConversationPage({
             </p>
         )
     return <DotMissing failed={list.isError} onRetry={() => void list.refetch()} />
-}
-
-/** The dot was removed, belongs to somebody else, or could not be read. */
-export function DotMissing({
-    failed,
-    onRetry,
-}: {
-    readonly failed: boolean
-    readonly onRetry: () => void
-}) {
-    return (
-        <div className="flex h-full items-center justify-center">
-            <EmptyState
-                titleLevel={1}
-                title={failed ? m.common_error_title() : m.dot_missing_title()}
-                action={
-                    failed ? (
-                        <Button onClick={onRetry}>{m.common_retry()}</Button>
-                    ) : (
-                        <Link to="/dashboard/bots/new" className={buttonVariants()}>
-                            {newBotLabel()}
-                        </Link>
-                    )
-                }
-            />
-        </div>
-    )
 }
 
 const causeIcons: Readonly<Record<DotCauseKind, typeof ClockCircleIcon>> = {

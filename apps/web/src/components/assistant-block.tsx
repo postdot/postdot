@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 
 import { AssistantChoices } from '@/components/assistant-choices'
+import { AssistantOpenButton } from '@/components/assistant-open-button'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { ApplyToComposerButton } from '@/components/composer-assistant-actions'
 import { ConnectCard } from '@/components/connect-card'
@@ -472,29 +473,6 @@ function BlockContent({
                 />
             </div>
         </>
-    )
-}
-
-export function AssistantOpenButton({
-    href,
-    showAll,
-}: {
-    readonly href: string
-    readonly showAll?: boolean
-}) {
-    const workspace = useAssistantWorkspace()
-    return (
-        <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            onClick={() => void workspace.openBeside(href)}>
-            {showAll
-                ? m.assistant_show_all_queue()
-                : workspace.mobile
-                  ? m.assistant_open_page()
-                  : m.assistant_open_beside()}
-        </Button>
     )
 }
 

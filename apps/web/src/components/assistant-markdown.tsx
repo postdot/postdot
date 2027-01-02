@@ -2,11 +2,11 @@ import { pageOfLink, type SourcePage } from '@postdot/core'
 import { createContext, use, type ComponentProps } from 'react'
 import Markdown, { type AllowElement, type Components, type ExtraProps } from 'react-markdown'
 
-import { AssistantOpenButton } from '@/components/assistant-block'
 import {
     AssistantMarkdownLink,
     assistantMarkdownOptions,
 } from '@/components/assistant-markdown-link'
+import { AssistantOpenButton } from '@/components/assistant-open-button'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { sourcePageHref } from '@/lib/assistant-block-navigation'
 import { linkStudioPaths, studioAnswerLink } from '@/lib/assistant-layout'

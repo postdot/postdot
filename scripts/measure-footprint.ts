@@ -4,15 +4,18 @@ import { dirname, join } from 'node:path'
 
 const API_ARTIFACT_BUDGET_BYTES = 15 * 1024 * 1024
 const WEB_INITIAL_JS_BUDGET_BYTES = 180 * 1024
-// Static-closure gzip budgets for the two list routes first-load measurement
-// flagged as carrying the provider registry. The registry chunk alone is
-// about 100 KiB gzip, far above the headroom these budgets leave.
-// The queue budget includes +210 B of measured Motion runtime cost (gzip,
-// sheet drag imports in the app shell closure, feat/studio-motion; measured
-// against origin/main with the full branch applied: queue closure 430234 B
-// on the branch vs 430024 B on the base).
+// Static-closure gzip budgets for routes that must stay decoupled from the
+// provider registry (~100 KiB gzip) and heavy conversation/composer bundles:
+// - queue: includes +210 B of measured Motion runtime cost (430,234 B vs 430,024 B on base).
+// - overview: project overview route.
+// - botAbout: measured 1,000.4 KiB -> 419.4 KiB (429,411 B) after decoupling DotMissing/useDotProjects;
+//   440 KiB leaves ~4.7% headroom while catching any re-import of the conversation bundle.
+// - projectBots: measured 684.7 KiB -> 448.1 KiB (458,874 B) after decoupling AssistantOpenButton;
+//   470 KiB leaves ~4.7% headroom while catching any re-import of the provider registry.
 const WEB_QUEUE_JS_BUDGET_BYTES = 420 * 1024 + 210
 const WEB_OVERVIEW_JS_BUDGET_BYTES = 400 * 1024
+const WEB_BOT_ABOUT_JS_BUDGET_BYTES = 440 * 1024
+const WEB_PROJECT_BOTS_JS_BUDGET_BYTES = 470 * 1024
 const PROVIDER_REGISTRY_MINIMUM_BYTES = 100 * 1024
 const IDLE_RSS_TARGET_KIB = 150 * 1024
 const IDLE_RSS_HARD_CEILING_KIB = 250 * 1024
@@ -228,15 +231,27 @@ async function measureWebInitialJavaScript() {
         overview: Object.keys(manifest).find(key =>
             key.startsWith('src/routes/dashboard/projects/$projectId/overview.tsx?')
         ),
+        botAbout: Object.keys(manifest).find(key =>
+            key.startsWith('src/routes/dashboard/bots/$dotId.about.tsx?')
+        ),
+        projectBots: Object.keys(manifest).find(key =>
+            key.startsWith('src/routes/dashboard/projects/$projectId/bots.tsx?')
+        ),
     }
 
-    if (!applicationEntry || !routeEntries.login || !routeEntries.queue || !routeEntries.overview) {
-        throw new Error('Could not resolve the application and route entries')
+    const missingEntries = [
+        ...(!applicationEntry ? ['applicationEntry'] : []),
+        ...Object.entries(routeEntries)
+            .filter(([, value]) => !value)
+            .map(([name]) => name),
+    ]
+    if (missingEntries.length > 0) {
+        throw new Error(`Could not resolve manifest entries: ${missingEntries.join(', ')}`)
     }
 
-    const login = await measureWebRoute(manifest, applicationEntry, routeEntries.login)
+    const login = await measureWebRoute(manifest, applicationEntry!, routeEntries.login!)
     const routes = {} as Record<
-        'queue' | 'overview',
+        'queue' | 'overview' | 'botAbout' | 'projectBots',
         {
             files: string[]
             rawBytes: number
@@ -249,8 +264,10 @@ async function measureWebInitialJavaScript() {
     for (const [name, budgetGzipBytes] of [
         ['queue', WEB_QUEUE_JS_BUDGET_BYTES],
         ['overview', WEB_OVERVIEW_JS_BUDGET_BYTES],
+        ['botAbout', WEB_BOT_ABOUT_JS_BUDGET_BYTES],
+        ['projectBots', WEB_PROJECT_BOTS_JS_BUDGET_BYTES],
     ] as const) {
-        const measure = await measureWebRoute(manifest, applicationEntry, routeEntries[name]!)
+        const measure = await measureWebRoute(manifest, applicationEntry!, routeEntries[name]!)
         const includesProviderRegistry = measure.files.some(
             file =>
                 file.startsWith('assets/registry-') &&
@@ -279,8 +296,7 @@ if (Bun.argv.includes('--web-only')) {
     const web = await measureWebInitialJavaScript()
     const withinBudget =
         web.gzipBytes <= WEB_INITIAL_JS_BUDGET_BYTES &&
-        web.routes.queue.withinBudget &&
-        web.routes.overview.withinBudget
+        Object.values(web.routes).every(route => route.withinBudget)
     console.log(
         JSON.stringify(
             {
@@ -384,8 +400,7 @@ async function measureFullFootprint(temporaryDirectory: string) {
                 budgetGzipBytes: WEB_INITIAL_JS_BUDGET_BYTES,
                 withinBudget:
                     web.gzipBytes <= WEB_INITIAL_JS_BUDGET_BYTES &&
-                    web.routes.queue.withinBudget &&
-                    web.routes.overview.withinBudget,
+                    Object.values(web.routes).every(route => route.withinBudget),
             },
             coldStartToHealthy: {
                 samplesMilliseconds: startupSamples,
