@@ -44,6 +44,7 @@ export type ProjectRealtimeSignal =
     | { readonly kind: 'resync-required'; readonly reason: string }
     | { readonly kind: 'access-revoked' }
     | { readonly kind: 'access-changed' }
+    | { readonly kind: 'stream-error' }
 
 export type ProjectRealtimeStatus = 'connected' | 'disconnected'
 
@@ -142,7 +143,10 @@ export class BrowserProjectRealtimeEventSource implements ProjectRealtimeEventSo
             { withCredentials: true }
         )
         this.eventSource.addEventListener('open', () => this.setStatus('connected'))
-        this.eventSource.addEventListener('error', () => this.setStatus('disconnected'))
+        this.eventSource.addEventListener('error', () => {
+            this.setStatus('disconnected')
+            for (const listener of this.listeners) listener({ kind: 'stream-error' })
+        })
         this.eventSource.addEventListener('project.update', event => {
             const parsed = parseProjectRealtimeEvent(event.data, this.projectId)
             if (parsed === null) return
@@ -537,6 +541,7 @@ function ProjectRealtimeBridge({
         // Access given back restarts the stream: what was refused must be read again.
         let connectedBefore = restart > 0
         let wasDisconnected = false
+        let errorRecheckPending = false
         const refresh = createRealtimeRefreshQueue(
             async (key, { full, includePublicationEditors }) => {
                 if (stopped) return
@@ -651,6 +656,19 @@ function ProjectRealtimeBridge({
                     void refresh('notifications', true)
                     return
                 }
+                if (signal.kind === 'stream-error') {
+                    // A refused handshake (e.g. HTTP 403 after membership removal)
+                    // emits error without ever opening or delivering
+                    // project.access-revoked. Verify membership once per error
+                    // episode while the tab is visible; transient network errors
+                    // stay non-destructive because useProjectAccess only denies on
+                    // an explicit 403/404.
+                    if (!errorRecheckPending && document.visibilityState !== 'hidden') {
+                        errorRecheckPending = true
+                        notifyProjectAccessRevocation(projectId)
+                    }
+                    return
+                }
 
                 if (signal.event.type === 'project.media_previews.updated') {
                     for (const listener of mediaPreviewListeners.get(projectId) ?? []) listener()
@@ -687,6 +705,7 @@ function ProjectRealtimeBridge({
                     wasDisconnected = true
                     return
                 }
+                errorRecheckPending = false
                 void queryClient.invalidateQueries({
                     queryKey: projectQueryKeys.publicationEditors(projectId),
                 })
