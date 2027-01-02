@@ -9,7 +9,14 @@ import { MenuMark } from './MenuMark'
 import { SettingsRow } from './SettingsRow'
 
 /** The web preview has no menu of its own to borrow: it lists the same actions in a sheet. */
-export function Menu({ label, groups, disabled = false, style, children }: MenuProps) {
+export function Menu({
+    label,
+    groups,
+    disabled = false,
+    hold = false,
+    style,
+    children,
+}: MenuProps) {
     const { theme, rtl } = useApp()
     const [open, setOpen] = useState(false)
     const [submenuId, setSubmenuId] = useState<string | null>(null)
@@ -29,9 +36,11 @@ export function Menu({ label, groups, disabled = false, style, children }: MenuP
                 accessibilityRole="button"
                 accessibilityLabel={label}
                 disabled={disabled}
-                onPress={() => {
-                    setSubmenuId(null)
-                    setOpen(true)
+                {...{
+                    [hold ? 'onLongPress' : 'onPress']: () => {
+                        setSubmenuId(null)
+                        setOpen(true)
+                    },
                 }}
                 style={style}>
                 {children}

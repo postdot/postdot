@@ -478,3 +478,75 @@ body:has(
 [data-slot='event-calendar-time-grid'] {
     animation: postdot-panel-in var(--duration-normal) var(--ease-out-quart) both;
 }
+
+/* The face of a dot at work: its eyes look aside, come back, and blink. */
+:root {
+    --dot-ink: #1c1c1c;
+    --dot-ink-eye: #ffffff;
+}
+
+.dark {
+    --dot-ink: #f4f4f4;
+    --dot-ink-eye: #1c1c1c;
+}
+
+.dot-eyes {
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+[data-dot-working] .dot-eyes {
+    animation: dot-look 3.6s var(--ease-out-quart) infinite;
+}
+
+img[data-dot-working] {
+    animation: dot-breathe 2.4s ease-in-out infinite;
+}
+
+@keyframes dot-look {
+    0%,
+    18%,
+    100% {
+        transform: translateX(0);
+    }
+    24%,
+    44% {
+        transform: translateX(5px);
+    }
+    50%,
+    68% {
+        transform: translateX(-5px);
+    }
+    74%,
+    84% {
+        transform: translateX(0);
+    }
+    88% {
+        transform: scaleY(0.12);
+    }
+    92% {
+        transform: scaleY(1);
+    }
+}
+
+@keyframes dot-breathe {
+    50% {
+        opacity: 0.6;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-dot-working] .dot-eyes,
+    img[data-dot-working] {
+        animation: none;
+    }
+}
+
+/* The words looked for in a conversation: where the person is stands out among the others. */
+::highlight(postdot-found) {
+    background-color: color-mix(in oklab, var(--highlight) 35%, transparent);
+}
+::highlight(postdot-found-here) {
+    color: var(--highlight-foreground);
+    background-color: var(--highlight);
+}

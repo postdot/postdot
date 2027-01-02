@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 
 import { renderToStaticMarkup } from 'react-dom/server'
 
-import { GuidelineForm } from './project-guidelines-section'
+import { GuidelineForm } from './how-they-write'
 
 const channels = [
     { id: 'channel-1', name: 'Field Notes on Mastodon', profileId: 'mastodon', imageUrl: null },

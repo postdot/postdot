@@ -43,6 +43,7 @@ import type {
     Session,
     WorkspaceListItem,
 } from '@/lib/api'
+import { isDotsPath } from '@/lib/dots'
 import { isInExtensionPanel } from '@/lib/extension-panel'
 import { canUseFirstRunChecklist } from '@/lib/first-run-checklist'
 import { useLanguage } from '@/lib/i18n'
@@ -130,25 +131,29 @@ export function DashboardHeader({
             )}>
             <div className={cn('flex min-w-0 flex-1 items-center gap-2', compact && 'gap-1')}>
                 <SidebarTrigger label={menuLabel} size="icon" />
-                <DashboardProjectContext
-                    canCreateWorkspace={canCreateWorkspace}
-                    categories={categories}
-                    onCreateProject={onCreateProject}
-                    onCreateWorkspace={onCreateWorkspace}
-                    onProjectChange={onProjectChange}
-                    onProjectNameChange={onProjectNameChange}
-                    onProjectTimeZoneChange={onProjectTimeZoneChange}
-                    onWorkspaceChange={onWorkspaceChange}
-                    onWorkspaceNameChange={onWorkspaceNameChange}
-                    pending={pending}
-                    projectName={projectName}
-                    projectTimeZone={projectTimeZone}
-                    projects={projects}
-                    selectedProjectId={projectId}
-                    selectedWorkspaceId={workspaceId}
-                    workspaceName={workspaceName}
-                    workspaces={workspaces}
-                />
+                {/* A bot has its own projects, beside its name: another one up here would
+                    only look like the one it is asked about. */}
+                {isDotsPath(pathname) ? null : (
+                    <DashboardProjectContext
+                        canCreateWorkspace={canCreateWorkspace}
+                        categories={categories}
+                        onCreateProject={onCreateProject}
+                        onCreateWorkspace={onCreateWorkspace}
+                        onProjectChange={onProjectChange}
+                        onProjectNameChange={onProjectNameChange}
+                        onProjectTimeZoneChange={onProjectTimeZoneChange}
+                        onWorkspaceChange={onWorkspaceChange}
+                        onWorkspaceNameChange={onWorkspaceNameChange}
+                        pending={pending}
+                        projectName={projectName}
+                        projectTimeZone={projectTimeZone}
+                        projects={projects}
+                        selectedProjectId={projectId}
+                        selectedWorkspaceId={workspaceId}
+                        workspaceName={workspaceName}
+                        workspaces={workspaces}
+                    />
+                )}
             </div>
 
             <div className="flex shrink-0 items-center gap-1">

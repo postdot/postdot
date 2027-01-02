@@ -1,9 +1,4 @@
-import {
-    displayAssistantReferences,
-    type AssistantMemoryDecision,
-    type AssistantReference,
-} from '@postdot/core'
-import { detectAssistantSlashQuery } from '@postdot/core/assistant-commands'
+import { displayAssistantReferences, placesOf, type AssistantMemoryDecision } from '@postdot/core'
 import {
     applyStreamFrame,
     assistantFailureKind,
@@ -15,37 +10,39 @@ import {
     type TranscriptRow,
 } from '@postdot/core/assistant-conversation'
 import { modelLabel } from '@postdot/core/assistant-models'
+import type { BotChoice } from '@postdot/core/bots'
 import * as Clipboard from 'expo-clipboard'
 import { useRouter } from 'expo-router'
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react'
-import { FlatList, Pressable, ScrollView, Text, View, type TextInput } from 'react-native'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { FlatList, Pressable, ScrollView, Text, View } from 'react-native'
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { AssistantApproval } from '../components/assistant-approval'
 import { AssistantBlocks } from '../components/assistant-blocks'
 import { Composer } from '../components/assistant/Composer'
-import { CommandPanel, MentionPanel } from '../components/assistant/ComposerPanel'
 import { Gesture } from '../components/assistant/Gesture'
 import { HistoryDrawer } from '../components/assistant/HistoryDrawer'
 import { Markdown } from '../components/assistant/Markdown'
 import { MemoryApproval, memorySnapshot } from '../components/assistant/MemoryApproval'
 import { ModelPage, ModelPick } from '../components/assistant/ModelPage'
 import { PermissionLine } from '../components/assistant/PermissionLine'
+import { SourcePages } from '../components/assistant/SourcePages'
 import { AnswerStep, LiveStep, ReasoningStep, ToolStep } from '../components/assistant/Steps'
 import { UsageKey } from '../components/assistant/Usage'
-import { useDictation } from '../components/assistant/use-dictation'
+import { useMessageDraft } from '../components/assistant/use-message-draft'
+import { BotProposal } from '../components/bots/BotProposal'
+import { VersionsLeftAnswers } from '../components/bots/PostVersionsBlock'
 import { PostdotLogo } from '../components/brand/PostdotLogo'
 import { SolarIcon, type IconName } from '../components/Icon'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { showToast } from '../components/Toast'
-import { EmptyState, ErrorBanner, LoadingRow } from '../components/ui'
+import { EmptyState, ErrorBanner } from '../components/ui'
 import {
     isAuthenticationError,
     listProjectSharedConversations,
     MobileApiError,
     readInstallationAccess,
-    uploadPickedMedia,
 } from '../lib/api'
 import { tellBrowserBusy } from '../lib/assistant-at-work'
 import {
@@ -55,25 +52,19 @@ import {
     chatModel,
     createConversation,
     decideAction,
-    draftWithMentions,
-    editedAt,
     listConversations,
-    mentionQuery,
-    messageWith,
     readChatStatus,
     sendMessage,
     shouldClearChatDraft,
     stopAnswer,
     undoMemory,
-    withMention,
     type ChatSendSource,
     type ModelChoice,
 } from '../lib/assistant-chat'
 import { answerComposer, takeAssistantPrompt } from '../lib/assistant-handoff'
 import { streamConversation } from '../lib/assistant-stream'
+import { accountOf } from '../lib/connection'
 import { editImage, type OpenDesign } from '../lib/image-editing'
-import { pickedMediaFile } from '../lib/media-attachments'
-import { chooseFromPhone, takeWithCamera, type PhoneMedia } from '../lib/phone-media'
 import { invalidateProjectQueries, queryCache, queryKeys } from '../lib/query-cache'
 import { seedComposer } from '../lib/share'
 import { useApp } from '../lib/state'
@@ -81,7 +72,6 @@ import { studioKey } from '../lib/studio-messages'
 import { contentTextStyle } from '../lib/text-direction'
 import { circle, fontFor, RADIUS } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
-import { MediaLibraryPickerSheet } from './MediaScreen'
 
 const failureMessages = {
     key: studioKey('assistant_model_key_error'),
@@ -97,6 +87,10 @@ const failureMessages = {
     free: studioKey('assistant_settings_error_opencode_free'),
     unknown: studioKey('assistant_failure'),
 }
+
+/** The bot an action would create, for the card that shows it. */
+const botProposal = ({ snapshot }: PanelState['approvals'][number]) =>
+    snapshot !== undefined && 'bot' in snapshot ? (snapshot.bot ?? null) : null
 
 const RETRY_MS = 1500
 const NOTHING: readonly never[] = []
@@ -200,16 +194,6 @@ export function AssistantChatScreen({
     const { say, t, theme, locale, client, connection, projectId, projects, expireSession } = app
     const router = useRouter()
     const [conversationId, setConversationId] = useState<string | null>(initialConversationId)
-    const [draft, setDraft] = useState('')
-    const [attached, setAttached] = useState<readonly AssistantReference[]>([])
-    const [mentions, setMentions] = useState<readonly AssistantReference[]>([])
-    const field = useRef<ComponentRef<typeof TextInput>>(null)
-    const cursor = useRef(0)
-    // The words as last typed: the cursor is told between two renders.
-    const words = useRef('')
-    // Set for the one render that moves the cursor: the person moves it the rest of the time.
-    const [moveTo, setMoveTo] = useState<number | null>(null)
-    const [mention, setMention] = useState<string | null>(null)
     const [sending, setSending] = useState(false)
     const [asked, setAsked] = useState<{ readonly text: string; readonly at: number } | null>(null)
     const [stopping, setStopping] = useState(false)
@@ -218,8 +202,7 @@ export function AssistantChatScreen({
     const [problem, setProblem] = useState<string | null>(null)
     const [choice, setChoice] = useState<ModelChoice | null>(null)
     const [drawer, setDrawer] = useState(false)
-    const [sheet, setSheet] = useState<'model' | 'library' | null>(null)
-    const [uploading, setUploading] = useState(false)
+    const [sheet, setSheet] = useState<'model' | null>(null)
     const openDrawer = useCallback(() => setDrawer(true), [])
     const closeDrawer = useCallback(() => setDrawer(false), [])
     const [deciding, setDeciding] = useState<string | null>(null)
@@ -273,6 +256,11 @@ export function AssistantChatScreen({
     const title = conversation?.title || t('assistant_title')
 
     // The question shows at once, and leaves when the server shows it too.
+    const places = placesOf(
+        state.entries,
+        entry => ({ block: entry.block ?? null, theirs: entry.role === 'user' }),
+        `${state.entries.length} ${state.running}`
+    )
     const lastQuestion = [...state.entries].reverse().find(({ role }) => role === 'user')?.text
     const waiting = asked !== null && lastQuestion !== asked.text
     const working = isAssistantWorking(state, waiting)
@@ -338,28 +326,14 @@ export function AssistantChatScreen({
         [expireSession, say]
     )
 
-    // The key that ends a recording becomes the one that sends: a second tap on it would send
-    // words nobody has read yet.
-    const dictatedAt = useRef(0)
-    const dictation = useDictation({
-        connection,
-        maxSeconds: status.data?.transcription?.maxSeconds ?? 60,
-        onText: text => {
-            const said = words.current.trimEnd()
-            words.current = said === '' ? text : `${said} ${text}`
-            cursor.current = words.current.length
-            setDraft(words.current)
-            dictatedAt.current = Date.now()
-        },
-        onProblem: kind =>
-            setProblem(
-                kind === 'refused'
-                    ? say('assistant_microphone_refused')
-                    : kind === 'silent'
-                      ? say('assistant_dictation_no_speech')
-                      : say('assistant_dictation_failed')
-            ),
+    const message = useMessageDraft({
+        projectId,
+        transcription: status.data?.transcription,
+        onProblem: setProblem,
+        draftAccount: connection !== null ? accountOf(connection) : undefined,
+        draftConversation: `assistant:${conversationId ?? 'new'}`,
     })
+    const { draft, words, written, uploading, write } = message
 
     // A result of the search opens on the words that were found.
     useEffect(() => {
@@ -370,26 +344,28 @@ export function AssistantChatScreen({
         list.current?.scrollToIndex({ index, viewPosition: 0.1, animated: false })
     }, [rows, target])
 
-    const open = useCallback((id: string | null, messageId?: string) => {
-        setConversationId(id)
-        setDrawer(false)
-        setProblem(null)
-        setAsked(null)
-        setChoice(null)
-        setAttached([])
-        setMentions([])
-        setTarget(messageId ?? null)
-        atEnd.current = messageId === undefined
-    }, [])
+    const { dropNames } = message
+    const open = useCallback(
+        (id: string | null, messageId?: string) => {
+            setConversationId(id)
+            setDrawer(false)
+            setProblem(null)
+            setAsked(null)
+            setChoice(null)
+            dropNames()
+            setTarget(messageId ?? null)
+            atEnd.current = messageId === undefined
+        },
+        [dropNames]
+    )
 
+    const { fill } = message
     // A draft handed over by the composer waits in the field: the person reads it, then sends it.
     useEffect(() => {
         const prompt = takeAssistantPrompt()
         if (prompt === null) return
-        words.current = prompt
-        cursor.current = prompt.length
-        setDraft(prompt)
-    }, [])
+        fill(prompt)
+    }, [fill])
 
     useEffect(() => {
         if (initialConversationId === null) return
@@ -429,10 +405,7 @@ export function AssistantChatScreen({
                 ...(designId === undefined ? {} : { designId }),
             })
             if (shouldClearChatDraft(source, draft, words.current)) {
-                setDraft('')
-                words.current = ''
-                setAttached([])
-                setMentions([])
+                message.clear()
             }
             queryCache.invalidate(queryKeys.chats())
         } catch (caught) {
@@ -455,13 +428,14 @@ export function AssistantChatScreen({
         callId: string,
         allow: boolean,
         edits?: AssistantMemoryDecision,
-        remember?: boolean
+        remember?: boolean,
+        bot?: BotChoice
     ) {
         if (connection === null || conversationId === null || deciding !== null) return
         setDeciding(callId)
         setUndecided(null)
         try {
-            await decideAction(connection, conversationId, callId, allow, edits, remember)
+            await decideAction(connection, conversationId, callId, allow, edits, remember, bot)
         } catch (caught) {
             if (isAuthenticationError(caught)) void expireSession()
             else setUndecided(callId)
@@ -495,54 +469,6 @@ export function AssistantChatScreen({
         }
     }
 
-    /** Writes for the person, and leaves the cursor where they go on. */
-    function write(text: string, at = text.length) {
-        setDraft(text)
-        words.current = text
-        cursor.current = at
-        setMoveTo(at)
-        setMention(mentionQuery(text, at))
-        // The field takes the keyboard once the sheet that asked is gone.
-        setTimeout(() => field.current?.focus(), 60)
-    }
-
-    function chooseMention(reference: AssistantReference) {
-        const next = withMention(draft, cursor.current, reference)
-        setMentions(now => [...now.filter(({ title }) => title !== reference.title), reference])
-        write(next.draft, next.cursor)
-        setMention(null)
-    }
-
-    const attach = (kind: AssistantReference['kind'], id: string, title: string) =>
-        setAttached(now =>
-            projectId === null || now.some(item => item.id === id)
-                ? now
-                : [...now, { kind, projectId, id, title }]
-        )
-
-    async function attachFromPhone(take: () => Promise<PhoneMedia>) {
-        setSheet(null)
-        if (client === null || connection === null || projectId === null) return
-        const taken = await take()
-        if (taken.kind === 'left') return
-        if (taken.kind !== 'chosen') return setProblem(t('media_upload_failed'))
-        setUploading(true)
-        try {
-            for (const asset of taken.assets) {
-                const file = pickedMediaFile(asset)
-                const { serverUrl, credentials } = connection
-                const id = await uploadPickedMedia(serverUrl, client, credentials, projectId, file)
-                attach('media', id, file.fileName)
-            }
-        } catch (caught) {
-            if (isAuthenticationError(caught)) void expireSession()
-            else setProblem(t('media_upload_failed'))
-        } finally {
-            setUploading(false)
-        }
-    }
-
-    const written = messageWith(attached, draftWithMentions(draft, mentions))
     // Beside a design there is no room for it.
     const hasBrowser =
         openDesign === undefined &&
@@ -565,7 +491,6 @@ export function AssistantChatScreen({
             pathname: '/assistant/browser',
             params: conversationId === null ? {} : { conversation: conversationId },
         })
-    const slash = detectAssistantSlashQuery(draft)
     const images = access.data?.enabledLabsFeatures.includes('assistant-media-generation') === true
     const projectLine = (id: string) => {
         const project = projects.find(item => item.id === id)
@@ -742,7 +667,16 @@ export function AssistantChatScreen({
                                             truncated={row.reasoningTruncated}
                                         />
                                     )
-                                if ('call' in row) return <ToolStep row={row} />
+                                if ('call' in row)
+                                    return (
+                                        <ToolStep
+                                            row={row}
+                                            project={
+                                                app.projects.find(({ id }) => id === app.projectId)
+                                                    ?.name
+                                            }
+                                        />
+                                    )
                                 const { entry } = row
                                 // The page beside the conversation shows it already.
                                 if (
@@ -776,11 +710,16 @@ export function AssistantChatScreen({
                                         {entry.text === '' || entry.block ? null : (
                                             <Markdown
                                                 text={displayAssistantReferences(entry.text)}
+                                                pages={row.pages}
                                             />
+                                        )}
+                                        {row.pages === undefined ? null : (
+                                            <SourcePages pages={row.pages} />
                                         )}
                                         {entry.block ? (
                                             <AssistantBlocks
                                                 blocks={[entry.block]}
+                                                place={places.of(state.entries.indexOf(entry))}
                                                 {...(working || gone || openChoice !== entry.id
                                                     ? {}
                                                     : {
@@ -789,6 +728,11 @@ export function AssistantChatScreen({
                                                                   choiceEntryId: entry.id,
                                                               }),
                                                       })}
+                                                onConnected={
+                                                    working || gone
+                                                        ? undefined
+                                                        : said => void send(said, 'retry')
+                                                }
                                                 onOpenPublication={app.openPublication}
                                                 onOpenPost={(project, postId) =>
                                                     router.push({
@@ -841,6 +785,15 @@ export function AssistantChatScreen({
                                             !stopped.current
                                         }
                                     />
+                                    {places.last === null || working || waiting ? null : (
+                                        <VersionsLeftAnswers
+                                            projectId={places.last.projectId}
+                                            versionsId={places.last.versionsId}
+                                            moved={state.entries.length}
+                                            disabled={working}
+                                            onAnswer={text => void send(text, 'retry')}
+                                        />
+                                    )}
                                     {/* Said before the message leaves: it would act in this project. */}
                                     {moves.next === undefined || working
                                         ? null
@@ -848,6 +801,31 @@ export function AssistantChatScreen({
                                     {state.approvals.map(approval => {
                                         const memory = memorySnapshot(approval)
                                         const { callId } = approval
+                                        const proposal = botProposal(approval)
+                                        if (proposal !== null)
+                                            return (
+                                                <View key={callId} style={{ gap: 8 }}>
+                                                    <BotProposal
+                                                        proposal={proposal}
+                                                        pending={deciding === callId}
+                                                        onCreate={bot =>
+                                                            void decide(
+                                                                callId,
+                                                                true,
+                                                                undefined,
+                                                                false,
+                                                                bot
+                                                            )
+                                                        }
+                                                        onRefuse={() => void decide(callId, false)}
+                                                    />
+                                                    {undecided === callId ? (
+                                                        <ErrorBanner
+                                                            message={say('dot_create_failed_label')}
+                                                        />
+                                                    ) : null}
+                                                </View>
+                                            )
                                         return memory === null ? (
                                             <AssistantApproval
                                                 key={callId}
@@ -1000,31 +978,9 @@ export function AssistantChatScreen({
                             )}
                         </View>
                     ) : null}
-                    {slash !== null ? (
-                        <CommandPanel
-                            query={slash}
-                            images={images}
-                            onChoose={command => write(command.prompt)}
-                        />
-                    ) : mention !== null ? (
-                        <MentionPanel query={mention} onChoose={chooseMention} />
-                    ) : null}
+                    {message.panel(images)}
                     <Composer
-                        inputRef={field}
-                        value={draft}
-                        mentions={mentions}
-                        cursor={moveTo}
-                        onCursor={at => {
-                            cursor.current = at
-                            setMoveTo(null)
-                            setMention(mentionQuery(words.current, at))
-                        }}
-                        onChangeText={text => {
-                            cursor.current = editedAt(words.current, text)
-                            words.current = text
-                            setDraft(text)
-                            setMention(mentionQuery(text, cursor.current))
-                        }}
+                        {...message.field}
                         usage={
                             state.usage !== undefined &&
                             (state.usage.total > 0 || state.usage.compactedAt !== null) ? (
@@ -1051,102 +1007,10 @@ export function AssistantChatScreen({
                         sending={sending}
                         stopping={stopping}
                         canSend={usable && written !== '' && !uploading && !gone}
-                        dictation={status.data?.transcription === undefined ? null : dictation}
-                        attachLabel={say('assistant_attach')}
-                        attach={[
-                            [
-                                {
-                                    id: 'camera',
-                                    icon: 'camera',
-                                    label: say('media_webcam_title'),
-                                    onPress: () => void attachFromPhone(takeWithCamera),
-                                },
-                                {
-                                    id: 'phone',
-                                    icon: 'upload',
-                                    label: t('media_add'),
-                                    onPress: () => void attachFromPhone(chooseFromPhone),
-                                },
-                                {
-                                    id: 'library',
-                                    icon: 'gallery',
-                                    label: say('assistant_attach_library'),
-                                    onPress: () => setSheet('library'),
-                                },
-                            ],
-                            [
-                                {
-                                    id: 'mention',
-                                    icon: 'mention',
-                                    label: say('assistant_attach_mention'),
-                                    onPress: () => {
-                                        const at = cursor.current
-                                        const lead = /(?:^|\s)$/u.test(draft.slice(0, at))
-                                            ? '@'
-                                            : ' @'
-                                        write(
-                                            draft.slice(0, at) + lead + draft.slice(at),
-                                            at + lead.length
-                                        )
-                                    },
-                                },
-                            ],
-                        ]}
                         onSend={() => {
-                            if (Date.now() - dictatedAt.current > 800) void send(written, 'draft')
+                            if (message.wasRead()) void send(written, 'draft')
                         }}
                         onStop={() => void stop()}
-                        attached={
-                            attached.length === 0 && !uploading ? null : (
-                                <ScrollView
-                                    horizontal
-                                    showsHorizontalScrollIndicator={false}
-                                    keyboardShouldPersistTaps="handled"
-                                    contentContainerStyle={{ gap: 6, padding: 4 }}>
-                                    {attached.map(item => (
-                                        <Pressable
-                                            key={item.id}
-                                            accessibilityRole="button"
-                                            accessibilityLabel={`${t('common_delete')}, ${item.title}`}
-                                            onPress={() =>
-                                                setAttached(now =>
-                                                    now.filter(({ id }) => id !== item.id)
-                                                )
-                                            }
-                                            style={{
-                                                maxWidth: 200,
-                                                height: 36,
-                                                flexDirection: 'row',
-                                                alignItems: 'center',
-                                                gap: 8,
-                                                paddingHorizontal: 10,
-                                                borderRadius: RADIUS,
-                                                backgroundColor: theme.recessed,
-                                            }}>
-                                            <SolarIcon
-                                                name={item.kind === 'media' ? 'gallery' : 'plug'}
-                                                color={theme.muted}
-                                                size={16}
-                                            />
-                                            <Text
-                                                numberOfLines={1}
-                                                style={{
-                                                    flexShrink: 1,
-                                                    color: theme.ink,
-                                                    fontFamily: fontFor(500, locale),
-                                                    fontSize: 13,
-                                                }}>
-                                                {item.title}
-                                            </Text>
-                                            <SolarIcon name="close" color={theme.muted} size={14} />
-                                        </Pressable>
-                                    ))}
-                                    {uploading ? (
-                                        <LoadingRow label={t('compose_uploading')} />
-                                    ) : null}
-                                </ScrollView>
-                            )
-                        }
                     />
                 </KeyboardAvoidingView>
 
@@ -1166,16 +1030,7 @@ export function AssistantChatScreen({
                         if (model !== null) void pick({ ...model, reasoningLevel })
                     }}
                 />
-                <MediaLibraryPickerSheet
-                    visible={sheet === 'library'}
-                    onClose={() => setSheet(null)}
-                    initialSelection={NOTHING}
-                    onConfirm={chosen => {
-                        for (const { assetId, fileName } of chosen)
-                            attach('media', assetId, fileName)
-                        setSheet(null)
-                    }}
-                />
+                {message.sheet}
             </SafeAreaView>
         </HistoryDrawer>
     )

@@ -28,6 +28,8 @@ const verbs: Readonly<Record<PersonRequest, string>> = {
     ].join('|'),
     plan: [
         'reschedule|postpone',
+        '(?:put|set) (?:it|them|this|that) (?:to|for|at|on)|make (?:it|them) (?:for|at|on)',
+        '(?:mets|mettez|passe|passez|cale|calez)-(?:le|la|les) (?:à|au|pour|en|le|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|demain)',
         'planifie|planifies|planifiez|planifier|programmer|programmez|replanifie|replanifier|déplace|déplaces|déplacez|déplacer|décale|décaler|décalez|reporte|reporter|avance-(?:le|la|les)',
         'plane|planen|einplanen|terminiere|terminieren|verschiebe|verschieben|verschieb',
         'prográmalo|prográmala|programe|programar|programarlo|planifica|planificar|mueve|muévelo|muévela|mover|moverlo|aplaza|aplazar|agendar',
@@ -49,7 +51,7 @@ const verbs: Readonly<Record<PersonRequest, string>> = {
     ].join('|'),
     remove: [
         'delete|remove|erase|trash|cancel|unschedule|archive|revoke',
-        'supprime|supprimes|supprimez|supprimer|efface|effacez|effacer|retire|retirez|retirer|annule|annules|annulez|annuler|archive-(?:le|la|les)|archiver|archivez|déprogramme|déprogrammer',
+        'supprime|supprimes|supprimez|supprimer|efface|effacez|effacer|retire|retirez|retirer|enlève|enlèves|enlevez|enlever|annule|annules|annulez|annuler|archive-(?:le|la|les)|archiver|archivez|déprogramme|déprogrammer',
         'lösche|löschen|lösch|entferne|entfernen|storniere|stornieren|abbrechen|archiviere|archivieren',
         'elimina|elimínalo|eliminar|borra|bórralo|borrar|quita|quitar|cancela|cancélalo|cancelar|archiva|archivar',
         'eliminalo|eliminare|cancella|cancellalo|cancellare|rimuovi|rimuovere|annulla|annullare|archivia|archiviare',
@@ -60,8 +62,8 @@ const verbs: Readonly<Record<PersonRequest, string>> = {
         'sil|silin|kaldır|iptal et|arşivle|hapus|batalkan|arsipkan|xóa|xoá|hủy|huỷ|lưu trữ',
     ].join('|'),
     change: [
-        'create|add|write|edit|modify|update|rename|replace|shorten|rewrite|correct|fix|translate|attach|duplicate|restore|assign|put|turn|prepare|draft (?:a|an|the|it|this)|make (?:a|an|it|this|the|me|them)|change (?:it|this|the|my|its)|copy (?:it|this|the)|tag (?:it|this|the|them)',
-        'crée|crées|créez|créer|ajoute|ajoutes|ajoutez|ajouter|écris|écrivez|écrire|modifie|modifiez|modifier|change|changez|changer|renomme|renommer|remplace|remplacez|remplacer|raccourcis|raccourcir|réécris|réécrire|corrige|corrigez|corriger|traduis|traduire|joins|joindre|duplique|dupliquer|restaure|restaurer|prépare|préparer|fais|faites|mets|mettre|rédige|rédiger',
+        'create|add|write|edit|modify|update|rename|replace|shorten|rewrite|correct|fix|translate|attach|duplicate|restore|assign|put|turn|refresh|re-?read|prepare|draft (?:a|an|the|it|this)|make (?:a|an|it|this|the|me|them)|change (?:it|this|the|my|its)|copy (?:it|this|the)|tag (?:it|this|the|them)',
+        "crée|crées|créez|créer|ajoute|ajoutes|ajoutez|ajouter|écris|écrivez|écrire|modifie|modifiez|modifier|change|changez|changer|renomme|renommer|remplace|remplacez|remplacer|raccourcis|raccourcir|réécris|réécrire|corrige|corrigez|corriger|traduis|traduire|joins|joindre|duplique|dupliquer|restaure|restaurer|relis|relire|relisez|rafraîchis|rafraîchir|rafraîchissez|actualise|actualiser|utilise|utiliser|utilisez|sers-?toi|sers-?t['’]en|servir|prends|prenez|prendre|prépare|préparer|fais|faites|mets|mettre|rédige|rédiger",
         'erstelle|erstellen|füge|hinzufügen|schreibe|schreib|schreiben|ändere|ändern|bearbeite|bearbeiten|benenne|umbenennen|ersetze|ersetzen|kürze|kürzen|korrigiere|korrigieren|übersetze|übersetzen|dupliziere|duplizieren|mach|mache',
         'crea|crear|añade|añadir|agrega|agregar|escribe|escribir|edita|editar|cambia|cambiar|renombra|reemplaza|acorta|acortar|corrige|corregir|traduce|traducir|adjunta|duplica|duplicar|restaura|haz',
         'creare|aggiungi|aggiungere|scrivi|scrivere|modifica|modificare|cambiare|rinomina|sostituisci|accorcia|accorciare|correggi|correggere|traduci|tradurre|allega|duplicare|ripristina|fai|prepara',
@@ -155,8 +157,73 @@ export function personWords(message: string): string {
         .replace(/^[ \t]*>.*$/gmu, ' ')
         .replace(/```[\s\S]*?(?:```|$)|`[^`\n]*`/gu, ' ')
         .replace(/@\[[^\]\n]*\]\([^)\n]*\)/gu, ' … ')
+        .replace(/!?\[[^\]]*\]\([^)\s]*(?:\s+["'][^"']*["'])?\)/gu, ' … ')
+        .replace(/\[[^\]]*\]\[[^\]]*\]/gu, ' … ')
         .replace(/\bhttps?:\/\/\S+/giu, ' … ')
         .replace(/“[^”]*”|«[^»]*»|„[^“”]*[“”]|"[^"\n]*"|「[^」]*」|『[^』]*』/gu, ' … ')
+}
+
+/**
+ * What a question of the Assistant offers to do ("Je le publie ?"), and whether it gives a time.
+ * Nobody gives an order there, so the word may stand anywhere.
+ */
+export function offeredActions(question: string): {
+    readonly offers: ReadonlySet<PersonRequest>
+    readonly later: boolean
+    readonly forbids: boolean
+} {
+    const words = personWords(question).normalize('NFC').replaceAll('\u200c', ' ')
+    const offers = new Set<PersonRequest>()
+    for (const { kind, verb, noun } of spelled)
+        if (
+            words.search(verb) >= 0 ||
+            forms[kind].test(words) ||
+            // "Shall I post it", and not "I wrote a post".
+            [...words.matchAll(noun)].some(({ index }) => {
+                const before = words.slice(0, index)
+                return linkBefore.test(before) || /(?<![\p{L}\p{N}])(?:i|we) $/iu.test(before)
+            })
+        )
+            offers.add(kind)
+    return { offers, later: later.test(words), forbids: negation.test(words) }
+}
+
+/** "Finally no, Friday": the no answers what came before, and forbids nothing in what follows. */
+const answersNo =
+    /^\s*(?:(?:actually|finally|finalement|en fait|oh|ah|euh)[\s,]+)*(?:no|non|nein|não|nee|nie|нет|hayır|tidak|không|لا|نه|نہیں)\s*[,،]\s*/iu
+
+/**
+ * A sentence up to the colon that introduces what follows. A colon inside a time
+ * ("at 9:05") or an address ("example.com:8080", "https://...") introduces nothing.
+ */
+const sentenceHead = (sentence: string): string => {
+    const digit = (char: string | undefined) => char !== undefined && char >= '0' && char <= '9'
+    for (let index = 0; index < sentence.length; index++) {
+        const char = sentence[index]
+        if (char !== ':' && char !== '：') continue
+        if (digit(sentence[index + 1])) {
+            let end = index + 1
+            while (digit(sentence[end])) end++
+            // A time ("9:05") or the port of an address ("example.com:8080/page").
+            if (digit(sentence[index - 1]) || sentence[end] === '/' || sentence[end] === undefined)
+                continue
+        }
+        if (sentence[index + 1] === '/' && sentence[index + 2] === '/') continue
+        if (sentence[index - 1] === '/') continue
+        return sentence.slice(0, index)
+    }
+    return sentence
+}
+
+/**
+ * The person's own words with what follows a colon in each sentence blanked, for publish,
+ * remove and reply: what follows a colon says what a page or a comment said.
+ */
+export function ownRequestWords(message: string): string {
+    return personWords(message)
+        .split(/([.!?;\n。！？؟।]+)/u)
+        .map(part => (/^[.!?;\n。！？؟।]+$/u.test(part) ? part : sentenceHead(part)))
+        .join('')
 }
 
 /** What the person asks for in this message, and whether they gave a later time for it. */
@@ -164,24 +231,35 @@ export function personRequests(message: string): {
     readonly asks: ReadonlySet<PersonRequest>
     readonly later: boolean
 } {
-    const words = personWords(message).normalize('NFC').replaceAll('\u200c', ' ')
+    // A text they give between quotes ends their sentence when another one follows.
+    const words = personWords(message.replace(/(?<=[»”"])\s+(?=\p{Lu})/gu, '. '))
+        .normalize('NFC')
+        .replaceAll('\u200c', ' ')
     const asks = new Set<PersonRequest>()
     if (words.trim().length > longestRequest) return { asks, later: false }
-    for (const sentence of words.split(/[!?;\n。！？؟।]|\.(?=\s|$)/u)) {
+    for (const written of words.split(/[!?;\n。！？؟।]|\.(?=\s|$)/u)) {
+        const sentence = written.replace(answersNo, '')
         if (negation.test(sentence)) continue
-        const placed = (found: RegExp, may: (before: string) => boolean) =>
-            [...sentence.matchAll(found)].some(({ index }) => {
-                const before = sentence.slice(0, index)
+        const placed = (text: string, found: RegExp, may: (before: string) => boolean) =>
+            [...text.matchAll(found)].some(({ index }) => {
+                const before = text.slice(0, index)
                 if (question.test(before)) return false
                 return may(before) && (wanted.test(before) || !/ to $/iu.test(before))
             })
-        for (const { kind, verb, noun } of spelled)
+        for (const { kind, verb, noun } of spelled) {
+            // What follows a colon in a sentence says what a page or a comment said; publish,
+            // remove and reply are read before it. "Publish this: ..." keeps its ask.
+            const text =
+                kind === 'publish' || kind === 'remove' || kind === 'reply'
+                    ? sentenceHead(sentence)
+                    : sentence
             if (
-                placed(verb, before => wanted.test(before) || !namesNext.test(before)) ||
-                placed(noun, before => linkBefore.test(before)) ||
-                (forms[kind].test(sentence) && !question.test(sentence))
+                placed(text, verb, before => wanted.test(before) || !namesNext.test(before)) ||
+                placed(text, noun, before => linkBefore.test(before)) ||
+                (forms[kind].test(text) && !question.test(text))
             )
                 asks.add(kind)
+        }
     }
     return { asks, later: later.test(words) }
 }

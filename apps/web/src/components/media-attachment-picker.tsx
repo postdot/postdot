@@ -39,6 +39,7 @@ import { MediaPermanentDeletionDialog } from '@/components/media-permanent-delet
 import {
     MediaSourcePickerDialog,
     MediaUrlImportDialog,
+    type MediaDriveImportFileView,
 } from '@/components/media-source-picker-dialog'
 import { MediaUploadRecoveryNotice } from '@/components/media-upload-recovery-notice'
 import { MediaWebcamDialog } from '@/components/media-webcam-dialog'
@@ -46,6 +47,8 @@ import { ImageDesignsLibrary } from '@/components/media/image-designs-library'
 import { MediaErrorAlert } from '@/components/media/media-error-alert'
 import { MediaLibrarySkeleton } from '@/components/media/media-library-skeleton'
 import { GenerateAltTextButton } from '@/components/post-composer/generate-alt-text-button'
+import { Application } from '@/components/sources/google-drive-panel'
+import { ServiceProjectProvider } from '@/components/sources/service-parts'
 import {
     ApiError,
     api,
@@ -55,7 +58,8 @@ import {
     type MediaListSort,
     type MediaReference,
 } from '@/lib/api'
-import { useDashboardUserId } from '@/lib/dashboard-context'
+import { useDashboardUserId, useOptionalDashboardGlobal } from '@/lib/dashboard-context'
+import { formatBytes } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import type { ImageDesign } from '@/lib/image-designs'
 import { isRtlDocument } from '@/lib/locale-direction'
@@ -143,6 +147,7 @@ export interface MediaAttachmentPickerProps {
         readonly onCreateImage?: () => void
         readonly onImport: () => void
         readonly onImportFromUrl?: () => void
+        readonly onImportFromGoogleDrive?: () => void
         readonly onTakePhoto?: () => void
         readonly view: 'library' | 'trash'
         readonly uploading: string | null
@@ -214,6 +219,7 @@ function MediaAttachmentPickerView({
     controller,
 }: MediaAttachmentPickerProps & { readonly controller: PostdotMediaUploadController }) {
     const { locale } = useLanguage()
+    const dashboardGlobal = useOptionalDashboardGlobal()
     const [assets, setAssets] = useState<MediaReference[]>([])
     const [restorableAssetIds, setRestorableAssetIds] = useState<Set<string>>(() => new Set())
     const [loading, setLoading] = useState(true)
@@ -317,6 +323,14 @@ function MediaAttachmentPickerView({
     const [mediaSourcesLoading, setMediaSourcesLoading] = useState(false)
     const [urlImportPending, setUrlImportPending] = useState(false)
     const [urlImportError, setUrlImportError] = useState<string | null>(null)
+    const [driveImportId, setDriveImportId] = useState<string | null>(null)
+    const [driveFiles, setDriveFiles] = useState<readonly MediaDriveImportFileView[]>([])
+    const [driveWaiting, setDriveWaiting] = useState(false)
+    const [drivePending, setDrivePending] = useState(false)
+    const [driveError, setDriveError] = useState<string | null>(null)
+    const [driveBlockedUrl, setDriveBlockedUrl] = useState<string | null>(null)
+    const [driveSetupOpen, setDriveSetupOpen] = useState(false)
+    const driveAttachedRef = useRef<Set<string>>(new Set())
     const [recoveryActionPending, setRecoveryActionPending] = useState(false)
     const uppyFiles = useUppyState(
         controller.uppy,
@@ -388,7 +402,11 @@ function MediaAttachmentPickerView({
         if (!onPreparationChange) return
         const report = () =>
             onPreparationChange?.(
-                controller.uppy.getFiles().length > 0 || urlImportPending || savingEditor
+                controller.uppy.getFiles().length > 0 ||
+                    urlImportPending ||
+                    driveWaiting ||
+                    drivePending ||
+                    savingEditor
             )
         // Retain the hold through upload-success until the ready asset has been attached and removed.
         controller.uppy.on('state-update', report)
@@ -396,7 +414,14 @@ function MediaAttachmentPickerView({
         return () => {
             controller.uppy.off('state-update', report)
         }
-    }, [controller, onPreparationChange, urlImportPending, savingEditor])
+    }, [
+        controller,
+        onPreparationChange,
+        urlImportPending,
+        driveWaiting,
+        drivePending,
+        savingEditor,
+    ])
 
     const orderedUploadResults = useRef(createOrderedUploadResults())
     const currentValueRef = useRef(value)
@@ -1526,6 +1551,160 @@ function MediaAttachmentPickerView({
         }
     }
 
+    function driveProblemMessage(problem: string): string {
+        switch (problem) {
+            case 'unsupported':
+                return m.media_drive_error_unsupported()
+            case 'too_large': {
+                const limit = controller.policy.maxFileSize
+                return limit === null
+                    ? m.source_error_large_message()
+                    : m.media_drive_error_too_large({ limit: formatBytes(limit, locale) })
+            }
+            case 'gone':
+                return m.media_drive_gone_message()
+            case 'access':
+                return m.media_drive_error_access()
+            case 'quota':
+                return m.media_drive_quota_message()
+            default:
+                return m.media_drive_error_unavailable()
+        }
+    }
+
+    type DriveImportJob = Awaited<ReturnType<typeof api.getGoogleDriveMediaImport>>
+    const driveJobRef = useRef<(job: DriveImportJob) => void>(() => {})
+
+    function applyDriveJob(job: DriveImportJob) {
+        setDriveFiles(
+            job.files.map(file => ({
+                id: file.id,
+                title: file.title,
+                state: file.status,
+                problem: file.problem === null ? null : driveProblemMessage(file.problem),
+            }))
+        )
+        const batch: MediaReference[] = []
+        for (const file of job.files) {
+            if (file.status === 'ready') {
+                // A ready file whose media no longer loads settles the prefix
+                // without attaching; it must not block the files after it.
+                if (
+                    file.media !== undefined &&
+                    !driveAttachedRef.current.has(file.media.asset.id)
+                ) {
+                    driveAttachedRef.current.add(file.media.asset.id)
+                    batch.push(file.media)
+                }
+            } else if (file.status === 'failed') {
+                continue
+            } else {
+                // A later file waits until the ones before it settle: the order stays the picked one.
+                break
+            }
+        }
+        if (batch.length > 0) {
+            if (manageOnly) {
+                setListRefreshKey(current => current + 1)
+            } else {
+                const visible = batch.filter(asset =>
+                    matchesMediaSearch(asset, normalizedSearchQuery)
+                )
+                if (visible.length > 0) {
+                    setAssets(current => upsertAssets(current, visible).slice(0, MEDIA_PAGE_SIZE))
+                }
+                if (compact && pendingLibrarySelectionRef.current !== null) {
+                    // Stage silently: the library reopening over this dialog would hide the
+                    // waiting and the refusals. The value carries the files either way, and
+                    // a library selection already under way carries them too.
+                    const staged = [...pendingLibrarySelectionRef.current]
+                    for (const asset of batch) {
+                        if (!staged.some(item => item.assetId === asset.asset.id)) {
+                            staged.push(mediaSelectionFor(asset))
+                        }
+                    }
+                    pendingLibrarySelectionRef.current = staged
+                    setPendingLibrarySelection(staged)
+                }
+                const selected = [...currentValueRef.current]
+                for (const asset of batch) {
+                    if (!selected.some(item => item.assetId === asset.asset.id)) {
+                        selected.push(mediaSelectionFor(asset))
+                    }
+                }
+                currentValueRef.current = selected
+                onChangeRef.current(selected)
+            }
+        }
+        if (job.status === 'done') setDriveWaiting(false)
+    }
+    driveJobRef.current = applyDriveJob
+
+    useEffect(() => {
+        if (driveImportId === null) return
+        let active = true
+        let timer: ReturnType<typeof setTimeout> | undefined
+        const poll = async () => {
+            try {
+                const job = await api.getGoogleDriveMediaImport(projectId, driveImportId)
+                if (!active) return
+                driveJobRef.current(job)
+                if (job.status !== 'done') timer = setTimeout(poll, 1500)
+            } catch (caughtError) {
+                if (!active) return
+                if (caughtError instanceof ApiError && caughtError.status === 404) {
+                    setDriveError(m.media_drive_try_again_message())
+                    setDriveWaiting(false)
+                    return
+                }
+                if (caughtError instanceof ApiError && caughtError.status === 401) {
+                    onError?.(caughtError)
+                    setDriveWaiting(false)
+                    return
+                }
+                timer = setTimeout(poll, 3000)
+            }
+        }
+        timer = setTimeout(poll, 300)
+        return () => {
+            active = false
+            if (timer !== undefined) clearTimeout(timer)
+        }
+    }, [driveImportId, projectId, onError])
+
+    async function startGoogleDriveImport() {
+        if (mediaWriteDisabled || drivePending) return
+        setDrivePending(true)
+        setDriveError(null)
+        setDriveSetupOpen(false)
+        setDriveBlockedUrl(null)
+        setDriveFiles([])
+        // Opened by the press itself: a browser stops a tab that comes later.
+        const tab = window.open('', '_blank')
+        try {
+            const started = await api.startGoogleDriveMediaImport(projectId)
+            driveAttachedRef.current = new Set()
+            setDriveImportId(started.importId)
+            setDriveWaiting(true)
+            if (tab === null) setDriveBlockedUrl(started.authorizationUrl)
+            else {
+                tab.opener = null
+                tab.location.href = started.authorizationUrl
+            }
+        } catch (caughtError) {
+            tab?.close()
+            const message = describeError(caughtError)
+            if (caughtError instanceof ApiError && caughtError.code === 'not_configured') {
+                if (dashboardGlobal?.isInstanceAdmin === true) setDriveSetupOpen(true)
+                else setDriveError(m.channel_platform_setup_missing({ platform: 'Google Drive' }))
+            } else {
+                setDriveError(message)
+            }
+        } finally {
+            setDrivePending(false)
+        }
+    }
+
     async function loadMoreAssets() {
         if (
             nextCursor === null ||
@@ -1770,11 +1949,18 @@ function MediaAttachmentPickerView({
     }
     const hasWebcamSource = mediaSources.some(source => source.id === 'webcam')
     const hasUrlSource = mediaSources.some(source => source.id === 'url')
+    const hasDriveSource = mediaSources.some(source => source.id === 'google-drive')
     const header = renderHeader?.({
         disabled: mediaWriteDisabled,
         onCreateImage: openBlankImageEditor,
         onImport: manageOnly ? openDevicePicker : openSourcePicker,
         onImportFromUrl: hasUrlSource ? openUrlImportDialog : undefined,
+        onImportFromGoogleDrive: hasDriveSource
+            ? () => {
+                  setSourcePickerOpen(true)
+                  void startGoogleDriveImport()
+              }
+            : undefined,
         onTakePhoto: hasWebcamSource ? openWebcamPicker : undefined,
         view: mediaView,
         uploading,
@@ -2212,6 +2398,21 @@ function MediaAttachmentPickerView({
                 onWebcam={openWebcamPicker}
                 onImportUrl={importMediaFromUrl}
                 onBlankMeme={openBlankImageEditor}
+                onGoogleDrive={() => void startGoogleDriveImport()}
+                googleDrivePending={drivePending}
+                googleDriveWaiting={driveWaiting}
+                googleDriveBlockedUrl={driveBlockedUrl}
+                onGoogleDriveBlockedFollowed={() => setDriveBlockedUrl(null)}
+                googleDriveError={driveError}
+                googleDriveFiles={driveFiles}
+                googleDriveSetup={
+                    driveSetupOpen ? (
+                        <ServiceProjectProvider
+                            value={{ id: projectId, name: '', onRefused: () => undefined }}>
+                            <Application onDone={() => setDriveSetupOpen(false)} />
+                        </ServiceProjectProvider>
+                    ) : undefined
+                }
                 onOpenChange={open => {
                     setSourcePickerOpen(open)
                     if (!open && !urlImportPending) setUrlImportError(null)

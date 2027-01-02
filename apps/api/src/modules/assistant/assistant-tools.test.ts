@@ -108,6 +108,21 @@ describe('assistant tools', () => {
         expect(calls[1]!.path).toContain('limit=50')
     })
 
+    test('deletes the versions named together, and a card of before with its one', async () => {
+        const { api, calls } = fakeApi({
+            'GET /api/projects': projects,
+            'DELETE /api/projects/p1/publications/a': () => ({ status: 200, body: {} }),
+            'DELETE /api/projects/p1/publications/b': () => ({ status: 200, body: {} }),
+        })
+        const run = (input: Record<string, unknown>) =>
+            tool('delete_draft').run({ project: 'p1', ...input }, api)
+        expect(await run({ publications: ['a', 'b'] })).toBe('2 drafts deleted.')
+        expect(await run({ publication: 'a' })).toBe('Draft deleted.')
+        // Half done is never told as done.
+        await expect(run({ publications: ['a', 'gone'] })).rejects.toThrow('1 of 2 drafts deleted')
+        expect(calls.filter(call => call.method === 'DELETE')).toHaveLength(5)
+    })
+
     test('rejects invalid action ids and unsafe published URLs before mutation', async () => {
         const { api, calls } = fakeApi({ 'GET /api/projects': projects })
         await expect(
@@ -438,6 +453,26 @@ describe('assistant tools', () => {
             },
         })
 
+        // What is said for this post wins over the library, and fills what it does not know.
+        await tool('create_draft').run(
+            {
+                project: 'p1',
+                text: 'Venue',
+                channels: ['Blog'],
+                media: [token, 'm2'],
+                mediaDescriptions: ['', 'The stage before the doors open'],
+            },
+            api
+        )
+        expect(saved).toMatchObject({
+            sourceContent: {
+                media: [
+                    { assetId: 'm1', accessibilityText: 'A crowded venue' },
+                    { assetId: 'm2', accessibilityText: 'The stage before the doors open' },
+                ],
+            },
+        })
+
         await tool('attach_media').run({ project: 'p1', post: 'post1', media: ['m1', 'm2'] }, api)
         expect(saved).toEqual({
             expectedSourceRevision: 3,
@@ -680,6 +715,59 @@ describe('assistant tools', () => {
         ).toContain('Attached m1.jpg')
         expect(acknowledgements).toEqual([undefined, token])
     })
+})
+
+describe('the text left in the editor', () => {
+    const editor = (postContent: string) => () => ({
+        status: 200,
+        body: { draft: { id: 'c1', content: { postTitle: '', postContent } } },
+    })
+    const routes = (postContent: string) => ({
+        'GET /api/projects': projects,
+        'GET /api/projects/p1/publications': () => ({
+            status: 200,
+            body: { publications: [], nextCursor: null },
+        }),
+        'GET /api/search': () => ({ status: 200, body: { results: [] } }),
+        'GET /api/projects/p1/publication-composer-draft': editor(postContent),
+    })
+
+    test('is found in the list and by its words, as a text no tool can change', async () => {
+        const { api } = fakeApi(routes('Open day on Saturday at the workshop'))
+        for (const text of [
+            await tool('list_publications').run({ project: 'Launch', state: 'draft' }, api),
+            await tool('search').run({ project: 'Launch', query: 'saturday open' }, api),
+        ]) {
+            expect(text).toContain('Open day on Saturday at the workshop')
+            expect(text).toContain('no id')
+        }
+    })
+
+    test('stays out of answers it does not belong to', async () => {
+        const { api } = fakeApi(routes('Open day on Saturday'))
+        for (const text of [
+            await tool('list_publications').run({ project: 'Launch', state: 'published' }, api),
+            await tool('search').run({ project: 'Launch', query: 'holidays' }, api),
+        ])
+            expect(text).not.toContain('Open day')
+        const empty = fakeApi(routes('  '))
+        expect(await tool('list_publications').run({ project: 'Launch' }, empty.api)).toBe(
+            'No publications.'
+        )
+    })
+})
+
+test('a list cut at its limit says there is more, and failures are asked of the server', async () => {
+    const { api, calls } = fakeApi({
+        'GET /api/projects': projects,
+        'GET /api/projects/p1/publications': () => ({
+            status: 200,
+            body: { publications: [{ id: 'a', state: 'failed' }], nextCursor: 'next' },
+        }),
+    })
+    const text = await tool('list_publications').run({ project: 'Launch', state: 'failed' }, api)
+    expect(text).toContain('There are more')
+    expect(calls.at(-1)!.path).toContain('state=failed')
 })
 
 describe('approval hardening', () => {

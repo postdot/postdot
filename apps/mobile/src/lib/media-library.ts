@@ -3,6 +3,7 @@ import type { PostdotClient } from '@postdot/client'
 import { MobileApiError, type MediaReference } from './api'
 import type { MessageKey } from './i18n'
 import { read, routesOf, type Call } from './routes'
+import type { Say } from './studio-messages'
 
 /**
  * Pure shaping for the media library: one grid cell per asset, page
@@ -139,6 +140,27 @@ export function formatFileSize(bytes: number, locale: string): string {
     return `${new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(value)} ${units[unit]}`
 }
 
+export interface GoogleDriveImportFile {
+    readonly id: string
+    readonly title: string | null
+    readonly status: 'waiting' | 'copying' | 'ready' | 'failed'
+    readonly problem:
+        | 'unsupported'
+        | 'too_large'
+        | 'gone'
+        | 'access'
+        | 'quota'
+        | 'unavailable'
+        | null
+    readonly media?: MediaReference
+}
+
+export interface GoogleDriveImportState {
+    readonly importId: string
+    readonly status: 'waiting' | 'copying' | 'done'
+    readonly files: readonly GoogleDriveImportFile[]
+}
+
 interface ImportRoutes {
     projects(args: { readonly projectId: string }): {
         readonly media: {
@@ -156,6 +178,21 @@ interface ImportRoutes {
                         { readonly url: string }
                     >
                 }
+                readonly 'google-drive': {
+                    readonly authorize: {
+                        readonly post: Call<
+                            {
+                                readonly importId: string
+                                readonly authorizationUrl: string
+                                readonly expiresAt: number
+                            },
+                            Record<string, never>
+                        >
+                    }
+                    (args: { readonly importId: string }): {
+                        readonly get: Call<GoogleDriveImportState>
+                    }
+                }
             }
         }
     }
@@ -169,6 +206,70 @@ export async function canImportFromUrl(client: PostdotClient, projectId: string)
     return read(await importRoutes(client, projectId).sources.get()).sources.some(
         ({ id }) => id === 'url'
     )
+}
+
+/** Whether the installation can take pictures and videos from Google Drive. */
+export async function canImportFromGoogleDrive(
+    client: PostdotClient,
+    projectId: string
+): Promise<boolean> {
+    return read(await importRoutes(client, projectId).sources.get()).sources.some(
+        ({ id }) => id === 'google-drive'
+    )
+}
+
+/** Starts a Drive import for this person: the link is opened in the phone browser. */
+export async function startGoogleDriveMediaImport(
+    client: PostdotClient,
+    projectId: string
+): Promise<{ readonly importId: string; readonly authorizationUrl: string }> {
+    return read(await importRoutes(client, projectId).imports['google-drive'].authorize.post({}))
+}
+
+/** Follows the import: calls back on each change until every picked file settled. */
+export async function followGoogleDriveMediaImport(
+    client: PostdotClient,
+    projectId: string,
+    importId: string,
+    onProgress: (state: GoogleDriveImportState) => void,
+    shouldContinue: () => boolean
+): Promise<GoogleDriveImportState> {
+    const startedAt = Date.now()
+    for (;;) {
+        if (!shouldContinue()) throw new Error('google-drive-import-left')
+        const state = read(
+            await importRoutes(client, projectId).imports['google-drive']({ importId }).get()
+        )
+        onProgress(state)
+        if (state.status === 'done') return state
+        if (state.status === 'waiting' && Date.now() - startedAt > 11 * 60_000)
+            throw new Error('google-drive-import-expired')
+        await new Promise(resolve => setTimeout(resolve, 2000))
+    }
+}
+
+/** Why one picked file did not land, in the words of Studio. */
+export function googleDriveProblemText(
+    problem: GoogleDriveImportFile['problem'],
+    say: Say,
+    limit: string | null
+): string {
+    switch (problem) {
+        case 'unsupported':
+            return say('media_drive_error_unsupported')
+        case 'too_large':
+            return limit === null
+                ? say('source_error_large_message')
+                : say('media_drive_error_too_large', { limit })
+        case 'gone':
+            return say('media_drive_gone_message')
+        case 'access':
+            return say('media_drive_error_access')
+        case 'quota':
+            return say('media_drive_quota_message')
+        default:
+            return say('media_drive_error_unavailable')
+    }
 }
 
 /** The server reads the address, so the file never travels through the phone. */

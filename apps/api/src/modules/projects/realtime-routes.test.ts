@@ -142,6 +142,24 @@ describe('project event stream', () => {
         expect(result.text).not.toContain('correlation-secret-context')
     })
 
+    it('tells the user when the projects they can open change', async () => {
+        const lists = [['project-1'], ['project-1', 'project-2'], ['project-1', 'project-2']]
+        const stream = createUserEventStream({
+            request: new Request('http://localhost/api/notifications/events'),
+            userId: 'user-1',
+            listProjectIds: async () => (lists.length > 1 ? lists.shift()! : lists[0]!),
+            journal: { readAllAfter: async () => [] },
+            after: null,
+            options: { heartbeatIntervalMs: 10, batchSize: 10 },
+        })
+        const reader = stream.getReader()
+        let text = ''
+        for (let frames = 0; frames < 6 && !text.includes('projects-changed'); frames += 1)
+            text += (await readText(reader)).text
+        await reader.cancel()
+        expect(text.match(/event: user\.projects-changed/g)).toHaveLength(1)
+    })
+
     it('emits a user stream only for the projects currently visible to that user', async () => {
         const visible = journalEntry({ id: 'visible-event', projectId: 'project-1', sequence: 1 })
         const hidden = journalEntry({ id: 'hidden-event', projectId: 'project-2', sequence: 2 })

@@ -270,6 +270,10 @@ export type PushRoute =
           readonly projectId: string
           readonly publicationId: string
       }
+    /** The conversation of a bot, at the line it said. */
+    | { readonly name: 'bot'; readonly botId: string; readonly lineId: number | null }
+    /** The performance page of a project, where the weekly digest lands. */
+    | { readonly name: 'performance'; readonly projectId: string }
     | { readonly name: 'notification-settings' }
     | { readonly name: 'queue' }
 
@@ -293,12 +297,18 @@ function decodePathSegment(raw: string): string | null {
     }
 }
 
+/** A line of a conversation, or null for anything that is not one. */
+function readLineId(value: unknown): number | null {
+    const line = typeof value === 'string' && /^\d{1,15}$/.test(value) ? Number(value) : value
+    return typeof line === 'number' && Number.isSafeInteger(line) && line > 0 ? line : null
+}
+
 /**
  * Parses a notification or deep-link URL into the route it opens, or null
  * when the URL is not a known Postdot route. Only http(s) web URLs, the
  * app `postdot` scheme and bare paths are accepted, and only the exact
- * dashboard shapes below: a publication, the notification preferences, or
- * the default queue for the dashboard root. Everything else — other
+ * dashboard shapes below: a publication, a bot, the notification
+ * preferences, or the default queue for the dashboard root. Everything else — other
  * schemes, unknown paths, extra segments, malformed ids — is null, and
  * the caller opens the default screen.
  */
@@ -307,8 +317,10 @@ export function parsePushDeepLink(input: string): PushRoute | null {
     if (trimmed.length === 0 || trimmed.length > 2048) return null
     if (/[\s\\]/.test(trimmed)) return null
     let pathname: string
+    let query: URLSearchParams
     if (trimmed.startsWith('/')) {
         pathname = trimmed.split(/[?#]/)[0]!
+        query = new URLSearchParams(/\?([^#]*)/.exec(trimmed)?.[1] ?? '')
     } else {
         let url: URL
         try {
@@ -322,6 +334,7 @@ export function parsePushDeepLink(input: string): PushRoute | null {
         // `postdot://dashboard/...` puts the first segment in the host.
         const hostPath = scheme === 'postdot:' && url.hostname !== '' ? `/${url.hostname}` : ''
         pathname = `${hostPath}${url.pathname}`
+        query = url.searchParams
     }
     if (pathname.length > 1 && pathname.endsWith('/')) pathname = pathname.slice(0, -1)
     if (pathname === '' || pathname === '/') return { name: 'queue' }
@@ -341,6 +354,17 @@ export function parsePushDeepLink(input: string): PushRoute | null {
         }
         return { name: 'publication', projectId, publicationId }
     }
+    if (segments.length === 4 && segments[0] === 'dashboard' && segments[1] === 'projects') {
+        if (segments[3] !== 'performance') return null
+        const projectId = decodePathSegment(segments[2]!)
+        if (projectId === null || !isWellFormedPushId(projectId)) return null
+        return { name: 'performance', projectId }
+    }
+    if (segments.length === 3 && segments[0] === 'dashboard' && segments[1] === 'bots') {
+        const botId = decodePathSegment(segments[2]!)
+        if (botId === null || botId === 'new' || !isWellFormedPushId(botId)) return null
+        return { name: 'bot', botId, lineId: readLineId(query.get('line')) }
+    }
     if (
         segments.length === 3 &&
         segments[0] === 'dashboard' &&
@@ -359,6 +383,15 @@ export function validatePushRoute(value: unknown): PushRoute | null {
     const record = value as Record<string, unknown>
     if (record.name === 'notification-settings') return { name: 'notification-settings' }
     if (record.name === 'queue') return { name: 'queue' }
+    if (record.name === 'bot') {
+        if (typeof record.botId !== 'string' || !isWellFormedPushId(record.botId)) return null
+        return { name: 'bot', botId: record.botId, lineId: readLineId(record.lineId) }
+    }
+    if (record.name === 'performance') {
+        if (typeof record.projectId !== 'string' || !isWellFormedPushId(record.projectId))
+            return null
+        return { name: 'performance', projectId: record.projectId }
+    }
     if (record.name === 'publication') {
         if (
             typeof record.projectId !== 'string' ||
@@ -483,7 +516,10 @@ export function resolvePendingTarget(
     visibleProjectIds: ReadonlySet<string>
 ): PendingTargetResolution {
     if (route === null) return { status: 'none' }
-    if (route.name === 'publication' && !visibleProjectIds.has(route.projectId)) {
+    if (
+        (route.name === 'publication' || route.name === 'performance') &&
+        !visibleProjectIds.has(route.projectId)
+    ) {
         return { status: 'unavailable', route }
     }
     return { status: 'open', route }

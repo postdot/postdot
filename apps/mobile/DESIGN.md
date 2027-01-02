@@ -160,6 +160,21 @@ Agreed with the owner on 25 December 2026. Take the lightest that does the job:
 - Reject opens a sheet with an optional note and its red confirm action at the end. Errors and
   confirmations stay inside the row.
 
+## 9b. Bots
+
+- They stand beside the Assistant wherever it opens: in the menu of the top bar and at the top of the
+  drawer, by their faces. Without a bot, that key opens the Assistant at once.
+- The conversation is one page for months: it opens at the end, at the first line that was not read,
+  or where the person was. Its days are quiet words, and why the bot speaks stands above what it says.
+- What the bot says has no bubble; what the person says has one. A message held opens what can be
+  done with it, under the finger.
+- A card shows the real text and pictures of each channel, then what happens to it in words. Why it is
+  refused is asked in the middle of the screen, and may stay empty.
+- A sentence of its page is written over where it is read. A picture in a line that wraps has no
+  height on Android: put pictures in lines of their own.
+- A bot rings by its name and face, one notification for each bot. Nothing rings for the conversation
+  on the screen, and opening it takes the notification away.
+
 ## 10. Wording and accessibility
 
 - The language picker shows each language's country flag beside its native name. The flag is

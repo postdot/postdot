@@ -11,6 +11,7 @@ import {
     BrowserTabConversationGoneError,
     BrowserTabPopupRateLimitedError,
     BrowserTabProjectMismatchError,
+    dotOfBrowserSession,
 } from '@postdot/db'
 import { Type } from 'typebox'
 
@@ -244,6 +245,11 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
         }) => Promise<void>
     }
 ) {
+    /** The sessions of the project. The browser of a bot is its person's own, and is not named. */
+    const projectSessions = async (projectId: string) =>
+        ((await input.sessions?.list(projectId)) ?? []).filter(
+            session => dotOfBrowserSession(session.name) === null
+        )
     const keyAllowed = (
         authMethod: string,
         apiKeyPermissions: PostdotApiKeyPermissions | undefined,
@@ -371,7 +377,7 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 } else if (!(await input.browserAccess.canAccess(projectId, user.id))) {
                     return status(404, notFound)
                 }
-                const sessions = await input.sessions.list(projectId)
+                const sessions = await projectSessions(projectId)
                 return {
                     projectId,
                     sessions: sessions.map(session => ({
@@ -424,7 +430,10 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 if (input.sessions === undefined) return status(404, notFound)
                 const { projectId, name } = params
                 if (authMethod === 'user_api_key') {
-                    if (!(await input.browserAccess.canManage(projectId, user.id))) {
+                    if (
+                        dotOfBrowserSession(name) !== null ||
+                        !(await input.browserAccess.canManage(projectId, user.id))
+                    ) {
                         return status(404, notFound)
                     }
                     if (
@@ -437,7 +446,11 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                         )
                     )
                         return status(403, forbiddenProjectMutation())
-                } else if (!(await input.browserAccess.canManage(projectId, user.id))) {
+                } else if (
+                    dotOfBrowserSession(name) === null
+                        ? !(await input.browserAccess.canManage(projectId, user.id))
+                        : !(await input.browserAccess.canUse(projectId, user.id, name))
+                ) {
                     // Signing out destroys a shared credential: owners only,
                     // and a refusal hides the project like any inaccessible one.
                     return status(404, notFound)
@@ -475,7 +488,9 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 }
                 // The archive is gone, so any live slot for this project can
                 // start a sign-in again instead of counting a dead page.
-                input.queue.releaseProject(projectId)
+                const ticket = input.queue.liveTicketFor(projectId, name)
+                if (dotOfBrowserSession(name) === null) input.queue.releaseProject(projectId)
+                else if (ticket !== undefined) input.queue.release(ticket)
                 return {
                     projectId,
                     name,
@@ -590,7 +605,7 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                         throw error
                     }
                     input.queue.touch(existingTicket)
-                    const sessions = await input.sessions.list(projectId)
+                    const sessions = await projectSessions(projectId)
                     const session = sessions.find(candidate => candidate.name === name)
                     return {
                         projectId,
@@ -651,7 +666,7 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                     throw error
                 }
                 if (reserved.ticket !== undefined) input.queue.touch(reserved.ticket)
-                const sessions = await input.sessions.list(projectId)
+                const sessions = await projectSessions(projectId)
                 const session = sessions.find(candidate => candidate.name === name)
                 return {
                     projectId,

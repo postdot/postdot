@@ -969,6 +969,8 @@ export {
 } from './resumable-upload-checkpoints'
 export { jsonExtractTextSql } from './sql/dialect'
 export * from './project-archive-store'
+export * from './post-versions-store'
+export * from './project-methods-store'
 export * from './project-guideline-store'
 export * from './project-channel-set-store'
 export * from './image-design-store'
@@ -1115,3 +1117,59 @@ export {
     type SavedPermission,
     type SavedPermissions,
 } from './assistant-permission-store'
+export {
+    createDotLifeStore,
+    type DotCardRecord,
+    type DotCardState,
+    type DotDeliveryRecord,
+    type DotHappeningKind,
+    type DotHappeningRecord,
+    type DotLifeStore,
+    type DotLineKind,
+    type DotLineRecord,
+    type DotPublicPost,
+    type DotRhythm,
+    type DotTurnKind,
+    type DotTurnRecord,
+    type DotTurnState,
+    type DotWakeupRecord,
+    type DotWatchKind,
+    type DotWatchRecord,
+} from './dot-life-store'
+export {
+    createDotStore,
+    dotBrowserSession,
+    dotOfBrowserSession,
+    dotPermissionHolder,
+    type DotDirectionAuthor,
+    type DotDirectionRecord,
+    type DotEntryClosing,
+    type DotEntryKind,
+    type DotEntryRecord,
+    type DotEntrySource,
+    type DotMessageRecord,
+    type DotPatch,
+    type DotPublicationAction,
+    type DotPublicationFact,
+    type DotRecord,
+    type DotState,
+    type DotStore,
+} from './dot-store'
+export { foldSearchText, searchTextTerms } from './assistant-search-text'
+export {
+    createProjectSourceStore,
+    extractSourcePassage,
+    sliceSourceDocument,
+    placeOfSource,
+    sourcePlace,
+    type CreateProjectSourceInput,
+    type ProjectSourceStore,
+    type UpsertSourceDocumentInput,
+} from './project-source-store'
+export { createProjectServiceStore, type ProjectServiceStore } from './project-service-store'
+export {
+    createMediaDriveImportStore,
+    type DriveImportFileRecord,
+    type DriveImportRecord,
+    type MediaDriveImportStore,
+} from './media-drive-import-store'

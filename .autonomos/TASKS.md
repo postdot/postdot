@@ -5,6 +5,22 @@
 > **Complexity:** [S] Small (1h), [M] Medium (4h), [L] Large (1-2 days), [XL] Huge (Planning req.)
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
+- [x] **[SERVICES-5]** Invited Slack channels for project sources ([ADR-128](decisions/ADR-128-slack-project-channels.md))
+- [x] **[SERVICES-4]** Google Drive files for project sources ([ADR-127](decisions/ADR-127-google-drive-project-files.md))
+- [x] **[SERVICES-3]** Connect GitHub, Notion and networks from a project or a conversation ([ADR-126](decisions/ADR-126-connections-in-a-conversation.md))
+
+- [x] **[SERVICES-2]** Selected Notion pages for project sources ([ADR-125](decisions/ADR-125-notion-project-pages.md))
+      [Worklog](worklogs/2027-01-01-SERVICES-2.md)
+
+- [x] **[SERVICES-1]** Private GitHub repositories for project sources ([ADR-124](decisions/ADR-124-project-services.md))
+      [Worklog](worklogs/2027-01-01-SERVICES-1.md)
+
+- [x] **[BOTS-INTERFACES]** Bots in the API reference, MCP and CLI
+      [Worklog](worklogs/2026-12-31-BOTS-INTERFACES.md)
+
+- [x] **[SOURCES-3]** Project sources in Studio and on the phone, "It is ours", the pages behind an answer and the new results chart ([ADR-119](decisions/ADR-119-project-sources.md)) `Priority: 🟠` `Complexity: L`
+      [Worklog](worklogs/2026-12-30-SOURCES-3.md)
+
 - [/] **[RELEASE-1007]** Prepare Postdot 0.14.0 and stop before publishing `Priority: 🔴` `Complexity: M`
   [Worklog](worklogs/2026-12-27-RELEASE-1007.md)
 

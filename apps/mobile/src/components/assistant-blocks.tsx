@@ -1,3 +1,5 @@
+import { nowhere, type BlockPlace } from '@postdot/core'
+import * as Clipboard from 'expo-clipboard'
 import { Image } from 'expo-image'
 import { useCallback, useState } from 'react'
 import { Linking, Pressable, Text, View } from 'react-native'
@@ -28,10 +30,18 @@ import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
 import { fontFor, RADIUS } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
+import { BotReady } from './bots/BotProposal'
+import { LibraryPictures } from './bots/LibraryPictures'
+import { MethodBlock } from './bots/MethodBlock'
+import { PostVersionsBlock } from './bots/PostVersionsBlock'
+import { VoiceNoteBlock } from './bots/VoiceNoteBlock'
 import { ChannelAvatar } from './brand/ChannelAvatar'
 import { providerLabel } from './brand/provider-brand-marks'
 import { SolarIcon } from './Icon'
+import { PublicationDays } from './performance/PublicationDays'
 import { ActionButton } from './primitives/ActionButton'
+import { ConnectBlock } from './services/ConnectBlock'
+import { showToast } from './Toast'
 import { LoadingRow } from './ui'
 
 const stateKeys: Record<string, MessageKey> = {
@@ -56,14 +66,18 @@ const stateKeys: Record<string, MessageKey> = {
 export function AssistantBlocks({
     blocks,
     onChooseOption,
+    onConnected,
     onOpenPublication,
     onOpenPost,
     onOpenPerformance,
     onUndoMemory,
     onOpenDesign,
+    place = nowhere,
 }: {
     readonly blocks: readonly AssistantBlock[]
     readonly onChooseOption?: (option: string) => void
+    /** Tells the conversation what was just connected, where the server does not. */
+    readonly onConnected?: ((said: string) => void) | undefined
     /** Open the publication list, a post, or the performance screen from a block. */
     readonly onOpenPublication?: (projectId: string, publicationId: string) => void
     readonly onOpenPost?: (projectId: string, postId: string) => void
@@ -72,6 +86,8 @@ export function AssistantBlocks({
     readonly onUndoMemory?: () => Promise<boolean>
     /** Opens a design; null where it can only be looked at. */
     readonly onOpenDesign?: ((designId: string) => void) | null
+    /** Where it stands in the conversation. */
+    readonly place?: BlockPlace
 }) {
     return (
         <>
@@ -80,11 +96,13 @@ export function AssistantBlocks({
                     key={`${block.kind}-${index}`}
                     block={block}
                     onChooseOption={onChooseOption}
+                    onConnected={onConnected}
                     onOpenPublication={onOpenPublication}
                     onOpenPost={onOpenPost}
                     onOpenPerformance={onOpenPerformance}
                     onUndoMemory={onUndoMemory}
                     onOpenDesign={onOpenDesign}
+                    place={place}
                 />
             ))}
         </>
@@ -94,20 +112,26 @@ export function AssistantBlocks({
 function AssistantBlockView({
     block,
     onChooseOption,
+    onConnected,
     onOpenPublication,
     onOpenPost,
     onOpenPerformance,
     onUndoMemory,
     onOpenDesign,
+    place = nowhere,
 }: {
     readonly block: AssistantBlock
     readonly onChooseOption?: (option: string) => void
+    /** Tells the conversation what was just connected, where the server does not. */
+    readonly onConnected?: ((said: string) => void) | undefined
     readonly onOpenPublication?: (projectId: string, publicationId: string) => void
     readonly onOpenPost?: (projectId: string, postId: string) => void
     readonly onOpenPerformance?: () => void
     readonly onUndoMemory?: () => Promise<boolean>
     /** Opens a design; null where it can only be looked at. */
     readonly onOpenDesign?: ((designId: string) => void) | null
+    /** Where it stands in the conversation. */
+    readonly place?: BlockPlace
 }) {
     switch (block.kind) {
         case 'choices':
@@ -133,6 +157,39 @@ function AssistantBlockView({
             return <ImageDesignBlock block={block} onOpen={onOpenDesign} />
         case 'notification-inbox':
             return <NotificationInboxBlock block={block} />
+        case 'media-picture':
+        case 'media-asset':
+            return (
+                <LibraryPictures
+                    projectId={block.projectId}
+                    ids={[block.mediaAssetId]}
+                    label={block.kind === 'media-picture' ? block.name : block.prompt}
+                />
+            )
+        case 'media-generation-job':
+            return <GenerationBlock block={block} />
+        case 'comment':
+            return <CommentBlock block={block} />
+        case 'versions':
+            return (
+                <PostVersionsBlock
+                    projectId={block.projectId}
+                    versionsId={block.versionsId}
+                    place={place}
+                />
+            )
+        case 'method':
+            return (
+                <MethodBlock projectId={block.projectId} methodId={block.methodId} place={place} />
+            )
+        case 'voice-note':
+            return (
+                <VoiceNoteBlock projectId={block.projectId} noteId={block.noteId} place={place} />
+            )
+        case 'connect':
+            return <ConnectBlock block={block} place={place} onConnected={onConnected} />
+        case 'bot':
+            return <BotReady id={block.dotId} fallback={block} />
     }
 }
 
@@ -359,6 +416,122 @@ function SavedBlock({
     )
 }
 
+/** A picture or a video being made: what was asked for, until it is in the library. */
+function GenerationBlock({
+    block,
+}: {
+    readonly block: Extract<AssistantBlock, { kind: 'media-generation-job' }>
+}) {
+    const { say, theme, locale } = useApp()
+    return (
+        <BlockCard>
+            <Text style={{ color: theme.muted, fontFamily: fontFor(500, locale), fontSize: 13 }}>
+                {say('assistant_action_generate_video_label')}
+            </Text>
+            <Text
+                numberOfLines={4}
+                style={{
+                    color: theme.ink,
+                    fontFamily: fontFor(400, locale),
+                    fontSize: 14,
+                    lineHeight: 21,
+                    ...contentTextStyle(block.prompt),
+                }}>
+                {block.prompt}
+            </Text>
+        </BlockCard>
+    )
+}
+
+/**
+ * A public comment. When Postdot cannot answer it, the reply that was prepared stands under it: one
+ * press copies the text, the other opens the place where it goes.
+ */
+function CommentBlock({ block }: { readonly block: Extract<AssistantBlock, { kind: 'comment' }> }) {
+    const { say, theme, locale } = useApp()
+    const { author, channelName, publishedAt, text, reply, url } = block
+    const words = (content: string) => ({
+        color: theme.ink,
+        fontFamily: fontFor(400, locale),
+        fontSize: 15,
+        lineHeight: 23,
+        ...contentTextStyle(content),
+    })
+    const about = formatList(locale, [channelName, formatDateTime(locale, publishedAt)])
+    return (
+        <BlockCard>
+            <View>
+                <Text
+                    numberOfLines={1}
+                    style={{
+                        alignSelf: 'flex-start',
+                        color: theme.ink,
+                        fontFamily: fontFor(600, locale),
+                        fontSize: 14,
+                        lineHeight: 20,
+                        ...contentTextStyle(author),
+                    }}>
+                    {author}
+                </Text>
+                <Text
+                    numberOfLines={1}
+                    style={{
+                        color: theme.muted,
+                        fontFamily: fontFor(400, locale),
+                        fontSize: 13,
+                        lineHeight: 19,
+                        ...contentTextStyle(about),
+                    }}>
+                    {about}
+                </Text>
+            </View>
+            <Text selectable style={words(text)}>
+                {text}
+            </Text>
+            {reply === undefined ? null : (
+                <View
+                    style={{
+                        marginStart: 14,
+                        paddingHorizontal: 12,
+                        paddingVertical: 10,
+                        borderRadius: RADIUS,
+                        backgroundColor: theme.recessed,
+                    }}>
+                    <Text selectable style={words(reply)}>
+                        {reply}
+                    </Text>
+                </View>
+            )}
+            {reply === undefined && url === undefined ? null : (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 }}>
+                    {reply === undefined ? null : (
+                        <ActionButton
+                            icon="copy"
+                            label={say('dot_comment_copy_button')}
+                            style={{ flexGrow: 1 }}
+                            onPress={() =>
+                                void Clipboard.setStringAsync(reply).then(() =>
+                                    showToast(say('two_factor_copied'))
+                                )
+                            }
+                        />
+                    )}
+                    {url === undefined ? null : (
+                        <ActionButton
+                            variant="secondary"
+                            label={say('dot_comment_open_site_button', {
+                                site: sourceHost(url).replace(/^www\./u, ''),
+                            })}
+                            style={{ flexGrow: 1 }}
+                            onPress={() => void Linking.openURL(url).catch(() => undefined)}
+                        />
+                    )}
+                </View>
+            )}
+        </BlockCard>
+    )
+}
+
 function PostPreviewBlock({
     block,
     onOpenPost,
@@ -408,16 +581,21 @@ function PostPreviewBlock({
                 </Text>
                 {excerpt.length > 0 ? (
                     <Text
-                        numberOfLines={3}
+                        numberOfLines={8}
                         style={{
-                            color: theme.muted,
+                            color: editor.post.title?.trim() ? theme.muted : theme.ink,
                             fontFamily: fontFor(400, locale),
-                            fontSize: 13,
+                            fontSize: 14,
+                            lineHeight: 21,
                             ...contentTextStyle(excerpt),
                         }}>
                         {excerpt}
                     </Text>
                 ) : null}
+                <LibraryPictures
+                    projectId={projectId}
+                    ids={(editor.post.sourceContent.media ?? []).map(({ assetId }) => assetId)}
+                />
                 <Text
                     numberOfLines={1}
                     style={{
@@ -917,7 +1095,7 @@ function ChannelListBlock({
     )
 }
 
-/** The Performance page numbers in a quiet block: counters and one bar per day. */
+/** The Performance page numbers in a quiet block: counters, and the days they fell on. */
 function AnalyticsOverviewBlock({
     block,
     onOpenPerformance,
@@ -925,7 +1103,7 @@ function AnalyticsOverviewBlock({
     readonly block: Extract<AssistantBlock, { kind: 'analytics-overview' }>
     readonly onOpenPerformance?: () => void
 }) {
-    const { t, theme, client, locale } = useApp()
+    const { t, say, theme, client, locale } = useApp()
     const { projectId, days, channelId } = block
     const load = useCallback(
         async (signal: AbortSignal) =>
@@ -942,113 +1120,67 @@ function AnalyticsOverviewBlock({
         return query.isLoading && query.error === null ? <BlockLoading /> : <BlockUnavailable />
     }
     const counters = analyticsBlockCounters(deliveryCounters(query.data))
-    const daily = deliveryDays(query.data)
-    const maximum = Math.max(1, ...daily.map(day => day.published))
-    const hasBars = daily.some(day => day.published || day.failed || day.ambiguous)
-    const chartHeight = 44
-    const segment = (count: number) =>
-        count > 0 ? Math.max(2, (count / maximum) * chartHeight) : 0
+    const small = {
+        color: theme.muted,
+        fontFamily: fontFor(400, locale),
+        fontSize: 14,
+        lineHeight: 20,
+    }
     return (
         <BlockCard>
             <Pressable
                 accessibilityRole={onOpenPerformance === undefined ? undefined : 'button'}
-                accessibilityLabel={t('delivery_results_heading')}
+                accessibilityLabel={say('queue_publications')}
                 disabled={onOpenPerformance === undefined}
                 onPress={onOpenPerformance}
+                hitSlop={8}
                 style={({ pressed }) => ({
                     flexDirection: 'row',
+                    flexWrap: 'wrap',
                     alignItems: 'center',
-                    gap: 4,
+                    columnGap: 6,
                     opacity: pressed ? 0.7 : 1,
                 })}>
-                <Text
-                    style={{
-                        color: theme.ink,
-                        fontFamily: fontFor(500, locale),
-                        fontSize: 13,
-                    }}>
-                    {t('delivery_results_heading')}
+                <Text style={{ ...small, color: theme.ink, fontFamily: fontFor(500, locale) }}>
+                    {say('queue_publications')}
                 </Text>
                 {onOpenPerformance !== undefined ? (
                     <SolarIcon
                         name={isRtlLocale(locale) ? 'chevronLeft' : 'chevronRight'}
-                        color={theme.muted}
+                        color={theme.ink}
                         size={14}
                     />
                 ) : null}
+                <View style={{ flexGrow: 1 }} />
+                <Text style={small}>
+                    {say('delivery_period_days', { days: formatLocaleNumber(locale, days) })}
+                </Text>
             </Pressable>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
+            <View
+                style={{
+                    flexDirection: 'row',
+                    flexWrap: 'wrap',
+                    alignItems: 'baseline',
+                    columnGap: 18,
+                    rowGap: 2,
+                }}>
                 {counters.map(counter => (
-                    <View key={counter.key} style={{ gap: 2, minWidth: 64 }}>
+                    <Text
+                        key={counter.key}
+                        style={{ ...small, color: theme.ink, fontSize: 15, lineHeight: 32 }}>
                         <Text
                             style={{
-                                color: theme.muted,
-                                fontFamily: fontFor(400, locale),
-                                fontSize: 12,
-                            }}>
-                            {t(counter.labelKey)}
-                        </Text>
-                        <Text
-                            style={{
-                                color: counter.key === 'failed' ? theme.danger : theme.ink,
                                 fontFamily: fontFor(600, locale),
-                                fontSize: 18,
+                                fontSize: 26,
                                 fontVariant: ['tabular-nums'],
                             }}>
                             {formatLocaleNumber(locale, counter.value)}
                         </Text>
-                    </View>
+                        {`  ${t(counter.labelKey)}`}
+                    </Text>
                 ))}
             </View>
-            {hasBars ? (
-                <>
-                    <View
-                        accessibilityLabel={t('delivery_daily')}
-                        style={{
-                            flexDirection: 'row',
-                            alignItems: 'flex-end',
-                            gap: 2,
-                            height: chartHeight,
-                        }}>
-                        {daily.map(day => (
-                            <View
-                                key={day.date}
-                                style={{
-                                    flex: 1,
-                                    height: chartHeight,
-                                    justifyContent: 'flex-end',
-                                }}>
-                                <View
-                                    style={{
-                                        height: segment(day.ambiguous),
-                                        backgroundColor: theme.draft,
-                                    }}
-                                />
-                                <View
-                                    style={{
-                                        height: segment(day.failed),
-                                        backgroundColor: theme.danger,
-                                    }}
-                                />
-                                <View
-                                    style={{
-                                        height: segment(day.published),
-                                        backgroundColor: theme.published,
-                                    }}
-                                />
-                            </View>
-                        ))}
-                    </View>
-                    <Text
-                        style={{
-                            color: theme.muted,
-                            fontFamily: fontFor(400, locale),
-                            fontSize: 12,
-                        }}>
-                        {t('delivery_daily')}
-                    </Text>
-                </>
-            ) : null}
+            <PublicationDays days={deliveryDays(query.data)} />
         </BlockCard>
     )
 }

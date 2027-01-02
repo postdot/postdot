@@ -2,7 +2,7 @@ import { requireOptionalNativeModule } from 'expo'
 import * as Haptics from 'expo-haptics'
 import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
     BackHandler,
     FlatList,
@@ -27,12 +27,14 @@ import { showToast } from '../components/Toast'
 import { ErrorBanner, IconButton, LoadingRow, Segmented } from '../components/ui'
 import {
     deleteMedia,
+    fetchUploadPolicy,
     getMediaUsage,
     isAuthenticationError,
     isTimeoutError,
     listMediaPage,
     mediaContentSource,
     mediaThumbnailSource,
+    MobileApiError,
     restoreMedia,
     uploadPickedMedia,
     type MediaListPage,
@@ -48,13 +50,18 @@ import { appendPickedMedia, mediaPermissionDeniedKey } from '../lib/media-attach
 import {
     appendLibraryPage,
     canAttachLibraryItem,
+    canImportFromGoogleDrive,
     canImportFromUrl,
+    followGoogleDriveMediaImport,
     formatFileSize,
+    googleDriveProblemText,
     importFromUrl,
+    startGoogleDriveMediaImport,
     isLibraryImage,
     libraryMediaItem,
     removeLibraryAttachment,
     uploadRefusal,
+    type GoogleDriveImportState,
     type LibraryAttachment,
     type LibraryMediaItem,
 } from '../lib/media-library'
@@ -437,6 +444,21 @@ export function MediaScreen({ onClose }: { readonly onClose: () => void }) {
             : `${queryKeys.media(projectId)}:imports-from-url`,
         () => canImportFromUrl(client!, projectId!)
     )
+    const fromDrive = useCachedQuery(
+        client === null || projectId === null
+            ? null
+            : `${queryKeys.media(projectId)}:imports-from-drive`,
+        () => canImportFromGoogleDrive(client!, projectId!)
+    )
+    const [importingDrive, setImportingDrive] = useState(false)
+    const [driveState, setDriveState] = useState<GoogleDriveImportState | null>(null)
+    const driveAliveRef = useRef(true)
+    useEffect(() => {
+        driveAliveRef.current = true
+        return () => {
+            driveAliveRef.current = false
+        }
+    }, [])
     const [importing, setImporting] = useState(false)
     async function importUrl(url: string) {
         if (client === null || projectId === null || importing) return
@@ -479,6 +501,60 @@ export function MediaScreen({ onClose }: { readonly onClose: () => void }) {
             setOpening(false)
         }
     }
+    async function importFromDrive() {
+        if (client === null || projectId === null || importingDrive) return
+        setImportingDrive(true)
+        setProblem(null)
+        setDriveState(null)
+        try {
+            const started = await startGoogleDriveMediaImport(client, projectId)
+            await Linking.openURL(started.authorizationUrl)
+            const policy = await fetchUploadPolicy(client, projectId).catch(() => null)
+            const limit =
+                policy === null || policy.maxFileSize === null
+                    ? null
+                    : formatFileSize(policy.maxFileSize, locale)
+            const settled = await followGoogleDriveMediaImport(
+                client,
+                projectId,
+                started.importId,
+                state => setDriveState(state),
+                () => driveAliveRef.current
+            )
+            const failures = settled.files.filter(file => file.status === 'failed')
+            if (failures.length > 0) {
+                setProblem({
+                    text: failures
+                        .map(
+                            file =>
+                                `${file.title ?? file.id}: ${googleDriveProblemText(file.problem, say, limit)}`
+                        )
+                        .join('\n'),
+                    left: [],
+                })
+            }
+            if (settled.files.some(file => file.status === 'ready'))
+                showToast(t('media_added_message'))
+        } catch (caught) {
+            if (caught instanceof Error && caught.message === 'google-drive-import-left') return
+            if (isAuthenticationError(caught)) void expireSession()
+            else if (caught instanceof MobileApiError && caught.code === 'not_configured')
+                setProblem({
+                    text: say('channel_platform_setup_missing', { platform: 'Google Drive' }),
+                    left: [],
+                })
+            else if (caught instanceof MobileApiError && caught.code === 'not_found')
+                setProblem({ text: say('media_drive_try_again_message'), left: [] })
+            else if (caught instanceof Error && caught.message === 'google-drive-import-expired')
+                setProblem({ text: say('media_drive_try_again_message'), left: [] })
+            else setProblem({ text: t('pub_action_failed'), left: [] })
+        } finally {
+            setImportingDrive(false)
+            setDriveState(null)
+            queryCache.invalidate(queryKeys.media(projectId))
+        }
+    }
+
     const askForUrl = () =>
         askName(
             {
@@ -615,6 +691,16 @@ export function MediaScreen({ onClose }: { readonly onClose: () => void }) {
                                       },
                                   ]
                                 : []),
+                            ...(fromDrive.data === true
+                                ? [
+                                      {
+                                          id: 'google-drive',
+                                          icon: 'folder' as const,
+                                          label: say('media_source_google_drive_label'),
+                                          onPress: () => void importFromDrive(),
+                                      },
+                                  ]
+                                : []),
                         ],
                         [
                             {
@@ -652,6 +738,11 @@ export function MediaScreen({ onClose }: { readonly onClose: () => void }) {
                     />
                 )}
                 {importing ? <LoadingRow label={say('media_source_url_importing')} /> : null}
+                {driveState?.status === 'waiting' ? (
+                    <LoadingRow label={say('media_drive_waiting_message')} />
+                ) : driveState?.status === 'copying' ? (
+                    <LoadingRow label={say('media_drive_copying_label')} />
+                ) : null}
                 {opening ? <LoadingRow label={t('common_loading')} /> : null}
                 {problem === null ? null : (
                     <ErrorBanner

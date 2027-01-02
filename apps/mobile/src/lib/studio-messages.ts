@@ -63,6 +63,10 @@ export function studioKey(key: StudioMessageKey): StudioMessageKey {
     return key
 }
 
+/** French sets a space before ":", "?" or "»", and a line must not start with one. */
+const withFixedSpaces = (text: string) =>
+    text.replace(/ (?=[:;!?»%€])/gu, '\u00a0').replace(/« /gu, '«\u00a0')
+
 /** Fills one message. A number is written in the digits of the language by `formatNumber`. */
 export function studioMessage(
     locale: MobileLocale,
@@ -78,9 +82,10 @@ export function studioMessage(
         const form = pluralCategory(locale, Number(params[message.by] ?? 0))
         text = message.forms[form] ?? message.forms.other ?? ''
     }
-    return text.replace(/\{(\w+)\}/g, (whole, name: string) => {
+    const said = text.replace(/\{(\w+)\}/g, (whole, name: string) => {
         const value = params[name]
         if (value === undefined) return whole
         return typeof value === 'number' ? formatNumber(value) : value
     })
+    return locale === 'fr' ? withFixedSpaces(said) : said
 }

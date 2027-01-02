@@ -13,6 +13,7 @@ import {
     editActiveChannel,
     openAllChannels,
     openChannel,
+    replaceComposerText,
     saveButton,
 } from './support/post-editor'
 import { fulfillEditedJson } from './support/route'
@@ -1788,3 +1789,195 @@ async function savedTargetContent(page: Page) {
     const { editor } = (await response.json()) as { editor: { draft: { content: unknown } } }
     return parseTargetContent(JSON.stringify(editor.draft.content))
 }
+
+test('pictures chosen at Google land in the post being written, in order, beside the typed text', async ({
+    page,
+}) => {
+    test.setTimeout(90_000)
+    const { projectId } = await createAuthenticatedProject(page)
+    const channel = await page.request.post(`/api/projects/${projectId}/channels`, {
+        data: { name: 'Drive pilot', profile: 'discord' },
+    })
+    expect(channel.ok()).toBe(true)
+
+    const readyMedia = (id: string, filename: string) => ({
+        asset: {
+            id,
+            projectId,
+            originalFilename: filename,
+            defaultAccessibilityText: null,
+            editorState: null,
+            state: 'ready',
+            archivedAt: null,
+            deletionRequestedAt: null,
+            deletedAt: null,
+            failureCode: null,
+            failureMessage: null,
+            createdByActorId: 'e2e',
+            createdAt: 1,
+            updatedAt: 1,
+        },
+        representations: [
+            {
+                id: `representation-${id}`,
+                projectId,
+                assetId: id,
+                kind: 'original',
+                state: 'ready',
+                declaredContentType: 'image/png',
+                detectedContentType: 'image/png',
+                detectedFormat: 'png',
+                family: 'image',
+                byteSize: 68,
+                sha256: null,
+                width: 1,
+                height: 1,
+                durationMs: null,
+                pageCount: null,
+                isAnimated: false,
+                processorId: null,
+                recipeJson: null,
+                failureCode: null,
+                failureMessage: null,
+                createdAt: 1,
+                updatedAt: 1,
+            },
+        ],
+    })
+    const first = readyMedia('drive-first', 'first-from-drive.png')
+    const third = readyMedia('drive-third', 'third-from-drive.png')
+
+    let polls = 0
+    await page.route(
+        `**/api/projects/${projectId}/media/imports/google-drive/drive-import-1`,
+        async route => {
+            polls += 1
+            const body =
+                polls === 1
+                    ? { importId: 'drive-import-1', status: 'waiting', files: [] }
+                    : polls === 2
+                      ? {
+                            importId: 'drive-import-1',
+                            status: 'copying',
+                            files: [
+                                {
+                                    id: 'first',
+                                    title: 'first-from-drive.png',
+                                    status: 'copying',
+                                    problem: null,
+                                },
+                            ],
+                        }
+                      : polls === 3
+                        ? {
+                              importId: 'drive-import-1',
+                              status: 'copying',
+                              files: [
+                                  {
+                                      id: 'first',
+                                      title: 'first-from-drive.png',
+                                      status: 'ready',
+                                      problem: null,
+                                      media: first,
+                                  },
+                                  {
+                                      id: 'second',
+                                      title: 'second-from-drive.png',
+                                      status: 'copying',
+                                      problem: null,
+                                  },
+                                  {
+                                      id: 'third',
+                                      title: 'third-from-drive.png',
+                                      status: 'waiting',
+                                      problem: null,
+                                  },
+                              ],
+                          }
+                        : {
+                              importId: 'drive-import-1',
+                              status: 'done',
+                              files: [
+                                  {
+                                      id: 'first',
+                                      title: 'first-from-drive.png',
+                                      status: 'ready',
+                                      problem: null,
+                                      media: first,
+                                  },
+                                  {
+                                      id: 'second',
+                                      title: 'second-from-drive.png',
+                                      status: 'failed',
+                                      problem: 'too_large',
+                                  },
+                                  {
+                                      id: 'third',
+                                      title: 'third-from-drive.png',
+                                      status: 'ready',
+                                      problem: null,
+                                      media: third,
+                                  },
+                              ],
+                          }
+            await route.fulfill({ json: body })
+        }
+    )
+    await page.route(
+        `**/api/projects/${projectId}/media/imports/google-drive/authorize`,
+        async route => {
+            await route.fulfill({
+                json: {
+                    importId: 'drive-import-1',
+                    authorizationUrl:
+                        'https://accounts.google.com/o/oauth2/v2/auth?state=e2e-drive&scope=https://www.googleapis.com/auth/drive.file',
+                    expiresAt: Date.now() + 600_000,
+                },
+            })
+        }
+    )
+    await page.context().route('https://accounts.google.com/**', route =>
+        route.fulfill({
+            contentType: 'text/html',
+            body: '<title>Google</title><p>Google played</p><script>window.close()</script>',
+        })
+    )
+
+    await page.goto(`/dashboard/projects/${projectId}/publications/new`)
+    await replaceComposerText(page, 'Draft kept while Drive copies')
+    await page.getByRole('button', { name: 'Add media', exact: true }).click()
+    const attachmentLibrary = page.locator('[data-media-library="true"]')
+    await expect(attachmentLibrary).toBeVisible()
+    await attachmentLibrary.getByRole('button', { name: 'Import', exact: true }).first().click()
+    const sourcePicker = page.locator('[data-media-source-picker="true"]')
+    await expect(sourcePicker).toBeVisible()
+    const driveRow = sourcePicker.locator('[data-media-source="google-drive"]')
+    await expect(driveRow).toBeVisible()
+
+    const [googleTab] = await Promise.all([page.waitForEvent('popup'), driveRow.click()])
+    await expect.poll(() => googleTab.isClosed()).toBe(true)
+    await expect(sourcePicker.getByRole('status')).toHaveText(
+        'Choose your pictures and videos on Google, in the other tab.'
+    )
+    // While the import runs, the waiting sentence and the files take the
+    // place of the source rows.
+    await expect(driveRow).toBeHidden()
+    await googleTab.close().catch(() => undefined)
+
+    await expect(sourcePicker.getByText('first-from-drive.png')).toBeVisible()
+    await expect(sourcePicker.getByText(/Too large\. The limit is/)).toBeVisible()
+    await expect(sourcePicker.getByText('third-from-drive.png')).toBeVisible()
+    // Settled, the rows are back to choose again and the refusal stays readable.
+    await expect(driveRow).toBeVisible()
+
+    await sourcePicker.locator('[data-slot="dialog-close"]').click()
+    const previews = page.locator('[data-media-selection-preview="true"]')
+    await expect(previews).toHaveCount(2)
+    await expect(
+        previews.nth(0).getByRole('button', { name: /Remove first-from-drive/ })
+    ).toHaveCount(1)
+    await expect(
+        previews.nth(1).getByRole('button', { name: /Remove third-from-drive/ })
+    ).toHaveCount(1)
+    await expect(composerText(page)).toHaveText('Draft kept while Drive copies')
+})

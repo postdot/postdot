@@ -14,12 +14,23 @@ const revision = Type.Integer({ minimum: 1 })
 const nullableText = Type.Union([Type.String(), Type.Null()])
 const statement = Type.String({ minLength: 1, maxLength: 1500 })
 
+export const guidelineOriginSchema = Type.Object({
+    postId: nullableText,
+    publicationId: nullableText,
+    title: Type.String(),
+    way: Type.String(),
+    at: Type.Integer(),
+})
+
 export const guidelineSchema = Type.Object({
     id,
     projectId: id,
     topic,
     statement,
     basis: nullableText,
+    origins: Type.Array(guidelineOriginSchema, {
+        description: 'The posts the rule comes from, when people chose the same way several times.',
+    }),
     channelIds,
     conversationSource: Type.Optional(Type.Object({ conversationId: id, messageId: id })),
     source: Type.Union([Type.Literal('studio'), Type.Literal('api'), Type.Literal('assistant')]),

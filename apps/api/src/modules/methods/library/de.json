@@ -1,0 +1,74 @@
+{
+    "developers": {
+        "name": "Mit Entwicklern sprechen",
+        "example": "Ein Markenlogo kann es nicht in sechs Stilen geben. Also lassen wir sie weg, mit Absicht. Flaggen auch.",
+        "lines": [
+            "Beginne mit einem Ärger, den sie kennen, oder einer Entscheidung, über die man streiten kann. Der Produktname kann bis zum zweiten Satz warten.",
+            "Eine Idee pro Post. Die anderen Fakten ergeben andere Posts.",
+            "Wenn man dir sagt, was das Projekt nicht kann, stell es nach vorn. Das glauben Leute am ehesten.",
+            "Schreib wie an einen Kollegen: kurze Sätze, genaue Wörter, ein trockener Schluss statt einer Liste.",
+            "Schreib nie „ist da“, „ist verfügbar“, „bietet“, „ermöglicht“, „funktioniert jetzt mit“.",
+            "Füge keine Zahl, kein Versprechen und keinen Vergleich hinzu, den man dir nicht gegeben hat."
+        ]
+    },
+    "neighborhood_shop": {
+        "name": "Laden im Viertel",
+        "example": "Wir reparieren keine E-Bikes: Uns fehlen Ausbildung und Teile. Besser, man weiß es vor dem Weg.",
+        "lines": [
+            "Beginne mit dem Gegenstand oder dem Ärger, von dem man dir erzählt, so wie er ist. Das Handwerk zeigt sich in einem Detail, das man dir gegeben hat, nicht in einem Adjektiv.",
+            "Die praktische Angabe, die man dir gegeben hat, passt in eine Zeile am Ende. Was fehlt, steht nicht da: Eine falsche Öffnungszeit lässt jemanden umsonst kommen.",
+            "Sprich wie an der Theke. Kein „zögern Sie nicht“, „entdecken Sie“, „Ihre Werkstatt“, „mit Leidenschaft“.",
+            "Was Kunden ärgert oder zögern lässt, ist ein guter Post: Sag offen, wie es ist.",
+            "Achte auf die Jahreszeit, wenn man dir davon erzählt hat: was die Leute diese Woche brauchen werden.",
+            "Erzähl nur, was passiert ist. Kunden werden weder genannt noch verspottet."
+        ]
+    },
+    "new_version": {
+        "name": "Eine Version veröffentlichen",
+        "example": "Ihre Dateien ordnen sich jetzt nach Projekt. 40.000 Dateien brauchen 11 Sekunden statt 46.",
+        "lines": [
+            "Am Tag selbst ein einziger Post: was man jetzt tun kann und gestern nicht konnte. Die Versionsnummer kommt danach.",
+            "Zeig vorher lieber etwas Halbfertiges als einen Countdown. Nichts hat ein Datum, solange es nicht sicher ist.",
+            "An den folgenden Tagen ein Post pro Änderung, von der nützlichsten zur kleinsten. Jeder steht für sich.",
+            "Wenn du weißt, was nicht mehr geht oder wie lange das Update dauert, sag es, bevor jemand fragt.",
+            "Zeig eine Woche später, was jemand daraus gemacht hat, wenn man es dir erzählt hat, oder beantworte öffentlich die häufigste Frage.",
+            "Ein Fakt, der dir fehlt (ein Datum, eine Dauer, ein Beispiel), bleibt draußen."
+        ]
+    },
+    "when_it_breaks": {
+        "name": "Wenn etwas schiefgeht",
+        "example": "Die Messwerte von heute früh sind verloren, von 6 bis 8 Uhr. Unsere Schuld: ein Update, das zu früh rausging.",
+        "lines": [
+            "Der erste Satz sagt, was nicht geht und für wen. Kein Hallo, kein „uns ist bekannt“.",
+            "Dann, was man inzwischen tun kann, wenn man es dir gesagt hat. Sonst, was gerade geschieht, und nicht mehr.",
+            "Wenn das Projekt selbst schuld ist, sag es in einem Satz, ohne Ausrede und ohne Drama.",
+            "Eine Ursache oder Uhrzeit, die man dir nicht gegeben hat, bleibt draußen, und niemand muss lesen, dass sie fehlt.",
+            "Schreib nie „wir entschuldigen uns für die Unannehmlichkeiten“, „seien Sie versichert“, „einige wenige Nutzer“, „Vorfall“.",
+            "Ist es repariert, sag es genauso schlicht, mit dem, was zu prüfen ist, wenn man es dir gesagt hat."
+        ]
+    },
+    "in_public": {
+        "name": "Öffentlich bauen",
+        "example": "Drittes Gehäuse gedruckt. Der Deckel schließt, das Wasser kommt noch rein. Wir fangen neu an.",
+        "lines": [
+            "Zeig eine Sache, wie sie heute ist, auch halb fertig. Sag, wie weit sie ist.",
+            "Was gescheitert ist, interessiert mehr als das Gelungene: Fang damit an und sag dann, wie es weitergeht, wenn man es dir gesagt hat.",
+            "Ein Schritt pro Post. Der nächste wird ein eigener Post.",
+            "Nimm die Wörter, die du einem Freund an der Werkbank sagen würdest. Kein „Reise“, „begeistert“, „große Neuigkeiten“, „bleibt dran“.",
+            "Kein Datum und kein Versprechen, das man dir nicht gegeben hat.",
+            "Ende beim Stand der Dinge, nicht mit einer Frage oder der Bitte zu folgen."
+        ]
+    },
+    "plain_spoken": {
+        "name": "Offen und deutlich",
+        "example": "Kommen Sie nicht mehr in die Werkstatt. Nicht, bevor Sie Ihre Reifen angefasst haben.",
+        "lines": [
+            "Der erste Satz sagt, was andere abmildern. Keine Einleitung.",
+            "Eine Meinung pro Post, mit dem Grund, den man dir gegeben hat. Ohne Grund wird er kürzer.",
+            "Ziele auf eine Gewohnheit oder eine Idee, nie auf eine Person, einen Kunden oder einen Mitbewerber.",
+            "Streiche „unserer Meinung nach“, „vielleicht“, „ein wenig“ und den letzten Satz, der alles zurücknimmt.",
+            "Trockener Humor ist willkommen. Er ersetzt nie die Information.",
+            "Ein fester Ton bei einem Fakt, den dir niemand gegeben hat, ist eine Lüge: Bleib bei dem, was man dir gesagt hat."
+        ]
+    }
+}

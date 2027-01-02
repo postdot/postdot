@@ -342,6 +342,7 @@ export function AssistantMentionComposer({
     onUploadingChange,
     composerRef,
     footer,
+    placeholder = m.assistant_placeholder(),
 }: {
     readonly value: string
     readonly projectId: string | null
@@ -355,6 +356,8 @@ export function AssistantMentionComposer({
     readonly onUploadingChange?: (uploading: boolean) => void
     readonly composerRef?: RefObject<AssistantComposerHandle | null>
     readonly footer?: ReactNode
+    /** What an empty field says, and its name for a screen reader. */
+    readonly placeholder?: string
 }) {
     const { locale } = useLanguage()
     const listId = useId()
@@ -521,7 +524,7 @@ export function AssistantMentionComposer({
             attributes: {
                 role: 'textbox',
                 'aria-multiline': 'true',
-                'aria-label': m.assistant_placeholder(),
+                'aria-label': placeholder,
                 'aria-autocomplete': 'list',
                 'data-assistant-rich-input': 'true',
                 class:
@@ -787,7 +790,7 @@ export function AssistantMentionComposer({
     useLayoutEffect(() => {
         if (!editor || editor.isDestroyed) return
         const dom = editor.view.dom
-        dom.setAttribute('aria-label', m.assistant_placeholder())
+        dom.setAttribute('aria-label', placeholder)
         const openList = opened
             ? { id: listId, active: selection }
             : slashOpened
@@ -810,7 +813,7 @@ export function AssistantMentionComposer({
             dom.removeAttribute('aria-controls')
             dom.removeAttribute('aria-activedescendant')
         }
-    }, [editor, opened, listId, selection, slashOpened, slashListId, slashSelection])
+    }, [editor, opened, listId, selection, slashOpened, slashListId, slashSelection, placeholder])
 
     /**
      * Replaces the slash token with the command's prompt and puts the caret at its end, so the part
@@ -1096,7 +1099,10 @@ export function AssistantMentionComposer({
                 uploadInlineFiles(files, range.from, range.to)
             },
             insertMentionTrigger,
-            focus: () => editor?.commands.focus(),
+            // Drawn again after its page waited for something, it is a new editor a moment later.
+            focus: () => {
+                if (editor?.isDestroyed === false) editor.commands.focus()
+            },
         }
         return () => {
             composerRef.current = null
@@ -1150,7 +1156,7 @@ export function AssistantMentionComposer({
                             <span
                                 aria-hidden="true"
                                 className="pointer-events-none absolute top-3 start-3.5 select-none text-sm leading-6 text-muted-foreground">
-                                {m.assistant_placeholder()}
+                                {placeholder}
                             </span>
                         ) : null}
                         <EditorContent editor={editor} />

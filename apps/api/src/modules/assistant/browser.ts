@@ -5,6 +5,7 @@ import type { BrowserTabStore, ProjectBrowserSessionsStore } from '@postdot/db'
 import {
     BrowserTabPopupRateLimitedError,
     createBrowserTabRecorder,
+    dotOfBrowserSession,
     ProjectBrowserSessionLimitError,
     type ProjectBrowserSessionKey,
 } from '@postdot/db'
@@ -42,7 +43,11 @@ export interface AssistantBrowserConfig {
      * after an owner narrows access to owners only. Absent means allowed, which
      * keeps lightweight fakes valid.
      */
-    readonly authorize?: (projectId: string, actorUserId: string) => Promise<boolean>
+    readonly authorize?: (
+        projectId: string,
+        actorUserId: string,
+        session: string
+    ) => Promise<boolean>
     /**
      * The browser start queue (SPEC-022 PR 5). A command for a session that
      * already holds a slot only touches it; a command that would start a new
@@ -334,6 +339,16 @@ export function createAssistantBrowser(config: AssistantBrowserConfig): Assistan
         if (!browserProfileName.test(profile)) {
             throw new AssistantBrowserError(400, 'Use a browser session name like my-blog')
         }
+        if (
+            dotOfBrowserSession(profile) !== null &&
+            (actorUserId === undefined ||
+                (await config.authorize?.(projectId, actorUserId, profile)) !== true)
+        )
+            throw new AssistantBrowserError(
+                403,
+                'This browser belongs to a bot of somebody else.',
+                'BROWSER_ACCESS_DENIED'
+            )
         const { session: keyRecord, created } = await ensureSession(projectId, profile)
         if (created && actorUserId !== undefined) {
             await auditOpened(projectId, actorUserId, profile, keyRecord.archiveId)
@@ -432,7 +447,7 @@ export function createAssistantBrowser(config: AssistantBrowserConfig): Assistan
             if (
                 config.authorize !== undefined &&
                 options.actorUserId !== undefined &&
-                !(await config.authorize(projectId, options.actorUserId))
+                !(await config.authorize(projectId, options.actorUserId, profile))
             ) {
                 throw new AssistantBrowserError(
                     403,
@@ -609,8 +624,10 @@ export function createAssistantBrowser(config: AssistantBrowserConfig): Assistan
                 // and the live page URL coalesces into the tab that was
                 // active when it navigated. Best effort for the command
                 // itself, but every failure is logged, never swallowed.
+                // The one page of a bot has no strip: there is nothing to come back to.
                 if (
                     config.tabs !== undefined &&
+                    dotOfBrowserSession(profile) === null &&
                     tabRecorder !== undefined &&
                     action !== 'delete' &&
                     options.conversationId !== undefined &&

@@ -23,6 +23,16 @@ export const hashnodeProvider = {
     profileLabel: () => m.channel_hashnode_profile(),
     authoring: { preserveEmptyHeadline: true },
     editor: 'article',
+    connectionFields: {
+        publicationHost: {
+            label: m.provider_hashnode_publication_host,
+            help: m.provider_hashnode_publication_host_help,
+        },
+        accessToken: {
+            label: m.provider_hashnode_access_token,
+            help: m.provider_hashnode_access_token_help,
+        },
+    },
     loadConnection: () => import('./connection'),
     accountLabel: connection =>
         m.publisher_account({

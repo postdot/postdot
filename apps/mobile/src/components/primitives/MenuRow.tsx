@@ -17,6 +17,7 @@ export function MenuRow({
     detail,
     detailLines = 2,
     actions = false,
+    fill = false,
     disabled = false,
 }: {
     readonly label: string
@@ -28,6 +29,8 @@ export function MenuRow({
     readonly groups: MenuProps['groups']
     /** What the menu holds is done, not chosen: a single one is still worth opening. */
     readonly actions?: boolean
+    /** Choices only: the chosen one is filled instead of marked. */
+    readonly fill?: boolean
     readonly disabled?: boolean
 }) {
     const { locale, theme } = useApp()
@@ -36,6 +39,7 @@ export function MenuRow({
     return (
         <Menu
             row
+            fill={fill}
             label={`${label}: ${value ?? detail ?? ''}`}
             disabled={disabled || alone}
             groups={groups}

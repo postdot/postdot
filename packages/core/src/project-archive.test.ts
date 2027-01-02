@@ -27,6 +27,9 @@ describe('project archive contracts', () => {
             'signatures',
             'posts',
             'postTags',
+            'sources',
+            'methods',
+            'guidelines',
         ])
     })
 

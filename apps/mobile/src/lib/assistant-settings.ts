@@ -70,6 +70,8 @@ export interface AssistantUsageTotals {
 
 export interface AssistantBudgets extends AssistantBudgetCaps {
     readonly automationsPaused: boolean
+    /** The most bots one person may have; absent from a server without bots. */
+    readonly botsPerPerson?: number
 }
 
 export interface AssistantUsage {
@@ -86,6 +88,7 @@ export interface AssistantBudgetsInput {
     readonly perRunTokenCap?: number | null
     readonly monthlyImageGenerationCap?: number | null
     readonly automationsPaused?: boolean
+    readonly botsPerPerson?: number
 }
 
 export interface ComposerAssistSettings {

@@ -27,6 +27,17 @@ export const wordpressProvider = {
     profileLabel: () => m.channel_wordpress_profile(),
     authoring: { preserveEmptyHeadline: true },
     editor: 'article',
+    connectionFields: {
+        siteUrl: { label: m.provider_wordpress_site_url, help: m.provider_wordpress_site_url_help },
+        username: {
+            label: m.provider_wordpress_username,
+            help: m.provider_wordpress_username_help,
+        },
+        applicationPassword: {
+            label: m.provider_wordpress_application_password,
+            help: m.provider_wordpress_application_password_help,
+        },
+    },
     loadConnection: () => import('./connection'),
     accountLabel: connection =>
         m.publisher_account({

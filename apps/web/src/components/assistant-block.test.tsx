@@ -126,8 +126,10 @@ describe('analytics overview block', () => {
         expect(html).toContain(m.delivery_failed())
         expect(html).toContain('>4</dd>')
         expect(html).toContain('>1</dd>')
-        // The small bar series with the existing chart label.
-        expect(html).toContain('role="img"')
+        // Each day says its own numbers.
+        expect(html).toMatch(
+            /aria-label="Monday,? 2 ?November[^"]*Published 3, Failed 1"|aria-label="Monday, November 2, Published 3, Failed 1"/
+        )
         expect(html).toContain(m.delivery_daily())
         expect(html).not.toContain('rounded-lg border')
     })

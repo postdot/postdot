@@ -11,6 +11,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
 import '../global.css'
 
 import { AskHost } from '../components/AskHost'
+import { BotsLive } from '../components/bots/use-bots'
 import { PostdotLogo } from '../components/brand/PostdotLogo'
 import { IncomingShare } from '../components/IncomingShare'
 import { ToastHost } from '../components/Toast'
@@ -114,6 +115,9 @@ function RootLayout() {
                 <Stack.Screen name="assistant/memory" />
                 <Stack.Screen name="assistant/memory-edit" />
                 <Stack.Screen name="assistant/[conversationId]" />
+                <Stack.Screen name="bots/new" />
+                <Stack.Screen name="bots/[botId]/index" />
+                <Stack.Screen name="bots/[botId]/about" />
                 <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="notification-settings" />
                 <Stack.Screen name="api-keys" />
@@ -163,6 +167,7 @@ function RootLayout() {
             </Stack>
             <PublicationDeepLinkGate />
             <SessionGate />
+            <BotsLive />
             <IncomingShare />
             <AskHost />
             <ToastHost />

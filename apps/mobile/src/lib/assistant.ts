@@ -95,7 +95,10 @@ export function assistantBlockKind(error: unknown): AssistantBlockKind | null {
     if (typeof error !== 'object' || error === null) return null
     const record = error as { readonly status?: unknown; readonly code?: unknown }
     if (record.code === 'labs_feature_disabled') return 'shared_off'
-    if (record.status === 503) return 'not_configured'
+    // The server's own 503 carries `unavailable`. A bare 503 is also what the
+    // transport reports when nobody answered, which says nothing about the
+    // installation's configuration.
+    if (record.status === 503 && record.code === 'unavailable') return 'not_configured'
     return null
 }
 

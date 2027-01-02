@@ -135,6 +135,7 @@ export const blueskyProvider = {
             return collect(projectId, channelId)
         },
     },
+    connectionFields: { handle: { label: m.provider_handle } },
     loadConnection: () => import('./connection'),
     accountLabel: connection =>
         m.publisher_account({

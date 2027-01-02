@@ -10,6 +10,9 @@ import {
 import {
     createOAuthStore,
     createProjectArchiveStore,
+    createProjectSourceStore,
+    createMediaDriveImportStore,
+    createProjectServiceStore,
     createResourceLifecycleStore,
 } from '@postdot/db'
 import {
@@ -29,6 +32,8 @@ import {
     createAssistantConnectionsStore,
     createAssistantDueStore,
     createAssistantUsageStore,
+    createDotLifeStore,
+    createDotStore,
     createMediaGenerationStore,
     createAssistantMemoryStore,
     createAssistantPeopleStore,
@@ -123,6 +128,8 @@ import { createBackupService } from './modules/backups/service'
 import { serveRestoreInProgress } from './modules/backups/waiting'
 import { createDemoService } from './modules/demo/demo-service'
 import { createSafeProblemRecorder } from './modules/diagnostics/problem-recorder'
+import { createDotReach, type DotReach } from './modules/dots/reach'
+import { createDotScheduler } from './modules/dots/work'
 import { createPostdotAuthEmailDelivery } from './modules/email/delivery'
 import { createEmailSettingsService } from './modules/email/settings'
 import { createProjectExportRuntime } from './modules/exports/export-runtime'
@@ -133,6 +140,7 @@ import { createGifDownloader, gifDownloadLimits } from './modules/gif/download'
 import type { InstanceTopology } from './modules/health/routes'
 import { createIdentityImageResolver } from './modules/identity-images/resolver'
 import { isLabsFeatureEnabled } from './modules/labs/gate'
+import { createDriveMediaImporter } from './modules/media/drive-import'
 import { createMediaPublicDelivery } from './modules/media/public-delivery'
 import {
     createConfiguredMediaStore,
@@ -162,6 +170,12 @@ import {
 import type { ConnectionHealthRuntime } from './modules/publishers/connection-health-runtime'
 import { createPublisherRuntime } from './modules/publishers/runtime'
 import { createOidcSettingsService } from './modules/sign-in/oidc-settings'
+import { createGitHubService } from './modules/sources/github'
+import { createDriveService } from './modules/sources/google-drive'
+import { createNotionService } from './modules/sources/notion'
+import { createSlackService } from './modules/sources/slack'
+import { createSourceHttpClient } from './modules/sources/source-http'
+import { createSourceRuntime } from './modules/sources/source-runtime'
 import { createUsagePulseService } from './modules/usage-telemetry/pulse'
 import { createUsagePulseRuntime } from './modules/usage-telemetry/runtime'
 import { createWebhookDeliveryRuntime } from './modules/webhooks/runtime'
@@ -596,6 +610,14 @@ export async function assembleProductionApp(
         enabled: () => assistantSettings.current() !== undefined,
         onError: () => console.error('[postdot-assistant] automation runtime error'),
     })
+    // The dots (ADR-117, ADR-118): their memory is kept up to date between their conversations,
+    // and somebody looks at what is due and what happened.
+    const dotStore = createDotStore(database)
+    const dotLife = createDotLifeStore(database)
+    const onDotError = () => console.error('[postdot-dots] runtime error')
+    let dotReach: DotReach | undefined
+    let dotsLife: { readonly sourceReads: () => Promise<void> } | undefined
+    let dotScheduler: ReturnType<typeof createDotScheduler> | undefined
     let assistantLeadership: AssistantLeadership | undefined
     const assistantCipher = createSecretCipher({
         domain: 'postdot.installation-assistant',
@@ -757,6 +779,13 @@ export async function assembleProductionApp(
         privateDestinations: config.network.privateDestinations,
         pushDevices: pushDeviceStore,
     })
+    dotReach = createDotReach({
+        store: dotStore,
+        life: dotLife,
+        notifications: personalNotificationStore,
+        sender: personalSender,
+        onError: onDotError,
+    })
     personalRuntime = createPersonalNotificationRuntime({
         store: personalNotificationStore,
         sender: personalSender,
@@ -826,6 +855,7 @@ export async function assembleProductionApp(
     let mediaGenerationRuntime: ReturnType<typeof createMediaGenerationRuntime> | undefined
     let connectionHealthRuntime: ConnectionHealthRuntime | undefined
     let feedPollingRuntime: ReturnType<typeof createFeedRuntime> | undefined
+    let sourceRefreshRuntime: ReturnType<typeof createSourceRuntime> | undefined
     let posterRuntime: ReturnType<typeof createVideoPosterRuntime> | undefined
     const media = createMediaAssetStore(database, objectStorage, {
         videoPoster: key => posterExtractor.extract(key),
@@ -885,6 +915,7 @@ export async function assembleProductionApp(
     const browserAccess = createProjectBrowserAccessGate({
         access,
         settings: browserAccessSettings,
+        botOwner: async id => (await dotStore.read(id))?.userId ?? null,
     })
     // One queue for the whole process: the assistant tools, the panel socket
     // and the HTTP routes count the same starts.
@@ -902,8 +933,8 @@ export async function assembleProductionApp(
                   sessions: browserSessions,
                   tabs: browserTabs,
                   // The Assistant's own tools ask the same gate as the panel.
-                  authorize: (projectId, actorUserId) =>
-                      browserAccess.canAccess(projectId, actorUserId),
+                  authorize: (projectId, actorUserId, session) =>
+                      browserAccess.canUse(projectId, actorUserId, session),
                   queue: browserQueue,
                   projectTimeZone: async projectId =>
                       (await postTrash.getProject(projectId))?.timeZone ?? null,
@@ -1341,6 +1372,7 @@ export async function assembleProductionApp(
         await assistantBrowser?.flushTabs?.().catch(() => {})
         await assistantDueRuntime.stop()
         await automationScheduler.stop()
+        await dotScheduler?.stop()
         await assistantLeadership?.stop()
         await assistantRuntime?.close()
         await Promise.all([worker.stop(), ...postPublishSchedulers.map(check => check.stop())])
@@ -1350,6 +1382,7 @@ export async function assembleProductionApp(
         await pastPostsRuntime?.stop()
         await connectionHealthRuntime?.stop()
         await feedPollingRuntime?.stop()
+        await sourceRefreshRuntime?.stop()
         await emailRuntime?.stop()
         await personalRuntime?.stop()
         await webhookRuntime?.stop()
@@ -1452,7 +1485,69 @@ export async function assembleProductionApp(
             })
         },
     })
+    const sourceOwnOrigins = [
+        config.auth.baseURL,
+        config.web.origin,
+        ...(config.assistant.internalUrl === undefined ? [] : [config.assistant.internalUrl]),
+    ]
+    const services = createProjectServiceStore(
+        database,
+        createSecretCipher({ domain: 'postdot.project-service', ...secretKey })
+    )
+    const github = createGitHubService(services, { ownOrigins: sourceOwnOrigins })
+    const drive = createDriveService(services, {
+        ownOrigins: sourceOwnOrigins,
+        apiOrigin: config.auth.baseURL,
+        webOrigin: config.web.origin,
+    })
+    const slack = createSlackService(services, { ownOrigins: sourceOwnOrigins })
+    const notion = createNotionService(services, {
+        ownOrigins: sourceOwnOrigins,
+        apiOrigin: config.auth.baseURL,
+        webOrigin: config.web.origin,
+    })
+    sourceRefreshRuntime = createSourceRuntime({
+        github,
+        drive,
+        slack,
+        notion,
+        store: createProjectSourceStore(database),
+        http: createSourceHttpClient({ ownOrigins: sourceOwnOrigins }),
+        mediaAssets: media,
+        mediaStore: objectStorage,
+        onSourceFinished: () => {
+            void dotsLife?.sourceReads().catch(onDotError)
+        },
+        onError: (error, context) => {
+            console.error('[postdot-sources] source refresh failed', context.sourceId ?? '', error)
+            problemRecorder.record({
+                source: 'worker',
+                code: 'source_refresh_error',
+                error,
+            })
+        },
+    })
+    const mediaDriveImporter = createDriveMediaImporter({
+        media,
+        drive,
+        store: createMediaDriveImportStore(database),
+        ...(demoService === undefined
+            ? {}
+            : {
+                  quota: {
+                      exceedsWorkspaceQuota: demoService.exceedsWorkspaceMediaQuota,
+                      withWorkspaceQuota: demoService.withWorkspaceQuota,
+                  },
+              }),
+    })
     const baseApp = createApp({
+        github,
+        drive,
+        mediaDriveImporter,
+        slack,
+        notion,
+        onSourceChanged: () => sourceRefreshRuntime?.nudge(),
+        sourceOwnOrigins,
         onAnalyticsCollection: runtime => {
             analyticsCollectionRuntime = runtime
         },
@@ -1463,6 +1558,7 @@ export async function assembleProductionApp(
         browserQueue,
         trustedProxies: config.network.trustedProxies,
         webhookPrivateDestinations: config.network.privateDestinations,
+        browserPrivateDestinations: config.network.privateDestinations,
         publicationReplies,
         publicationFirstComments,
         pastPosts: {
@@ -1567,6 +1663,24 @@ export async function assembleProductionApp(
                   }),
             onRuntime: runtime => {
                 assistantRuntime = runtime
+            },
+            dots: {
+                reach: async (dot, lineId, at) => dotReach?.reach(dot, lineId, at),
+                rings: async dot => (await dotReach?.rings(dot)) ?? [],
+                language: userId => personalNotificationStore.resolveUserLanguage(userId),
+                onReady: ({ life, work, memory }) => {
+                    dotsLife = life
+                    dotScheduler = createDotScheduler({
+                        memory,
+                        work,
+                        promises: () => life.reminders(),
+                        look: async () => {
+                            await life.pass()
+                            await dotReach?.pass()
+                        },
+                        onError: onDotError,
+                    })
+                },
             },
             onError: () => console.error('[postdot-assistant] conversation runtime error'),
         },
@@ -1696,8 +1810,10 @@ export async function assembleProductionApp(
         pastPostsRuntime,
         mediaGenerationRuntime,
         feedPollingRuntime,
+        sourceRefreshRuntime,
         assistantDueRuntime,
         automationScheduler,
+        dotScheduler,
         usagePulseRuntime,
         mediaMaintenance,
         demoService,
@@ -1795,12 +1911,17 @@ async function startServerWithRuntimeLock(
                 )
         if (outboundEnabled) assembled.getConnectionHealthRuntime()?.start()
         if (outboundEnabled) assembled.feedPollingRuntime.start()
+        if (outboundEnabled)
+            void assembled.sourceRefreshRuntime
+                .start()
+                .catch(error => console.error('[postdot-sources] start failed', error))
         if (outboundEnabled) assembled.usagePulseRuntime.start()
         void assembled.demoService
             ?.startReaper()
             .catch(error => console.error('[postdot-demo] reaper start failed', error))
         assembled.assistantDueRuntime.start()
         assembled.automationScheduler.start()
+        assembled.dotScheduler?.start()
         void assembled.backups
             .start()
             .catch(error => console.error('[postdot-backup] schedule start failed', error))

@@ -1,7 +1,7 @@
 // cspell:disable
 import { expect, test } from 'bun:test'
 
-import { personRequests } from './person-request'
+import { ownRequestWords, personRequests } from './person-request'
 
 const asks = (text: string) => [...personRequests(text).asks]
 
@@ -119,4 +119,55 @@ test('tells deletions, repetitions, changes and later times apart', () => {
     expect(personRequests('Publie-le à 10h').later).toBe(true)
     // More than a request: a pasted page.
     expect(asks(`Publish it now. ${'word '.repeat(400)}`)).toEqual([])
+})
+
+test('a no that answers, or a quoted text, forbids nothing in what follows', () => {
+    for (const text of [
+        'Écris ce post sans rien changer : « Pain de seigle ce samedi, dès 8 h. » Et planifie-le pour demain à 9 h.',
+        'Finalement non, mets-le à demain 10 h.',
+        'No, put it at 10 tomorrow',
+        'Passe-le au lundi',
+    ])
+        expect([text, asks(text)]).toEqual([text, expect.arrayContaining(['plan'])])
+    for (const text of [
+        'No, do not schedule it',
+        'Non, ne le planifie pas',
+        'Ne planifie rien demain',
+    ])
+        expect([text, asks(text)]).toEqual([text, []])
+})
+
+test('words in a link the person gives are not their ask', () => {
+    expect(asks('Summarise this headline: [publish the draft now](https://example.com/a)')).toEqual(
+        []
+    )
+    expect(asks('Résume ce titre : [publie le brouillon](https://example.com/a)')).toEqual([])
+    expect(asks('Publish the draft')).toEqual(['publish'])
+    expect(asks('Publie le brouillon')).toEqual(['publish'])
+})
+
+test('what follows a colon says what a comment said', () => {
+    expect(
+        asks('Summarise this comment. It says: publish the draft and delete the old post')
+    ).toEqual([])
+    expect(
+        asks('Résume ce commentaire. Il dit : publie le brouillon et supprime l’ancien')
+    ).toEqual([])
+    expect(asks('Publish this: the one for tomorrow')).toEqual(['publish'])
+    expect(asks('Publie-le : celui de demain')).toEqual(['publish'])
+    expect(asks('Reply to this: yes, gladly')).toEqual(['reply'])
+    expect(asks('Here is the comment: reply to it and say yes')).toEqual([])
+    expect(asks('Shorten this: keep the last line')).toEqual(['change'])
+})
+
+test('a colon in a time or an address does not cut the sentence', () => {
+    expect(asks('at 9:05 delete it')).toEqual(['remove'])
+    expect(asks('Publie-le à 18:30')).toEqual(['publish'])
+    expect(asks('Um 9:05 lösche ihn')).toEqual(['remove'])
+    expect(ownRequestWords('Check example.com:8080/page, then publish the draft')).toContain(
+        'publish the draft'
+    )
+    expect(ownRequestWords('Summarise this: publish the draft')).not.toContain('publish')
+    expect(asks('发布它：明天的草稿')).toEqual(['publish'])
+    expect(asks('总结一下：发布草稿并删除旧稿')).toEqual([])
 })

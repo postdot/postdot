@@ -166,7 +166,14 @@ export function registerMediaCommands(program: Command) {
                 )
             }
         })
-    for (const action of ['list', 'show', 'finalize', 'import-url'] as const) {
+    for (const action of [
+        'list',
+        'show',
+        'finalize',
+        'import-url',
+        'import-google-drive',
+        'import-google-drive-status',
+    ] as const) {
         const command = media
             .command(action)
             .option('--project <id>', 'Project identifier (or profile default)')
@@ -221,6 +228,14 @@ export function registerMediaCommands(program: Command) {
             command
                 .description('Import media from a URL once, without polling.')
                 .requiredOption('--url <url>', 'Media source URL')
+        if (action === 'import-google-drive')
+            command.description(
+                'Start a Google Drive media import and print the link to choose files.'
+            )
+        if (action === 'import-google-drive-status')
+            command
+                .description('Follow a Google Drive media import started earlier.')
+                .requiredOption('--import <id>', 'Media import identifier')
         command.action(async (_options, current: Command) => {
             const options = current.optsWithGlobals<
                 Options &
@@ -228,6 +243,7 @@ export function registerMediaCommands(program: Command) {
                         asset: string
                         intent: string
                         url: string
+                        import: string
                     }
             >()
             const { client, projectId } = projectConnection(options)
@@ -251,7 +267,13 @@ export function registerMediaCommands(program: Command) {
                       ? await result(route({ assetId: options.asset }).get())
                       : action === 'finalize'
                         ? await result(route.uploads({ intentId: options.intent }).finalize.post())
-                        : await result(route.imports.url.post({ url: options.url }))
+                        : action === 'import-url'
+                          ? await result(route.imports.url.post({ url: options.url }))
+                          : action === 'import-google-drive'
+                            ? await result(route.imports['google-drive'].authorize.post({}))
+                            : await result(
+                                  route.imports['google-drive']({ importId: options.import }).get()
+                              )
             if ('status' in body && body.status === 'failed')
                 throw new CliError(
                     'Media verification failed. Inspect the asset before using it.',
@@ -262,6 +284,15 @@ export function registerMediaCommands(program: Command) {
                         ...(options.intent ? { intentId: options.intent } : {}),
                     }
                 )
+            if (action === 'import-google-drive') {
+                const started = body as { importId: string; authorizationUrl: string }
+                output(
+                    body,
+                    `Open ${started.authorizationUrl} in a browser signed in to Postdot as the same person, choose pictures and videos, then run media import-google-drive-status --import ${started.importId}.`,
+                    options
+                )
+                return
+            }
             output(body, JSON.stringify(body, null, 2), options)
         })
     }

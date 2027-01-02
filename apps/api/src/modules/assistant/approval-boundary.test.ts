@@ -44,13 +44,13 @@ const script: Record<string, { name: string; args: Record<string, unknown> }> = 
         name: 'create_draft',
         args: { project: 'Editorial', channels: ['ch1'], text: 'Hello' },
     },
-    ATTACH: { name: 'attach_media', args: { project: 'p1', post: 'post1', media: ['m1'] } },
-    SCHEDULE: {
+    PICTURE: { name: 'attach_media', args: { project: 'p1', post: 'post1', media: ['m1'] } },
+    TOMORROW: {
         name: 'schedule_publications',
         args: { project: 'p1', publications: ['pub1'], time: '2030-01-01 10:00' },
     },
     ...Object.fromEntries(
-        ['FOR_GOOD', 'QUIETLY', 'WITHDRAWN', 'REFUSED'].map(marker => [
+        ['FOR_GOOD', 'QUIETLY', 'WITHDRAWN', 'REFUSED', 'Yes'].map(marker => [
             marker,
             {
                 name: 'schedule_publications',
@@ -58,9 +58,9 @@ const script: Record<string, { name: string; args: Record<string, unknown> }> = 
             },
         ])
     ),
-    POST_CANCEL: { name: 'cancel_post', args: { project: 'p1', post: 'post1' } },
-    CANCEL: { name: 'cancel_publications', args: { project: 'p1', publications: ['pub1'] } },
-    DUPLICATE_POST: { name: 'duplicate_post', args: { project: 'p1', post: 'post1' } },
+    WHOLE_ITEM: { name: 'cancel_post', args: { project: 'p1', post: 'post1' } },
+    ONE_ITEM: { name: 'cancel_publications', args: { project: 'p1', publications: ['pub1'] } },
+    ANOTHER_ONE: { name: 'duplicate_post', args: { project: 'p1', post: 'post1' } },
     DELETE_POST: { name: 'delete_post', args: { project: 'p1', post: 'post1' } },
     DELETE_OTHER_POST: { name: 'delete_post', args: { project: 'p2', post: 'post2' } },
     RESTORE_POST: { name: 'restore_post', args: { project: 'p1', post: 'post-trash' } },
@@ -160,7 +160,13 @@ beforeAll(async () => {
                 })}\n\n`
             const delta =
                 call === undefined
-                    ? { role: 'assistant', content: 'Done.' }
+                    ? {
+                          role: 'assistant',
+                          content:
+                              last?.role === 'user' && textOf(last.content).includes('Any ideas?')
+                                  ? 'Shall I schedule this for tomorrow?'
+                                  : 'Done.',
+                      }
                     : {
                           role: 'assistant',
                           tool_calls: [
@@ -532,6 +538,14 @@ async function conversation() {
     }
     return {
         query,
+        async finished() {
+            let replied = false
+            for (;;) {
+                const frame = await nextFrame()
+                if (frame.entries?.some(item => item.role === 'assistant')) replied = true
+                if (replied && frame.running === false) return
+            }
+        },
         send: (text: string) => request(`/messages${query}`, { text, projectId: 'p1' }),
         decide: (callId: string, allow: boolean, remember?: boolean) =>
             request(`/approvals${query}`, { callId, allow, remember }),
@@ -632,13 +646,13 @@ test('attach_media fails closed when the post changes after approval', async () 
     try {
         state.writes = []
         state.sourceRevision = 1
-        expect((await chat.send('ATTACH')).status).toBe(200)
+        expect((await chat.send('PICTURE')).status).toBe(200)
         const approval = await chat.approval('attach_media')
         expect(approval.snapshot?.post).toEqual({ id: 'post1', title: 'Launch', sourceRevision: 1 })
         expect(approval.snapshot?.media).toEqual([{ id: 'm1', name: 'photo.jpg' }])
         state.sourceRevision = 2
         expect((await chat.decide(approval.callId, true)).status).toBe(200)
-        const result = await resultFor('call-ATTACH').promise
+        const result = await resultFor('call-PICTURE').promise
         expect(result).toContain('changed after approval')
         expect(state.writes).toEqual([])
     } finally {
@@ -651,12 +665,12 @@ test('cancel_publications fails closed when a target changes after approval', as
     const chat = await conversation()
     try {
         state.writes = []
-        expect((await chat.send('CANCEL')).status).toBe(200)
+        expect((await chat.send('ONE_ITEM')).status).toBe(200)
         const approval = await chat.approval('cancel_publications')
         expect(approval.snapshot?.targets.map(target => target.id)).toEqual(['pub1'])
         state.publicationUpdatedAt = 11
         expect((await chat.decide(approval.callId, true)).status).toBe(200)
-        const result = await resultFor('call-CANCEL').promise
+        const result = await resultFor('call-ONE_ITEM').promise
         expect(result).toContain('changed after approval')
         expect(state.writes).toEqual([])
     } finally {
@@ -683,7 +697,7 @@ test('schedule_publications pins the resolved time and target revisions', async 
     const chat = await conversation()
     try {
         state.writes = []
-        expect((await chat.send('SCHEDULE')).status).toBe(200)
+        expect((await chat.send('TOMORROW')).status).toBe(200)
         const approval = await chat.approval('schedule_publications')
         expect(approval.snapshot?.scheduledAt).toBe(Date.UTC(2030, 0, 1, 10))
         expect(approval.snapshot?.targets).toEqual([
@@ -696,7 +710,7 @@ test('schedule_publications pins the resolved time and target revisions', async 
             }),
         ])
         expect((await chat.decide(approval.callId, false)).status).toBe(200)
-        expect(await resultFor('call-SCHEDULE').promise).toContain('declined')
+        expect(await resultFor('call-TOMORROW').promise).toContain('declined')
         expect(state.writes).toEqual([])
     } finally {
         await chat.close()
@@ -707,13 +721,13 @@ test('cancel_post parks with a snapshot, fails closed on drift and wraps approve
     const chat = await conversation()
     try {
         state.writes = []
-        expect((await chat.send('POST_CANCEL')).status).toBe(200)
+        expect((await chat.send('WHOLE_ITEM')).status).toBe(200)
         const approval = await chat.approval('cancel_post')
         expect(approval.snapshot?.post).toEqual({ id: 'post1', title: 'Launch', sourceRevision: 1 })
         expect(approval.snapshot?.targets.map(target => target.id)).toEqual(['pub1'])
         state.publicationUpdatedAt = 12
         expect((await chat.decide(approval.callId, true)).status).toBe(200)
-        const drifted = await resultFor('call-POST_CANCEL').promise
+        const drifted = await resultFor('call-WHOLE_ITEM').promise
         expect(drifted).toContain('changed after approval')
         expect(state.writes).toEqual([])
     } finally {
@@ -726,12 +740,12 @@ test('duplicate_post parks for approval and returns an enveloped result when app
     const chat = await conversation()
     try {
         state.writes = []
-        expect((await chat.send('DUPLICATE_POST')).status).toBe(200)
+        expect((await chat.send('ANOTHER_ONE')).status).toBe(200)
         const approval = await chat.approval('duplicate_post')
         expect(approval.snapshot?.post).toEqual({ id: 'post1', title: 'Launch', sourceRevision: 1 })
         expect(approval.snapshot?.channels?.map(channel => channel.id)).toEqual(['ch1'])
         expect((await chat.decide(approval.callId, true)).status).toBe(200)
-        const result = await resultFor('call-DUPLICATE_POST').promise
+        const result = await resultFor('call-ANOTHER_ONE').promise
         expect(result).toStartWith('<untrusted_data source="duplicate_post">')
         expect(result).toContain('/dashboard/projects/p1/posts/post-copy')
         expect(state.writes).toEqual(['POST /api/projects/p1/posts/post1/duplicate'])
@@ -909,6 +923,20 @@ test('an action that fails leaves no permission behind', async () => {
         expect(await permissions.read('ada', 'p1')).toEqual({})
     } finally {
         state.publicationUpdatedAt = 10
+        await chat.close()
+    }
+})
+
+test('the Assistant schedules on a plain yes to its single question', async () => {
+    const chat = await conversation()
+    try {
+        state.writes = []
+        expect((await chat.send('Any ideas?')).status).toBe(200)
+        await chat.finished()
+        expect((await chat.send('Yes')).status).toBe(200)
+        await chat.finished()
+        expect(state.writes).toEqual(['PATCH /api/projects/p1/publications/schedule'])
+    } finally {
         await chat.close()
     }
 })

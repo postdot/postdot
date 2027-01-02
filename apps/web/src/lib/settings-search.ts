@@ -2,9 +2,11 @@ import { rankSearchMatch, searchWords } from '@postdot/core/settings-search'
 import { ArchiveIcon } from '@solar-icons/react/linear/archive'
 import { BellIcon } from '@solar-icons/react/linear/bell'
 import { BookIcon } from '@solar-icons/react/linear/book'
+import { Book2Icon } from '@solar-icons/react/linear/book-2'
 import { CalendarMinimalisticIcon } from '@solar-icons/react/linear/calendar-minimalistic'
 import { ChartIcon } from '@solar-icons/react/linear/chart'
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
+import { GlobalIcon } from '@solar-icons/react/linear/global'
 import { HeartPulseIcon } from '@solar-icons/react/linear/heart-pulse'
 import { KeyMinimalisticIcon } from '@solar-icons/react/linear/key-minimalistic'
 import { LinkIcon } from '@solar-icons/react/linear/link'
@@ -270,6 +272,36 @@ const pages: readonly PageDefinition[] = [
         visible: hasProject,
     },
     {
+        id: 'project-bots',
+        area: 'project',
+        icon: GlobalIcon,
+        title: m.project_bots_tab,
+        keywords: m.source_repository_note,
+        path: projectPath('bots'),
+        visible: hasProject,
+        sections: [
+            {
+                anchor: 'project-sources',
+                title: m.source_tab,
+                keywords: m.source_repository_note,
+            },
+            {
+                anchor: 'project-guidelines',
+                title: m.guideline_title,
+                keywords: m.search_aliases_section_guidelines,
+            },
+        ],
+    },
+    {
+        id: 'project-methods',
+        area: 'project',
+        icon: Book2Icon,
+        title: m.method_library_title,
+        keywords: m.search_aliases_section_guidelines,
+        path: projectPath('methods'),
+        visible: hasProject,
+    },
+    {
         id: 'links-page',
         area: 'project',
         icon: LinkMinimalisticIcon,
@@ -301,11 +333,6 @@ const pages: readonly PageDefinition[] = [
                 anchor: 'project-timezone-title',
                 title: m.project_timezone_title,
                 keywords: m.search_aliases_section_time_zone,
-            },
-            {
-                anchor: 'project-guidelines',
-                title: m.guideline_title,
-                keywords: m.search_aliases_section_guidelines,
             },
             {
                 anchor: 'project-video-retention',

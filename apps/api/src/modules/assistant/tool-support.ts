@@ -1,13 +1,18 @@
 import {
+    projectSourceKinds,
     readAssistantBlock,
     type AssistantApprovalSnapshot,
     type AssistantApprovalTarget,
     type AssistantBlock,
+    type ProjectSourceKind,
 } from '@postdot/core'
 
 /** What every tool of the assistant is made of: the API as the person, projects and records. */
 
 export interface AssistantApi {
+    readonly beforeDraftEdit?: (snapshot: AssistantApprovalSnapshot) => Promise<() => Promise<void>>
+    readonly removedSourceName?: (projectId: string, id: string) => Promise<string | null>
+    readonly readingLanguage?: () => Promise<string | null>
     /** Calls the API as the person; resolves with the status and the parsed JSON body. */
     call(
         method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
@@ -16,6 +21,12 @@ export interface AssistantApi {
         structureAcknowledgement?: string
     ): Promise<{ readonly status: number; readonly body: unknown }>
     readonly now: () => number
+    /** Alert channels that can actually ring the person (e.g. `mobile`, `email`, `telegram`). */
+    readonly alertChannels?: () => Promise<readonly string[]>
+    /** True when the caller is a bot that can set promises/reminders with `remind`. */
+    readonly hasReminders?: boolean
+    /** True when this conversation has already explained what a manual channel means. */
+    readonly manualExplainedBefore?: () => Promise<boolean>
 }
 
 export interface AssistantToolSpec<TResult = string> {
@@ -28,6 +39,8 @@ export interface AssistantToolSpec<TResult = string> {
     readonly write?: boolean
     /** Puts right what models often get wrong in the arguments, before they are checked. */
     prepare?(input: unknown): unknown
+    /** Words of the person this rests on: it does not run unless they wrote them. */
+    grounded?(input: Record<string, unknown>): unknown
     run(
         input: Record<string, unknown>,
         api: AssistantApi,
@@ -47,7 +60,7 @@ export const isRecord = (value: unknown): value is Json =>
 // the system prompt.
 export const projectParameter = {
     type: 'string',
-    description: 'The project name or id.',
+    description: 'Project name or id.',
 }
 
 /**
@@ -269,6 +282,33 @@ export function studioProjectPath(projectId: string) {
 export interface DisplayResult {
     readonly text: string
     readonly block: AssistantBlock
+}
+
+export interface SourceToolMetadata {
+    readonly id: string
+    readonly kind: ProjectSourceKind
+    readonly name: string
+    readonly address: string | null
+    readonly state: string
+}
+
+export interface SourceToolResult {
+    readonly text: string
+    readonly source: SourceToolMetadata
+}
+
+export function isSourceToolResult(value: unknown): value is SourceToolResult {
+    return (
+        isRecord(value) &&
+        typeof value.text === 'string' &&
+        isRecord(value.source) &&
+        typeof value.source.id === 'string' &&
+        typeof value.source.name === 'string' &&
+        typeof value.source.kind === 'string' &&
+        projectSourceKinds.includes(value.source.kind as ProjectSourceKind) &&
+        (value.source.address === null || typeof value.source.address === 'string') &&
+        typeof value.source.state === 'string'
+    )
 }
 
 export function display(text: string, value: AssistantBlock): DisplayResult {

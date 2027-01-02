@@ -6,6 +6,7 @@ import {
     lazy,
     Suspense,
     useEffect,
+    useEffectEvent,
     useLayoutEffect,
     useRef,
     type CSSProperties,
@@ -38,6 +39,7 @@ import {
 } from '@/lib/assistant-layout'
 import { clampBrowserWidth } from '@/lib/browser-panel'
 import { useDashboardGlobal, useIsLabsFeatureEnabled } from '@/lib/dashboard-context'
+import { conversationDotId, useDots } from '@/lib/dots'
 import { isInExtensionPanel } from '@/lib/extension-panel'
 import { useLanguage } from '@/lib/i18n'
 import { isInstallationSettingsSection } from '@/lib/installation-settings'
@@ -52,6 +54,10 @@ import { CadenceConfirmationDialog } from './cadence-confirmation-dialog'
 // chunk and the pane boundary can tell it apart from an ordinary render error.
 const AssistantConversation = lazyPane(
     async () => (await import('./assistant-panel')).AssistantConversation
+)
+
+const DotConversationPane = lazyPane(
+    async () => (await import('./dots/dot-conversation-page')).DotConversationPage
 )
 
 const SharedAssistantPanel = lazyPane(
@@ -117,9 +123,15 @@ export function DashboardShell({
     onProjectNameChange,
 }: DashboardShellProps) {
     const { pathname, searchStr } = useLocation()
+    // The message of a dot to show, from a notification or from what it remembers.
+    const line = Number(new URLSearchParams(searchStr).get('line'))
     useLanguage()
     useSectionArrival()
     const workspace = useAssistantWorkspace()
+    const dotLine =
+        conversationDotId(pathname) !== undefined && Number.isSafeInteger(line) && line > 0
+            ? line
+            : undefined
     const frame = useRef<HTMLDivElement>(null)
     const column = useRef<HTMLDivElement>(null)
     const separator = useRef<HTMLDivElement>(null)
@@ -141,8 +153,33 @@ export function DashboardShell({
         (workspace.sharedEnabled &&
             workspace.newConversation &&
             workspace.newScope.kind !== 'private')
+    // The browser of a dot is its own, in the project it works in, or the first it takes care of.
+    const dot = useDots(workspace.enabled).data?.dots.find(item => item.id === workspace.dotId)
+    const dotProject = projects.find(
+        ({ id }) =>
+            id ===
+            (dot?.browser.projectId ??
+                (dot?.projects === 'all' || dot?.projects.includes(selectedProject?.id ?? '')
+                    ? selectedProject?.id
+                    : dot?.projects[0]))
+    )
+    const dotBrowses = dot !== undefined && dot.browser.projectId !== null
+    const { openBrowser } = workspace
+    const onDotBrowses = useEffectEvent(() => {
+        if (workspace.browserPreferences.autoOpen && !workspace.mobile && workspace.showDot)
+            openBrowser('auto')
+    })
+    useEffect(() => {
+        if (dotBrowses) onDotBrowses()
+    }, [dotBrowses, workspace.dotId])
+    const browserProject = workspace.onDots ? dotProject : selectedProject
     const browserVisible =
-        workspace.browserOpen && browserLabsEnabled && selectedProject !== null && !sharedActive
+        workspace.browserOpen &&
+        browserLabsEnabled &&
+        (workspace.onDots
+            ? workspace.showDot && dotProject !== undefined
+            : selectedProject !== null) &&
+        !sharedActive
     const browserSplit =
         browserVisible &&
         !workspace.mobile &&
@@ -170,7 +207,12 @@ export function DashboardShell({
         ((workspace.assistant && browserSplit) ||
             browserFullVisible ||
             (workspace.tablet && workspace.assistant))
-    const showPageBase = !workspace.assistant || workspace.split || workspace.phonePage
+    const showPageBase =
+        !workspace.assistant ||
+        workspace.split ||
+        workspace.phonePage ||
+        // Without a model there is nobody to talk to: what is missing is said instead.
+        (workspace.onDots && workspace.enabled && workspace.dotId === undefined)
     const showPage = showPageBase && !hidePageForBrowser
     const showConversationEffective =
         workspace.showConversation &&
@@ -182,6 +224,10 @@ export function DashboardShell({
             workspace.assistant &&
             workspace.browserSurface === 'browser'
         )
+    const showDot =
+        workspace.showDot &&
+        !browserFullVisible &&
+        !(browserVisible && workspace.tablet && workspace.browserSurface === 'browser')
     const boundedEffective = workspace.boundedPage || browserSplit || browserFullVisible
     const browserSide = workspace.browserPreferences.side
     const pageOrderClass =
@@ -314,7 +360,7 @@ export function DashboardShell({
     ].join('|')
     // The browser panel and its separator share one scope, so a failure in either clears
     // when the project or conversation behind the browser changes.
-    const browserPaneKey = `${selectedProjectId}:${browserConversationId ?? 'project'}`
+    const browserPaneKey = `${browserProject?.id}:${dot?.browser.session ?? browserConversationId ?? 'project'}`
     function closeConversationPane() {
         paneFocus.current = 'collapse'
         if (workspace.assistant) {
@@ -468,7 +514,7 @@ export function DashboardShell({
                     {workspace.visited && (workspace.enabled || workspace.sharedSelection) && (
                         <div
                             ref={conversation}
-                            id="assistant-conversation-pane"
+                            id={workspace.onDots ? undefined : 'assistant-conversation-pane'}
                             tabIndex={-1}
                             hidden={!showConversationEffective}
                             className={
@@ -530,6 +576,36 @@ export function DashboardShell({
                             </Suspense>
                         </div>
                     )}
+                    {workspace.dotId !== undefined && workspace.enabled && (
+                        <div
+                            id="assistant-conversation-pane"
+                            tabIndex={-1}
+                            hidden={!showDot}
+                            className={
+                                'min-w-0 flex-1 overflow-hidden outline-none ' +
+                                (showDot ? '' : 'hidden ') +
+                                (workspace.preferences.side === 'left' ? 'order-2' : 'order-0')
+                            }>
+                            <Suspense
+                                fallback={
+                                    <PaneLoadingSurface
+                                        className="bg-surface-background"
+                                        label={m.common_loading()}
+                                    />
+                                }>
+                                <PaneErrorBoundary
+                                    onClose={closeConversationPane}
+                                    resetKey={workspace.dotId}>
+                                    <DotConversationPane
+                                        key={workspace.dotId}
+                                        dotId={workspace.dotId}
+                                        visible={showDot}
+                                        line={dotLine}
+                                    />
+                                </PaneErrorBoundary>
+                            </Suspense>
+                        </div>
+                    )}
                     {browserSplit && (
                         <div
                             ref={browserSeparator}
@@ -546,7 +622,7 @@ export function DashboardShell({
                             </Suspense>
                         </div>
                     )}
-                    {browserMounted && selectedProjectId !== null && (
+                    {browserMounted && browserProject != null && (
                         <div
                             hidden={!browserFullVisible && !browserSplit}
                             className={
@@ -583,14 +659,24 @@ export function DashboardShell({
                                         // remount would keep showing the old scope's
                                         // session under the new selection.
                                         key={browserPaneKey}
-                                        projectId={selectedProjectId}
-                                        projectName={selectedProject?.name ?? ''}
+                                        projectId={browserProject.id}
+                                        projectName={browserProject.name}
                                         conversationId={browserConversationId}
-                                        canSignOut={projectRole === 'owner'}
+                                        {...(dot === undefined
+                                            ? {}
+                                            : {
+                                                  bot: {
+                                                      session: dot.browser.session,
+                                                      acting: dotBrowses,
+                                                  },
+                                              })}
+                                        canSignOut={dot !== undefined || projectRole === 'owner'}
                                         backTitle={
-                                            workspace.assistant
-                                                ? (workspace.active?.title ?? m.assistant_title())
-                                                : (selectedProject?.name ?? m.assistant_title())
+                                            dot !== undefined
+                                                ? dot.name
+                                                : workspace.assistant
+                                                  ? (workspace.active?.title ?? m.assistant_title())
+                                                  : (selectedProject?.name ?? m.assistant_title())
                                         }
                                     />
                                 </PaneErrorBoundary>
@@ -600,7 +686,7 @@ export function DashboardShell({
                     {workspace.assistant &&
                         !workspace.phonePage &&
                         !workspace.enabled &&
-                        !workspace.sharedSelection &&
+                        (!workspace.sharedSelection || workspace.onDots) &&
                         !browserFullVisible && (
                             <AssistantAvailability
                                 isAdmin={global.isInstanceAdmin}

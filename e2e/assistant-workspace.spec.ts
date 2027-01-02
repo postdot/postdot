@@ -2295,7 +2295,7 @@ test('reviews server-pinned approvals and refuses writes that changed after appr
     })
     expect(otherChannel.status()).toBe(201)
     const model = await fakeChatModel({
-        ATTACH: {
+        VENUE: {
             name: 'attach_media',
             args: {
                 project: projectId,
@@ -2303,7 +2303,7 @@ test('reviews server-pinned approvals and refuses writes that changed after appr
                 media: [`@[venue-doors.jpg](media:${projectId}:${assetId})`],
             },
         },
-        MARK: {
+        NEWSLETTER: {
             name: 'mark_published',
             args: {
                 project: projectId,
@@ -2342,7 +2342,7 @@ test('reviews server-pinned approvals and refuses writes that changed after appr
     }
 
     // attach_media: the card shows the pinned post, media and destinations; a later edit wins.
-    await ask('ATTACH the venue photo')
+    await ask('VENUE photo')
     await expect(approval).toContainText('Field Notes Editorial')
     await expect(approval).toContainText('December field notes and community events')
     await expect(approval).toContainText('venue-doors.jpg')
@@ -2368,7 +2368,7 @@ test('reviews server-pinned approvals and refuses writes that changed after appr
     expect(after.post.sourceContent.media).toEqual([])
 
     // mark_published: the card shows the canonical URL; declining records nothing.
-    await ask('MARK the newsletter as published')
+    await ask('NEWSLETTER state')
     await expect(approval).toContainText('https://news.example.test/issue/1')
     await expect(approve).toBeEnabled()
     await capture(page, 'approval-mark-published', approval)
@@ -2410,11 +2410,11 @@ test('reviews and approves post-level delete and restore cards through the fake 
     expect(published.ok()).toBe(true)
 
     const model = await fakeChatModel({
-        DELETE_POST: {
+        OLD_ONE: {
             name: 'delete_post',
             args: { project: projectId, post: postId },
         },
-        RESTORE_POST: {
+        THAT_ONE: {
             name: 'restore_post',
             args: { project: projectId, post: postId },
         },
@@ -2446,7 +2446,7 @@ test('reviews and approves post-level delete and restore cards through the fake 
     }
 
     // delete_post: shows the published copy, platform link and stays-on-platform notice.
-    await ask('DELETE_POST this post')
+    await ask('OLD_ONE of the list')
     await expect(approval).toContainText(en.assistant_action_delete_post)
     await expect(approval).toContainText('December field notes and community events')
     await expect(approval).toContainText('Community newsletter')
@@ -2465,7 +2465,7 @@ test('reviews and approves post-level delete and restore cards through the fake 
         .toBe(true)
 
     // restore_post: shows the trashed post and restores it on approval.
-    await ask('RESTORE_POST this post')
+    await ask('THAT_ONE of the list')
     await expect(approval).toContainText(en.assistant_action_restore_post)
     await expect(approval).toContainText('December field notes and community events')
     await expect(approve).toBeEnabled()
@@ -2994,9 +2994,9 @@ test('edits project guidelines in settings and confirms and undoes an Assistant 
         limits: current.limits,
     })
 
-    await page.goto(`${base}/settings`)
-    const section = page.getByRole('region', { name: en.guideline_title })
-    await section.getByRole('button', { name: en.guideline_add }).click()
+    await page.goto(`${base}/bots`)
+    const section = page.getByRole('region', { name: en.project_bots_write_title })
+    await section.getByRole('button', { name: en.guideline_label }).click()
     await section
         .getByRole('textbox', { name: en.guideline_statement })
         .fill('Use a warm, direct tone.')
@@ -3295,14 +3295,18 @@ test('shares an Assistant conversation with two Studio authors and withdraws acc
     await region(participant).getByText(en.shared_participants, { exact: true }).press('Enter')
     await expect(region(participant).getByText('Riley Chen', { exact: true }).last()).toBeVisible()
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-    await page.goto(base + '/settings')
-    const guidelines = page.getByRole('region', { name: en.guideline_title })
+    await page.goto(base + '/bots')
+    const guidelines = page.getByRole('region', { name: en.project_bots_write_title })
     await expect(
         guidelines.getByText('Always keep posts under 200 characters.', { exact: true })
     ).toBeVisible({ timeout: 15_000 })
     await expect(guidelines.getByText(/Added by Riley Chen/)).toBeVisible({ timeout: 15_000 })
     // A manager rewrites the rule. The entry keeps who first stated it and records the editor.
-    await guidelines.getByRole('button', { name: en.common_edit, exact: true }).click()
+    const menu = guidelines
+        .getByRole('listitem')
+        .getByRole('button', { name: new RegExp(en.guideline_menu_label.split('{')[0]!) })
+    await menu.click()
+    await page.getByRole('menuitem', { name: en.voice_correct_button }).click()
     await guidelines
         .getByRole('textbox', { name: en.guideline_statement })
         .fill('Keep posts under 240 characters.')
@@ -3321,7 +3325,8 @@ test('shares an Assistant conversation with two Studio authors and withdraws acc
             }).split(' on ')[0]!
         )
     ).toBeVisible()
-    await guidelines.getByRole('button', { name: en.shared_guideline_source }).click()
+    await menu.click()
+    await page.getByRole('menuitem', { name: en.shared_guideline_source }).click()
     await expect(region(page).getByText(rule, { exact: true })).toBeInViewport()
 
     await send(page, 'Prepare the anniversary draft')

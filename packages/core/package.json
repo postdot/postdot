@@ -16,6 +16,8 @@
         "./assistant-permissions": "./src/assistant-permissions.ts",
         "./assistant-gestures": "./src/assistant-gestures.ts",
         "./assistant-models": "./src/assistant-models.ts",
+        "./bots": "./src/bots.ts",
+        "./bot-conversation": "./src/bot-conversation.ts",
         "./assistant-settings-forms": "./src/assistant-settings-forms.ts",
         "./extension-panel": "./src/extension-panel.ts",
         "./channel-rules": "./src/channel-rules/index.ts",
@@ -26,6 +28,7 @@
         "./page-risk": "./src/page-risk.ts",
         "./project-archive-rules": "./src/project-archive-rules.ts",
         "./server-url": "./src/server-url.ts",
+        "./found-words": "./src/found-words.ts",
         "./settings-search": "./src/settings-search.ts",
         "./typed-text": "./src/typed-text.ts"
     },

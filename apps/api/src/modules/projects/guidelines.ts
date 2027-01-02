@@ -38,6 +38,7 @@ type Changes = {
     sourceConversationId?: string | null
     basisMessageId?: string
     basis?: string
+    origins?: ProjectGuideline['origins']
 }
 type Revision = Pick<ProjectGuideline, 'id' | 'revision'>
 
@@ -117,6 +118,8 @@ export function createProjectGuidelineService({
         canManage,
         canRead,
         channels: context.projectChannels,
+        /** What the project keeps, for the server itself: whoever reads it was checked before. */
+        stored: store.list,
         limits: store.limits,
         setLimits: store.setLimits,
         async list(
@@ -189,6 +192,7 @@ export function createProjectGuidelineService({
                         'guidelines_full',
                         'The project guidelines are full.'
                     )
+                if (current && current.statement !== statement) await store.closeLearned(current)
                 const now = Date.now()
                 const id = current?.id ?? crypto.randomUUID()
                 await store.save({
@@ -203,7 +207,10 @@ export function createProjectGuidelineService({
                     sourceConversationId:
                         input.sourceConversationId ?? current?.sourceConversationId ?? null,
                     basisMessageId: input.basisMessageId ?? current?.basisMessageId ?? null,
-                    basis: input.basis ?? current?.basis ?? null,
+                    basis:
+                        input.basis ??
+                        (input.source === 'studio' ? null : (current?.basis ?? null)),
+                    origins: input.origins ?? current?.origins ?? [],
                     createdBy: current?.createdBy ?? (current ? null : userId),
                     updatedBy: userId,
                     revision: (current?.revision ?? 0) + 1,
@@ -239,6 +246,7 @@ export function createProjectGuidelineService({
                 const current = (await store.list(projectId)).find(entry => entry.id === id)
                 if (!current) return false
                 if (revision !== undefined && current.revision !== revision) throw changed()
+                await store.closeLearned(current)
                 await store.remove(projectId, id)
                 return true
             })
@@ -266,6 +274,7 @@ export function createProjectGuidelineService({
                 // A second Undo is a no-op: the entry it would remove is already gone.
                 if (current === undefined) return false
                 if (current.revision !== revision.revision) throw changed()
+                await store.closeLearned(current)
                 if (previous === null) await store.remove(projectId, revision.id)
                 else
                     await store.save({

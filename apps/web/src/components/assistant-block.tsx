@@ -1,12 +1,15 @@
-import type { AssistantBlock } from '@postdot/core'
-import { Button } from '@postdot/ui/components/button'
+import { nowhere, type AssistantBlock, type BlockPlace } from '@postdot/core'
+import { Button, buttonVariants } from '@postdot/ui/components/button'
+import { ArrowRightUpIcon } from '@solar-icons/react/linear/arrow-right-up'
 import { useQuery } from '@tanstack/react-query'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { AssistantChoices } from '@/components/assistant-choices'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { ApplyToComposerButton } from '@/components/composer-assistant-actions'
+import { ConnectCard } from '@/components/connect-card'
 import { PublicationRow } from '@/components/dashboard-publication-parts'
+import { BotReady } from '@/components/dots/bot-card'
 import { EngagementHistoryChart } from '@/components/engagement-history-chart'
 import { ChannelAvatar } from '@/components/identity-visuals'
 import { DesignPicture } from '@/components/image-editor/panels/design-starts'
@@ -15,8 +18,12 @@ import {
     MediaAiGeneratedBadge,
 } from '@/components/media-ai-generated-badge'
 import { MediaPreview, readyRepresentation } from '@/components/media-asset-card'
+import { MethodBlock } from '@/components/methods/method-block'
 import { PostChannelPreview } from '@/components/post-composer/post-channel-preview'
+import { PostVersionsBlock } from '@/components/post-versions'
 import { PublicationCalendar } from '@/components/publication-calendar'
+import { PublicationDaysChart } from '@/components/publication-days-chart'
+import { VoiceNoteBlock } from '@/components/voice-note'
 import { api } from '@/lib/api'
 import type {
     ChannelListItem,
@@ -26,6 +33,8 @@ import type {
     PublisherConnection,
 } from '@/lib/api'
 import { assistantBlockHref, assistantProjectPath } from '@/lib/assistant-block-navigation'
+import { copyToClipboard } from '@/lib/clipboard'
+import { formatViewerDateTime } from '@/lib/date-time'
 import { deliveryCounters, deliveryDays } from '@/lib/delivery-analytics'
 import { formatDate, formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
@@ -36,13 +45,25 @@ import { calendarDateFromKey, formatCalendarTitle } from '@/lib/publication-cale
 import { canEditPublication } from '@/lib/publication-lifecycle'
 import { getTargetPreviewBody } from '@/lib/publication-preview'
 import { defaultPublicationQueueSort } from '@/lib/publication-queue'
+import { withFixedSpaces } from '@/lib/typography'
 import * as m from '@/paraglide/messages.js'
 import type { Locale } from '@/paraglide/runtime.js'
 import { providerRegistry } from '@/providers/registry'
 
 type DataBlock = Exclude<
     AssistantBlock,
-    { kind: 'choices' | 'memory-saved' | 'guideline-saved' | 'web-sources' }
+    {
+        kind:
+            | 'choices'
+            | 'memory-saved'
+            | 'guideline-saved'
+            | 'web-sources'
+            | 'bot'
+            | 'versions'
+            | 'voice-note'
+            | 'method'
+            | 'connect'
+    }
 >
 type WebSources = Extract<AssistantBlock, { kind: 'web-sources' }>
 type PublicationBlock = Extract<DataBlock, { kind: 'calendar-extract' | 'publication-list' }>
@@ -54,12 +75,46 @@ export function AssistantBlockView({
     choice,
     disabled,
     onChoose,
+    onConnected,
+    place = nowhere,
 }: {
     readonly block: AssistantBlock
     readonly choice?: string
     readonly disabled: boolean
     readonly onChoose: (option: string) => void
+    /** Tells the conversation what was just connected, where the server does not. */
+    readonly onConnected?: ((said: string) => void) | undefined
+    /** Where it stands in the conversation. */
+    readonly place?: BlockPlace
 }) {
+    if (block.kind === 'connect')
+        return (
+            <div data-assistant-block={block.kind} className="min-w-0">
+                <ConnectCard block={block} place={place} onConnected={onConnected} />
+            </div>
+        )
+    if (block.kind === 'method')
+        return (
+            <div data-assistant-block={block.kind} className="min-w-0">
+                <MethodBlock projectId={block.projectId} methodId={block.methodId} place={place} />
+            </div>
+        )
+    if (block.kind === 'versions')
+        return (
+            <div data-assistant-block={block.kind} className="min-w-0">
+                <PostVersionsBlock
+                    projectId={block.projectId}
+                    versionsId={block.versionsId}
+                    place={place}
+                />
+            </div>
+        )
+    if (block.kind === 'voice-note')
+        return (
+            <div data-assistant-block={block.kind} className="min-w-0">
+                <VoiceNoteBlock projectId={block.projectId} noteId={block.noteId} place={place} />
+            </div>
+        )
     return (
         <div data-assistant-block={block.kind} className="min-w-0 rounded-md bg-surface-raised p-3">
             {block.kind === 'choices' ? (
@@ -87,6 +142,12 @@ export function AssistantBlockView({
                 <NotificationInboxBlock block={block} />
             ) : block.kind === 'web-sources' ? (
                 <WebSourcesBlock block={block} />
+            ) : block.kind === 'media-picture' ? (
+                <MediaPictureBlock block={block} />
+            ) : block.kind === 'comment' ? (
+                <CommentBlock block={block} />
+            ) : block.kind === 'bot' ? (
+                <BotReady bot={block} />
             ) : block.kind === 'memory-saved' || block.kind === 'guideline-saved' ? null : (
                 <PublicationBlockView block={block} />
             )}
@@ -126,6 +187,105 @@ function WebSourcesBlock({ block }: { readonly block: WebSources }) {
             </ul>
             <p className="text-xs text-muted-foreground">{m.assistant_web_sources_note()}</p>
         </section>
+    )
+}
+
+/** A picture or a clip of the library, as it is there now. */
+function MediaPictureBlock({
+    block,
+}: {
+    readonly block: Extract<AssistantBlock, { kind: 'media-picture' }>
+}) {
+    const query = useQuery({
+        queryKey: [
+            ...projectQueryKeys.data(block.projectId),
+            'media',
+            block.mediaAssetId,
+            'assistant-display',
+        ],
+        queryFn: () => api.getMedia(block.projectId, block.mediaAssetId),
+        retry: false,
+        refetchOnMount: 'always',
+    })
+    if (query.isError) return <Unavailable />
+    if (query.data === undefined) return <Loading />
+    return (
+        <BlockContent block={block}>
+            <MediaPreview
+                projectId={block.projectId}
+                asset={query.data}
+                representation={readyRepresentation(query.data)}
+                variant="preview"
+                alt={query.data.asset.defaultAccessibilityText ?? block.name}
+                className="max-h-96 w-full rounded-md bg-surface-inset object-contain"
+            />
+        </BlockContent>
+    )
+}
+
+/**
+ * A public comment. When Postdot cannot answer it, the reply that was prepared stands under it: one
+ * press copies the text, the other opens the place where it goes.
+ */
+function CommentBlock({ block }: { readonly block: Extract<AssistantBlock, { kind: 'comment' }> }) {
+    const { locale } = useLanguage()
+    const [copied, setCopied] = useState(false)
+    const { reply, url } = block
+    return (
+        <figure className="flex min-w-0 flex-col gap-2 text-sm">
+            <figcaption className="flex flex-wrap items-baseline gap-x-2 text-[13px] text-muted-foreground">
+                <bdi className="font-medium text-foreground">{block.author}</bdi>
+                <bdi>{block.channelName}</bdi>
+                <time className="ms-auto" dateTime={new Date(block.publishedAt).toISOString()}>
+                    {formatViewerDateTime(block.publishedAt, locale)}
+                </time>
+            </figcaption>
+            <blockquote dir="auto" className="leading-6 break-words whitespace-pre-wrap">
+                {withFixedSpaces(block.text)}
+            </blockquote>
+            {reply === undefined ? null : (
+                <p
+                    dir="auto"
+                    data-prepared-reply
+                    className="ms-4 rounded-md bg-surface-inset px-3 py-2 leading-6 break-words whitespace-pre-wrap">
+                    {withFixedSpaces(reply)}
+                </p>
+            )}
+            {reply === undefined && url === undefined ? null : (
+                <div className="mt-1 flex flex-wrap gap-2">
+                    {reply === undefined ? null : (
+                        <Button
+                            size="lg"
+                            className="flex-1"
+                            onClick={() => void copyToClipboard(reply).then(setCopied)}>
+                            {copied ? m.access_copied() : m.dot_comment_copy_button()}
+                        </Button>
+                    )}
+                    {url === undefined ? null : (
+                        <a
+                            href={url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={buttonVariants({
+                                variant: 'secondary',
+                                size: 'lg',
+                                className: 'flex-1',
+                            })}>
+                            <bdi>
+                                {m.dot_comment_open_site_button({
+                                    site: new URL(url).hostname.replace(/^www\./u, ''),
+                                })}
+                            </bdi>
+                            <ArrowRightUpIcon
+                                aria-hidden="true"
+                                className="size-4 rtl:-scale-x-100"
+                            />
+                            <span className="sr-only">{m.dot_new_tab_label()}</span>
+                        </a>
+                    )}
+                </div>
+            )}
+        </figure>
     )
 }
 
@@ -327,7 +487,7 @@ export function AssistantOpenButton({
         <Button
             type="button"
             size="sm"
-            variant="outline"
+            variant="secondary"
             onClick={() => void workspace.openBeside(href)}>
             {showAll
                 ? m.assistant_show_all_queue()
@@ -646,16 +806,18 @@ function AnalyticsOverviewBlock({
     if (!query.isFetchedAfterMount || !query.data) return <Loading />
     return (
         <BlockContent block={block}>
-            <h3 className="mb-2 text-sm font-medium">{m.delivery_results_heading()}</h3>
+            <div className="mb-1.5 flex items-baseline justify-between gap-3">
+                <h3 className="text-sm font-medium">{m.queue_publications()}</h3>
+                <p className="text-[13px] text-muted-foreground">
+                    {m.delivery_period_days({ days: formatNumber(block.days, locale) })}
+                </p>
+            </div>
             <AnalyticsOverviewView report={query.data} locale={locale} />
         </BlockContent>
     )
 }
 
-/**
- * The Performance page projection as a quiet block: key numbers and the daily bar series,
- * no bordered cards inside the block frame.
- */
+/** The Performance page projection as a quiet block: key numbers and the days they fell on. */
 export function AnalyticsOverviewView({
     report,
     locale,
@@ -664,8 +826,6 @@ export function AnalyticsOverviewView({
     readonly locale: Locale
 }) {
     const counters = deliveryCounters(report)
-    const daily = deliveryDays(report)
-    const maximum = Math.max(1, ...daily.map(day => day.published))
     const labels = {
         published: m.delivery_published(),
         failed: m.delivery_failed(),
@@ -675,44 +835,19 @@ export function AnalyticsOverviewView({
     const visibleKeys = (Object.keys(labels) as (keyof typeof labels)[]).filter(
         key => key === 'published' || counters[key] > 0
     )
-    const hasBars = daily.some(day => day.published || day.failed || day.ambiguous)
     return (
         <>
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-2 page-sm:grid-cols-4">
+            <dl className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
                 {visibleKeys.map(key => (
-                    <div key={key}>
-                        <dt className="text-xs text-muted-foreground">{labels[key]}</dt>
-                        <dd className="mt-1 text-xl font-semibold tabular-nums">
+                    <div key={key} className="flex flex-row-reverse items-baseline gap-2">
+                        <dt className="text-sm">{labels[key]}</dt>
+                        <dd className="text-2xl font-semibold tabular-nums">
                             {formatNumber(counters[key], locale)}
                         </dd>
                     </div>
                 ))}
             </dl>
-            {hasBars ? (
-                <figure className="mt-3">
-                    <div
-                        className="flex h-16 items-end gap-1 border-b border-border"
-                        role="img"
-                        aria-label={m.delivery_daily()}>
-                        {daily.map(day => (
-                            <span key={day.date} className="flex h-full min-w-1 flex-1 items-end">
-                                <span
-                                    aria-hidden="true"
-                                    className="block w-full rounded-t-sm bg-foreground/50"
-                                    style={{
-                                        height: day.published
-                                            ? `${Math.max(2, (day.published / maximum) * 100)}%`
-                                            : 2,
-                                    }}
-                                />
-                            </span>
-                        ))}
-                    </div>
-                    <figcaption className="mt-1 text-xs text-muted-foreground">
-                        {m.delivery_daily()}
-                    </figcaption>
-                </figure>
-            ) : null}
+            <PublicationDaysChart days={deliveryDays(report)} locale={locale} />
         </>
     )
 }

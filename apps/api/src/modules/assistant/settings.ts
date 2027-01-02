@@ -192,6 +192,8 @@ const memoryLimit = (key: keyof typeof assistantMemoryLimitRanges) =>
 /** Assistant memory for the installation (ADR-106 §8): off by default, with the §5 limits. */
 export const assistantMemorySettingsSchema = Type.Object({
     enabled: Type.Boolean(),
+    /** Send true with `enabled: false` to switch memory off for dots too (ADR-117 §6). */
+    chosen: Type.Optional(Type.Boolean()),
     maxEntriesAllProjects: memoryLimit('maxEntriesAllProjects'),
     maxEntriesPerProject: memoryLimit('maxEntriesPerProject'),
     maxCharactersAllProjects: memoryLimit('maxCharactersAllProjects'),
@@ -201,19 +203,20 @@ export type AssistantMemorySettings = Static<typeof assistantMemorySettingsSchem
 
 export const assistantMemorySettingsViewSchema = Type.Object({
     ...assistantMemorySettingsSchema.properties,
+    /** False until an administrator decides: dots learn, the Assistant asks first. */
+    chosen: Type.Boolean(),
     /** Entries stored for every member; their text is never shown to administrators. */
     entryCount: Type.Integer({ minimum: 0 }),
 })
 
-export function memorySettingsOf(
-    config: AssistantMemoryInstallationConfig
-): AssistantMemorySettings {
-    return { enabled: config.enabled, ...config.limits }
+export function memorySettingsOf(config: AssistantMemoryInstallationConfig) {
+    return { enabled: config.enabled, chosen: config.chosen, ...config.limits }
 }
 
 function memoryConfigOf(settings: AssistantMemorySettings): AssistantMemoryInstallationConfig {
     return {
         enabled: settings.enabled,
+        chosen: settings.chosen === true,
         limits: {
             maxEntriesAllProjects: settings.maxEntriesAllProjects,
             maxEntriesPerProject: settings.maxEntriesPerProject,

@@ -7,9 +7,6 @@ import {
 
 import { defineTransaction, type DatabaseHandle } from './client'
 
-/** Who a permission is given to: the Assistant of the person. */
-const holder = 'assistant'
-
 export interface SavedPermission {
     readonly choice: PermissionChoice
     readonly chosenAt: number
@@ -20,7 +17,9 @@ export type SavedPermissions = Partial<Readonly<Record<PermissionFamily, SavedPe
 /** What a person chose, project by project. It says nothing of what they may do there. */
 export function createAssistantPermissionStore(
     database: DatabaseHandle,
-    now: () => number = Date.now
+    now: () => number = Date.now,
+    /** Who the permissions are given to: the Assistant of the person, or one of their dots. */
+    holder = 'assistant'
 ) {
     const { sql } = database
     const readProject = sql.statement<

@@ -128,6 +128,23 @@ const pages: readonly PlacePage[] = [
         keywords: [studioKey('search_aliases_tags')],
     },
     {
+        icon: 'book',
+        area: 'project',
+        path: '/project-bots',
+        title: studioKey('project_bots_tab'),
+        keywords: [
+            studioKey('source_tab'),
+            studioKey('source_repository_note'),
+            studioKey('method_library_title'),
+        ],
+        sections: [
+            {
+                title: studioKey('guideline_title'),
+                keywords: studioKey('search_aliases_section_guidelines'),
+            },
+        ],
+    },
+    {
         icon: 'link',
         area: 'project',
         path: '/links-page',
@@ -171,10 +188,6 @@ const pages: readonly PlacePage[] = [
             {
                 title: studioKey('project_timezone_title'),
                 keywords: studioKey('search_aliases_section_time_zone'),
-            },
-            {
-                title: studioKey('guideline_title'),
-                keywords: studioKey('search_aliases_section_guidelines'),
             },
             {
                 title: studioKey('project_video_retention_title'),

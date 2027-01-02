@@ -6,6 +6,8 @@
  */
 
 import type { PermissionFamily } from './assistant-permissions'
+import type { BotProposal } from './bots'
+import type { ProjectSourceKind } from './project-sources'
 
 export interface AssistantApprovalProject {
     readonly id: string
@@ -111,10 +113,36 @@ export interface AssistantApprovalSnapshot {
      * verified against the pinned targets at execution time.
      */
     readonly summaryLines?: readonly string[]
+    /** The bot that would be created, as its card starts. */
+    readonly bot?: BotProposal
+    /**
+     * Setting "It is ours" on an existing project source.
+     * Always approved by a signed-in person through their own session, never by an assistant key.
+     */
+    readonly sourceOurs?: AssistantSourceOursSnapshot
+    /** Source details for an add_source proposal (so server rules know what was proposed). */
+    readonly sourceProposal?: AssistantSourceProposalSnapshot
     /** What a picture or a video would be made from, and what it is expected to cost. */
     readonly generation?: AssistantGenerationSnapshot
     /** The card may also be answered for good: this family then stops asking in this project. */
     readonly remember?: PermissionFamily
+}
+
+export interface AssistantSourceOursSnapshot {
+    readonly ours: boolean
+    readonly sourceId: string
+    readonly place?: string
+    readonly kind: ProjectSourceKind
+    readonly name: string
+    readonly address?: string | null
+}
+
+export interface AssistantSourceProposalSnapshot {
+    readonly kind: ProjectSourceKind
+    readonly address?: string | null
+    readonly reason?: string
+    /** True when the person also said the source is theirs, so the server asks after adding. */
+    readonly wantOurs?: boolean
 }
 
 export interface AssistantGenerationSnapshot {

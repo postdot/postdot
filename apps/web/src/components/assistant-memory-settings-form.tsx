@@ -31,6 +31,7 @@ import {
 import { submitForm, UnsavedChangesBar } from '@/components/unsaved-changes-bar'
 import { api } from '@/lib/api'
 import { assistantSettingsQueryKey } from '@/lib/assistant-settings-location'
+import { botWords } from '@/lib/dots'
 import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { parseLocalizedNumber } from '@/lib/localized-number'
@@ -131,6 +132,25 @@ function MemoryFields({ settings }: { readonly settings: Settings }) {
         }
     }
 
+    /** Memory was never decided on: the Assistant keeps none, and dots do until this. */
+    async function turnOffForDots() {
+        setPending(true)
+        setError(null)
+        try {
+            const { entryCount: _entryCount, ...memory } = saved
+            const value = await api.saveAssistantSettings({
+                enabled: settings.enabled,
+                limits: settings.limits,
+                memory: { ...memory, enabled: false, chosen: true },
+            })
+            client.setQueryData(assistantSettingsQueryKey, value)
+        } catch {
+            setError(m.memory_settings_save_failed())
+        } finally {
+            setPending(false)
+        }
+    }
+
     async function eraseAll() {
         setPending(true)
         setError(null)
@@ -170,6 +190,20 @@ function MemoryFields({ settings }: { readonly settings: Settings }) {
                                 />
                             }
                         />
+                        {saved.enabled || saved.chosen || form.enabled ? null : (
+                            <SettingsRow
+                                title={m.dot_memory_installation_message({ bots: botWords().bots })}
+                                control={
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="ghost"
+                                        onClick={() => void turnOffForDots()}>
+                                        {m.dot_memory_installation_button()}
+                                    </Button>
+                                }
+                            />
+                        )}
                         <Disclosure
                             open={outOfRange ? true : undefined}
                             summary={

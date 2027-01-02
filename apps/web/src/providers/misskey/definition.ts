@@ -74,6 +74,13 @@ export const misskeyProvider = {
     ],
     profileLabel: () => m.channel_misskey_profile(),
     editor: 'plain',
+    connectionFields: {
+        siteUrl: { label: m.provider_misskey_site_url, help: m.provider_misskey_site_url_help },
+        accessToken: {
+            label: m.provider_misskey_access_token,
+            help: m.provider_misskey_access_token_help,
+        },
+    },
     loadConnection: () => import('./connection'),
     accountLabel: connection =>
         m.publisher_account({

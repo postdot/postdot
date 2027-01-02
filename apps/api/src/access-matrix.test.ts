@@ -270,6 +270,14 @@ const unprovenWriteReasonPatterns: ReadonlyArray<{
         reason: 'Requires external browser sidecar process',
     },
     {
+        match: /\/post-versions|\/voice(\/:noteId\/answer)?$/,
+        reason: 'A choice among texts, and what follows from several, covered by voice.test.ts',
+    },
+    {
+        match: /\/methods\/(try|preview|readings|:methodId\/answer)$/,
+        reason: 'Needs a model, the public web or a proposal, covered by methods.test.ts',
+    },
+    {
         match: /\/api\/assistant\/(?!shared\/|memories|memory-settings)/,
         reason: 'Requires configured LLM/transcription provider runtime',
     },
@@ -290,8 +298,12 @@ const unprovenWriteReasonPatterns: ReadonlyArray<{
         reason: 'Workspace/project/category creation or archive import route covered by module tests',
     },
     {
-        match: /\/media\/|\/image$|\/image\/|\/website$|\/exports$|\/feeds|\/webhooks|\/past-posts|\/gif/,
+        match: /\/media\/|\/image$|\/image\/|\/website$|\/exports$|\/feeds|\/sources|\/webhooks|\/past-posts|\/gif/,
         reason: 'Requires binary upload, external DNS/HTTPS fetch, or media store setup',
+    },
+    {
+        match: /\/services\/(?:github|notion|google-drive|slack)\//,
+        reason: 'Requires an exchange with GitHub, Notion, Slack or Google Drive, covered by source-routes.test.ts',
     },
     {
         match: /\/review\/|\/share\/|\/demo\//,
@@ -991,6 +1003,10 @@ describe('systematic HTTP & MCP access control matrix', () => {
                 topic: 'tone',
                 statement: 'A short note',
             })
+            const spareMethod = await seed('methods', {
+                name: 'Ours',
+                lines: ['One thing for each post.', 'No countdown.'],
+            })
             const spareSet = await seed('channel-sets', {
                 name: 'Spare set',
                 channelIds: [channelId],
@@ -1206,6 +1222,24 @@ describe('systematic HTTP & MCP access control matrix', () => {
                     body: { statement: 'MARKER_P1A_GUIDELINE', topic: 'tone', revision: 1 },
                 },
                 {
+                    key: 'POST /api/projects/:projectId/methods',
+                    method: 'POST',
+                    path: `/api/projects/${p1a.id}/methods`,
+                    body: { name: 'Ours', lines: ['One thing for each post.', 'No countdown.'] },
+                },
+                {
+                    key: 'POST /api/projects/:projectId/methods/propose',
+                    method: 'POST',
+                    path: `/api/projects/${p1a.id}/methods/propose`,
+                    body: { name: 'Ours', lines: ['One thing for each post.', 'No countdown.'] },
+                },
+                {
+                    key: 'POST /api/projects/:projectId/voice/language',
+                    method: 'POST',
+                    path: `/api/projects/${p1a.id}/voice/language`,
+                    body: { statement: 'The posts are in French.', basis: 'in French please' },
+                },
+                {
                     key: 'POST /api/projects/:projectId/signatures',
                     method: 'POST',
                     path: `/api/projects/${p1a.id}/signatures`,
@@ -1379,6 +1413,13 @@ describe('systematic HTTP & MCP access control matrix', () => {
                 change('DELETE', 'guidelines/:guidelineId', undefined, {
                     guidelineId: spareGuide.id,
                 }),
+                change(
+                    'PATCH',
+                    'methods/:methodId',
+                    { name: 'Ours', lines: ['One thing.', 'No countdown.'] },
+                    { methodId: spareMethod.id }
+                ),
+                change('DELETE', 'methods/:methodId', undefined, { methodId: spareMethod.id }),
                 change('DELETE', 'channel-sets/:setId', undefined, { setId: spareSet.id }),
                 change('DELETE', 'signatures/:signatureId', undefined, {
                     signatureId: spareSignature.id,

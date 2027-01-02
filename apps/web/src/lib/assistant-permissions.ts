@@ -52,9 +52,9 @@ export const levelWords: Readonly<
     each: { label: m.permission_level_each_label, hint: m.permission_level_each_hint },
     essential: {
         label: m.permission_level_essential_label,
-        hint: m.permission_level_essential_hint,
+        hint: m.dot_freedom_essential_hint,
     },
-    alone: { label: m.permission_level_alone_label, hint: m.permission_level_alone_hint },
+    alone: { label: m.permission_level_alone_label, hint: m.dot_freedom_alone_hint },
 }
 
 export const familyLabels: Readonly<Record<PermissionFamily, () => string>> = {

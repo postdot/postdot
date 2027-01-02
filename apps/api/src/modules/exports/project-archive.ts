@@ -7,16 +7,20 @@ import {
     projectArchiveImportedCollections,
     projectArchiveLimits,
     projectArchiveSchemaVersion,
+    validateProjectArchiveGuidelineRows,
     validateProjectArchiveManifest,
     validateProjectArchiveMediaAssetRows,
+    validateProjectArchiveMethodRows,
     validateProjectArchivePostRows,
     validateProjectArchivePostTagRows,
     validateProjectArchiveProjectDocument,
     validateProjectArchiveSignatureRows,
+    validateProjectArchiveSourceRows,
     validateProjectArchiveTagRows,
     validateSourceContent,
     validationSuccess,
     type ProjectArchiveCollection,
+    type ProjectGuidelineTopic,
     type ProjectArchiveImportResult,
     type ProjectArchiveManifest,
     type ProjectArchivePostRow,
@@ -24,9 +28,18 @@ import {
     type ValidationIssue,
 } from '@postdot/core'
 import { createZipWriter, readZipEntries } from '@postdot/core'
-import { defineTransaction, type createManualStore } from '@postdot/db'
+import {
+    createProjectGuidelineStore,
+    createProjectMethodsStore,
+    createProjectSourceStore,
+    defineTransaction,
+    type createManualStore,
+} from '@postdot/db'
 import type { DatabaseHandle, ProjectArchiveStore } from '@postdot/db'
 import type { MediaStore } from '@postdot/media'
+
+import { libraryServes } from '../methods/library'
+import { prepareArchiveReading } from './archive-reading'
 
 /**
  * Builds and reads project archives.
@@ -229,12 +242,15 @@ export interface ImportArchiveInput {
 
 /**
  * Recreates the writing side of an archive as a new project: the project itself,
- * its tags, signatures, posts and post tags.
+ * its tags, signatures, posts and post tags, its sources, the methods it uses
+ * and its guidelines.
  *
  * Channels, publications, comments and media are archived but not recreated:
  * a channel carries a workspace profile version and a connection, which belong
  * to the workspace receiving the archive rather than to the project inside it.
- * The result names what was skipped so an import never silently drops content.
+ * A source read through a connection is not recreated either: only its name
+ * travelled, and the result names it as a source to connect again. The result
+ * names what was skipped so an import never silently drops content.
  *
  * The whole archive is validated against the import contract before anything
  * is written, then the project and its rows are created in one transaction:
@@ -319,6 +335,17 @@ export async function importProjectArchive(
         issues.push(
             ...mediaAssets.issues.map(issue => ({ ...issue, path: `/mediaAssets${issue.path}` }))
         )
+    const sources = validateProjectArchiveSourceRows(parsedCollection('sources'))
+    if (!sources.ok)
+        issues.push(...sources.issues.map(issue => ({ ...issue, path: `/sources${issue.path}` })))
+    const methods = validateProjectArchiveMethodRows(parsedCollection('methods'))
+    if (!methods.ok)
+        issues.push(...methods.issues.map(issue => ({ ...issue, path: `/methods${issue.path}` })))
+    const guidelines = validateProjectArchiveGuidelineRows(parsedCollection('guidelines'))
+    if (!guidelines.ok)
+        issues.push(
+            ...guidelines.issues.map(issue => ({ ...issue, path: `/guidelines${issue.path}` }))
+        )
     if (issues.length > 0) throw invalidArchive(issues)
     if (
         !tags.ok ||
@@ -326,6 +353,9 @@ export async function importProjectArchive(
         !posts.ok ||
         !postTags.ok ||
         !mediaAssets.ok ||
+        !sources.ok ||
+        !methods.ok ||
+        !guidelines.ok ||
         !projectDocument.ok
     )
         throw invalidArchive(issues)
@@ -335,6 +365,9 @@ export async function importProjectArchive(
     const postRows = posts.value
     const postTagRows = postTags.value
     const mediaAssetRows = mediaAssets.value
+    const sourceRows = sources.value
+    const methodRows = methods.value
+    const guidelineRows = guidelines.value
 
     const seenTagIds = new Set<string>()
     const seenTagNames = new Set<string>()
@@ -462,7 +495,23 @@ export async function importProjectArchive(
                 )
             )
     }
+
+    // Sources, methods and guidelines are prepared in archive-reading: only a
+    // malformed structure refuses the archive; what cannot come back is left
+    // out there and named below through the skipped list.
+    const prepared = await prepareArchiveReading({
+        sourceRows,
+        methodRows,
+        guidelineRows,
+        mediaAssetRows,
+        entries,
+        guidelineLimits: await createProjectGuidelineStore(input.database).limits(),
+    })
+    issues.push(...prepared.issues)
     if (issues.length > 0) throw invalidArchive(issues)
+    const preparedSources = prepared.sources
+    const preparedMethods = prepared.methods
+    const preparedGuidelines = prepared.guidelines
 
     const skipped: string[] = []
     for (const collection of projectArchiveCollections) {
@@ -481,6 +530,11 @@ export async function importProjectArchive(
             // A skipped collection is not recreated; its shape cannot block the rest.
         }
     }
+
+    if (prepared.skippedPrivateSources) skipped.push('sourcesPrivate')
+    if (prepared.skippedSources) skipped.push('sources')
+    if (prepared.skippedMethods) skipped.push('methods')
+    if (prepared.skippedGuidelines) skipped.push('guidelines')
 
     const runImport = defineTransaction(input.database, async () => {
         const created = await input.manualStore.createProject({
@@ -573,6 +627,112 @@ export async function importProjectArchive(
                 )
                 .run(projectId, postId, tagId, row.created_at ?? input.now())
             counts.postTags = (counts.postTags ?? 0) + 1
+        }
+
+        // Sources come back as new sources of the new project. An address source
+        // starts a fresh reading; a note or a sent file keeps its words; a library
+        // file keeps the words read from its exported media. "Ours" is said again
+        // by the person importing, who becomes the new project's owner and could
+        // set it source by source: the archive says it was theirs, the import
+        // stamps it with the importer and the import time, never the archive's.
+        const sourceStore = createProjectSourceStore(input.database)
+        for (const prepared of preparedSources) {
+            if (prepared.action !== 'create') continue
+            const created = await sourceStore.create({
+                id: input.newId(),
+                projectId,
+                kind: prepared.row.kind,
+                name: prepared.row.name.trim(),
+                autoNamed: prepared.row.auto_named === true || prepared.row.auto_named === 1,
+                address: prepared.address,
+                ...(prepared.noteText === undefined ? {} : { noteText: prepared.noteText }),
+                ...(prepared.fileDocuments === undefined
+                    ? {}
+                    : {
+                          fileDocuments: prepared.fileDocuments,
+                          filePartial: prepared.filePartial ?? false,
+                      }),
+                createdByActorId: actorId,
+                now: input.now(),
+            })
+            if (prepared.ours)
+                await sourceStore.setOurs(projectId, created.id, {
+                    actorId,
+                    at: input.now(),
+                })
+            counts.sources = (counts.sources ?? 0) + 1
+        }
+
+        // Methods in use come back kept. A built-in method is recreated from its
+        // identifier alone, with its words from this installation's code; an own
+        // method keeps its words, portraits and trial texts.
+        const methodsStore = createProjectMethodsStore(input.database)
+        for (const prepared of preparedMethods) {
+            const createdAt = prepared.row.created_at ?? input.now()
+            if ('builtinKey' in prepared) {
+                await methodsStore.add({
+                    id: input.newId(),
+                    projectId,
+                    key: prepared.builtinKey,
+                    origin: 'postdot',
+                    name: '',
+                    serves: libraryServes[prepared.builtinKey],
+                    lines: [],
+                    state: 'kept',
+                    portraits: [],
+                    trial: null,
+                    createdBy: input.userId,
+                    decidedBy: input.userId,
+                    createdAt,
+                })
+            } else {
+                await methodsStore.add({
+                    id: input.newId(),
+                    projectId,
+                    key: null,
+                    origin: prepared.own.origin,
+                    name: prepared.own.name,
+                    serves: prepared.own.serves,
+                    lines: prepared.own.lines,
+                    state: 'kept',
+                    portraits: prepared.own.portraits,
+                    trial: prepared.own.trial,
+                    createdBy: input.userId,
+                    decidedBy: input.userId,
+                    createdAt,
+                })
+            }
+            counts.methods = (counts.methods ?? 0) + 1
+        }
+
+        // Guidelines come back as the new project's rules. Their channels, their
+        // conversation and their keepers belong to the exporting installation and
+        // stay behind; a post they come from is named by its new id.
+        const guidelineStore = createProjectGuidelineStore(input.database)
+        for (const prepared of preparedGuidelines) {
+            const createdAt = prepared.row.created_at ?? input.now()
+            await guidelineStore.save({
+                id: input.newId(),
+                projectId,
+                topic: prepared.row.topic as ProjectGuidelineTopic,
+                statement: prepared.statement,
+                channelIds: null,
+                source: prepared.row.source,
+                sourceRef: null,
+                basisMessageId: null,
+                basis: prepared.row.basis ?? null,
+                origins: prepared.origins.map(origin => ({
+                    ...origin,
+                    postId: origin.postId === null ? null : (postIds.get(origin.postId) ?? null),
+                    publicationId: null,
+                })),
+                createdBy: input.userId,
+                updatedBy: input.userId,
+                revision: prepared.row.revision ?? 1,
+                createdAt,
+                updatedAt: prepared.row.updated_at ?? createdAt,
+            })
+            counts.guidelines = (counts.guidelines ?? 0) + 1
         }
 
         return { projectId, counts, skipped }

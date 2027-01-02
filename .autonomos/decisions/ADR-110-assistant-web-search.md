@@ -66,3 +66,14 @@ default installation.
 - A restart resets the daily counts. The budget is a ceiling on spend, not an exact meter.
 - Client-rendered pages can read as nearly empty. A browser escalation stays out of the default
   installation.
+
+## Amendment, 31 December 2026: the pages a person points at
+
+Without a search service, `web_fetch` is still offered in conversations a person drives and in
+those of their bots, for one thing only: a page whose exact address the person wrote there. The
+check is made by the server on their own words, without quotations, never by the model. The
+outbound policy, the page budget and the untrusted envelope are the same. `web_search` still needs
+the switch and a service.
+
+Before, "write about this article: https://…" could not be done on a default installation, and
+small models kept the article as a project source, the only way they had to read it.

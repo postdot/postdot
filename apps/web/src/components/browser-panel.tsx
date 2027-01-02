@@ -229,7 +229,10 @@ export function BrowserPanel({
     conversationId,
     canSignOut,
     backTitle,
+    bot,
 }: {
+    /** Set when the panel shows the browser of a bot: one page, in a session of its own. */
+    readonly bot?: { readonly session: string; readonly acting: boolean }
     readonly projectId: string
     readonly projectName: string
     readonly conversationId?: string
@@ -240,7 +243,10 @@ export function BrowserPanel({
     const queryClient = useQueryClient()
     const navigate = useNavigate()
     const panelId = useId()
-    const scopeKey = conversationId ?? `project:${projectId}`
+    const session = bot?.session ?? 'default'
+    const agentBrowserActive = bot?.acting ?? workspace.agentBrowserActive
+    const scopeKey =
+        bot === undefined ? (conversationId ?? `project:${projectId}`) : `${session}:${projectId}`
     // The stream socket binds its handlers once per mount, so action
     // handling reads the current scope through refs. Without them, a panel
     // mounted before a conversation was selected keeps refreshing (and
@@ -255,6 +261,7 @@ export function BrowserPanel({
     const tabsQuery = useQuery({
         queryKey: ['browser-tabs', scopeKey],
         queryFn: () => fetchJson<BrowserTabSet>(tabsPath),
+        enabled: bot === undefined,
         retry: false,
     })
     const tabs = tabsQuery.data?.tabs ?? []
@@ -380,17 +387,17 @@ export function BrowserPanel({
         !(stillFrames && fallbackState?.control?.ownedByCaller === false)
     ownedRef.current = owned
     const agentActing =
-        workspace.agentBrowserActive || (recentActionAt > 0 && Date.now() - recentActionAt < 4_000)
+        agentBrowserActive || (recentActionAt > 0 && Date.now() - recentActionAt < 4_000)
     const agentActingRef = useRef(agentActing)
     agentActingRef.current = agentActing
 
     // The acting window expires on a timer, not on the next render, so
     // the panel re-renders while an action is still marked recent.
     useEffect(() => {
-        if (recentActionAt <= 0 || workspace.agentBrowserActive) return
+        if (recentActionAt <= 0 || agentBrowserActive) return
         const interval = window.setInterval(() => setNowTick(tick => tick + 1), 1_000)
         return () => window.clearInterval(interval)
-    }, [recentActionAt, workspace.agentBrowserActive])
+    }, [recentActionAt, agentBrowserActive])
     const otherConversationActing =
         !busyDismissed && otherActingUntil > Date.now() && conversationId !== undefined
     const phase = deriveBrowserPhase({
@@ -500,7 +507,7 @@ export function BrowserPanel({
                 body: JSON.stringify({
                     ...input,
                     projectId,
-                    profile: 'default',
+                    profile: session,
                     action,
                     clientId: getBrowserTabClientId(),
                     ...(ownedTokenRef.current !== null && action !== 'take' && action !== 'resume'
@@ -524,7 +531,7 @@ export function BrowserPanel({
             if (frame.leaseToken) ownedTokenRef.current = frame.leaseToken
             return frame
         },
-        [projectId]
+        [projectId, session]
     )
 
     const applyFallbackFrame = useCallback((frame: FallbackFrame) => {
@@ -779,7 +786,9 @@ export function BrowserPanel({
         if (existing && existing.readyState <= WebSocket.OPEN) existing.close()
         // A fresh socket re-announces live popups; let dedupe rebuild from it.
         recordedPopupsRef.current.clear()
-        const socket = new WebSocket(browserStreamUrl(projectId, window.location, getLocale()))
+        const socket = new WebSocket(
+            browserStreamUrl(projectId, window.location, getLocale(), session)
+        )
         socketRef.current = socket
         socket.binaryType = 'arraybuffer'
         socket.onopen = () => {
@@ -1630,7 +1639,7 @@ export function BrowserPanel({
     const signOut = useCallback(async () => {
         try {
             await fetchJson(
-                `/api/projects/${encodeURIComponent(projectId)}/browser/sessions/default/clear`,
+                `/api/projects/${encodeURIComponent(projectId)}/browser/sessions/${session}/clear`,
                 {
                     method: 'POST',
                     headers: { 'content-type': 'application/json' },
@@ -1643,7 +1652,7 @@ export function BrowserPanel({
         } catch {
             setInlineError(m.assistant_browser_error())
         }
-    }, [projectId])
+    }, [projectId, session])
 
     const showEmpty =
         tabsQuery.isSuccess && tabs.length === 0 && phase !== 'access-lost' && phase !== 'labs-off'
@@ -1668,12 +1677,20 @@ export function BrowserPanel({
         stillFrames,
     ])
 
+    const actingLabel =
+        bot === undefined
+            ? m.assistant_browser_state_assistant()
+            : m.dot_browsing_label({ name: backTitle })
     const phaseText: Record<BrowserPhase, string> = {
         starting: m.browser_state_starting(),
         queued: m.browser_state_queued({ position: formatMessageNumber(queuePosition) }),
         'queue-cancelled': m.browser_state_queue_cancelled(),
-        'live-agent': agentActing ? m.assistant_browser_state_assistant() : m.browser_state_ready(),
-        'live-acting': m.assistant_browser_state_assistant(),
+        'live-agent': agentActing
+            ? actingLabel
+            : bot === undefined
+              ? m.browser_state_ready()
+              : backTitle,
+        'live-acting': actingLabel,
         yours: m.assistant_browser_state_taken(),
         'paused-hold': m.browser_state_paused_hold(),
         'paused-expired': m.browser_state_expired(),
@@ -1772,89 +1789,103 @@ export function BrowserPanel({
                                 {m.browser_back_to({ title: backTitle })}
                             </span>
                         </Button>
-                        <DropdownMenu>
-                            <DropdownMenuTrigger
-                                render={
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="sm"
-                                        className="min-w-0 flex-1 justify-start gap-2"
-                                        aria-label={m.browser_tab_list_label()}></Button>
-                                }>
-                                {activeTab ? (
-                                    <TabFavicon
-                                        favicon={
-                                            activeTab.url === currentUrl
-                                                ? streamState?.favicon
-                                                : undefined
-                                        }
-                                    />
-                                ) : (
-                                    <GlobalIcon aria-hidden="true" className="size-4 shrink-0" />
-                                )}
-                                <span className="min-w-0 flex-1 truncate text-start">
-                                    {activeTab
-                                        ? tabTitle(
-                                              activeTab.url,
-                                              activeTab.title,
-                                              m.browser_new_tab()
-                                          )
-                                        : m.browser_new_tab()}
-                                </span>
-                                <AltArrowDownIcon aria-hidden="true" className="size-4 shrink-0" />
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="start" className="min-w-56">
-                                {tabs.map(tab => (
-                                    <DropdownMenuItem
-                                        key={tab.ordinal}
-                                        aria-current={tab.ordinal === activeOrdinal || undefined}
-                                        onClick={() => void activateTab(tab)}>
+                        {bot === undefined ? (
+                            <DropdownMenu>
+                                <DropdownMenuTrigger
+                                    render={
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="sm"
+                                            className="min-w-0 flex-1 justify-start gap-2"
+                                            aria-label={m.browser_tab_list_label()}></Button>
+                                    }>
+                                    {activeTab ? (
                                         <TabFavicon
                                             favicon={
-                                                tab.url === currentUrl
+                                                activeTab.url === currentUrl
                                                     ? streamState?.favicon
                                                     : undefined
                                             }
                                         />
-                                        <span className="min-w-0 flex-1 truncate">
-                                            {tabTitle(tab.url, tab.title, m.browser_new_tab())}
-                                        </span>
-                                        {tab.ordinal !== activeOrdinal &&
-                                        backgroundTabOrdinals.has(tab.ordinal) ? (
-                                            <span
-                                                aria-hidden="true"
-                                                className="size-1.5 shrink-0 rounded-full bg-foreground/60"
+                                    ) : (
+                                        <GlobalIcon
+                                            aria-hidden="true"
+                                            className="size-4 shrink-0"
+                                        />
+                                    )}
+                                    <span className="min-w-0 flex-1 truncate text-start">
+                                        {activeTab
+                                            ? tabTitle(
+                                                  activeTab.url,
+                                                  activeTab.title,
+                                                  m.browser_new_tab()
+                                              )
+                                            : m.browser_new_tab()}
+                                    </span>
+                                    <AltArrowDownIcon
+                                        aria-hidden="true"
+                                        className="size-4 shrink-0"
+                                    />
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="start" className="min-w-56">
+                                    {tabs.map(tab => (
+                                        <DropdownMenuItem
+                                            key={tab.ordinal}
+                                            aria-current={
+                                                tab.ordinal === activeOrdinal || undefined
+                                            }
+                                            onClick={() => void activateTab(tab)}>
+                                            <TabFavicon
+                                                favicon={
+                                                    tab.url === currentUrl
+                                                        ? streamState?.favicon
+                                                        : undefined
+                                                }
                                             />
-                                        ) : null}
-                                        {tab.ordinal === activeOrdinal ? (
-                                            <span
-                                                aria-hidden="true"
-                                                className="size-1.5 rounded-full bg-foreground"
-                                            />
-                                        ) : null}
+                                            <span className="min-w-0 flex-1 truncate">
+                                                {tabTitle(tab.url, tab.title, m.browser_new_tab())}
+                                            </span>
+                                            {tab.ordinal !== activeOrdinal &&
+                                            backgroundTabOrdinals.has(tab.ordinal) ? (
+                                                <span
+                                                    aria-hidden="true"
+                                                    className="size-1.5 shrink-0 rounded-full bg-foreground/60"
+                                                />
+                                            ) : null}
+                                            {tab.ordinal === activeOrdinal ? (
+                                                <span
+                                                    aria-hidden="true"
+                                                    className="size-1.5 rounded-full bg-foreground"
+                                                />
+                                            ) : null}
+                                        </DropdownMenuItem>
+                                    ))}
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem onClick={() => void newTab()}>
+                                        <AddIcon aria-hidden="true" />
+                                        {m.browser_new_tab()}
                                     </DropdownMenuItem>
-                                ))}
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem onClick={() => void newTab()}>
-                                    <AddIcon aria-hidden="true" />
-                                    {m.browser_new_tab()}
-                                </DropdownMenuItem>
-                                {activeTab ? (
-                                    <DropdownMenuItem onClick={() => void closeTab(activeTab)}>
-                                        <CloseIcon aria-hidden="true" />
-                                        {m.browser_close_tab({
-                                            title: tabTitle(
-                                                activeTab.url,
-                                                activeTab.title,
-                                                m.browser_new_tab()
-                                            ),
-                                        })}
-                                    </DropdownMenuItem>
-                                ) : null}
-                            </DropdownMenuContent>
-                        </DropdownMenu>
+                                    {activeTab ? (
+                                        <DropdownMenuItem onClick={() => void closeTab(activeTab)}>
+                                            <CloseIcon aria-hidden="true" />
+                                            {m.browser_close_tab({
+                                                title: tabTitle(
+                                                    activeTab.url,
+                                                    activeTab.title,
+                                                    m.browser_new_tab()
+                                                ),
+                                            })}
+                                        </DropdownMenuItem>
+                                    ) : null}
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        ) : null}
                     </>
+                ) : bot !== undefined ? (
+                    <p className="min-w-0 flex-1 truncate px-1 text-sm font-medium">
+                        <bdi>{streamState?.title || backTitle}</bdi>
+                    </p>
                 ) : (
                     <>
                         <div

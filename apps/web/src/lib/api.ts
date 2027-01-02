@@ -1490,6 +1490,23 @@ export const api = {
         return unwrap(await client.api.projects({ projectId }).media.imports.url.post({ url }))
     },
 
+    async startGoogleDriveMediaImport(projectId: string) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .media.imports['google-drive'].authorize.post({})
+        )
+    },
+
+    async getGoogleDriveMediaImport(projectId: string, importId: string) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .media.imports['google-drive']({ importId })
+                .get()
+        )
+    },
+
     async uploadMedia(
         projectId: string,
         intentId: string,
@@ -1592,6 +1609,287 @@ export const api = {
 
     async deleteProjectFeed(projectId: string, feedId: string) {
         return unwrap(await client.api.projects({ projectId }).feeds({ feedId }).delete())
+    },
+
+    async listProjectSources(projectId: string) {
+        return unwrap(await client.api.projects({ projectId }).sources.get())
+    },
+
+    async getProjectSource(projectId: string, sourceId: string) {
+        return unwrap(await client.api.projects({ projectId }).sources({ sourceId }).get())
+    },
+
+    async getProjectSourceDocument(projectId: string, sourceId: string, documentId: string) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .sources({ sourceId })
+                .documents({ documentId })
+                .get()
+        )
+    },
+
+    async createProjectSource(
+        projectId: string,
+        input: {
+            kind?: 'site' | 'page' | 'repository' | 'file' | 'note'
+            name?: string
+            address?: string
+            text?: string
+            file?: { name: string; base64: string }
+        }
+    ) {
+        return unwrap(await client.api.projects({ projectId }).sources.post(input))
+    },
+
+    async updateProjectSource(
+        projectId: string,
+        sourceId: string,
+        input: { name?: string; text?: string }
+    ) {
+        return unwrap(await client.api.projects({ projectId }).sources({ sourceId }).patch(input))
+    },
+
+    async refreshProjectSource(projectId: string, sourceId: string) {
+        return unwrap(await client.api.projects({ projectId }).sources({ sourceId }).refresh.post())
+    },
+
+    async deleteProjectSource(projectId: string, sourceId: string) {
+        return unwrap(await client.api.projects({ projectId }).sources({ sourceId }).delete())
+    },
+
+    async restoreProjectSource(projectId: string, sourceId: string) {
+        return unwrap(await client.api.projects({ projectId }).sources({ sourceId }).restore.post())
+    },
+
+    async listProjectServices(projectId: string) {
+        return unwrap(await client.api.projects({ projectId }).services.get())
+    },
+
+    async connectGitHubToken(projectId: string, token: string, connectionId?: string) {
+        return unwrap(
+            await client.api.projects({ projectId }).services.github.token.post({
+                shareWithProject: true,
+                token,
+                ...(connectionId === undefined ? {} : { connectionId }),
+            })
+        )
+    },
+
+    async startGitHubDevice(projectId: string, connectionId?: string) {
+        return unwrap(
+            await client.api.projects({ projectId }).services.github.device.post({
+                shareWithProject: true,
+                ...(connectionId === undefined ? {} : { connectionId }),
+            })
+        )
+    },
+
+    async pollGitHubDevice(projectId: string, flowId: string, cancel: boolean) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .services.github.device({ flowId })
+                .post({ cancel })
+        )
+    },
+
+    async listGitHubRepositories(projectId: string, connectionId: string, page: number) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .services.github({ connectionId })
+                .repositories.get({ query: { page } })
+        )
+    },
+
+    async addGitHubSource(projectId: string, connectionId: string, repository: string) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .services.github({ connectionId })
+                .sources.post({ repository })
+        )
+    },
+
+    async removeGitHubConnection(projectId: string, connectionId: string) {
+        return unwrap(
+            await client.api.projects({ projectId }).services.github({ connectionId }).delete()
+        )
+    },
+
+    async startNotion(projectId: string, connectionId?: string) {
+        return unwrap(
+            await client.api.projects({ projectId }).services.notion.authorize.post({
+                shareWithProject: true,
+                ...(connectionId === undefined ? {} : { connectionId }),
+            })
+        )
+    },
+
+    async connectNotionToken(projectId: string, token: string, connectionId?: string) {
+        return unwrap(
+            await client.api.projects({ projectId }).services.notion.token.post({
+                shareWithProject: true,
+                token,
+                ...(connectionId === undefined ? {} : { connectionId }),
+            })
+        )
+    },
+
+    async findNotionPages(projectId: string, connectionId: string, query: string, cursor?: string) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .services.notion({ connectionId })
+                .pages.get({ query: { query, ...(cursor === undefined ? {} : { cursor }) } })
+        )
+    },
+
+    async addNotionSource(projectId: string, connectionId: string, pageId: string) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .services.notion({ connectionId })
+                .sources.post({ pageId })
+        )
+    },
+
+    async removeNotionConnection(projectId: string, connectionId: string) {
+        return unwrap(
+            await client.api.projects({ projectId }).services.notion({ connectionId }).delete()
+        )
+    },
+
+    async startGoogleDrive(projectId: string, connectionId?: string) {
+        return unwrap(
+            await client.api.projects({ projectId }).services['google-drive'].authorize.post({
+                shareWithProject: true,
+                ...(connectionId === undefined ? {} : { connectionId }),
+            })
+        )
+    },
+
+    async listGoogleDriveFiles(projectId: string, connectionId: string) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .services['google-drive']({ connectionId })
+                .files.get()
+        )
+    },
+
+    async addGoogleDriveSource(projectId: string, connectionId: string, fileId: string) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .services['google-drive']({ connectionId })
+                .sources.post({ fileId })
+        )
+    },
+
+    async removeGoogleDriveConnection(projectId: string, connectionId: string) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .services['google-drive']({ connectionId })
+                .delete()
+        )
+    },
+
+    async connectSlackToken(projectId: string, token: string, connectionId?: string) {
+        return unwrap(
+            await client.api.projects({ projectId }).services.slack.token.post({
+                shareWithProject: true,
+                token,
+                ...(connectionId === undefined ? {} : { connectionId }),
+            })
+        )
+    },
+
+    async listSlackChannels(projectId: string, connectionId: string, cursor?: string) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .services.slack({ connectionId })
+                .channels.get({ query: cursor === undefined ? {} : { cursor } })
+        )
+    },
+
+    async addSlackSource(projectId: string, connectionId: string, channelId: string) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .services.slack({ connectionId })
+                .sources.post({ channelId })
+        )
+    },
+
+    async removeSlackConnection(projectId: string, connectionId: string) {
+        return unwrap(
+            await client.api.projects({ projectId }).services.slack({ connectionId }).delete()
+        )
+    },
+
+    async readGoogleDriveApplication() {
+        return unwrap(await client.api.settings['google-drive'].get())
+    },
+
+    async saveGoogleDriveApplication(clientId: string, clientSecret: string) {
+        return unwrap(await client.api.settings['google-drive'].put({ clientId, clientSecret }))
+    },
+
+    async createConnectionLink(
+        projectId: string,
+        channelId: string,
+        input: Record<string, string>
+    ) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .channels({ channelId })
+                ['connection-links'].post(input)
+        )
+    },
+
+    async readConnectionLink(projectId: string, channelId: string, linkId: string) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .channels({ channelId })
+                ['connection-links']({ linkId })
+                .get()
+        )
+    },
+
+    /** Connects with a key, on the route of the network; the fields come from its preset. */
+    async connectWithKey(
+        projectId: string,
+        channelId: string,
+        network: string,
+        values: Record<string, string | number | readonly string[]>
+    ): Promise<void> {
+        const publisher = client.api.projects({ projectId }).channels({ channelId })
+            .publisher as unknown as Record<
+            string,
+            {
+                readonly connect: {
+                    post(body: unknown): Promise<{
+                        data: unknown
+                        error: unknown
+                        status: number
+                        response: Response
+                    }>
+                }
+            }
+        >
+        unwrap((await publisher[network]!.connect.post(values)) as never)
+    },
+
+    async setProjectSourceOurs(projectId: string, sourceId: string, ours: boolean) {
+        return unwrap(
+            await client.api.projects({ projectId }).sources({ sourceId }).ours.put({ ours })
+        )
     },
 
     async saveProjectFeedSettings(projectId: string, enabled: boolean) {

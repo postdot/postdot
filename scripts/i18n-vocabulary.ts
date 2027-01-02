@@ -699,6 +699,41 @@ const BANNED_PATTERNS_BY_LOCALE: Record<string, readonly string[]> = {
  * term is legitimate under ADR-103 §1. Every entry requires a non-empty reason.
  */
 export const VOCABULARY_ALLOWLIST = new Map<string, string>([
+    // The tab the owner named: what a project gives to read, never the shared text of a post.
+    ...[
+        'tab',
+        'count',
+        'heading_title',
+        'description',
+        'partial_project_message',
+        'error_limit_message',
+        'empty_message',
+        'searching_label',
+    ].map(key => [`source_${key}`, 'Sources of a project (ADR-119), not a post'] as const),
+    ...[
+        'list_sources',
+        'add_source',
+        'rename_source',
+        'refresh_source',
+        'remove_source',
+        'restore_source',
+        'set_source_ours',
+    ].map(
+        key =>
+            [
+                `assistant_action_${key}_label`,
+                'Project source management actions (ADR-119), not a post',
+            ] as const
+    ),
+    [
+        'project_archive_export_description',
+        'The archive includes the project source list (ADR-119)',
+    ],
+    ['project_archive_skipped_sources_message', 'Import skips project sources (ADR-119)'],
+    [
+        'project_archive_skipped_sources_private_message',
+        'Import skips connected project sources (ADR-119)',
+    ],
     ['help_source', 'Help page names the open source code repository, not a post'],
     ['account_profile', 'Account settings section legitimately names the user profile'],
     ['account_saved', 'Account settings confirmation legitimately refers to the user profile'],

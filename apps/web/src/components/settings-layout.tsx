@@ -11,6 +11,7 @@ import { RefreshIcon } from '@solar-icons/react/linear/refresh'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { PageFrame } from '@/components/page-frame'
+import { useSlowLoadingText } from '@/components/slow-loading'
 
 /**
  * Settings anatomy (owner review, 2026-11-15; see DESIGN.md "Settings pages").
@@ -310,6 +311,7 @@ export function SettingsLoadingState({
     readonly label: string
     readonly rows?: number
 }) {
+    const slowText = useSlowLoadingText()
     const rowsMarkup = (
         <div aria-hidden="true" data-loading-panel="true" className="divide-y divide-border/60">
             {Array.from({ length: rows }, (_, index) => (
@@ -328,11 +330,20 @@ export function SettingsLoadingState({
     )
 
     return (
-        <SkeletonRegion
-            label={label}
-            {...(inCard ? {} : { className: 'overflow-hidden rounded-lg bg-surface-raised py-1' })}>
-            {rowsMarkup}
-        </SkeletonRegion>
+        <>
+            <SkeletonRegion
+                label={slowText ?? label}
+                {...(inCard
+                    ? {}
+                    : { className: 'overflow-hidden rounded-lg bg-surface-raised py-1' })}>
+                {rowsMarkup}
+            </SkeletonRegion>
+            {slowText === null ? null : (
+                <p aria-hidden="true" className="mt-2 text-sm text-muted-foreground">
+                    {slowText}
+                </p>
+            )}
+        </>
     )
 }
 

@@ -150,6 +150,7 @@ describe('assistant-browser Labs gate', () => {
                 remove: async () => {},
                 inactiveSince: async () => [],
             },
+            browserResolveHostname: async () => [{ address: '93.184.216.34', family: 4 as const }],
             browser: async (userId, profile, actor, action, input = {}) => {
                 browserCalls.push({ userId, profile, actor, action, input })
                 return { title: 'Allowed blog', url: input.url }

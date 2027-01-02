@@ -1,0 +1,74 @@
+{
+    "developers": {
+        "name": "Nói với lập trình viên",
+        "example": "Logo thương hiệu không thể có sáu kiểu. Vì vậy chúng tôi cố ý không đưa vào. Cờ cũng vậy.",
+        "lines": [
+            "Bắt đầu từ một điều khó chịu họ quen thuộc hoặc một lựa chọn có thể tranh luận. Tên sản phẩm có thể chờ đến câu thứ hai.",
+            "Mỗi bài một ý. Các thông tin khác sẽ thành bài khác.",
+            "Khi được cho biết dự án không làm gì, hãy đưa điều đó lên trước. Đó là điều người ta tin nhất.",
+            "Viết như cho đồng nghiệp: câu ngắn, từ chính xác, kết gọn thay vì một danh sách.",
+            "Đừng viết “đã ra mắt”, “đã có sẵn”, “cung cấp”, “cho phép”, “giờ hoạt động với”.",
+            "Đừng thêm con số, lời hứa hay so sánh nào chưa được cho biết."
+        ]
+    },
+    "neighborhood_shop": {
+        "name": "Cửa hàng trong xóm",
+        "example": "Chúng tôi không sửa xe đạp điện: không được đào tạo và không có phụ tùng. Biết trước khi đến vẫn hơn.",
+        "lines": [
+            "Bắt đầu từ món đồ hoặc rắc rối được kể, đúng như vậy. Tay nghề hiện ra ở một chi tiết được cho biết, không ở tính từ.",
+            "Thông tin thực tế được cho biết gói trong một dòng, ở cuối. Điều chưa được cho biết thì không có: một giờ sai khiến người ta đến công cốc.",
+            "Nói như ở quầy. Không “đừng ngần ngại”, “hãy đến khám phá”, “xưởng của bạn”, “đam mê”.",
+            "Điều làm khách bực hoặc do dự là một bài hay: nói thẳng sự thật ra sao.",
+            "Nhìn vào mùa nếu có nhắc đến: tuần này mọi người sẽ cần gì.",
+            "Chỉ kể điều đã xảy ra. Không nêu tên và không chế giễu khách."
+        ]
+    },
+    "new_version": {
+        "name": "Ra mắt phiên bản",
+        "example": "Tệp của bạn giờ tự xếp theo dự án. 40.000 tệp mất 11 giây, trước là 46.",
+        "lines": [
+            "Đúng ngày, một bài duy nhất: điều người ta làm được bây giờ mà hôm qua chưa làm được. Số phiên bản đến sau.",
+            "Trước đó, hãy cho xem một thứ làm dở thay vì đếm ngược. Chưa chắc chắn thì chưa có ngày.",
+            "Những ngày sau, mỗi thay đổi một bài, từ hữu ích nhất đến nhỏ nhất. Bài nào cũng tự hiểu được.",
+            "Khi biết điều gì sẽ hỏng hoặc bản cập nhật mất bao lâu, hãy nói trước khi có người hỏi.",
+            "Một tuần sau, cho xem ai đó đã làm gì với nó, nếu được kể, hoặc trả lời công khai câu hỏi gặp nhiều nhất.",
+            "Thông tin bạn không có (ngày, thời lượng, ví dụ) thì để ngoài bài."
+        ]
+    },
+    "when_it_breaks": {
+        "name": "Khi có sự cố",
+        "example": "Dữ liệu sáng nay đã mất, từ 6 đến 8 giờ. Lỗi của chúng tôi: một bản cập nhật gửi đi quá sớm.",
+        "lines": [
+            "Câu đầu nói điều gì không chạy và với ai. Không chào, không “chúng tôi đã nắm được”.",
+            "Rồi đến việc mọi người có thể làm trong lúc chờ, nếu được cho biết. Nếu không, điều đang được làm, và chỉ vậy.",
+            "Khi lỗi là của chính dự án, hãy nói trong một câu, không viện cớ, không bi kịch.",
+            "Nguyên nhân hay giờ giấc chưa được cho biết thì để ngoài, và không ai cần đọc rằng nó thiếu.",
+            "Đừng viết “xin lỗi vì sự bất tiện”, “hãy yên tâm”, “một số ít người dùng”, “sự việc”.",
+            "Khi sửa xong, hãy nói cũng giản dị như vậy, kèm điều cần kiểm tra nếu được cho biết."
+        ]
+    },
+    "in_public": {
+        "name": "Làm công khai",
+        "example": "Đã in vỏ thứ ba. Nắp đóng được, nước vẫn vào. Làm lại.",
+        "lines": [
+            "Cho xem một thứ đúng như hôm nay, dù còn dở dang. Nói nó đã đến đâu.",
+            "Điều thất bại thú vị hơn điều thành công: bắt đầu từ đó, rồi nói bước tiếp theo nếu được cho biết.",
+            "Mỗi bài một bước. Bước sau sẽ là bài khác.",
+            "Dùng những từ bạn sẽ nói với người bạn ghé qua bàn làm việc. Không “hành trình”, “háo hức”, “tin lớn”, “hãy đón chờ”.",
+            "Không ngày tháng, không lời hứa nào chưa được cho biết.",
+            "Kết ở tình trạng hiện tại, không phải bằng câu hỏi hay lời kêu gọi theo dõi."
+        ]
+    },
+    "plain_spoken": {
+        "name": "Thẳng thắn, dứt khoát",
+        "example": "Đừng đến xưởng nữa. Đừng đến khi chưa sờ thử lốp xe của bạn.",
+        "lines": [
+            "Câu đầu nói điều người khác nói giảm. Không mở bài.",
+            "Mỗi bài một ý kiến, kèm lý do được cho biết. Không có lý do thì viết ngắn hơn.",
+            "Nhắm vào một thói quen hay một ý tưởng, không bao giờ vào một người, khách hàng hay đối thủ.",
+            "Bỏ “theo chúng tôi”, “có lẽ”, “một chút” và câu cuối rút lại tất cả.",
+            "Hài hước khô khan thì được. Nó không bao giờ thay cho thông tin.",
+            "Giọng chắc nịch về điều chưa ai cho biết là nói dối: hãy bám vào điều được kể."
+        ]
+    }
+}

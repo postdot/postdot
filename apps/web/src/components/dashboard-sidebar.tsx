@@ -58,6 +58,7 @@ import {
     DashboardProjectCategory,
     DashboardWorkspaceSelector,
 } from '@/components/dashboard-project-context'
+import { DotNavigation } from '@/components/dot-navigation'
 import { readPlanningView } from '@/components/planning-views'
 import type {
     Channel,
@@ -151,8 +152,16 @@ export function DashboardSidebar({
         previousPathname.current = pathname
         setOpenMobile(false)
     }, [pathname, setOpenMobile])
-    const { assistant, browserOpen, closeBrowser, enabled, openBrowser, phonePage, sharedEnabled } =
-        useAssistantWorkspace()
+    const {
+        assistant,
+        browserOpen,
+        closeBrowser,
+        enabled,
+        onDots,
+        openBrowser,
+        phonePage,
+        sharedEnabled,
+    } = useAssistantWorkspace()
     const browserLabsEnabled = useIsLabsFeatureEnabled('assistant-browser')
     const canEditProject = projectRole === 'owner' || projectRole === 'editor'
     // Project administration (tags, access, invitations) belongs to the product navigation; only
@@ -213,7 +222,10 @@ export function DashboardSidebar({
                 <CollapsedAssistantModeSwitch />
             </div>
             {assistant && (enabled || sharedEnabled) && !phonePage ? (
-                <AssistantHistory projectId={selectedProjectId} />
+                <>
+                    <DotNavigation />
+                    {onDots ? null : <AssistantHistory projectId={selectedProjectId} />}
+                </>
             ) : null}
 
             {!isSettingsShell && (!assistant || phonePage) ? (
@@ -697,6 +709,7 @@ export function workspaceSection(pathname: string, fromCalendar = false): Dashbo
     if (pathname === '/dashboard/settings/help') return 'settings-help'
     if (pathname.includes('/projects/') && pathname.endsWith('/settings')) return 'project-settings'
     if (pathname.endsWith('/links-page')) return 'project-settings'
+    if (/\/projects\/[^/]+\/(?:bots|methods|sources)$/.test(pathname)) return 'project-settings'
     if (pathname.includes('/settings/access')) return 'settings-access'
     if (pathname.includes('/settings/workspace/settings')) return 'settings-workspace-settings'
     if (pathname.includes('/settings/workspace')) return 'settings-workspace'

@@ -39,6 +39,8 @@ export const postdotApiKeyCapabilities = [
     'browser:write',
     'browser:manage',
     'browser:lend',
+    'bot:read',
+    'bot:write',
     'automation:read',
     'automation:write',
 ] as const
@@ -99,6 +101,8 @@ const capabilityStatements: Record<PostdotApiKeyCapability, readonly [string, st
     'browser:write': ['browser', 'write'],
     'browser:manage': ['browser', 'manage'],
     'browser:lend': ['browser', 'lend'],
+    'bot:read': ['bot', 'read'],
+    'bot:write': ['bot', 'write'],
     'automation:read': ['automation', 'read'],
     'automation:write': ['automation', 'write'],
 }
@@ -305,6 +309,36 @@ export function requiredApiKeyCapability(
         return segments[2] === 'studio-frame' && normalizedMethod === 'POST' ? 'browser:lend' : null
 
     if (segments[1] === 'assistant') {
+        if (segments[2] === 'dots') {
+            const [, resource] = segments.slice(3)
+            const depth = segments.length - 3
+            if (
+                normalizedMethod === 'GET' &&
+                (depth <= 1 ||
+                    (depth === 2 &&
+                        ['lines', 'cards', 'memory', 'permissions', 'waking'].includes(
+                            resource ?? ''
+                        )) ||
+                    (depth === 3 && resource === 'lines' && segments[5] === 'search'))
+            )
+                return 'bot:read'
+            if (
+                normalizedMethod === 'POST' &&
+                (depth === 0 ||
+                    (depth === 2 &&
+                        ['pause', 'resume', 'messages', 'permissions'].includes(resource ?? '')) ||
+                    (depth === 3 && resource === 'cards'))
+            )
+                return 'bot:write'
+            if (
+                ['PATCH', 'DELETE'].includes(normalizedMethod) &&
+                (depth === 1 || (depth === 3 && resource === 'memory'))
+            )
+                return 'bot:write'
+            if (normalizedMethod === 'DELETE' && depth === 3 && resource === 'waking')
+                return 'bot:write'
+            return null
+        }
         if (segments.length === 3 && segments[2] === 'search' && normalizedMethod === 'GET')
             return 'conversation:read'
         // The browser extension answers for the tab its person lent (SPEC-031, step 3).
@@ -542,6 +576,12 @@ export function requiredApiKeyCapability(
                 return 'instance:admin'
             return null
         }
+        if (
+            (segments[2] === 'github' || segments[2] === 'google-drive') &&
+            segments.length === 3 &&
+            ['GET', 'PUT'].includes(normalizedMethod)
+        )
+            return 'instance:admin'
         if (segments[2] === 'updates') {
             if (segments.length === 3 && (normalizedMethod === 'GET' || normalizedMethod === 'PUT'))
                 return 'instance:admin'
@@ -737,6 +777,40 @@ export function requiredApiKeyCapability(
         return null
     }
 
+    if (resource === 'post-versions') {
+        if (detail.length === 0 && normalizedMethod === 'GET') return 'project:read'
+        if (detail.length === 1 && normalizedMethod === 'GET') return 'project:read'
+        if (detail.length === 0 && normalizedMethod === 'POST') return 'publication:draft'
+        if (detail.length !== 2 || normalizedMethod !== 'POST') return null
+        // Making the draft, changing what has a date and planning ask for their own rights too.
+        if (detail[1] === 'take' || detail[1] === 'channels') return 'publication:draft'
+        if (detail[1] === 'leave') return 'publication:delete'
+        return detail[1] === 'plan' ? 'publication:dispatch' : null
+    }
+
+    if (resource === 'methods') {
+        if (normalizedMethod === 'GET') return 'guidelines:read'
+        // A trial makes two versions of a post, and asks for that right too.
+        if (normalizedMethod === 'POST')
+            return detail.length === 0 ||
+                (detail.length === 1 &&
+                    ['try', 'preview', 'readings', 'propose'].includes(detail[0]!)) ||
+                (detail.length === 2 && detail[1] === 'answer')
+                ? 'guidelines:write'
+                : null
+        return detail.length === 1 && ['PATCH', 'DELETE'].includes(normalizedMethod)
+            ? 'guidelines:write'
+            : null
+    }
+
+    if (resource === 'voice') {
+        if (detail.length === 1 && normalizedMethod === 'GET') return 'guidelines:read'
+        if (normalizedMethod !== 'POST') return null
+        if (detail.length === 0 || (detail.length === 1 && detail[0] === 'language'))
+            return 'guidelines:write'
+        return detail.length === 2 && detail[1] === 'answer' ? 'guidelines:write' : null
+    }
+
     if (resource === 'automations') {
         if (detail.length === 0 && normalizedMethod === 'GET') return 'automation:read'
         if (detail.length === 0 && normalizedMethod === 'POST') return 'automation:write'
@@ -771,6 +845,61 @@ export function requiredApiKeyCapability(
             return 'project:manage'
         if (detail.length === 1 && ['PATCH', 'DELETE'].includes(normalizedMethod))
             return 'project:manage'
+        return null
+    }
+
+    if (resource === 'services' && detail.length === 0 && normalizedMethod === 'GET')
+        return 'project:read'
+    if (
+        resource === 'services' &&
+        (detail[0] === 'notion' || detail[0] === 'google-drive') &&
+        detail.length === 2 &&
+        normalizedMethod === 'DELETE'
+    )
+        return 'project:manage'
+    if (resource === 'services' && detail[0] === 'slack') {
+        if (detail.length === 2 && normalizedMethod === 'DELETE') return 'project:manage'
+        if (
+            detail.length === 3 &&
+            ((detail[2] === 'channels' && normalizedMethod === 'GET') ||
+                (detail[2] === 'sources' && normalizedMethod === 'POST'))
+        )
+            return 'project:manage'
+        return null
+    }
+    if (resource === 'services' && detail[0] === 'github') {
+        if (detail.length === 1 && normalizedMethod === 'GET') return 'project:read'
+        if (detail.length === 2 && normalizedMethod === 'DELETE') return 'project:manage'
+        if (
+            detail.length === 3 &&
+            ((detail[2] === 'repositories' && normalizedMethod === 'GET') ||
+                (detail[2] === 'sources' && normalizedMethod === 'POST' && detail[1] !== 'device'))
+        )
+            return 'project:manage'
+        return null
+    }
+    if (resource === 'sources') {
+        if (detail.length === 0) {
+            if (normalizedMethod === 'GET') return 'project:read'
+            if (normalizedMethod === 'POST') return 'project:manage'
+            return null
+        }
+        if (detail.length === 1) {
+            if (normalizedMethod === 'GET') return 'project:read'
+            if (['PATCH', 'DELETE'].includes(normalizedMethod)) return 'project:manage'
+            return null
+        }
+        if (
+            detail.length === 2 &&
+            ['refresh', 'restore'].includes(detail[1]!) &&
+            normalizedMethod === 'POST'
+        )
+            return 'project:manage'
+        if (detail.length === 3 && detail[1] === 'documents' && normalizedMethod === 'GET')
+            return 'project:read'
+        // It lets a bot publish without asking: the right of what acts by itself.
+        if (detail.length === 2 && detail[1] === 'ours' && normalizedMethod === 'PUT')
+            return 'automation:write'
         return null
     }
 
@@ -1363,6 +1492,23 @@ export function requiredApiKeyCapability(
             detail.length === 2 &&
             detail[0] === 'imports' &&
             detail[1] === 'url' &&
+            normalizedMethod === 'POST'
+        ) {
+            return 'media:manage'
+        }
+        if (
+            detail.length === 3 &&
+            detail[0] === 'imports' &&
+            detail[1] === 'google-drive' &&
+            normalizedMethod === 'GET'
+        ) {
+            return 'project:read'
+        }
+        if (
+            detail.length === 3 &&
+            detail[0] === 'imports' &&
+            detail[1] === 'google-drive' &&
+            detail[2] === 'authorize' &&
             normalizedMethod === 'POST'
         ) {
             return 'media:manage'

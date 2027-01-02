@@ -10,7 +10,7 @@ import type {
     AssistantReasoningLevel,
 } from '@postdot/core/assistant-models'
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useRouter } from '@tanstack/react-router'
+import { useLocation, useRouter } from '@tanstack/react-router'
 import {
     createContext,
     useCallback,
@@ -40,6 +40,14 @@ import {
 } from '@/lib/browser-panel'
 import { useIsLabsFeatureEnabled } from '@/lib/dashboard-context'
 import {
+    conversationDotId,
+    dotIdOfPath,
+    dotPath,
+    DotsClient,
+    dotsKey,
+    isDotsPath,
+} from '@/lib/dots'
+import {
     isInExtensionPanel,
     readPanelSubject,
     savePanelSubject,
@@ -58,6 +66,7 @@ import {
 } from '@/lib/shared-assistant'
 import { openEventSource } from '@/lib/shared-event-source'
 import { playSoundCue, sendBrowserNotification } from '@/lib/sound-cues'
+import { usePageVisible } from '@/lib/use-page-visible'
 import * as m from '@/paraglide/messages.js'
 
 type AssistantStatusReason =
@@ -85,6 +94,52 @@ function useWorkspace(userId: string) {
         isInExtensionPanel() || assistantFilledBeforeReload(userId) ? 'assistant' : 'studio'
     )
     useEffect(() => rememberAssistantFills(userId, mode === 'assistant'), [userId, mode])
+    // A dot has its pages, on the Assistant's side of Studio, and a page it opens sits beside its
+    // conversation, as for the Assistant.
+    const pathname = useLocation({ select: location => location.pathname })
+    const [dotBeside, setDotBeside] = useState<string>()
+    const besidePageOfDot = dotBeside !== undefined && !isDotsPath(pathname)
+    const onDots = isDotsPath(pathname) || besidePageOfDot
+    const dotId = conversationDotId(pathname) ?? (besidePageOfDot ? dotBeside : undefined)
+    /** Set while the person leaves the dots themselves: the page then takes the whole place. */
+    const leavingDots = useRef(false)
+    /** The page a dot was opened from: what is left by leaving it. */
+    const beforeDots = useRef({ href: '', scroll: 0 })
+    const isBesideDot = useRef(false)
+    isBesideDot.current = besidePageOfDot
+    useEffect(() => {
+        let goesBack = false
+        const stopListening = router.history.subscribe(({ action }) => {
+            goesBack = action.type === 'BACK' || action.type === 'GO'
+        })
+        const stop = router.subscribe('onBeforeNavigate', ({ fromLocation, toLocation }) => {
+            if (fromLocation === undefined) return
+            const from = isDotsPath(fromLocation.pathname)
+            const to = isDotsPath(toLocation.pathname)
+            // Whatever leads out of a dot (a card, a link, the search) opens beside it. Going back
+            // to where the person was before is leaving.
+            if (from && !to)
+                setDotBeside(
+                    leavingDots.current || goesBack ? undefined : dotIdOfPath(fromLocation.pathname)
+                )
+            else if (!from && to && !isBesideDot.current)
+                beforeDots.current = { href: fromLocation.href, scroll: window.scrollY }
+        })
+        return () => {
+            stopListening()
+            stop()
+        }
+    }, [router])
+    async function leaveDots(href: string) {
+        leavingDots.current = true
+        try {
+            if (!(await navigate(href))) return false
+            setDotBeside(undefined)
+            return true
+        } finally {
+            leavingDots.current = false
+        }
+    }
     const [paneOpen, setPaneOpen] = useState(false)
     const [lent, setLent] = useState(false)
     const lendConversation = useCallback(() => {
@@ -278,6 +333,14 @@ function useWorkspace(userId: string) {
         availability === 'leader_unreachable' ||
         availability === 'runtime_unavailable' ||
         availability === 'unreachable'
+    // A finished turn may have added or removed a source: the open page's lists follow.
+    const refreshProjectSources = useCallback(() => {
+        void client.invalidateQueries({
+            predicate: query =>
+                query.queryKey[0] === 'project' &&
+                (query.queryKey.includes('sources') || query.queryKey.includes('services')),
+        })
+    }, [client])
     useEffect(() => {
         if (!watchWorkspace) return
         const refreshStatus = () =>
@@ -340,7 +403,10 @@ function useWorkspace(userId: string) {
                 connected = true
                 failures = 0
                 resetWatchdog()
-                if (reconnecting || outageRef.current) void refreshStatus().then(refreshHistory)
+                if (reconnecting || outageRef.current) {
+                    void refreshStatus().then(refreshHistory)
+                    void client.invalidateQueries({ queryKey: dotsKey })
+                }
             })
             connection.addEventListener('keepalive', resetWatchdog)
             connection.addEventListener('status', () => {
@@ -350,6 +416,12 @@ function useWorkspace(userId: string) {
             connection.addEventListener('history', () => {
                 resetWatchdog()
                 void refreshHistory()
+                refreshProjectSources()
+            })
+            connection.addEventListener('dots', () => {
+                resetWatchdog()
+                void client.invalidateQueries({ queryKey: dotsKey })
+                refreshProjectSources()
             })
             connection.addEventListener('error', onError)
             resetWatchdog()
@@ -362,7 +434,7 @@ function useWorkspace(userId: string) {
             document.removeEventListener('visibilitychange', onVisible)
             disconnect()
         }
-    }, [client, userId, watchWorkspace])
+    }, [client, userId, watchWorkspace, refreshProjectSources])
     const conversations = history.data?.conversations ?? []
     const active =
         newConversation || sharedSelection
@@ -547,9 +619,10 @@ function useWorkspace(userId: string) {
                 m.notification_assistant_done_title(),
                 m.notification_assistant_done_body()
             )
+            refreshProjectSources()
         }
         wasWorking.current = working
-    }, [working, state.running, state.failure])
+    }, [working, state.running, state.failure, refreshProjectSources])
     // The panel opens by itself when the Assistant starts using the browser
     // in this conversation. It never takes focus, it never reopens after the
     // person closed it during the same turn, and on a phone it stays a strip
@@ -583,30 +656,20 @@ function useWorkspace(userId: string) {
         conversationId,
     ])
     const [visited, setVisited] = useState(mode === 'assistant')
-    const [pageVisible, setPageVisible] = useState(() => document.visibilityState === 'visible')
-    useEffect(() => {
-        let leaving: ReturnType<typeof setTimeout> | undefined
-        const update = () => {
-            clearTimeout(leaving)
-            if (document.visibilityState === 'visible') setPageVisible(true)
-            // A glance at another tab costs nothing.
-            else leaving = setTimeout(() => setPageVisible(false), 3_000)
-        }
-        document.addEventListener('visibilitychange', update)
-        return () => {
-            clearTimeout(leaving)
-            document.removeEventListener('visibilitychange', update)
-        }
-    }, [])
-    const assistant = mode === 'assistant'
-    const split = assistant && enabled && beside && !mobile
-    const phonePage = assistant && beside && mobile
-    const showConversation = assistant ? !phonePage : enabled && paneOpen && !mobile
-    const boundedPage = split || (enabled && !assistant && paneOpen && !mobile)
+    const pageVisible = usePageVisible()
+    const assistant = mode === 'assistant' || onDots
+    const pageIsBeside = onDots ? besidePageOfDot : beside
+    const split = assistant && enabled && pageIsBeside && !mobile
+    const phonePage = assistant && pageIsBeside && mobile
+    const showConversation = assistant ? !phonePage && !onDots : enabled && paneOpen && !mobile
+    const showDot = enabled && dotId !== undefined && !phonePage
+    const boundedPage =
+        split || (onDots && !phonePage) || (enabled && !assistant && paneOpen && !mobile)
 
     const legacyStream = !status.data?.models && status.data?.hasConversation === true
     const watchConversation =
         enabled &&
+        !onDots &&
         !newConversation &&
         !sharedSelection &&
         (conversationId !== undefined || legacyStream) &&
@@ -694,6 +757,13 @@ function useWorkspace(userId: string) {
             await closeBeside()
             return
         }
+        if (onDots) {
+            if (mode === 'studio') studio.current = beforeDots.current
+            if (!(await leaveDots(beforeDots.current.href || '/dashboard'))) return
+            setVisited(true)
+            setMode('assistant')
+            return
+        }
         if (assistant) return
         const previous = pagePosition()
         if (enabled && besidePage.current.href && !mobile) {
@@ -707,6 +777,15 @@ function useWorkspace(userId: string) {
     }
 
     async function showStudio(href?: string) {
+        if (phonePage && href === undefined) return
+        if (onDots) {
+            const back = mode === 'studio' ? beforeDots.current : studio.current
+            if (!(await leaveDots(href ?? (back.href || '/dashboard')))) return
+            restoreScroll.current = href === undefined ? back.scroll : 0
+            setBeside(false)
+            setMode('studio')
+            return
+        }
         if (!assistant || phonePage) return
         if (beside) besidePage.current = pagePosition()
         if (!(await navigate(href ?? studio.current.href))) return
@@ -717,6 +796,10 @@ function useWorkspace(userId: string) {
 
     async function openBeside(href: string) {
         if (!(await navigate(href))) return
+        if (onDots) {
+            restoreScroll.current = 0
+            return
+        }
         if (assistant) {
             besidePage.current = { href: currentHref(), scroll: 0 }
             restoreScroll.current = 0
@@ -725,6 +808,10 @@ function useWorkspace(userId: string) {
     }
 
     async function closeBeside() {
+        if (dotBeside !== undefined && onDots) {
+            await navigate(dotPath(dotBeside))
+            return
+        }
         if (!(await navigate(studio.current.href))) return
         besidePage.current = { href: '', scroll: 0 }
         setBeside(false)
@@ -760,6 +847,11 @@ function useWorkspace(userId: string) {
         availability,
         enabled,
         assistant,
+        /** A dot is open, on one of its pages or beside another page. */
+        onDots,
+        /** The dot whose conversation is at hand, and whether it is on screen. */
+        dotId,
+        showDot,
         split,
         phonePage,
         showConversation,
@@ -941,7 +1033,9 @@ export function AssistantWorkspaceProvider({
     const [client] = useState(() => new QueryClient())
     return (
         <QueryClientProvider client={client}>
-            <AssistantWorkspaceState userId={userId}>{children}</AssistantWorkspaceState>
+            <DotsClient value={client}>
+                <AssistantWorkspaceState userId={userId}>{children}</AssistantWorkspaceState>
+            </DotsClient>
         </QueryClientProvider>
     )
 }

@@ -44,6 +44,7 @@ export interface Channel {
 /** One connected publisher beside a channel, as the assistant channel block reads it. */
 export interface PublisherConnection {
     readonly channelId: string
+    readonly createdAt?: number
     readonly state: 'active' | 'reconnect_required' | 'revoked'
     readonly scopes?: readonly string[]
     readonly externalAccountId?: string

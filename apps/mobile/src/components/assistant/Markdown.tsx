@@ -1,10 +1,15 @@
-import { useMemo } from 'react'
+import { pageOfLink, type SourcePage } from '@postdot/core'
+import { createContext, use, useMemo } from 'react'
 import { Linking, ScrollView, Text, View } from 'react-native'
 
 import { readDiscord, readMarkdown, type Inline, type MarkdownBlock } from '../../lib/markdown'
 import { useApp } from '../../lib/state'
 import { contentTextStyle } from '../../lib/text-direction'
 import { circle, fontFor, RADIUS } from '../../lib/theme'
+import { FoundText } from '../bots/FoundText'
+import { openSourcePage } from './SourcePages'
+
+const PagesContext = createContext<readonly SourcePage[] | undefined>(undefined)
 
 const plain = (content: readonly Inline[]) => content.map(({ text }) => text).join('')
 
@@ -13,11 +18,17 @@ export function Markdown({
     text,
     size = 16,
     discord = false,
+    selectable = true,
+    pages,
 }: {
     readonly text: string
     readonly size?: number
     /** Discord's own formatting, which has no titles or lists. */
     readonly discord?: boolean
+    /** False where holding the words opens a menu. */
+    readonly selectable?: boolean
+    /** What the answer stands on: a link to a private one opens its copy here. */
+    readonly pages?: readonly SourcePage[] | undefined
 }) {
     const blocks = useMemo(
         (): readonly MarkdownBlock[] =>
@@ -25,11 +36,13 @@ export function Markdown({
         [text, discord]
     )
     return (
-        <View style={{ gap: 10 }}>
-            {blocks.map((block, index) => (
-                <Block key={index} block={block} size={size} />
-            ))}
-        </View>
+        <PagesContext value={pages}>
+            <View style={{ gap: 10 }}>
+                {blocks.map((block, index) => (
+                    <Block key={index} block={block} size={size} selectable={selectable} />
+                ))}
+            </View>
+        </PagesContext>
     )
 }
 
@@ -37,20 +50,25 @@ function Words({
     content,
     weight = 400,
     size,
+    selectable,
 }: {
     readonly content: readonly Inline[]
     readonly weight?: 400 | 600
     readonly size: number
+    readonly selectable: boolean
 }) {
     const { theme, locale, connection } = useApp()
+    const pages = use(PagesContext)
     const open = (href: string) => {
+        const page = pageOfLink(pages, href)
+        if (page !== undefined) return openSourcePage(page)
         // A path of Studio opens in Studio, on this person's own server.
         const url = href.startsWith('/') ? `${connection?.serverUrl ?? ''}${href}` : href
         if (/^https?:\/\//i.test(url)) void Linking.openURL(url).catch(() => undefined)
     }
     return (
         <Text
-            selectable
+            selectable={selectable}
             style={{
                 flexShrink: 1,
                 color: theme.ink,
@@ -61,14 +79,14 @@ function Words({
             }}>
             {content.map((part, index) =>
                 part.kind === 'text' ? (
-                    part.text
+                    <FoundText key={index} text={part.text} />
                 ) : part.kind === 'link' ? (
                     <Text
                         key={index}
                         accessibilityRole="link"
                         onPress={() => open(part.href)}
                         style={{ color: theme.accent, textDecorationLine: 'underline' }}>
-                        {part.text}
+                        <FoundText text={part.text} />
                     </Text>
                 ) : (
                     <Text
@@ -90,7 +108,7 @@ function Words({
                                 },
                             }[part.kind]
                         }>
-                        {part.text}
+                        <FoundText text={part.text} />
                     </Text>
                 )
             )}
@@ -98,13 +116,28 @@ function Words({
     )
 }
 
-function Block({ block, size }: { readonly block: MarkdownBlock; readonly size: number }) {
+function Block({
+    block,
+    size,
+    selectable,
+}: {
+    readonly block: MarkdownBlock
+    readonly size: number
+    readonly selectable: boolean
+}) {
     const { theme, locale } = useApp()
     switch (block.kind) {
         case 'paragraph':
-            return <Words content={block.content} size={size} />
+            return <Words content={block.content} size={size} selectable={selectable} />
         case 'heading':
-            return <Words content={block.content} weight={600} size={size + 1} />
+            return (
+                <Words
+                    content={block.content}
+                    weight={600}
+                    size={size + 1}
+                    selectable={selectable}
+                />
+            )
         case 'quote':
             return (
                 <View style={{ flexDirection: 'row', gap: 12 }}>
@@ -115,7 +148,7 @@ function Block({ block, size }: { readonly block: MarkdownBlock; readonly size: 
                             backgroundColor: theme.selected,
                         }}
                     />
-                    <Words content={block.content} size={size} />
+                    <Words content={block.content} size={size} selectable={selectable} />
                 </View>
             )
         case 'item':
@@ -131,7 +164,7 @@ function Block({ block, size }: { readonly block: MarkdownBlock; readonly size: 
                         }}>
                         {block.mark === null ? '•' : `${block.mark}.`}
                     </Text>
-                    <Words content={block.content} size={size} />
+                    <Words content={block.content} size={size} selectable={selectable} />
                 </View>
             )
         case 'code':
@@ -141,7 +174,7 @@ function Block({ block, size }: { readonly block: MarkdownBlock; readonly size: 
                     style={{ borderRadius: RADIUS, backgroundColor: theme.recessed }}
                     contentContainerStyle={{ padding: 12 }}>
                     <Text
-                        selectable
+                        selectable={selectable}
                         style={{
                             color: theme.ink,
                             fontFamily: 'monospace',
@@ -174,6 +207,7 @@ function Block({ block, size }: { readonly block: MarkdownBlock; readonly size: 
                                             content={cell}
                                             weight={index === 0 ? 600 : 400}
                                             size={14}
+                                            selectable={selectable}
                                         />
                                     </View>
                                 ))}

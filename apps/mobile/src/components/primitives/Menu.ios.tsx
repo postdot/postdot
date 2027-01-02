@@ -25,6 +25,7 @@ const SYMBOLS = {
     palette: 'paintpalette',
     repeat: 'arrow.left.arrow.right',
     restart: 'arrow.counterclockwise',
+    arrowOut: 'arrow.up.right',
     gallery: 'photo',
     layers: 'square.stack',
     lightbulb: 'lightbulb',
@@ -87,13 +88,21 @@ function collectLeaves(items: readonly MenuItem[], out: Map<string, MenuItem>): 
 }
 
 /** The menu of iOS, held to the button that opens it. */
-export function Menu({ label, groups, disabled = false, style, children }: MenuProps) {
+export function Menu({
+    label,
+    groups,
+    disabled = false,
+    hold = false,
+    style,
+    children,
+}: MenuProps) {
     const { locale } = useApp()
     const leaves = new Map<string, MenuItem>()
     for (const group of groups) collectLeaves(group, leaves)
     if (disabled) return <View style={style}>{children}</View>
     return (
         <MenuView
+            shouldOpenOnLongPress={hold}
             actions={groups
                 .filter(group => group.length > 0)
                 .map((group, index) => ({

@@ -269,6 +269,7 @@ const en = {
     share_is_published: 'Is it published?',
     ideas_deleted_message: 'Idea deleted',
     ideas_empty_title: 'No ideas yet',
+    bot_message_kept_offline: 'Leaves when the server answers.',
     idea_kept_offline: 'Kept on this phone. It is sent when the server answers.',
     offline_banner: 'No connection to the server. You see what was loaded before.',
     trash_empty_body:
@@ -790,6 +791,7 @@ const fr: Catalog = {
     share_is_published: 'Est-ce publié ?',
     ideas_deleted_message: 'Idée supprimée',
     ideas_empty_title: 'Aucune idée pour l’instant',
+    bot_message_kept_offline: 'Part dès que le serveur répond.',
     idea_kept_offline: 'Gardée sur ce téléphone. Elle part dès que le serveur répond.',
     offline_banner: 'Pas de connexion au serveur. Vous voyez ce qui a été chargé avant.',
     trash_empty_body:
@@ -1318,6 +1320,7 @@ const de: Catalog = {
     share_is_published: 'Ist der Beitrag veröffentlicht?',
     ideas_deleted_message: 'Idee gelöscht',
     ideas_empty_title: 'Noch keine Ideen',
+    bot_message_kept_offline: 'Wird gesendet, sobald der Server antwortet.',
     idea_kept_offline:
         'Auf diesem Telefon gespeichert. Die Idee wird gesendet, sobald der Server antwortet.',
     offline_banner: 'Keine Verbindung zum Server. Sie sehen, was zuvor geladen wurde.',
@@ -1854,6 +1857,7 @@ const es: Catalog = {
     share_is_published: '¿Está publicado?',
     ideas_deleted_message: 'Idea eliminada',
     ideas_empty_title: 'Aún no hay ideas',
+    bot_message_kept_offline: 'Sale cuando el servidor responda.',
     idea_kept_offline: 'Guardada en este teléfono. Se envía cuando el servidor responda.',
     offline_banner: 'Sin conexión con el servidor. Ves lo que se cargó antes.',
     trash_empty_body:
@@ -2378,6 +2382,7 @@ const it: Catalog = {
     share_is_published: 'È pubblicato?',
     ideas_deleted_message: 'Idea eliminata',
     ideas_empty_title: 'Ancora nessuna idea',
+    bot_message_kept_offline: 'Parte quando il server risponde.',
     idea_kept_offline: 'Conservata su questo telefono. Parte quando il server risponde.',
     offline_banner: 'Nessuna connessione al server. Vedi ciò che era già stato caricato.',
     trash_empty_body:
@@ -2898,6 +2903,7 @@ const pt: Catalog = {
     share_is_published: 'Foi publicado?',
     ideas_deleted_message: 'Ideia excluída',
     ideas_empty_title: 'Nenhuma ideia ainda',
+    bot_message_kept_offline: 'Sai quando o servidor responder.',
     idea_kept_offline: 'Guardada neste telefone. É enviada quando o servidor responder.',
     offline_banner: 'Sem conexão com o servidor. Você vê o que foi carregado antes.',
     trash_empty_body:
@@ -3420,6 +3426,7 @@ const ptPt: Catalog = {
     share_is_published: 'Está publicado?',
     ideas_deleted_message: 'Ideia eliminada',
     ideas_empty_title: 'Ainda não há ideias',
+    bot_message_kept_offline: 'Segue quando o servidor responder.',
     idea_kept_offline: 'Guardada neste telemóvel. É enviada quando o servidor responder.',
     offline_banner: 'Sem ligação ao servidor. Está a ver o que foi carregado antes.',
     trash_empty_body:
@@ -3941,6 +3948,7 @@ const nl: Catalog = {
     share_is_published: 'Is het gepubliceerd?',
     ideas_deleted_message: 'Idee verwijderd',
     ideas_empty_title: 'Nog geen ideeën',
+    bot_message_kept_offline: 'Vertrekt zodra de server antwoordt.',
     idea_kept_offline:
         'Bewaard op deze telefoon. Het idee wordt verstuurd zodra de server antwoordt.',
     offline_banner: 'Geen verbinding met de server. Je ziet wat eerder is geladen.',
@@ -4463,6 +4471,7 @@ const pl: Catalog = {
     share_is_published: 'Czy post jest opublikowany?',
     ideas_deleted_message: 'Pomysł usunięty',
     ideas_empty_title: 'Nie ma jeszcze pomysłów',
+    bot_message_kept_offline: 'Wyjdzie, gdy serwer odpowie.',
     idea_kept_offline: 'Zapisano na tym telefonie. Pomysł zostanie wysłany, gdy serwer odpowie.',
     offline_banner: 'Brak połączenia z serwerem. Widzisz to, co wczytano wcześniej.',
     trash_empty_body:
@@ -4982,6 +4991,7 @@ const ja: Catalog = {
     share_is_published: '公開しましたか？',
     ideas_deleted_message: 'アイデアを削除しました',
     ideas_empty_title: 'アイデアはまだありません',
+    bot_message_kept_offline: 'サーバーに接続できたら送信します。',
     idea_kept_offline: 'この端末に保存しました。サーバーに接続できたら送信します。',
     offline_banner: 'サーバーに接続できません。以前に読み込んだ内容を表示しています。',
     trash_empty_body:
@@ -5493,6 +5503,7 @@ const zh: Catalog = {
     share_is_published: '已经发布了吗？',
     ideas_deleted_message: '想法已删除',
     ideas_empty_title: '还没有想法',
+    bot_message_kept_offline: '服务器响应后发送。',
     idea_kept_offline: '已保存在此手机上，服务器响应后会发送。',
     offline_banner: '无法连接服务器。显示的是之前加载的内容。',
     trash_empty_body: '已删除的帖子会保留在此处，直至被永久删除。恢复后即可回到删除前的状态。',
@@ -5993,6 +6004,7 @@ const ko: Catalog = {
     share_is_published: '게시했나요?',
     ideas_deleted_message: '아이디어를 삭제했습니다',
     ideas_empty_title: '아직 아이디어가 없습니다',
+    bot_message_kept_offline: '서버가 응답하면 전송됩니다.',
     idea_kept_offline: '이 휴대폰에 보관했습니다. 서버가 응답하면 전송됩니다.',
     offline_banner: '서버에 연결할 수 없습니다. 이전에 불러온 내용을 표시합니다.',
     trash_empty_body:
@@ -6509,6 +6521,7 @@ const id: Catalog = {
     share_is_published: 'Sudah diterbitkan?',
     ideas_deleted_message: 'Ide dihapus',
     ideas_empty_title: 'Belum ada ide',
+    bot_message_kept_offline: 'Dikirim saat server menjawab.',
     idea_kept_offline: 'Disimpan di ponsel ini. Ide dikirim saat server menjawab.',
     offline_banner: 'Tidak ada koneksi ke server. Yang tampil adalah data yang dimuat sebelumnya.',
     trash_empty_body:
@@ -7023,6 +7036,7 @@ const ru: Catalog = {
     share_is_published: 'Публикация вышла?',
     ideas_deleted_message: 'Идея удалена',
     ideas_empty_title: 'Идей пока нет',
+    bot_message_kept_offline: 'Уйдёт, когда сервер ответит.',
     idea_kept_offline: 'Сохранено на этом телефоне. Идея отправится, когда сервер ответит.',
     offline_banner: 'Нет связи с сервером. Показано то, что было загружено раньше.',
     trash_empty_body:
@@ -7539,6 +7553,7 @@ const tr: Catalog = {
     share_is_published: 'Yayınlandı mı?',
     ideas_deleted_message: 'Fikir silindi',
     ideas_empty_title: 'Henüz fikir yok',
+    bot_message_kept_offline: 'Sunucu yanıt verince gider.',
     idea_kept_offline: 'Bu telefonda saklandı. Sunucu yanıt verince gönderilir.',
     offline_banner: 'Sunucuya bağlantı yok. Daha önce yüklenenleri görüyorsunuz.',
     trash_empty_body:
@@ -8057,6 +8072,7 @@ const vi: Catalog = {
     share_is_published: 'Đã đăng chưa?',
     ideas_deleted_message: 'Đã xóa ý tưởng',
     ideas_empty_title: 'Chưa có ý tưởng nào',
+    bot_message_kept_offline: 'Sẽ gửi khi máy chủ phản hồi.',
     idea_kept_offline: 'Đã lưu trên điện thoại này. Ý tưởng sẽ được gửi khi máy chủ phản hồi.',
     offline_banner: 'Không có kết nối đến máy chủ. Bạn đang xem nội dung đã tải trước đó.',
     trash_empty_body:
@@ -8562,6 +8578,7 @@ const th: Catalog = {
     share_is_published: 'เผยแพร่แล้วหรือยัง',
     ideas_deleted_message: 'ลบไอเดียแล้ว',
     ideas_empty_title: 'ยังไม่มีไอเดีย',
+    bot_message_kept_offline: 'จะส่งเมื่อเซิร์ฟเวอร์ตอบกลับ',
     idea_kept_offline: 'เก็บไว้ในโทรศัพท์เครื่องนี้ และจะส่งเมื่อเซิร์ฟเวอร์ตอบกลับ',
     offline_banner: 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กำลังแสดงข้อมูลที่โหลดไว้ก่อนหน้านี้',
     trash_empty_body: 'โพสต์ที่ลบจะอยู่ที่นี่จนกว่าจะถูกลบถาวร กู้คืนโพสต์หนึ่งเพื่อนำกลับมาเป็นเหมือนเดิม',
@@ -9056,6 +9073,7 @@ const hi: Catalog = {
     share_is_published: 'क्या यह प्रकाशित हो गया?',
     ideas_deleted_message: 'विचार हटाया गया',
     ideas_empty_title: 'अभी कोई विचार नहीं',
+    bot_message_kept_offline: 'सर्वर के जवाब देते ही जाएगा।',
     idea_kept_offline: 'इस फ़ोन में रखा गया। सर्वर के जवाब देते ही भेजा जाएगा।',
     offline_banner: 'सर्वर से कनेक्शन नहीं है। आप पहले लोड की गई जानकारी देख रहे हैं।',
     trash_empty_body:
@@ -9560,6 +9578,7 @@ const ar: Catalog = {
     share_is_published: 'هل نُشر؟',
     ideas_deleted_message: 'حُذفت الفكرة',
     ideas_empty_title: 'لا أفكار بعد',
+    bot_message_kept_offline: 'تُرسل حين يستجيب الخادم.',
     idea_kept_offline: 'حُفظت على هذا الهاتف، وتُرسل حين يستجيب الخادم.',
     offline_banner: 'لا يوجد اتصال بالخادم. ما تراه حُمِّل من قبل.',
     trash_empty_body: 'تبقى المنشورات المحذوفة هنا حتى تُحذف نهائيًا. استعد منشورًا لاستعادته كما كان.',
@@ -10066,6 +10085,7 @@ const fa: Catalog = {
     share_is_published: 'منتشر شد؟',
     ideas_deleted_message: 'ایده حذف شد',
     ideas_empty_title: 'هنوز ایده‌ای نیست',
+    bot_message_kept_offline: 'وقتی سرور پاسخ دهد فرستاده می‌شود.',
     idea_kept_offline: 'روی این گوشی نگه داشته شد و وقتی سرور پاسخ دهد فرستاده می‌شود.',
     offline_banner: 'ارتباط با سرور برقرار نیست. آنچه می‌بینید پیش‌تر بارگیری شده است.',
     trash_empty_body:
@@ -10580,6 +10600,7 @@ const ur: Catalog = {
     share_is_published: 'کیا یہ شائع ہو گیا؟',
     ideas_deleted_message: 'خیال حذف ہو گیا',
     ideas_empty_title: 'ابھی کوئی خیال نہیں',
+    bot_message_kept_offline: 'سرور کے جواب دیتے ہی چلا جائے گا۔',
     idea_kept_offline: 'اس فون پر محفوظ ہے، سرور کے جواب دیتے ہی بھیج دیا جائے گا۔',
     offline_banner: 'سرور سے رابطہ نہیں ہے۔ آپ پہلے سے لوڈ شدہ مواد دیکھ رہے ہیں۔',
     trash_empty_body:

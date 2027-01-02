@@ -17,6 +17,8 @@ import {
     createAssistantDueStore,
     createOnboardingChecklistStore,
     createProjectArchiveStore,
+    createProjectSourceStore,
+    type ProjectSourceStore,
     createProjectOverviewStore,
     type AgenticAutomationStore,
     type ResourceLifecycleStore,
@@ -134,6 +136,8 @@ import type { ConnectionLinkService } from '../connect/service'
 import type { DiagnosticsChecksService } from '../diagnostics/checks'
 import type { DiagnosticsReportService } from '../diagnostics/report'
 import { registerDiagnosticsRoutes } from '../diagnostics/routes'
+import type { DotMemory } from '../dots/memory'
+import { createDotRoutes, type DotRoutesOptions } from '../dots/routes'
 import type { EmailSettingsService } from '../email/settings'
 import { registerEmailSettingsRoutes } from '../email/settings-routes'
 import { registerErrorReportingRoutes } from '../error-reporting/routes'
@@ -148,8 +152,11 @@ import type { GifSettingsService } from '../gif/settings'
 import type { IdentityImageResolver } from '../identity-images/resolver'
 import { registerIdentityImageRoutes } from '../identity-images/routes'
 import { registerLabsRoutes } from '../labs'
+import type { DriveMediaImporter } from '../media/drive-import'
 import { registerMediaRoutes, type DemoMediaQuota } from '../media/routes'
 import type { MediaUrlImporter } from '../media/url-import'
+import { registerMethodRoutes } from '../methods/method-routes'
+import type { MethodService } from '../methods/methods'
 import { createAgentTokenAuthenticator } from '../oauth/authentication'
 import type { ClientMetadataResolver } from '../oauth/client-metadata-document'
 import { registerOAuthClientRoutes } from '../oauth/client-routes'
@@ -168,11 +175,19 @@ import { registerProviderSetupRoutes } from '../publishers/provider-setup-routes
 import { registerRecoveryRoutes } from '../recovery/routes'
 import { registerOidcSettingsRoutes } from '../sign-in/oidc-routes'
 import type { OidcSettingsService } from '../sign-in/oidc-settings'
+import type { GitHubService } from '../sources/github'
+import type { DriveService } from '../sources/google-drive'
+import type { NotionService } from '../sources/notion'
+import { registerServiceRoutes } from '../sources/service-routes'
+import type { SlackService } from '../sources/slack'
+import { registerSourceRoutes } from '../sources/source-routes'
 import { registerUpdateNoticeRoutes } from '../updates/notice-routes'
 import type { UpdateStatusReader } from '../updates/release-check'
 import { registerUpdateSettingsRoutes } from '../updates/settings-routes'
 import type { UsagePulseService } from '../usage-telemetry/pulse'
 import { registerUsageTelemetryRoutes } from '../usage-telemetry/routes'
+import type { VoiceService } from '../voice/voice'
+import { registerVoiceRoutes } from '../voice/voice-routes'
 import type { WebhookEventSender } from '../webhooks/runtime'
 import { registerProjectAccessGrantRoutes } from './access-grant-routes'
 import { registerAnalyticsInsightRoutes } from './analytics-insight-routes'
@@ -311,6 +326,7 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     /** The object store an archive is written to, when the installation has one. */
     readonly mediaStore?: MediaStore
     readonly mediaUrlImporter?: MediaUrlImporter
+    readonly mediaDriveImporter?: DriveMediaImporter
     /** Demo mode (Track B): per-workspace media budget for ephemeral workspaces. */
     readonly demoMediaQuota?: DemoMediaQuota
     /** Demo mode (Track B): outbound webhook/feed creation stays disabled. */
@@ -380,12 +396,21 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly transcriptionSettings?: TranscriptionSettingsService
     readonly webSearch?: WebSearchAdministration
     readonly guidelines: ProjectGuidelineService
+    readonly voice: VoiceService
+    /** Ways of going about posts (ADR-122). */
+    readonly methods: MethodService
+    readonly personLanguage?: ((userId: string) => Promise<string | null>) | undefined
+    /** The whole API, for a choice that makes and plans posts as the person who chooses. */
+    readonly dispatch: (request: Request) => Promise<Response>
     readonly channelSets: ProjectChannelSetService
     readonly imageDesigns: ImageDesignService
     readonly linksPage: LinksPageService
     readonly pastPosts: PastPostsService
     readonly signatures: ProjectSignatureService
     readonly assistantMemory?: AssistantMemoryService
+    /** What the dots remember, erased with an access like the Assistant memory (ADR-117). */
+    readonly dotRoutes?: DotRoutesOptions
+    readonly dotMemory?: Pick<DotMemory, 'prune'>
     readonly assistantSearch?: AssistantSearchStore
     readonly sharedAssistant?: SharedAssistantStores
     readonly emailAlerts?: {
@@ -401,6 +426,14 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly feedStore?: FeedStore
     /** Resolution for the feed add-time egress check; real DNS when absent. */
     readonly feedResolveHostname?: CustomHttpEgressOptions['resolveHostname']
+    readonly github?: GitHubService
+    readonly drive?: DriveService
+    readonly slack?: SlackService
+    readonly notion?: NotionService
+    readonly sourceStore?: ProjectSourceStore
+    readonly sourceResolveHostname?: CustomHttpEgressOptions['resolveHostname']
+    readonly sourceOwnOrigins?: readonly string[]
+    readonly onSourceChanged?: () => void
     /** Hands the leader-only collection runtime to the host that starts it. */
     readonly onAnalyticsCollection?: (runtime: AnalyticsCollectionRuntime) => void
     readonly onConnectionHealth?: (runtime: ConnectionHealthRuntime) => void
@@ -481,30 +514,34 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
 }
 
 /**
- * A person who leaves a project loses their Assistant memory for it (ADR-106 §4). Grant removals
- * erase at once; other ways of losing access are caught when memory is next read and by the
- * daily sweep. The prototype keeps the store's own `this` bindings.
+ * A person who leaves a project loses what the Assistant and their dots remember of it (ADR-106 §4,
+ * ADR-117 §6). Grant removals erase at once; other ways of losing access are caught when a memory
+ * is next read and by the daily sweep. The prototype keeps the store's own `this` bindings.
  */
-function withMemoryErasure(access: AccessStore, memory: AssistantMemoryService): AccessStore {
+function withMemoryErasure(
+    access: AccessStore,
+    memories: readonly { prune(userId?: string, projectId?: string): Promise<void> }[]
+): AccessStore {
     const wrapped: AccessStore = Object.create(access)
     wrapped.removeProjectUserAccess = async (projectId, userId, actorUserId) => {
         const removed = await access.removeProjectUserAccess(projectId, userId, actorUserId)
-        if (removed) await memory.prune(userId, projectId)
+        if (removed) for (const memory of memories) await memory.prune(userId, projectId)
         return removed
     }
     wrapped.removeProjectTeamAccess = async (projectId, teamId, actorUserId) => {
         const removed = await access.removeProjectTeamAccess(projectId, teamId, actorUserId)
-        if (removed) await memory.prune(undefined, projectId)
+        if (removed) for (const memory of memories) await memory.prune(undefined, projectId)
         return removed
     }
     return wrapped
 }
 
 export function createProjectModule(input: ProjectModuleOptions) {
+    const memories = [input.assistantMemory, input.dotMemory].filter(item => item !== undefined)
     const options =
-        input.assistantMemory === undefined
+        memories.length === 0
             ? input
-            : { ...input, access: withMemoryErasure(input.access, input.assistantMemory) }
+            : { ...input, access: withMemoryErasure(input.access, memories) }
     const authenticated = createAuthenticatedElysia(options.auth, {
         resourceLifecycle: options.resourceLifecycle,
         connectionLinks: options.connectionLinks,
@@ -604,8 +641,9 @@ export function createProjectModule(input: ProjectModuleOptions) {
             )
         },
     })
+    const dotRoutes = createDotRoutes(widenAuthenticatedElysia(authenticated), options.dotRoutes)
     const recoveryRoutes = registerRecoveryRoutes(
-        widenAuthenticatedElysia(authenticated),
+        widenAuthenticatedElysia(dotRoutes),
         options.access,
         options.recovery
     )
@@ -903,19 +941,30 @@ export function createProjectModule(input: ProjectModuleOptions) {
             (await options.labsSettings.isEnabled('shared-assistant-conversations')) &&
             (await options.sharedAssistant.conversations.read({ userId }, id)) !== null
     )
-    const automationRoutes = registerAutomationRoutes(
+    const voiceRoutes = registerVoiceRoutes(
         widenAuthenticatedElysia(projectGuidelineRoutes),
+        options.voice,
+        { dispatch: options.dispatch, ...(options.now === undefined ? {} : { now: options.now }) }
+    )
+    const methodRoutes = registerMethodRoutes(
+        widenAuthenticatedElysia(voiceRoutes),
+        options.methods,
         {
-            store: automationStore,
-            access: options.access,
-            runNow: automationRunNow,
+            dispatch: options.dispatch,
+            language: options.personLanguage,
             ...(options.now === undefined ? {} : { now: options.now }),
-            listChannelIds: async (projectId, userId) =>
-                (await options.manualStore.listChannels(projectId, userId))?.map(
-                    channel => channel.id
-                ) ?? null,
         }
     )
+    const automationRoutes = registerAutomationRoutes(widenAuthenticatedElysia(methodRoutes), {
+        store: automationStore,
+        access: options.access,
+        runNow: automationRunNow,
+        ...(options.now === undefined ? {} : { now: options.now }),
+        listChannelIds: async (projectId, userId) =>
+            (await options.manualStore.listChannels(projectId, userId))?.map(
+                channel => channel.id
+            ) ?? null,
+    })
     const projectChannelSetRoutes = registerProjectChannelSetRoutes(
         widenAuthenticatedElysia(automationRoutes),
         options.channelSets
@@ -1136,6 +1185,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.access,
         {
             urlImporter: options.mediaUrlImporter,
+            driveImporter: options.mediaDriveImporter,
             ...(options.demoMediaQuota === undefined
                 ? {}
                 : { demoMediaQuota: options.demoMediaQuota }),
@@ -1187,6 +1237,31 @@ export function createProjectModule(input: ProjectModuleOptions) {
             ? {}
             : { resolveHostname: options.feedResolveHostname }),
     })
+    const sourceStore = options.sourceStore ?? createProjectSourceStore(options.database)
+    const serviceRoutes = registerServiceRoutes(widenAuthenticatedElysia(feedRoutes), {
+        access: options.access,
+        sources: sourceStore,
+        github: options.github,
+        drive: options.drive,
+        driveImporter: options.mediaDriveImporter,
+        slack: options.slack,
+        notion: options.notion,
+        changed: options.onSourceChanged,
+        now: options.now ?? Date.now,
+        demo: options.demoMode === true,
+    })
+    const sourceRoutes = registerSourceRoutes(widenAuthenticatedElysia(serviceRoutes), {
+        store: sourceStore,
+        access: options.access,
+        mediaAssets: options.media,
+        ...(options.demoMode === true ? { demoMode: true } : {}),
+        ...(options.sourceOwnOrigins === undefined ? {} : { ownOrigins: options.sourceOwnOrigins }),
+        ...(options.sourceResolveHostname === undefined
+            ? {}
+            : { resolveHostname: options.sourceResolveHostname }),
+        ...(options.onSourceChanged === undefined ? {} : { onChanged: options.onSourceChanged }),
+        now: options.now,
+    })
     const projectArchives = options.projectArchives ?? createProjectArchiveStore(options.database)
     // A minimal test app has no object store; the routes still describe the
     // surface, and asking for an archive there fails with a clear error instead
@@ -1209,7 +1284,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
                 return
             },
         } satisfies MediaStore)
-    const exportRoutes = registerExportRoutes(widenAuthenticatedElysia(feedRoutes), {
+    const exportRoutes = registerExportRoutes(widenAuthenticatedElysia(sourceRoutes), {
         store: projectArchives,
         access: options.access,
         media: exportMedia,
@@ -1379,6 +1454,9 @@ export function createProjectModule(input: ProjectModuleOptions) {
                 (typeof projectOverviewRoutes)['~Routes'] &
                 (typeof onboardingChecklistRoutes)['~Routes'] &
                 (typeof projectGuidelineRoutes)['~Routes'] &
+                (typeof voiceRoutes)['~Routes'] &
+                (typeof dotRoutes)['~Routes'] &
+                (typeof methodRoutes)['~Routes'] &
                 (typeof automationRoutes)['~Routes'] &
                 (typeof projectChannelSetRoutes)['~Routes'] &
                 (typeof projectSignatureRoutes)['~Routes'] &
@@ -1417,6 +1495,8 @@ export function createProjectModule(input: ProjectModuleOptions) {
                 (typeof bestTimeRoutes)['~Routes'] &
                 (typeof insightRoutes)['~Routes'] &
                 (typeof feedRoutes)['~Routes'] &
+                (typeof serviceRoutes)['~Routes'] &
+                (typeof sourceRoutes)['~Routes'] &
                 (typeof exportRoutes)['~Routes'] &
                 (typeof providerAnalyticsRoutes)['~Routes'] &
                 (typeof commentRoutes)['~Routes'] &

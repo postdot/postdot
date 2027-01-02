@@ -23,6 +23,8 @@ import {
     createProjectBrowserAccessStore,
     type ProjectBrowserAccessStore,
     createAssistantSearchStore,
+    createDotStore,
+    dotOfBrowserSession,
     type AssistantSearchStore,
     createAssistantComposerStore,
     type AssistantComposerStore,
@@ -31,6 +33,7 @@ import {
     createMediaGenerationStore,
     createAssistantMemoryStore,
     createProjectGuidelineStore,
+    createProjectSourceStore,
     createProjectChannelSetStore,
     createImageDesignStore,
     createLinksPageStore,
@@ -216,6 +219,11 @@ import {
     createDiagnosticsReportService,
     type DiagnosticsReportService,
 } from './modules/diagnostics/report'
+import { createDotLife, type DotLife } from './modules/dots/life'
+import { createDotMemory, type DotMemory } from './modules/dots/memory'
+import type { DotReach } from './modules/dots/reach'
+import type { DotRoutesOptions } from './modules/dots/routes'
+import { createDotWork, type DotComplete, type DotWork } from './modules/dots/work'
 import type { EmailSettingsService } from './modules/email/settings'
 import { createStudioFrames, studioPersonReader } from './modules/extension/studio-frame'
 import type { GifSearchClient } from './modules/gif/routes'
@@ -229,9 +237,13 @@ import { isLabsFeatureEnabled } from './modules/labs/gate'
 import { createLinksPageRenderer } from './modules/links/render'
 import { createLinksPageRoutes } from './modules/links/routes'
 import { createMcpRoutes } from './modules/mcp/routes'
+import type { DriveMediaImporter } from './modules/media/drive-import'
 import type { MediaPublicDelivery } from './modules/media/public-delivery'
 import { createPublicMediaRoutes } from './modules/media/public-routes'
 import type { MediaUrlImporter } from './modules/media/url-import'
+import { createAccountReader } from './modules/methods/account-reader'
+import { createMethodService, type MethodService } from './modules/methods/methods'
+import { createWriter } from './modules/methods/model'
 import { createMetricsRoutes } from './modules/metrics/routes'
 import { createAgentTokenAuthenticator } from './modules/oauth/authentication'
 import {
@@ -290,8 +302,15 @@ import type { PublisherRuntime } from './modules/publishers/runtime'
 import { createReviewPageRoutes } from './modules/review/routes'
 import { createSharePageRoutes } from './modules/share/routes'
 import type { OidcSettingsService } from './modules/sign-in/oidc-settings'
+import type { GitHubService } from './modules/sources/github'
+import type { DriveService } from './modules/sources/google-drive'
+import type { NotionService } from './modules/sources/notion'
+import type { SlackService } from './modules/sources/slack'
+import { createSourceHttpClient, type SourceHttpClient } from './modules/sources/source-http'
+import { sourceShellCommand } from './modules/sources/source-shell'
 import { createUpdateStatusReader, type UpdateStatusReader } from './modules/updates/release-check'
 import type { UsagePulseService } from './modules/usage-telemetry/pulse'
+import { createVoiceService, type VoiceService } from './modules/voice/voice'
 import type { WebhookEventSender } from './modules/webhooks/runtime'
 import { createAuthRoutes } from './plugins/auth'
 import { createClientIpPolicy } from './plugins/client-ip'
@@ -301,6 +320,7 @@ import { createPostdotLogger, createRequestLogger } from './plugins/logger'
 import { createResponseCompression } from './plugins/response-compression'
 import { createBlueskyMetadataRoutes } from './providers/bluesky/metadata-routes'
 import { providerPostEngagement } from './providers/post-engagement-registry'
+import { providerPublicAccounts } from './providers/public-account-registry'
 import { validateThreadReceipt } from './providers/registry'
 import { recoveryBlocksRequest, type RecoveryService } from './recovery'
 import { guardRequestBody } from './request-body'
@@ -372,10 +392,26 @@ export interface PostdotAppOptions {
             readonly onLeadership: (leadership: AssistantLeadership) => void
         }
         readonly onRuntime?: (runtime: AssistantRuntime) => void
+        /** The dots (ADR-118): how they reach the person, and what the server drives them with. */
+        readonly dots?: {
+            readonly reach?: DotReach['reach']
+            /** Where a message to a person would ring. */
+            readonly rings?: DotReach['rings']
+            readonly language?: (userId: string) => Promise<string | null>
+            /** Replaces the small questions to the model in tests. */
+            readonly complete?: DotComplete
+            readonly now?: () => number
+            readonly onReady?: (dots: {
+                readonly life: DotLife
+                readonly work: DotWork
+                readonly memory: DotMemory
+            }) => void
+        }
         readonly onError?: (error: unknown) => void
     }
     readonly media?: MediaAssetStore
     readonly mediaUrlImporter?: MediaUrlImporter
+    readonly mediaDriveImporter?: DriveMediaImporter
     /** What brings past posts (SPEC-030): its pictures, its networks, and how to wake it. */
     readonly pastPosts?: Partial<
         Pick<PastPostsServiceOptions, 'enabled' | 'pictures' | 'readers' | 'wake'>
@@ -496,8 +532,20 @@ export interface PostdotAppOptions {
     readonly clientGroups?: ClientGroupsStore
     readonly webhooks?: WebhookStore
     readonly webhookPrivateDestinations?: readonly PrivateDestinationRule[]
+    /** Private destinations an administrator allows the browser to open, when they listed any. */
+    readonly browserPrivateDestinations?: readonly PrivateDestinationRule[]
     readonly webhookResolveHostname?: CustomHttpEgressOptions['resolveHostname']
     readonly feedResolveHostname?: CustomHttpEgressOptions['resolveHostname']
+    readonly sourceResolveHostname?: CustomHttpEgressOptions['resolveHostname']
+    readonly github?: GitHubService
+    readonly drive?: DriveService
+    readonly slack?: SlackService
+    readonly notion?: NotionService
+    readonly sourceOwnOrigins?: readonly string[]
+    /** Reads the public accounts a method is drawn from. */
+    readonly accountHttp?: Pick<SourceHttpClient, 'request'>
+    readonly onSourceChanged?: () => void
+    readonly onConnectionLinkConnected?: () => void
     readonly webhookSender?: WebhookEventSender
     readonly webhookStudioOrigin?: string | null
     readonly publicationFirstComments?: PublicationFirstCommentService
@@ -572,6 +620,41 @@ function resolveOAuthSecurity(
     }
 }
 
+/** Counts and refuses a text the way each network does. */
+function createProfileCompiler() {
+    return new ChannelProfileCompiler({
+        validationAdapters: [
+            blueskyChannelProfileValidationAdapter,
+            dailydevChannelProfileValidationAdapter,
+            devtoChannelProfileValidationAdapter,
+            ghostChannelProfileValidationAdapter,
+            hashnodeChannelProfileValidationAdapter,
+            wordpressChannelProfileValidationAdapter,
+            misskeyChannelProfileValidationAdapter,
+            pixelfedChannelProfileValidationAdapter,
+            redditChannelProfileValidationAdapter,
+            mediumChannelProfileValidationAdapter,
+            slackChannelProfileValidationAdapter,
+            matrixChannelProfileValidationAdapter,
+            discourseChannelProfileValidationAdapter,
+            lemmyChannelProfileValidationAdapter,
+            nostrChannelProfileValidationAdapter,
+            threadsChannelProfileValidationAdapter,
+            pinterestChannelProfileValidationAdapter,
+
+            micropubChannelProfileValidationAdapter,
+            xChannelProfileValidationAdapter,
+            telegramChannelProfileValidationAdapter,
+            facebookChannelProfileValidationAdapter,
+            instagramChannelProfileValidationAdapter,
+            youtubeChannelProfileValidationAdapter,
+            tiktokChannelProfileValidationAdapter,
+            mastodonChannelProfileValidationAdapter,
+            linkedinChannelProfileValidationAdapter,
+        ],
+    })
+}
+
 function createDomainApp({
     onAnalyticsCollection,
     onConnectionHealth,
@@ -596,6 +679,7 @@ function createDomainApp({
     identityImageResolver,
     accountOrigins,
     mediaUrlImporter,
+    mediaDriveImporter,
     demo,
     mediaPublicDelivery,
     manualStore: manualStoreOptions,
@@ -648,6 +732,14 @@ function createDomainApp({
     webhookPrivateDestinations,
     webhookResolveHostname,
     feedResolveHostname,
+    sourceResolveHostname,
+    sourceOwnOrigins,
+    github,
+    drive,
+    slack,
+    notion,
+    onSourceChanged,
+    onConnectionLinkConnected,
     webhookSender,
     webhookStudioOrigin,
     publicationReplies,
@@ -703,8 +795,14 @@ function createDomainApp({
     redditFetcher,
     mediumFetcher,
     assistantMemory,
+    dotMemory,
+    dotRoutes,
     assistantSearch,
     guidelines,
+    voice,
+    methods,
+    personLanguage,
+    dispatch,
     channelSets,
     imageDesigns,
     linksPage,
@@ -720,12 +818,18 @@ function createDomainApp({
     assistantRelay?: AssistantRelay
     guidelines: ProjectGuidelineService
     channelSets: ProjectChannelSetService
+    voice: VoiceService
+    methods: MethodService
+    personLanguage: ((userId: string) => Promise<string | null>) | undefined
+    dispatch: (request: Request) => Promise<Response>
     imageDesigns: ImageDesignService
     linksPage: LinksPageService
     pastPosts: PastPostsService
     linksPageRoutes: ReturnType<typeof createLinksPageRoutes>
     signatures: ProjectSignatureService
     assistantMemory?: AssistantMemoryService
+    dotRoutes?: DotRoutesOptions
+    dotMemory?: DotMemory
     assistantSearch?: AssistantSearchStore
     /** Asks the shared Assistant worker to poll now; owned by the caller that starts it. */
     sharedAssistantWake?: () => void
@@ -757,6 +861,7 @@ function createDomainApp({
         createProjectBrowserAccessGate({
             access: accessStore,
             ...(browserAccessSettings === undefined ? {} : { settings: browserAccessSettings }),
+            botOwner: async id => (await createDotStore(database).read(id))?.userId ?? null,
         })
     const resolvedBrowserQueue = browserQueue ?? createBrowserSessionQueue()
     const resolvedApiKeyUsage = apiKeyUsage ?? createApiKeyUsageStore(database)
@@ -766,6 +871,9 @@ function createDomainApp({
         store: createChannelConnectionLinkStore(database, { now: manualStoreOptions?.now }),
         // Providers answer to the API's own address, so the page lives there too.
         publicOrigin: oauthSecurity.issuer ?? accountOrigins?.[0] ?? 'http://localhost:3000',
+        ...(onConnectionLinkConnected === undefined
+            ? {}
+            : { onConnected: onConnectionLinkConnected }),
     })
     const resolvedAgentOnboarding = agentOnboarding ?? createAgentOnboardingStore(database)
     const resolvedProjectOverviews = projectOverviews ?? createProjectOverviewStore(database)
@@ -832,39 +940,7 @@ function createDomainApp({
     const manualStore = createManualStore(database, {
         validateThreadReceipt,
         ...manualStoreOptions,
-        profileCompiler:
-            manualStoreOptions?.profileCompiler ??
-            new ChannelProfileCompiler({
-                validationAdapters: [
-                    blueskyChannelProfileValidationAdapter,
-                    dailydevChannelProfileValidationAdapter,
-                    devtoChannelProfileValidationAdapter,
-                    ghostChannelProfileValidationAdapter,
-                    hashnodeChannelProfileValidationAdapter,
-                    wordpressChannelProfileValidationAdapter,
-                    misskeyChannelProfileValidationAdapter,
-                    pixelfedChannelProfileValidationAdapter,
-                    redditChannelProfileValidationAdapter,
-                    mediumChannelProfileValidationAdapter,
-                    slackChannelProfileValidationAdapter,
-                    matrixChannelProfileValidationAdapter,
-                    discourseChannelProfileValidationAdapter,
-                    lemmyChannelProfileValidationAdapter,
-                    nostrChannelProfileValidationAdapter,
-                    threadsChannelProfileValidationAdapter,
-                    pinterestChannelProfileValidationAdapter,
-
-                    micropubChannelProfileValidationAdapter,
-                    xChannelProfileValidationAdapter,
-                    telegramChannelProfileValidationAdapter,
-                    facebookChannelProfileValidationAdapter,
-                    instagramChannelProfileValidationAdapter,
-                    youtubeChannelProfileValidationAdapter,
-                    tiktokChannelProfileValidationAdapter,
-                    mastodonChannelProfileValidationAdapter,
-                    linkedinChannelProfileValidationAdapter,
-                ],
-            }),
+        profileCompiler: manualStoreOptions?.profileCompiler ?? createProfileCompiler(),
         media,
         publicMediaUrlAvailable:
             media !== undefined &&
@@ -1141,6 +1217,10 @@ function createDomainApp({
                 oauthClientMetadata,
                 resourceLifecycle: createResourceLifecycleStore(database),
                 guidelines,
+                voice,
+                methods,
+                personLanguage,
+                dispatch,
                 channelSets,
                 imageDesigns,
                 linksPage,
@@ -1157,6 +1237,8 @@ function createDomainApp({
                 ...(transcriptionSettings === undefined ? {} : { transcriptionSettings }),
                 ...(webSearch === undefined ? {} : { webSearch }),
                 ...(assistantMemory === undefined ? {} : { assistantMemory }),
+                ...(dotRoutes === undefined ? {} : { dotRoutes }),
+                ...(dotMemory === undefined ? {} : { dotMemory }),
                 ...(assistantSearch === undefined ? {} : { assistantSearch }),
                 sharedAssistant,
                 recovery,
@@ -1167,6 +1249,7 @@ function createDomainApp({
                 identityImageResolver: resolvedIdentityImageResolver,
                 media,
                 mediaUrlImporter,
+                mediaDriveImporter,
                 ...(demo === undefined
                     ? {}
                     : {
@@ -1270,6 +1353,13 @@ function createDomainApp({
                 webhookPrivateDestinations,
                 webhookResolveHostname,
                 feedResolveHostname,
+                sourceResolveHostname,
+                sourceOwnOrigins: sourceOwnOrigins ?? accountOrigins,
+                github,
+                drive,
+                slack,
+                notion,
+                onSourceChanged,
                 webhookSender,
                 webhookStudioOrigin: webhookStudioOrigin ?? accountOrigins?.[0] ?? null,
                 publicationReplies:
@@ -1395,6 +1485,7 @@ export function createApp({
     assistantUsageStore: assistantUsageStoreOption,
     automations,
     mediaUrlImporter,
+    mediaDriveImporter,
     pastPosts: pastPostsOptions,
     demo,
     mediaPublicDelivery,
@@ -1439,8 +1530,17 @@ export function createApp({
     clientGroups,
     webhooks,
     webhookPrivateDestinations,
+    browserPrivateDestinations,
     webhookResolveHostname,
     feedResolveHostname,
+    sourceResolveHostname,
+    sourceOwnOrigins,
+    accountHttp,
+    github,
+    drive,
+    slack,
+    notion,
+    onSourceChanged,
     webhookSender,
     webhookStudioOrigin,
     publicationReplies,
@@ -1546,6 +1646,7 @@ export function createApp({
         createProjectBrowserAccessGate({
             access: assistantAccess,
             settings: resolvedBrowserAccessSettings,
+            botOwner: async id => (await createDotStore(database).read(id))?.userId ?? null,
         })
     const browserQueue = providedBrowserQueue ?? createBrowserSessionQueue()
     const memoryStore = createAssistantMemoryStore(database)
@@ -1556,6 +1657,38 @@ export function createApp({
         context: memoryStore,
         active: async projectId => (await lifecycle.projectState(projectId)) === 'active',
         onChange: event => console.info(`[postdot-project-guidelines] ${JSON.stringify(event)}`),
+    })
+    const voice = createVoiceService({
+        database,
+        manual: createManualStore(database, manualStoreOptions),
+        compiler: manualStoreOptions?.profileCompiler ?? createProfileCompiler(),
+        guidelines,
+        access: assistantAccess,
+        ...(assistant?.dots?.now === undefined ? {} : { now: assistant.dots.now }),
+        onAnswer: (set, how) => dots?.life.chose(set, how),
+    })
+    const methods = createMethodService({
+        database,
+        manual: createManualStore(database, manualStoreOptions),
+        guidelines,
+        voice,
+        writer: createWriter({
+            settings: assistantSettingsService,
+            usage: assistantUsageStore,
+            now: assistant?.dots?.now ?? Date.now,
+        }),
+        reader: createAccountReader(
+            accountHttp ??
+                createSourceHttpClient({
+                    ownOrigins: sourceOwnOrigins ?? accountOrigins ?? [],
+                    ...(sourceResolveHostname === undefined
+                        ? {}
+                        : { network: { resolveHostname: sourceResolveHostname } }),
+                }),
+            providerPublicAccounts
+        ),
+        ...(assistant?.dots?.now === undefined ? {} : { now: assistant.dots.now }),
+        onAnswer: method => dots?.life.methodAnswered(method.dotId),
     })
     const channelSets = createProjectChannelSetService({
         store: createProjectChannelSetStore(database),
@@ -1606,8 +1739,23 @@ export function createApp({
         active: async projectId => (await lifecycle.projectState(projectId)) === 'active',
     })
     const assistantSearch = createAssistantSearchStore(database)
+    const dotMemory = createDotMemory({
+        store: createDotStore(database),
+        access: assistantAccess,
+        projectActive: async projectId => (await lifecycle.projectState(projectId)) === 'active',
+        ...(assistant?.dots?.now === undefined ? {} : { now: assistant.dots.now }),
+        ...(assistantSettingsService === undefined
+            ? {}
+            : {
+                  allowed: () => {
+                      const { enabled, chosen } = assistantSettingsService.memory()
+                      return enabled || !chosen
+                  },
+              }),
+    })
     const assistantMemory = createAssistantMemoryService({
         eraseConversationSearch: assistantSearch.erase,
+        eraseDotMemory: dotMemory.eraseFor,
         store: memoryStore,
         access: assistantAccess,
         projectActive: async projectId => (await lifecycle.projectState(projectId)) === 'active',
@@ -1619,6 +1767,7 @@ export function createApp({
                       save: config =>
                           assistantSettingsService.saveMemory({
                               enabled: config.enabled,
+                              chosen: config.chosen,
                               ...config.limits,
                           }),
                   },
@@ -1667,8 +1816,31 @@ export function createApp({
             search: assistantSearch,
             settings: settings.settings,
             credentials: assistantCredentials!,
+            ...(dots === undefined ? {} : { companions: dots.life.companions }),
             due: createAssistantDueStore(database, manualStoreOptions?.now),
             canPublishDue,
+            alertChannels: async userId => {
+                const store =
+                    personalNotifications?.store ??
+                    createPersonalNotificationStore(database, {
+                        channelIds: ['email', 'ntfy', 'telegram'],
+                        emailChannelId: 'email',
+                        ...(manualStoreOptions?.createId === undefined
+                            ? {}
+                            : { createId: manualStoreOptions.createId }),
+                    })
+                const personal = await store.getSettings(userId)
+                return personal.channels
+                    .filter(item => item.configured)
+                    .map(item => item.channel)
+                    .filter(
+                        channel =>
+                            channel === 'mobile' ||
+                            personal.preferences.some(
+                                pref => pref.channel === channel && pref.enabled
+                            )
+                    )
+            },
             ...(settings.instanceId === undefined ? {} : { instanceId: settings.instanceId }),
             directory: settings.directory,
             sharedDirectory: settings.cluster !== undefined,
@@ -1677,8 +1849,26 @@ export function createApp({
             browser: settings.browser,
             browserEnabled: browserLabsEnabled,
             browserReadiness,
+            browserPrivateDestinations,
+            browserOwnOrigins: sourceOwnOrigins ?? accountOrigins,
+            ...(sourceResolveHostname === undefined
+                ? {}
+                : { browserResolveHostname: sourceResolveHostname }),
             lentTabs,
             guidelines,
+            voice,
+            methods,
+            personLanguage: settings.dots?.language,
+            sources: {
+                store: createProjectSourceStore(database),
+                canAccessProject: (userId, projectId) =>
+                    assistantAccess.canAccessProject(projectId, userId, 'viewer'),
+                canManageProject: (userId, projectId) =>
+                    assistantAccess.canAccessProject(projectId, userId, 'editor'),
+                shellEnabled: async () =>
+                    sourceShellCommand() !== null &&
+                    (await isLabsFeatureEnabled(resolvedLabsSettings, 'assistant-source-shell')),
+            },
             permissions: assistantPermissions,
             ...(media === undefined
                 ? {}
@@ -1729,6 +1919,63 @@ export function createApp({
         })
     }
 
+    /** Signs a bot out of everything it was signed in to, or those whose bot is gone. */
+    function forgetBotBrowsers(sessions: ProjectBrowserSessionsStore) {
+        const bots = createDotStore(database)
+        return async (dot?: { readonly id: string; readonly userId: string }) => {
+            const held = await sessions.ofBots()
+            for (const { projectId, name } of held) {
+                const id = dotOfBrowserSession(name)
+                if (
+                    id === null ||
+                    (dot === undefined ? (await bots.read(id)) !== null : id !== dot.id)
+                )
+                    continue
+                await sessions.deleteAndEnqueuePurge(
+                    projectId,
+                    name,
+                    'sign_out',
+                    dot?.userId ?? null
+                )
+            }
+            if (held.length > 0) await browserPurger?.purgePending()
+        }
+    }
+    const dots = assistant && startDots(assistant)
+    function startDots(host: NonNullable<PostdotAppOptions['assistant']>) {
+        const { now, language, reach, rings, complete } = host.dots ?? {}
+        const work = createDotWork({
+            guidelines,
+            store: createDotStore(database),
+            memory: dotMemory,
+            settings: host.settings,
+            usage: assistantUsageStore,
+            ...(now === undefined ? {} : { now }),
+            ...(complete === undefined ? {} : { complete }),
+        })
+        const life = createDotLife({
+            database,
+            memory: dotMemory,
+            work,
+            usage: assistantUsageStore,
+            settings: host.settings,
+            runtime: () => leadership?.current() ?? localAssistant,
+            guidelines,
+            voice,
+            methods,
+            ...(now === undefined ? {} : { now }),
+            ...(language === undefined ? {} : { language }),
+            ...(reach === undefined ? {} : { reach }),
+            ...(rings === undefined ? {} : { rings }),
+            ...(browserSessions === undefined
+                ? {}
+                : { forgetBrowser: forgetBotBrowsers(browserSessions) }),
+            onError: error => host.onError?.(error),
+        })
+        host.dots?.onReady?.({ life, work, memory: dotMemory })
+        return { life, work }
+    }
+
     const configured = () => assistant?.settings.current() !== undefined
     const cluster = assistant?.cluster
     let localAssistant: AssistantRuntime | undefined
@@ -1743,12 +1990,22 @@ export function createApp({
                   createRuntime: () => startAssistant(assistant),
               })
             : undefined
+    const authenticateToken = createAgentTokenAuthenticator({
+        auth,
+        oauth: resolvedOAuth,
+        access: assistantAccess,
+        usage: apiKeyUsage ?? createApiKeyUsageStore(database),
+        now: manualStoreOptions?.now,
+        onFirstUse: onApiKeyFirstUse,
+    })
     const relay =
         cluster && leadership
             ? createAssistantRelay({
                   auth,
                   configured,
                   authSecret: cluster.authSecret,
+                  authenticateToken,
+                  dispatchSecret: oauthSecurity.cookieSecret,
                   isLeader: cluster.isLeader,
                   state: leadership.state,
                   findAddress: cluster.findAddress,
@@ -1855,6 +2112,7 @@ export function createApp({
         identityImageResolver,
         accountOrigins,
         mediaUrlImporter,
+        mediaDriveImporter,
         demo,
         mediaPublicDelivery,
         manualStore: manualStoreOptions,
@@ -1889,8 +2147,29 @@ export function createApp({
         assistantRelay: relay,
         assistantState,
         assistantMemory,
+        dotMemory,
+        ...(dots === undefined || assistant === undefined
+            ? {}
+            : {
+                  dotRoutes: {
+                      auth,
+                      ...dots,
+                      memory: dotMemory,
+                      runtime: () => leadership?.current() ?? localAssistant,
+                      settings: assistant.settings,
+                      ...(assistant.dots?.language === undefined
+                          ? {}
+                          : { language: assistant.dots.language }),
+                      requiresTwoFactorSetup: userId =>
+                          assistantSecuritySettings.requiresTwoFactorSetup(userId),
+                  },
+              }),
         ...(assistant === undefined ? {} : { assistantSearch }),
         guidelines,
+        voice,
+        methods,
+        personLanguage: assistant?.dots?.language,
+        dispatch: (request): Promise<Response> => app.handle(request),
         channelSets,
         imageDesigns,
         linksPage,
@@ -1918,6 +2197,20 @@ export function createApp({
         webhookPrivateDestinations,
         webhookResolveHostname,
         feedResolveHostname,
+        sourceResolveHostname,
+        sourceOwnOrigins,
+        github,
+        drive,
+        slack,
+        notion,
+        onSourceChanged,
+        ...(dots === undefined
+            ? {}
+            : {
+                  onConnectionLinkConnected: () => {
+                      void dots.life.connectedChannels().catch(error => assistant?.onError?.(error))
+                  },
+              }),
         webhookSender,
         webhookStudioOrigin,
         publicationReplies,
@@ -2004,14 +2297,7 @@ export function createApp({
                 onFirstUse: onApiKeyFirstUse,
                 ...(oauthSecurity.issuer === undefined ? {} : { issuer: oauthSecurity.issuer }),
                 dispatchSecret: oauthSecurity.cookieSecret,
-                authenticateToken: createAgentTokenAuthenticator({
-                    auth,
-                    oauth: resolvedOAuth,
-                    access: assistantAccess,
-                    usage: apiKeyUsage ?? createApiKeyUsageStore(database),
-                    now: manualStoreOptions?.now,
-                    onFirstUse: onApiKeyFirstUse,
-                }),
+                authenticateToken,
             })
         )
         .use(
@@ -2021,6 +2307,9 @@ export function createApp({
                 configured,
                 requiresTwoFactorSetup: userId =>
                     assistantSecuritySettings.requiresTwoFactorSetup(userId),
+                ...(dots === undefined
+                    ? {}
+                    : { dots: listener => dots.life.listen(userId => listener(userId)) }),
                 browserEnabled: async () =>
                     assistant?.browser !== undefined &&
                     (await browserLabsEnabled()) &&

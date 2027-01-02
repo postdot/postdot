@@ -15,6 +15,7 @@ import {
     searchPeople,
     searchPostdot,
 } from '../lib/api'
+import { yourBotsLabel } from '../lib/bots'
 import { appearanceLabelKey, appearanceValues, languageOptions } from '../lib/pickers'
 import { queryKeys } from '../lib/query-cache'
 import {
@@ -36,6 +37,9 @@ import { studioKey, studioMessage, type StudioMessageKey } from '../lib/studio-m
 import { contentTextStyle } from '../lib/text-direction'
 import { fontFor, RADIUS } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
+import { BotFace } from './bots/BotFace'
+import { openBot } from './bots/open-bot'
+import { useBots } from './bots/use-bots'
 import { ChannelAvatar } from './brand/ChannelAvatar'
 import { ProjectMark } from './brand/ProjectMark'
 import { ProviderLogo } from './brand/ProviderLogo'
@@ -443,8 +447,19 @@ export function SearchOverlay({ onClose }: { readonly onClose: () => void }) {
         )
     const posts = wants('post') ? grouped.posts : []
     const met = wants('person') ? people : []
+    const every = useBots().data?.dots ?? []
+    const words = query.trim().toLocaleLowerCase(locale)
+    const bots =
+        scope === 'all' && words !== ''
+            ? every.filter(
+                  ({ name, purpose }) =>
+                      name.toLocaleLowerCase(locale).includes(words) ||
+                      (purpose ?? '').toLocaleLowerCase(locale).includes(words)
+              )
+            : []
     const nothing =
         places.length === 0 &&
+        bots.length === 0 &&
         posts.length === 0 &&
         met.length === 0 &&
         (['channel', 'media', 'project'] as const).every(
@@ -573,6 +588,22 @@ export function SearchOverlay({ onClose }: { readonly onClose: () => void }) {
                     style={{ flex: 1 }}
                     contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 20 }}
                     keyboardShouldPersistTaps="handled">
+                    {bots.length === 0 ? null : (
+                        <GroupedSection title={yourBotsLabel(say)}>
+                            {bots.map(bot => (
+                                <ResultRow
+                                    key={bot.id}
+                                    icon={<BotFace bot={bot} size={28} />}
+                                    title={bot.name}
+                                    detail={bot.purpose ?? ''}
+                                    onPress={() => {
+                                        onClose()
+                                        openBot(router, bot)
+                                    }}
+                                />
+                            ))}
+                        </GroupedSection>
+                    )}
                     {places.length > 0 ? (
                         <GroupedSection title={say('search_scope_settings')}>
                             {places.map(place)}

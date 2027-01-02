@@ -188,6 +188,24 @@ export const storedSecretGroups: readonly StoredSecretGroup[] = [
         recordId: 'user_id',
         columns: [column('', 'assistant-api-key')],
     },
+    {
+        table: 'service_settings',
+        domain: 'postdot.project-service',
+        key: 'encryption_key_id',
+        version: null,
+        identity: ['service'],
+        recordId: 'service',
+        columns: [column('', 'application', '$client_id')],
+    },
+    {
+        table: 'project_services',
+        domain: 'postdot.project-service',
+        key: 'encryption_key_id',
+        version: null,
+        identity: ['id'],
+        recordId: 'id',
+        columns: [column('', '$project_id', '$service')],
+    },
     // Project browser sessions (SPEC-022 PR 2).
     {
         table: 'project_browser_sessions',

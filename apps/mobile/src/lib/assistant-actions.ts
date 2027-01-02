@@ -1,4 +1,5 @@
-import type { StudioMessageKey } from './studio-messages'
+import { botWords } from './bot-words'
+import type { Say, StudioMessageKey } from './studio-messages'
 import { studioKey } from './studio-messages'
 
 /** What the assistant looks up and does, in the words of Studio. */
@@ -94,12 +95,43 @@ const names: Readonly<Record<string, StudioMessageKey>> = {
     show_analytics: studioKey('nav_performance'),
     show_notifications: studioKey('notifications_title'),
     show_choices: studioKey('assistant_suggestions_label'),
+    propose_versions: studioKey('versions_more_button'),
+    take_version: studioKey('versions_taken_label'),
+    keep_language: studioKey('guideline_title'),
+    propose_voice: studioKey('guideline_action'),
+    use_method: studioKey('method_library_title'),
+    read_accounts: studioKey('method_reading_accounts_label'),
+    propose_method: studioKey('method_library_title'),
     read_due_publication: studioKey('assistant_action_read_publication'),
     publish_manual_publication: studioKey('assistant_action_mark_published'),
     generate_image: studioKey('assistant_slash_command_image_description'),
     generate_video: studioKey('assistant_action_generate_video_label'),
     list_inbox_comments: studioKey('assistant_action_list_inbox_comments_label'),
     reply_to_comment: studioKey('assistant_action_reply_to_comment_label'),
+    search_sources: studioKey('source_tab'),
+    read_source: studioKey('source_tab'),
+    explore_sources: studioKey('source_tab'),
+    list_sources: studioKey('assistant_action_list_sources_label'),
+    create_project: studioKey('assistant_action_create_project_label'),
+    add_source: studioKey('assistant_action_add_source_label'),
+    rename_source: studioKey('assistant_action_rename_source_label'),
+    refresh_source: studioKey('assistant_action_refresh_source_label'),
+    remove_source: studioKey('assistant_action_remove_source_label'),
+    restore_source: studioKey('assistant_action_restore_source_label'),
+    set_source_ours: studioKey('assistant_action_set_source_ours_label'),
+    create_channel: studioKey('assistant_action_create_channel_label'),
+    rename_channel: studioKey('assistant_action_rename_channel_label'),
+    archive_channel: studioKey('assistant_action_archive_channel_label'),
+    restore_channel: studioKey('assistant_action_restore_channel_label'),
+    get_channel_cadence: studioKey('assistant_action_get_channel_cadence_label'),
+    set_channel_cadence: studioKey('assistant_action_set_channel_cadence_label'),
+    ask_connection: studioKey('assistant_action_ask_connection_label'),
+    check_channel_connection: studioKey('assistant_action_check_channel_connection_label'),
+    get_project_settings: studioKey('assistant_action_get_project_settings_label'),
+    update_project_settings: studioKey('assistant_action_update_project_settings_label'),
+    list_feeds: studioKey('assistant_action_list_feeds_label'),
+    add_feed: studioKey('assistant_action_add_feed_label'),
+    remove_feed: studioKey('assistant_action_remove_feed_label'),
     web_search: studioKey('web_search_settings_title'),
     web_fetch: studioKey('assistant_action_tab_read_label'),
     tab_switch: studioKey('assistant_action_tab_open_label'),
@@ -117,7 +149,9 @@ const names: Readonly<Record<string, StudioMessageKey>> = {
  */
 export const approvalActionKey = (tool: string): StudioMessageKey | null => names[tool] ?? null
 
-export function actionName(tool: string, say: (key: StudioMessageKey) => string): string {
+export function actionName(tool: string, say: Say): string {
+    if (tool === 'create_bot')
+        return say('assistant_action_create_bot_label', { bot: botWords(say).bot })
     const key = names[tool]
     return key === undefined ? tool : say(key)
 }

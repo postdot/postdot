@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { mkdir, opendir, rm, stat } from 'node:fs/promises'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { setImmediate } from 'node:timers/promises'
 import { isDeepStrictEqual } from 'node:util'
@@ -13,6 +13,7 @@ import type {
     ToolExecutionResult,
     ToolHookCall,
 } from '@earendil-works/pi-durable'
+import { sourceRemovalGraceMs } from '@postdot/core'
 import {
     extractTargetMediaReferences,
     extractUrlHostname,
@@ -32,6 +33,9 @@ import {
     type AssistantBlock,
     type AssistantMemoryDecision,
     type AssistantMemorySnapshot,
+    type BotChoice,
+    type SourceRead,
+    wroteWords,
 } from '@postdot/core'
 import { lentTabProfile, type LentTabPage } from '@postdot/core/assistant-browser'
 import {
@@ -42,7 +46,13 @@ import {
 } from '@postdot/core/assistant-permissions'
 import { namesSite } from '@postdot/core/page-actions'
 import { asksToDestroy } from '@postdot/core/page-risk'
+import {
+    createCustomHttpEndpointAuthorizer,
+    type CustomHttpEgressOptions,
+    type PrivateDestinationRule,
+} from '@postdot/custom-http'
 // Type-only: erased at build time, so pi is not loaded until first use.
+import { dotOfBrowserSession } from '@postdot/db'
 import type {
     AssistantConversationRow,
     AssistantConversationStore,
@@ -53,13 +63,34 @@ import type {
     AssistantPermissionStore,
     AssistantSearchStore,
     AssistantUsageStore,
+    ProjectSourceStore,
 } from '@postdot/db'
 
+import { createBotTool, createBotToolName, readBotChoice } from '../dots/bots'
+import { onlyQuestion, saysYes } from '../dots/text'
+import { methodLines } from '../methods/method-lines'
+import { useMethodToolName } from '../methods/method-tools'
+import type { MethodService } from '../methods/methods'
 import { GuidelineError, type ProjectGuidelineService } from '../projects/guidelines'
+import { isCreatedProject } from '../projects/project-tool'
 import {
     structureAcknowledgementHeader,
     structuredTextHeader,
 } from '../projects/structure-warnings'
+import { addSourceToolName, setSourceOursToolName } from '../sources/source-manage-tools'
+import { readSourceReads } from '../sources/source-reads'
+import {
+    exploreSourcesPromptSection,
+    exploreSourcesToolDeclaration,
+    projectSourcesContextSection,
+    projectSourcesManagePromptLine,
+    projectSourcesPromptSection,
+    projectSourceToolNames,
+    projectSourceToolDeclarations,
+    runProjectSourceTool,
+} from '../sources/source-tools'
+import type { VoiceService } from '../voice/voice'
+import { versionsText, voiceLines, withdrawnLine } from '../voice/voice-lines'
 import {
     decideAction,
     decideOnPage,
@@ -73,6 +104,7 @@ import {
     assistantAllTools,
     assistantApprovalToolNames,
     captureApprovalSnapshot,
+    projectOfCall,
     resolveAssistantToolProject,
     type AssistantApi,
 } from './assistant-tools'
@@ -85,6 +117,16 @@ import {
     type AssistantBrowser,
 } from './browser'
 import { browserSetupUrl, type BrowserReadiness } from './browser-readiness'
+import {
+    companionSections,
+    companionTurnMarker,
+    type Companion,
+    type CompanionDecision,
+    type CompanionOutcome,
+    type CompanionHost,
+    type CompanionTurnInput,
+    type CompanionTurnResult,
+} from './companion'
 import { indexAssistantTranscript } from './conversation-search'
 import { conversationTitle } from './conversation-title'
 import type { AssistantCredentials } from './credentials'
@@ -92,6 +134,7 @@ import { seeDesignToolName } from './design-tools'
 import type { AssistantDueAuthorizationInput } from './due-authorization'
 import { decideSettledDueRun, type AssistantDueRecoveryDecision } from './due-recovery'
 import {
+    escaped,
     guidelineAuthority,
     guidelineProposalRules,
     projectGuidelineSection,
@@ -141,6 +184,7 @@ import {
     assistantSystemPrompt,
     compactionSystemPrompt,
     compactionUserPrompt,
+    isLabeledToolResult,
     sanitizeCompactionSummary,
     sanitizeModelMessages,
     studioContextLine,
@@ -163,8 +207,14 @@ import {
     type AssistantProviderKind,
     type AssistantReasoningLevel,
 } from './settings'
-import { openToolsSpec, toolsOfSubject, waitingToolNames } from './tool-loading'
-import { withoutEmptyOptions } from './tool-support'
+import {
+    dotWaitingToolNames,
+    openToolsSpec,
+    openToolsSpecForDot,
+    toolsOfSubject,
+    waitingToolNames,
+} from './tool-loading'
+import { isSourceToolResult, listProjects, withoutEmptyOptions } from './tool-support'
 import { checkAssistantBudget, recordAssistantTurnUsage, usageFromModelResponse } from './usage'
 import {
     assistantMessageMedia,
@@ -187,12 +237,15 @@ import {
     latestAssistantMessageTime,
     renderEntry,
     type AssistantFrame,
+    type AssistantEntryView,
 } from './view'
 import {
     assistantWebToolDeclarations,
     citedSources,
     readWebSources,
     runAssistantWebTool,
+    givenPagePromptSection,
+    givenPageToolDeclaration,
     webToolsPromptSection,
     type AssistantWebAccess,
     type WebSource,
@@ -226,15 +279,30 @@ export interface AssistantRuntimeOptions {
     readonly idleCloseMs?: number
     /** How long an approval card waits before its question closes. Default: one day. */
     readonly approvalWaitMs?: number
+    /** Optional lookup of personal alert channels that can ring this person (e.g. `mobile`). */
+    readonly alertChannels?: (userId: string) => Promise<readonly string[]>
     readonly now?: () => number
     readonly onError?: (error: unknown) => void
     /** Assistant memory (ADR-106): injected into the prompt and written through cards. */
     readonly memory?: AssistantMemoryService
     readonly guidelines?: ProjectGuidelineService
+    /** Versions to choose from, and how each project speaks (ADR-121). */
+    readonly voice?: VoiceService
+    /** Ways of going about posts (ADR-122). */
+    readonly methods?: MethodService
+    readonly personLanguage?: ((userId: string) => Promise<string | null>) | undefined
     /** What each person lets their Assistant do without asking. Absent, every card asks. */
     readonly permissions?: Pick<AssistantPermissionStore, 'read' | 'allow'>
     /** Web search and page reading (SPEC-019): offered only while its Labs switch is on. */
     readonly web?: AssistantWebAccess
+    /** Project sources: read-only search/read tools, plus optional shell behind Labs switch. */
+    readonly sources?: {
+        readonly store: ProjectSourceStore
+        readonly canAccessProject: (userId: string, projectId: string) => Promise<boolean>
+        /** Whether this person can edit project sources (used when accepting a session-only "It is ours" card). */
+        readonly canManageProject?: (userId: string, projectId: string) => Promise<boolean>
+        readonly shellEnabled: () => Promise<boolean>
+    }
     /** Image generation (Track A1): offered only while its Labs switch is on; every call parks for approval. */
     readonly images?: AssistantImageAccess
     /** Video generation (Track A3): same Labs switch; every call parks for approval and queues a runner job. */
@@ -243,8 +311,15 @@ export interface AssistantRuntimeOptions {
     /** Labs gate for the Assistant browser: checked before offering tools and on every call. */
     readonly browserEnabled?: () => Promise<boolean>
     readonly browserReadiness?: () => Promise<BrowserReadiness>
+    /** Private destinations an administrator allows the browser to open, when they listed any. */
+    readonly browserPrivateDestinations?: readonly PrivateDestinationRule[]
+    /** This installation's own addresses, which the browser never opens. */
+    readonly browserOwnOrigins?: readonly string[]
+    readonly browserResolveHostname?: CustomHttpEgressOptions['resolveHostname']
     /** The tab the person lent from their own browser (SPEC-031), offered only while Labs allows it. */
     readonly lentTabs?: LentTabs
+    /** The dots, whose conversations run here with their own rules (ADR-118). */
+    readonly companions?: CompanionHost
     readonly due?: AssistantDueStore
     readonly canPublishDue?: (grant: AssistantDueAuthorizationInput) => Promise<boolean>
     /**
@@ -301,10 +376,16 @@ async function loadPi() {
             statement: schema.opt(schema.str({ maxLength: 1_000 })),
             scope: schema.opt(schema.oneOf(['all_projects', 'project'])),
             remove: schema.opt(schema.arr(schema.str({ maxLength: 100 }), { maxItems: 50 })),
+            // The card of a bot carries what the person changed on it, as JSON.
+            bot: schema.opt(schema.str({ maxLength: 40_000 })),
         }),
     })
     return { durable, sqlite, chord, Approval }
 }
+
+/** Transcripts of dots carry this in their id, and never appear among the conversations. */
+const companionPrefix = 'dot-'
+export const isCompanionConversation = (id: string) => /^dot-[a-f0-9-]{36}$/.test(id)
 
 interface OpenConversation {
     readonly harness: Harness
@@ -356,8 +437,16 @@ const toolText = (text: string) => ({
 
 const APPROVAL_SNAPSHOT_MEMO = 'postdot.approvalSnapshot'
 const MEMORY_DECISION_MEMO = 'postdot.memoryDecision'
+const BOT_CHOICE_MEMO = 'postdot.botChoice'
+/** Set only when the signed-in person explicitly accepted a card marking a source as theirs. */
+const SOURCE_OURS_APPROVED_MEMO = 'postdot.sourceOursApproved'
+/** Saved when `add_source` added the source right away and then parked to ask only "is it yours?". */
+const SOURCE_ADDED_TEXT_MEMO = 'postdot.sourceAddedText'
+const SOURCE_OURS_DECLINED_MEMO = 'postdot.sourceOursDeclined'
 /** What the conversation says under the action, once it succeeded. */
 const PERMISSION_MEMO = 'postdot.permission'
+/** What a dot is told in the place of an action: a card waits, for one. */
+const ANSWER_MEMO = 'postdot.answer'
 /** Every tool that can wait for a card, memory included. */
 const preferenceWriteTools = new Set([...assistantMemoryWriteToolNames, guidelineToolName])
 const approvalToolNames: ReadonlySet<string> = new Set([
@@ -365,6 +454,7 @@ const approvalToolNames: ReadonlySet<string> = new Set([
     ...preferenceWriteTools,
     generateImageToolName,
     generateVideoToolName,
+    createBotToolName,
     'browser_submit',
     'browser_click',
     'browser_press',
@@ -494,11 +584,86 @@ function entryUserText(entry: {
         .join('')
 }
 
+/** What Postdot itself tells a dot: a success, in its own words and not somebody else's. */
+/** What a dot can use besides Postdot, and what is missing here, with who can add it. */
+function companionHands(has: {
+    readonly browser: string
+    readonly web: boolean
+    readonly images: boolean
+    readonly videos: boolean
+    /** Without a search service, the pages whose address the person wrote. */
+    readonly pages: boolean
+    readonly sources: boolean
+    readonly canManageSources: boolean
+    readonly sourceShell: boolean
+}): string {
+    const missing = [
+        has.web ? '' : 'searching the web (Settings, Assistant, Web search)',
+        has.browser === 'connected'
+            ? ''
+            : has.browser === 'unreachable'
+              ? `a browser: its service does not answer (${browserSetupUrl})`
+              : `a browser (${browserSetupUrl})`,
+        has.images
+            ? ''
+            : 'making pictures (Settings, Labs, then a connection that has image models in Settings, Assistant)',
+        has.videos
+            ? ''
+            : 'making videos (Settings, Labs, then a Google connection in Settings, Assistant)',
+    ].filter(item => item !== '')
+    return [
+        has.web ? webToolsPromptSection : has.pages ? givenPagePromptSection : '',
+        has.sources
+            ? projectSourcesPromptSection
+            : has.canManageSources
+              ? projectSourcesManagePromptLine
+              : '',
+        has.sources && has.sourceShell ? exploreSourcesPromptSection : '',
+        has.browser === 'connected'
+            ? `${assistantBrowserPrompt} The browser is yours alone, and they can watch it beside this conversation. What you type there leaves Postdot. Pressing what sends something takes a card.`
+            : '',
+        has.images || has.videos
+            ? 'Making a picture or a video spends money, so it takes a card. Propose one when a post needs what no photo of theirs shows, not to decorate.'
+            : '',
+        missing.length === 0
+            ? ''
+            : `Not set up on this Postdot: ${missing.join('; ')}. An administrator can add it. When something they ask for needs one of these, say so once, with who can add it and where, then do what you can without it. Never bring it up by yourself, and never twice.`,
+    ]
+        .filter(part => part !== '')
+        .join('\n\n')
+}
+
+const companionText = (text: string): ToolExecutionResult => ({
+    output: [
+        {
+            type: 'text',
+            text: isLabeledToolResult(text) ? text : `<harness>\n${text}\n</harness>`,
+        },
+    ],
+})
+
 function isDisplayToolResult(
     value: unknown
 ): value is { readonly text: string; readonly block: AssistantBlock } {
     return isRecord(value) && typeof value.text === 'string' && 'block' in value
 }
+
+/** Tools whose words the public may read. */
+const writesPosts: ReadonlySet<string> = new Set([
+    'create_draft',
+    'edit_draft',
+    'propose_versions',
+    'take_version',
+])
+/** The words of a post in the arguments of a call. */
+const postWordsOf = (value: unknown): string =>
+    Array.isArray(value)
+        ? value.map(postWordsOf).join('\n')
+        : isRecord(value)
+          ? Object.values(value).map(postWordsOf).join('\n')
+          : typeof value === 'string'
+            ? value
+            : ''
 
 export function createAssistantRuntime(options: AssistantRuntimeOptions) {
     const now = options.now ?? Date.now
@@ -510,8 +675,53 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
     const index = options.conversations
     const search = options.search
     const owner = options.instanceId ?? randomUUID()
+    const browserAuthorizer = createCustomHttpEndpointAuthorizer({
+        privateDestinations: options.browserPrivateDestinations ?? [],
+        ...(options.browserResolveHostname === undefined
+            ? {}
+            : { resolveHostname: options.browserResolveHostname }),
+    })
+    const browserOwnHosts = new Set(
+        (options.browserOwnOrigins ?? [options.origin]).map(origin => {
+            try {
+                return new URL(origin).hostname.replace(/\.$/, '').toLowerCase()
+            } catch {
+                return origin.replace(/\.$/, '').toLowerCase()
+            }
+        })
+    )
+    /** Whether the browser may open this address: a public one, never this installation's own. */
+    async function publicBrowserAddress(raw: unknown): Promise<boolean> {
+        if (typeof raw !== 'string' || raw === '') return false
+        let url: URL
+        try {
+            url = new URL(raw)
+        } catch {
+            return false
+        }
+        if (url.protocol !== 'http:' && url.protocol !== 'https:') return false
+        if (url.username !== '' || url.password !== '') return false
+        const host = url.hostname.replace(/\.$/, '').toLowerCase()
+        if (host === '' || browserOwnHosts.has(host)) return false
+        const check = new URL(url.href)
+        check.protocol = 'https:'
+        try {
+            await browserAuthorizer.authorize(check.origin)
+            return true
+        } catch {
+            return false
+        }
+    }
+    const browserPublicText = 'Not done: the browser opens only public web addresses.'
     let tail: Promise<unknown> = Promise.resolve()
     let closing: Promise<void> | undefined
+    /** What is written after an answer: its use, its title. A shutdown waits for them a moment. */
+    const writing = new Set<Promise<unknown>>()
+    function inBackground(work: Promise<unknown>) {
+        const kept = work.catch(report).finally(() => writing.delete(kept))
+        writing.add(kept)
+    }
+    const written = () => Promise.race([Promise.allSettled(writing), Bun.sleep(500)])
     let storageCloseFailed = false
     const workspaceWatches = new Set<{
         userId: string
@@ -573,7 +783,12 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         const references = assistantMessageMedia(text)
         if (references.length === 0) return null
         const current = options.settings.current()
-        const record = current === undefined ? null : await index.read(userId, id)
+        const record =
+            current === undefined
+                ? null
+                : isCompanionConversation(id)
+                  ? ((await options.companions?.of(userId, id)) ?? null)
+                  : await index.read(userId, id)
         const selection =
             current === undefined || record === null
                 ? undefined
@@ -596,6 +811,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
     function storageFile(userId: string, id: string): string {
         if (!/^[A-Za-z0-9_-]+$/.test(userId)) throw new Error('Unexpected user identifier')
         if (id === 'legacy') return join(options.directory, `${userId}.sqlite`)
+        if (id.startsWith(companionPrefix))
+            return join(options.directory, 'dots', `${id.slice(companionPrefix.length)}.sqlite`)
         if (!/^[a-f0-9-]{36}$/.test(id)) throw new AssistantNotFoundError()
         return join(options.directory, userId, `${id}.sqlite`)
     }
@@ -629,7 +846,13 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         if (token === null) return null
         let revoked = false
         const api: AssistantApi = {
+            removedSourceName: async (projectId, id) =>
+                options.sources?.store.removedName(projectId, id, now() - sourceRemovalGraceMs) ??
+                null,
             now,
+            ...(options.alertChannels === undefined
+                ? {}
+                : { alertChannels: () => options.alertChannels!(userId) }),
             async call(method, path, body, structureAcknowledgement) {
                 const request = new Request(`${options.origin}${path}`, {
                     method,
@@ -765,6 +988,35 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         return null
     }
 
+    /** Runs one of Postdot's tools; those on a whole post share one transaction with their check. */
+    async function runTool(
+        userId: string,
+        tool: (typeof assistantAllTools)[number],
+        args: Record<string, unknown>,
+        api: AssistantApi,
+        snapshot: AssistantApprovalSnapshot | undefined
+    ) {
+        const run = async () => {
+            const updated =
+                tool.name === 'edit_draft' && snapshot
+                    ? await api.beforeDraftEdit?.(snapshot)
+                    : undefined
+            const result = await tool.run(args, api, snapshot)
+            await updated?.()
+            if (tool.name === 'edit_draft' && snapshot?.post)
+                await options.voice?.editedPost(userId, snapshot.project.id, snapshot.post.id)
+            return result
+        }
+        return postActionTools.has(tool.name) && options.postActionTransaction
+            ? options.postActionTransaction(
+                  run,
+                  snapshot?.post === undefined
+                      ? undefined
+                      : { projectId: snapshot.project.id, postId: snapshot.post.id }
+              )
+            : run()
+    }
+
     async function loadApprovalSnapshots(
         harness: Harness,
         view: Parameters<AssistantFrameTracker['next']>[0],
@@ -806,9 +1058,39 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         return snapshots
     }
 
-    async function openConversation(record: AssistantConversationRow): Promise<OpenConversation> {
+    /** The dot behind a transcript, with a record as every open conversation has one. */
+    async function openCompanion(userId: string, id: string): Promise<OpenConversation> {
+        const companion = isCompanionConversation(id)
+            ? await options.companions?.of(userId, id)
+            : undefined
+        if (companion == null) throw new AssistantNotFoundError()
+        const { connectionId, model, reasoningLevel } = companion
+        return openConversation(
+            {
+                userId,
+                id,
+                connectionId,
+                model,
+                reasoningLevel,
+                title: '',
+                createdAt: now(),
+                updatedAt: now(),
+                lastMessageAt: now(),
+                pinned: 0,
+                named: 1,
+                pending: 0,
+                projectId: null,
+            },
+            companion
+        )
+    }
+
+    async function openConversation(
+        record: AssistantConversationRow,
+        companion?: Companion
+    ): Promise<OpenConversation> {
         const { userId, id, connectionId, model, reasoningLevel } = record
-        const due = await options.due?.run(userId, id)
+        const due = companion === undefined ? await options.due?.run(userId, id) : undefined
         const current = config()
         const selected = resolveAssistantSelection(current, connectionId, model)
         const enabled = selected !== undefined
@@ -826,6 +1108,9 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         // its definition is installed separately below, only while Labs allows it.
         if (options.images !== undefined) byName.set(generateImageToolName, generateImageToolSpec)
         if (options.videos !== undefined) byName.set(generateVideoToolName, generateVideoToolSpec)
+        for (const tool of companion?.specs ?? []) byName.set(tool.name, tool)
+        // A dot keeps its browser when its transcript is renewed: the browser knows it by its name.
+        const browserConversation = companion?.session ?? id
         // Set by background automation turns (issue 573 step 4) and cleared by
         // ordinary turns, so the hooks below enforce the run's grant mid-turn.
         const automationGuardRef: { current: AutomationPolicyGuard | null } = { current: null }
@@ -840,15 +1125,24 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
 
         // A model that reads no pictures would only be told that it was given one.
         const seesImages = access.model.input.includes('image')
-        const offeredTools = assistantAllTools.filter(
-            tool => seesImages || tool.name !== seeDesignToolName
-        )
+        const offeredTools = [
+            ...assistantAllTools.filter(
+                tool =>
+                    (seesImages || tool.name !== seeDesignToolName) &&
+                    companion?.offers(tool.name) !== false
+            ),
+            ...(companion?.specs ?? []),
+        ]
         const postdotTools = offeredTools.map(tool =>
             lib.durable.defineTool({
                 name: tool.name,
                 description: tool.description,
                 parameters: tool.parameters,
-                ...(waitingToolNames.has(tool.name) ? { deferred: true as const } : {}),
+                ...((companion !== undefined ? dotWaitingToolNames : waitingToolNames).has(
+                    tool.name
+                )
+                    ? { deferred: true as const }
+                    : {}),
                 prepareArguments: (args: unknown) => {
                     const given = withoutEmptyOptions(args, tool.parameters)
                     return (tool.prepare?.(given) ?? given) as Record<string, unknown>
@@ -858,6 +1152,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                     execApi,
                     context
                 ): Promise<ToolExecutionResult> {
+                    const answer = companion && (await execApi.memo(ANSWER_MEMO, context))
+                    if (typeof answer === 'string') return companionText(answer)
                     const rawSnapshot = await execApi.memo(APPROVAL_SNAPSHOT_MEMO, context)
                     const snapshot = isApprovalSnapshot(rawSnapshot) ? rawSnapshot : undefined
                     // A granted automation action (issue 573 step 4) runs on the
@@ -875,21 +1171,138 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                             'Not done: the assistant has no access for this person. They can send a new message to restore it.'
                         )
                     try {
-                        const run = () => tool.run(args, client.api, snapshot)
-                        const lockTarget =
-                            snapshot?.post !== undefined
-                                ? { projectId: snapshot.project.id, postId: snapshot.post.id }
-                                : undefined
-                        const result =
-                            postActionTools.has(tool.name) && options.postActionTransaction
-                                ? await options.postActionTransaction(run, lockTarget)
-                                : await run()
-                        const text =
+                        if (
+                            companion === undefined &&
+                            (await execApi.memo(SOURCE_OURS_DECLINED_MEMO, context)) === true
+                        ) {
+                            const addedText = await execApi.memo(SOURCE_ADDED_TEXT_MEMO, context)
+                            const base =
+                                typeof addedText === 'string' && addedText !== ''
+                                    ? `${addedText}\n`
+                                    : ''
+                            return {
+                                output: [
+                                    {
+                                        type: 'text' as const,
+                                        text: untrustedData(
+                                            tool.name,
+                                            `${base}The person declined marking it as theirs, so the source stays in place (not marked as ours).`
+                                        ),
+                                    },
+                                ],
+                            }
+                        }
+                        if (
+                            companion === undefined &&
+                            (tool.name === setSourceOursToolName ||
+                                snapshot?.sourceOurs !== undefined)
+                        ) {
+                            const approved =
+                                (await execApi.memo(SOURCE_OURS_APPROVED_MEMO, context)) === true
+                            const ours = snapshot?.sourceOurs
+                            if (
+                                !approved ||
+                                snapshot === undefined ||
+                                ours === undefined ||
+                                sourcesAccess === undefined ||
+                                sourcesAccess.canManageProject === undefined
+                            )
+                                return toolText(
+                                    'Not done: only a person can say that a source is theirs, on the confirmation card.'
+                                )
+                            if (
+                                !(await sourcesAccess.canManageProject(userId, snapshot.project.id))
+                            )
+                                return toolText(
+                                    'Not done: only project editors can manage sources.'
+                                )
+                            const live = await sourcesAccess.store.get(
+                                snapshot.project.id,
+                                ours.sourceId
+                            )
+                            if (live === null)
+                                return toolText(
+                                    'Not done: this source is no longer in the project.'
+                                )
+                            if (
+                                live.kind !== ours.kind ||
+                                (ours.address !== undefined && live.address !== ours.address)
+                            )
+                                return toolText(
+                                    'Not done: this source changed since the card was shown. Review it and ask again.'
+                                )
+                            const updated = await sourcesAccess.store.setOurs(
+                                snapshot.project.id,
+                                ours.sourceId,
+                                ours.ours ? { actorId: userId, at: now() } : null
+                            )
+                            if (updated === null)
+                                return toolText(
+                                    'Not done: this source is no longer in the project.'
+                                )
+                            const addedText = await execApi.memo(SOURCE_ADDED_TEXT_MEMO, context)
+                            const resultText =
+                                typeof addedText === 'string' && addedText !== ''
+                                    ? `${addedText}\nMarked as yours.${updated.kind === 'repository' ? ' Open issues stay never covered.' : ''}`
+                                    : ours.ours
+                                      ? `${updated.name} (id ${updated.id}) is now marked as yours.${updated.kind === 'repository' ? ' Open issues stay never covered.' : ''}`
+                                      : `${updated.name} (id ${updated.id}) is no longer marked as yours.`
+                            return {
+                                output: [
+                                    {
+                                        type: 'text' as const,
+                                        text: untrustedData(tool.name, resultText),
+                                    },
+                                ],
+                            }
+                        }
+                        const basis = tool.grounded?.(args)
+                        if (basis !== undefined && !wroteWords(await personSaid(context), basis))
+                            return toolText(
+                                'Not done: copy the exact words they wrote. When they did not ask for this, leave it.'
+                            )
+                        // A lasting rule is written from their message alone.
+                        if (basis !== undefined && (await conversationWork(context)).readOutside)
+                            return toolText(
+                                'Not kept: you read something from outside for this message. Do what they ask for this post; a rule for the next ones is kept when they say it on its own.'
+                            )
+                        const copied = await copiedFrom(tool.name, args, client.api, context)
+                        if (copied !== null)
+                            return toolText(
+                                `Not done: “${copied.passage}” is word for word what ${copied.name} wrote. The method takes their way of doing, never their sentences: say it another way.`
+                            )
+                        const result = await runTool(
+                            userId,
+                            tool,
+                            // Both texts of a trial come from the model of this conversation.
+                            tool.name === useMethodToolName
+                                ? { ...args, by: { connectionId, model } }
+                                : args,
+                            companion?.within(client.api) ?? client.api,
+                            snapshot
+                        )
+                        const shown = isDisplayToolResult(result) ? result.block : undefined
+                        const sourceMeta = isSourceToolResult(result) ? result.source : undefined
+                        const baseText =
                             typeof result === 'string'
                                 ? result
                                 : isRecord(result) && typeof result.text === 'string'
                                   ? result.text
                                   : ''
+                        const followUp =
+                            tool.write === true || shown !== undefined
+                                ? await companion?.did(
+                                      { id: execApi.callId, name: tool.name, arguments: args },
+                                      snapshot,
+                                      baseText,
+                                      shown,
+                                      sourceMeta
+                                  )
+                                : undefined
+                        const text =
+                            typeof followUp === 'string' && followUp !== ''
+                                ? `${baseText}\n${followUp}`
+                                : baseText
                         const image =
                             isRecord(result) && isRecord(result.image) ? result.image : null
                         if (image !== null)
@@ -975,21 +1388,27 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         const webToolDefinitions =
             web === undefined
                 ? []
-                : assistantWebToolDeclarations.map(tool =>
+                : [...assistantWebToolDeclarations, givenPageToolDeclaration].map(tool =>
                       lib.durable.defineTool({
                           name: tool.name,
                           description: tool.description,
                           parameters: tool.parameters as unknown as Record<string, unknown>,
                           async execute(
-                              args: Record<string, unknown>
+                              args: Record<string, unknown>,
+                              _api: unknown,
+                              context: Pi['chord']['BACKGROUND_CONTEXT']
                           ): Promise<ToolExecutionResult> {
                               try {
                                   const result = await runAssistantWebTool(
                                       tool.name,
                                       args,
                                       web,
-                                      now
+                                      now,
+                                      undefined,
+                                      () => personSaid(context)
                                   )
+                                  if (tool.name !== 'web_search' && result.sources.length > 0)
+                                      await companion?.pagesRead(result.sources)
                                   const output = [{ type: 'text' as const, text: result.text }]
                                   if (result.sources.length === 0)
                                       return result.text.startsWith('Not done:')
@@ -1010,6 +1429,156 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                           },
                       })
                   )
+        /** Searching where it is set up; else only the pages the person points at. */
+        const offeredWebTools = () =>
+            webToolDefinitions.filter((_, index) =>
+                webTools
+                    ? index < assistantWebToolDeclarations.length
+                    : !due && index >= assistantWebToolDeclarations.length
+            )
+        /** A sentence of an account the methods in use were drawn from; they may quote it themselves. */
+        async function copiedFrom(
+            tool: string,
+            args: Record<string, unknown>,
+            api: AssistantApi,
+            context: Pi['chord']['BACKGROUND_CONTEXT']
+        ) {
+            if (options.methods === undefined || !writesPosts.has(tool)) return null
+            const { id: projectId } = await resolveAssistantToolProject(api, args.project)
+            const found = await options.methods.copied(projectId, postWordsOf(args))
+            return found === null || wroteWords(await personSaid(context), found.passage)
+                ? null
+                : found
+        }
+        const personSaid = async (context: Pi['chord']['BACKGROUND_CONTEXT']): Promise<string> =>
+            companion !== undefined
+                ? companion.said()
+                : transcript === undefined
+                  ? ''
+                  : ownWords(await storedUserTexts(transcript, context)).join('\n')
+        /** The project the conversation is in, as its last message said. */
+        const memoryContext: { projectId: string | null } = { projectId: null }
+        const sourcesAccess = options.sources
+        async function canAccessSourceProject(projectId: string): Promise<boolean> {
+            if (sourcesAccess === undefined) return false
+            if (companion !== undefined) {
+                const open = await companion.openProjects()
+                if (!open.includes(projectId)) return false
+            }
+            return sourcesAccess.canAccessProject(userId, projectId)
+        }
+        async function resolveSourceDefaultProject(): Promise<
+            { readonly projectId: string } | { readonly error: string }
+        > {
+            if (companion !== undefined) {
+                const open = await companion.openProjects()
+                if (open.length === 1) return { projectId: open[0]! }
+                if (open.length > 1)
+                    return {
+                        error: 'You work on several projects: pass projectId to choose which project’s sources to search.',
+                    }
+                return { error: 'No projects are open to this bot.' }
+            }
+            if (memoryContext.projectId !== null) return { projectId: memoryContext.projectId }
+            return { error: 'Specify projectId to search a project’s sources.' }
+        }
+        async function hasAccessibleSources(): Promise<boolean> {
+            if (sourcesAccess === undefined) return false
+            try {
+                if (companion !== undefined) {
+                    const open = await companion.openProjects()
+                    for (const pid of open) {
+                        if (!(await sourcesAccess.canAccessProject(userId, pid))) continue
+                        if ((await sourcesAccess.store.list(pid)).length > 0) return true
+                    }
+                    return false
+                }
+                const pid = memoryContext.projectId
+                if (pid === null) return false
+                if (!(await sourcesAccess.canAccessProject(userId, pid))) return false
+                return (await sourcesAccess.store.list(pid)).length > 0
+            } catch (error) {
+                report(error)
+                return false
+            }
+        }
+        let sourceToolsOffered = await hasAccessibleSources()
+        let sourceShellTools =
+            sourceToolsOffered && ((await sourcesAccess?.shellEnabled()) ?? false)
+        const sourceToolDefinitions =
+            sourcesAccess === undefined
+                ? []
+                : projectSourceToolDeclarations.map(tool =>
+                      lib.durable.defineTool({
+                          name: tool.name,
+                          description: tool.description,
+                          parameters: tool.parameters as unknown as Record<string, unknown>,
+                          async execute(
+                              args: Record<string, unknown>
+                          ): Promise<ToolExecutionResult> {
+                              try {
+                                  const result = await runProjectSourceTool(tool.name, args, {
+                                      store: sourcesAccess.store,
+                                      canAccessProject: canAccessSourceProject,
+                                      defaultProjectId: memoryContext.projectId,
+                                      resolveDefaultProject: resolveSourceDefaultProject,
+                                      shellEnabled: sourcesAccess.shellEnabled,
+                                  })
+                                  const reads = result.reads ?? []
+                                  if (reads.length > 0) await companion?.sourcesRead(reads)
+                                  return {
+                                      output: [{ type: 'text' as const, text: result.text }],
+                                      details: { sourceReads: reads.map(read => ({ ...read })) },
+                                      ...(result.isError ? { isError: true } : {}),
+                                  }
+                              } catch (error) {
+                                  report(error)
+                                  return toolText(
+                                      'Not done: Postdot could not read the project sources.'
+                                  )
+                              }
+                          },
+                      })
+                  )
+        const exploreSourceToolDefinition =
+            sourcesAccess === undefined
+                ? []
+                : [
+                      lib.durable.defineTool({
+                          name: exploreSourcesToolDeclaration.name,
+                          description: exploreSourcesToolDeclaration.description,
+                          parameters: exploreSourcesToolDeclaration.parameters as unknown as Record<
+                              string,
+                              unknown
+                          >,
+                          async execute(
+                              args: Record<string, unknown>
+                          ): Promise<ToolExecutionResult> {
+                              try {
+                                  const result = await runProjectSourceTool(
+                                      exploreSourcesToolDeclaration.name,
+                                      args,
+                                      {
+                                          store: sourcesAccess.store,
+                                          canAccessProject: canAccessSourceProject,
+                                          defaultProjectId: memoryContext.projectId,
+                                          resolveDefaultProject: resolveSourceDefaultProject,
+                                          shellEnabled: sourcesAccess.shellEnabled,
+                                      }
+                                  )
+                                  return {
+                                      output: [{ type: 'text' as const, text: result.text }],
+                                      ...(result.isError ? { isError: true } : {}),
+                                  }
+                              } catch (error) {
+                                  report(error)
+                                  return toolText(
+                                      'Not done: Postdot could not run the source shell.'
+                                  )
+                              }
+                          },
+                      }),
+                  ]
         // Image generation (Track A1): like the web tools it exists only while its Labs
         // switch is on, but unlike them it writes and spends, so the approvals extension
         // parks every call (`generateImageToolSpec` in `byName` above) and this execute
@@ -1032,6 +1601,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                               execApi,
                               context
                           ): Promise<ToolExecutionResult> {
+                              const answer = companion && (await execApi.memo(ANSWER_MEMO, context))
+                              if (typeof answer === 'string') return companionText(answer)
                               const rawSnapshot = await execApi.memo(
                                   APPROVAL_SNAPSHOT_MEMO,
                                   context
@@ -1051,7 +1622,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                               try {
                                   const result = await runGenerateImageTool(
                                       args,
-                                      client.api,
+                                      companion?.within(client.api) ?? client.api,
                                       snapshot,
                                       images,
                                       {
@@ -1061,6 +1632,16 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                           callId: execApi.callId,
                                       },
                                       now
+                                  )
+                                  await companion?.did(
+                                      {
+                                          id: execApi.callId,
+                                          name: generateImageToolName,
+                                          arguments: args,
+                                      },
+                                      snapshot,
+                                      result.text,
+                                      result.block
                                   )
                                   return {
                                       output: [
@@ -1118,6 +1699,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                               execApi,
                               context
                           ): Promise<ToolExecutionResult> {
+                              const answer = companion && (await execApi.memo(ANSWER_MEMO, context))
+                              if (typeof answer === 'string') return companionText(answer)
                               const rawSnapshot = await execApi.memo(
                                   APPROVAL_SNAPSHOT_MEMO,
                                   context
@@ -1137,7 +1720,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                               try {
                                   const result = await runGenerateVideoTool(
                                       args,
-                                      client.api,
+                                      companion?.within(client.api) ?? client.api,
                                       snapshot,
                                       videos,
                                       {
@@ -1146,6 +1729,16 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                           callId: execApi.callId,
                                       },
                                       now
+                                  )
+                                  await companion?.did(
+                                      {
+                                          id: execApi.callId,
+                                          name: generateVideoToolName,
+                                          arguments: args,
+                                      },
+                                      snapshot,
+                                      result.text,
+                                      result.block
                                   )
                                   return {
                                       output: [
@@ -1182,6 +1775,104 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                           },
                       }),
                   ]
+        // A bot of the person, proposed on a card (ADR-118 §12). Scheduled runs never offer it.
+        const companions = due || companion !== undefined ? undefined : options.companions
+        if (companions !== undefined) byName.set(createBotToolName, createBotTool)
+        const botToolDefinitions =
+            companions === undefined
+                ? []
+                : [
+                      lib.durable.defineTool({
+                          name: createBotTool.name,
+                          description: createBotTool.description,
+                          parameters: createBotTool.parameters,
+                          async execute(
+                              _args: Record<string, unknown>,
+                              execApi,
+                              context
+                          ): Promise<ToolExecutionResult> {
+                              const pinned = await execApi.memo(APPROVAL_SNAPSHOT_MEMO, context)
+                              const choice = await execApi.memo(BOT_CHOICE_MEMO, context)
+                              if (!isApprovalSnapshot(pinned) || pinned.bot === undefined)
+                                  return toolText(
+                                      'Not done: approval details are missing. Ask again.'
+                                  )
+                              try {
+                                  const said =
+                                      transcript === undefined
+                                          ? []
+                                          : ownWords(await storedUserTexts(transcript, context))
+                                  const {
+                                      id: dotId,
+                                      name,
+                                      face,
+                                  } = await companions.create(
+                                      userId,
+                                      pinned,
+                                      readBotChoice(choice),
+                                      said[0] ?? ''
+                                  )
+                                  const block: AssistantBlock = { kind: 'bot', dotId, name, face }
+                                  return {
+                                      output: [
+                                          {
+                                              type: 'text' as const,
+                                              text: `${name} exists now and writes to them first, in its own conversation. They see the way to it: say nothing more than a word.`,
+                                          },
+                                      ],
+                                      details: { block },
+                                  }
+                              } catch (error) {
+                                  if (error instanceof AssistantToolError)
+                                      return {
+                                          ...toolText(`Not done: ${error.message}`),
+                                          details: {
+                                              displayError: `Not done: ${error.message.slice(0, 400)}`,
+                                          },
+                                      }
+                                  report(error)
+                                  return toolText('Not done: Postdot could not create the bot.')
+                              }
+                          },
+                      }),
+                  ]
+        /** A bot always waits for its card, whatever the person lets the Assistant do alone. */
+        async function botBeforeTool(
+            call: ToolHookCall,
+            api: HookApi,
+            context: Pi['chord']['BACKGROUND_CONTEXT']
+        ) {
+            const state = await api.readSignal(lib.Approval, call.id, context)
+            if (state?.kind === 'expired') return { block: 'Not done: nobody approved it.' }
+            if (state?.kind === 'value') {
+                if (!state.value.allow)
+                    return { block: 'Not done: the person does not want this bot.' }
+                const { bot } = state.value
+                if (bot !== undefined)
+                    await api.memo(BOT_CHOICE_MEMO, JSON.parse(bot) as JsonValue, context)
+                return undefined
+            }
+            if (!isApprovalSnapshot(await api.memo(APPROVAL_SNAPSHOT_MEMO, context))) {
+                try {
+                    const said =
+                        (await conversationWork(context)).everReadOutside || due != null
+                            ? ''
+                            : (ownWords((await storedUserTexts(api, context)).slice(0, 1))[0] ?? '')
+                    const snapshot = await companions!.propose(userId, call.arguments, said)
+                    await api.memo(
+                        APPROVAL_SNAPSHOT_MEMO,
+                        snapshot as unknown as JsonValue,
+                        context
+                    )
+                } catch (error) {
+                    if (error instanceof AssistantToolError)
+                        return { block: `Not done: ${error.message}` }
+                    report(error)
+                    return { block: 'Not done: Postdot could not complete this action.' }
+                }
+            }
+            return waitForApproval(api, lib.Approval.key(call.id))
+        }
         const browser = options.browser
         const browserProfiles = new Set<string>()
         let browserSignedOut = false
@@ -1269,7 +1960,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                         'assistant',
                         'unlock',
                         {},
-                        { conversationId: id, actorUserId: userId }
+                        { conversationId: browserConversation, actorUserId: userId }
                     ).catch(error => {
                         // A release that did not reach the sidecar stays recorded, so
                         // the sweep before the next command retries it. Forgetting it
@@ -1463,10 +2154,21 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                       parameters: {
                           type: 'object',
                           properties: {
-                              profile: {
-                                  type: 'string',
-                                  description: 'The browser session name. Defaults to default.',
-                              },
+                              ...(companion === undefined
+                                  ? {
+                                        profile: {
+                                            type: 'string',
+                                            description:
+                                                'The browser session name. Defaults to default.',
+                                        },
+                                    }
+                                  : {
+                                        project: {
+                                            type: 'string',
+                                            description:
+                                                'The project it is for, when you have several.',
+                                        },
+                                    }),
                               ...Object.fromEntries(
                                   fields.map(field => [field, { type: 'string' }])
                               ),
@@ -1486,6 +2188,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                           execApi,
                           context
                       ): Promise<ToolExecutionResult> {
+                          const answer = companion && (await execApi.memo(ANSWER_MEMO, context))
+                          if (typeof answer === 'string') return companionText(answer)
                           const state = await browserState()
                           if (state === 'disabled') {
                               return toolText(
@@ -1497,7 +2201,9 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                           }
                           const token = await options.credentials.stored(userId)
                           if (token === null) return toolText('The assistant has no access.')
-                          const { profile, ...input } = args
+                          const { profile, project: wanted, ...input } = args
+                          if (dotOfBrowserSession(String(profile)) !== null)
+                              return toolText('Not done: this browser belongs to a bot.')
                           let preparedUpload:
                               | Awaited<ReturnType<typeof prepareBrowserUpload>>
                               | undefined
@@ -1537,6 +2243,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                       )
                                   }
                               }
+                              if (action === 'open' && !(await publicBrowserAddress(input.url)))
+                                  return toolText(browserPublicText)
                               if (action === 'upload') {
                                   const [media] =
                                       typeof input.media === 'string'
@@ -1557,6 +2265,16 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                               'Choose media attached to this publication.'
                                           )
                                       }
+                                  } else if (companion !== undefined) {
+                                      // Its projects are the only ones it can name.
+                                      const client = await createAssistantApi(userId)
+                                      if (client === null)
+                                          return toolText('The assistant has no access.')
+                                      await resolveAssistantToolProject(
+                                          companion.within(client.api),
+                                          media.projectId,
+                                          true
+                                      )
                                   } else if (transcript !== undefined) {
                                       const userTexts = await storedUserTexts(transcript, context)
                                       if (!trustedWriteProjects(userTexts).has(media.projectId)) {
@@ -1567,12 +2285,18 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                   }
                               }
                               const profileName =
+                                  companion?.session ??
                                   due?.browserProfile ??
                                   (typeof profile === 'string' ? profile : 'default')
                               // A browser session belongs to a project (SPEC-022 PR 2):
                               // scheduled runs use their publication's project, interactive
                               // turns use the project open in Studio or first in scope.
                               let projectId = due?.projectId ?? memoryContext.projectId
+                              if (companion !== undefined) {
+                                  const project = await companionBrowserProject(companion, wanted)
+                                  projectId = project.id
+                                  await companion.browsing(project, `browser_${action}`)
+                              }
                               if (!due && projectId === null && transcript !== undefined) {
                                   const userTexts = await storedUserTexts(transcript, context)
                                   projectId = [...trustedWriteProjects(userTexts)][0] ?? null
@@ -1678,12 +2402,19 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                   action,
                                   request,
                                   {
-                                      conversationId: id,
+                                      conversationId: browserConversation,
                                       idempotencyKey,
                                       actorUserId: userId,
                                       ...(due ? { requireExistingSession: true } : {}),
                                   }
                               )
+                              if (
+                                  action === 'open' &&
+                                  typeof result.url === 'string' &&
+                                  result.url !== input.url &&
+                                  !(await publicBrowserAddress(result.url))
+                              )
+                                  return toolText(browserPublicText)
                               const page = recordBrowserPage(
                                   sessionKey,
                                   result,
@@ -1760,6 +2491,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                   }
                                   return toolText(error.message)
                               }
+                              if (error instanceof AssistantToolError)
+                                  return toolText(`Not done: ${error.message}`)
                               report(error)
                               return toolText('The browser is unavailable.')
                           }
@@ -1767,19 +2500,35 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                   })
               )
             : []
+        /** The project a dot browses for: the one it names, or its only one. */
+        async function companionBrowserProject(dot: Companion, wanted: unknown) {
+            const client = await createAssistantApi(userId)
+            if (client === null) throw new AssistantToolError('You have no access.')
+            const api = dot.within(client.api)
+            const [only, ...others] =
+                wanted === undefined || wanted === '' ? await listProjects(api) : []
+            return only !== undefined && others.length === 0
+                ? only
+                : resolveAssistantToolProject(api, wanted)
+        }
+        const openSpec =
+            companion === undefined ? openToolsSpec : openToolsSpecForDot(companion.offers)
         const openTools = lib.durable.defineTool({
-            name: openToolsSpec.name,
-            description: openToolsSpec.description,
-            parameters: openToolsSpec.parameters,
+            name: openSpec.name,
+            description: openSpec.description,
+            parameters: openSpec.parameters,
             async execute(args: Record<string, unknown>): Promise<ToolExecutionResult> {
+                const opened = toolsOfSubject(args.subject, companion !== undefined).filter(
+                    tool => companion?.offers(tool) !== false
+                )
                 return {
                     output: [
                         {
                             type: 'text',
-                            text: `You now have ${toolsOfSubject(args.subject).join(', ')}.`,
+                            text: `You now have ${opened.join(', ')}.`,
                         },
                     ],
-                    control: { addTools: [...toolsOfSubject(args.subject)] },
+                    control: { addTools: opened },
                 }
             },
         })
@@ -1845,21 +2594,35 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         async function conversationWork(context: Pi['chord']['BACKGROUND_CONTEXT']) {
             let readOutside = false
             let everReadOutside = false
+            let elsewhere = false
+            const sources: SourceRead[] = []
             let answered = false
             const made: string[] = []
             let cursor: unknown
             for (;;) {
                 if (transcript === undefined)
-                    return { readOutside: true, everReadOutside: true, made: '' }
+                    return {
+                        readOutside: true,
+                        everReadOutside: true,
+                        outside: { elsewhere: true, sources: [] },
+                        made: '',
+                    }
                 const page = await transcript.entries({ order: 'descending' }, 200, cursor, context)
                 for (const entry of page.items) {
                     const text = entryUserText(entry)
                     // A choice pressed goes on with the request before it.
-                    if (text !== null && ownWords([text]).length > 0) answered = true
+                    if (text !== null && (companion !== undefined || ownWords([text]).length > 0))
+                        answered = true
                     for (const message of entry.model ?? []) {
                         if (!isRecord(message) || message.role !== 'toolResult') continue
                         const name = String(message.toolName)
                         if (readsOutside(name)) {
+                            const reads = projectSourceToolNames.has(name)
+                                ? readSourceReads(message.details)
+                                : null
+                            // What was kept before Postdot told sources apart may be anything.
+                            if (reads === null) elsewhere = true
+                            else sources.push(...reads)
                             everReadOutside = true
                             if (!answered) readOutside = true
                         }
@@ -1868,7 +2631,12 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                     }
                 }
                 if (page.next === undefined)
-                    return { readOutside, everReadOutside, made: made.join('\n') }
+                    return {
+                        readOutside,
+                        everReadOutside,
+                        outside: { elsewhere, sources },
+                        made: made.join('\n'),
+                    }
                 cursor = page.next
             }
         }
@@ -1993,7 +2761,6 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             )
         }
         let memoryTools = await canOfferMemoryTools()
-        const memoryContext: { projectId: string | null } = { projectId: null }
         const memoryToolDefinitions = [
             ...(memory === undefined ? [] : assistantMemoryToolDeclarations),
             ...(guidelines === undefined ? [] : [guidelineToolDeclaration]),
@@ -2657,6 +3424,138 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             )
         }
 
+        /** Whether an action of a dot on a page would send something, which takes a card. */
+        async function companionOnPage(
+            dot: Companion,
+            call: ToolHookCall
+        ): Promise<CompanionDecision | null> {
+            const { selector, x, y, key, text, summary } = call.arguments
+            const typed = call.name === 'browser_type'
+            if (
+                !['browser_submit', 'browser_click', 'browser_press', 'browser_type'].includes(
+                    call.name
+                ) ||
+                (typed && !String(text).includes('\n')) ||
+                !browser ||
+                (await browserState()) !== 'connected'
+            )
+                return null
+            const project = await companionBrowserProject(dot, call.arguments.project)
+            const where = {
+                ...(typeof selector === 'string' ? { selector: selector.slice(0, 500) } : {}),
+                ...(typeof x === 'number' ? { x } : {}),
+                ...(typeof y === 'number' ? { y } : {}),
+            }
+            const look = (action: string, input: Record<string, unknown> = {}) =>
+                browser(project.id, dot.session, 'assistant', action, input, {
+                    conversationId: browserConversation,
+                    actorUserId: userId,
+                }).catch((): Record<string, unknown> => ({}))
+            browserProfiles.add(browserSessionKey(project.id, dot.session))
+            const seen = await look(
+                'probeSubmit',
+                typed
+                    ? { key: 'Enter' }
+                    : call.name === 'browser_press'
+                      ? { key: String(key).slice(0, 80) }
+                      : where
+            )
+            if (seen.missing === true)
+                throw new AssistantToolError(
+                    'nothing on the page matches this selector. Read the page and use one that is there.'
+                )
+            // Known to change nothing. When the page could not be looked at, the person looks.
+            if (call.name !== 'browser_submit' && seen.wouldSubmit === false) return null
+            // Where the page is now, which is what the card is about.
+            const page = await look('read')
+            const url = typeof page.url === 'string' ? page.url : null
+            return dot.onPage(call, project, {
+                profile: dot.session,
+                projectId: project.id,
+                url,
+                origin: extractUrlOrigin(url),
+                summary:
+                    typeof summary === 'string' && summary.trim()
+                        ? summary.trim().slice(0, 400)
+                        : 'Submit in browser',
+                ...where,
+                ...readProbeTarget(seen),
+            })
+        }
+
+        /** What a dot may do is decided by the dot; nothing here parks its turn. */
+        async function companionBeforeTool(
+            dot: Companion,
+            call: ToolHookCall,
+            api: HookApi,
+            context: Pi['chord']['BACKGROUND_CONTEXT']
+        ) {
+            const spec = byName.get(call.name)
+            const existing = await api.memo(APPROVAL_SNAPSHOT_MEMO, context)
+            // Decided before a restart: asked again, since what let it go may have been withdrawn.
+            if (typeof (await api.memo(ANSWER_MEMO, context)) === 'string') return undefined
+            const client = await createAssistantApi(userId)
+            if (client === null)
+                return {
+                    block: 'Not done: you have no access until they write to you again.',
+                }
+            try {
+                const decision = await dot.before(
+                    call,
+                    { write: spec?.write === true, approval: spec?.approval === true },
+                    dot.within(client.api),
+                    {
+                        work: () => conversationWork(context),
+                        capture: async (project, args) => {
+                            if (isApprovalSnapshot(existing)) return existing
+                            const capture = () =>
+                                captureApprovalSnapshot(call.name, args, dot.within(client.api), {
+                                    project,
+                                })
+                            return postActionTools.has(call.name) && options.postActionTransaction
+                                ? options.postActionTransaction(capture)
+                                : capture()
+                        },
+                    }
+                )
+                const onPage = decision.kind === 'run' ? await companionOnPage(dot, call) : null
+                const verdict = onPage ?? decision
+                if (verdict.kind === 'refuse') return { block: verdict.why }
+                if (verdict.kind === 'answer') {
+                    await api.memo(ANSWER_MEMO, verdict.text, context)
+                    return undefined
+                }
+                if (decision.kind !== 'run') return undefined
+                if (decision.snapshot !== undefined)
+                    await api.memo(
+                        APPROVAL_SNAPSHOT_MEMO,
+                        decision.snapshot as unknown as JsonValue,
+                        context
+                    )
+                if (decision.permission !== undefined)
+                    await api.memo(PERMISSION_MEMO, { family: decision.permission }, context)
+                return decision.projectId === undefined
+                    ? undefined
+                    : {
+                          arguments: {
+                              ...(decision.arguments ?? call.arguments),
+                              project: decision.projectId,
+                          },
+                      }
+            } catch (error) {
+                if (client.isRevoked()) {
+                    await options.credentials.invalidate(userId)
+                    return {
+                        block: 'Not done: your access was taken back. It returns when they write to you.',
+                    }
+                }
+                if (error instanceof AssistantToolError)
+                    return { block: `Not done: ${untrustedData(call.name, error.message)}` }
+                report(error)
+                return { block: 'Not done: Postdot could not complete this action.' }
+            }
+        }
+
         /** Says that an action went without a card, or saves what its card allowed from now on. */
         async function withPermissionNote(
             result: ToolExecutionResult,
@@ -2702,6 +3601,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             hooks: [
                 lib.durable.hook(lib.durable.ToolTask, {
                     beforeTool: async (call, api, context) => {
+                        if (companion !== undefined)
+                            return companionBeforeTool(companion, call, api, context)
                         // Automation runs (issue 573 step 4): every tool call is
                         // checked against the run's live grant before anything
                         // else, so no approval park, memory card or browser
@@ -2731,10 +3632,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                         block: 'Not done: the assistant has no access for this person. They can send a new message to restore it.',
                                     }
                                 try {
-                                    const project = await resolveAssistantToolProject(
-                                        client.api,
-                                        call.arguments.project
-                                    )
+                                    const project = await projectOfCall(client.api, call)
                                     if (project.id !== automationGuard.projectId) {
                                         const reason =
                                             'Not done: this automation only acts in its own project, so the call is refused. Nothing was changed.'
@@ -2776,6 +3674,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                             return lentTabBeforeTool(call, api, context)
                         if (preferenceWriteTools.has(call.name))
                             return memoryBeforeTool(call, api, context)
+                        if (call.name === createBotToolName)
+                            return botBeforeTool(call, api, context)
                         if (call.name === 'browser_submit')
                             return browserSubmitBeforeTool(call, api, context)
                         if (
@@ -2787,16 +3687,30 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                         const spec = byName.get(call.name)
                         if (spec?.write !== true) return undefined
                         const state = await api.readSignal(lib.Approval, call.id, context)
-                        if (state?.kind === 'expired')
+                        if (state?.kind === 'expired') {
+                            const addedText = await api.memo(SOURCE_ADDED_TEXT_MEMO, context)
+                            if (typeof addedText === 'string' && addedText !== '') {
+                                await api.memo(SOURCE_OURS_DECLINED_MEMO, true, context)
+                                return undefined
+                            }
                             return { block: 'Not done: nobody approved it.' }
+                        }
                         if (state?.kind === 'value') {
-                            if (!state.value.allow)
+                            if (!state.value.allow) {
+                                const addedText = await api.memo(SOURCE_ADDED_TEXT_MEMO, context)
+                                if (typeof addedText === 'string' && addedText !== '') {
+                                    await api.memo(SOURCE_OURS_DECLINED_MEMO, true, context)
+                                    return undefined
+                                }
                                 return { block: 'Not done: the person declined this action.' }
+                            }
                             const pinned = await api.memo(APPROVAL_SNAPSHOT_MEMO, context)
                             if (!isApprovalSnapshot(pinned))
                                 return {
                                     block: 'Not done: approval details were lost. Ask again.',
                                 }
+                            if (pinned.sourceOurs !== undefined)
+                                await api.memo(SOURCE_OURS_APPROVED_MEMO, true, context)
                             const { rememberedAt } = state.value
                             if (rememberedAt !== undefined && pinned.remember !== undefined)
                                 await api.memo(
@@ -2832,10 +3746,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                 block: 'Not done: the assistant has no access for this person. They can send a new message to restore it.',
                             }
                         try {
-                            const project = await resolveAssistantToolProject(
-                                client.api,
-                                call.arguments.project
-                            )
+                            const project = await projectOfCall(client.api, call)
                             const userTexts = await storedUserTexts(api, context)
                             const trusted = trustedWriteProjects(userTexts)
                             const crossProject = !trusted.has(project.id)
@@ -2844,11 +3755,39 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                     crossProject,
                                     project,
                                 })
+                            const said = ownWords(userTexts)[0] ?? ''
                             const decision = await decideAction({
                                 tool: spec.name,
                                 free: !spec.approval,
                                 crossProject,
-                                said: ownWords(userTexts)[0] ?? '',
+                                said,
+                                quoted: call.arguments.asked,
+                                async agreed() {
+                                    if (
+                                        !saysYes(said) ||
+                                        ownWords(userTexts.slice(0, 1))[0] !== said
+                                    )
+                                        return null
+                                    const page = await api.entries(
+                                        { order: 'descending' },
+                                        200,
+                                        undefined,
+                                        context
+                                    )
+                                    const at = page.items.findIndex(
+                                        entry => entryUserText(entry) !== null
+                                    )
+                                    if (at < 0) return null
+                                    for (const entry of page.items.slice(at + 1)) {
+                                        if (entryUserText(entry) !== null) return null
+                                        if (entry.kind === 'pi.assistant')
+                                            return onlyQuestion(
+                                                renderEntry({ ...entry, id: String(entry.id) })
+                                                    ?.text ?? ''
+                                            )
+                                    }
+                                    return null
+                                },
                                 unattended: due !== null && due !== undefined,
                                 level: () => panelLevel(userTexts[0], project.id),
                                 choice: family => chosen(project.id, family),
@@ -2864,6 +3803,55 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                             })
                             const { snapshot } = decision
                             if (decision.kind === 'run') {
+                                // Person gave the address and said it is theirs: add the source at
+                                // once so its reading starts immediately, then show ONE card asking
+                                // only whether it is theirs.
+                                if (
+                                    spec.name === addSourceToolName &&
+                                    snapshot?.sourceProposal?.wantOurs === true
+                                ) {
+                                    const added = await runTool(
+                                        userId,
+                                        spec,
+                                        { ...call.arguments, project: project.id },
+                                        client.api,
+                                        snapshot
+                                    )
+                                    if (!isSourceToolResult(added))
+                                        throw new AssistantToolError(
+                                            'The source could not be identified after creation.'
+                                        )
+                                    const oursSnapshot: AssistantApprovalSnapshot = {
+                                        project: snapshot.project,
+                                        ...(snapshot.crossProject ? { crossProject: true } : {}),
+                                        targets: [
+                                            {
+                                                id: added.source.id,
+                                                title: added.source.name,
+                                                channelName: '',
+                                                state: '',
+                                                scheduledAt: null,
+                                            },
+                                        ],
+                                        ...(added.source.address === null
+                                            ? {}
+                                            : { url: added.source.address }),
+                                        sourceOurs: {
+                                            ours: true,
+                                            sourceId: added.source.id,
+                                            kind: added.source.kind,
+                                            name: added.source.name,
+                                            address: added.source.address,
+                                        },
+                                    }
+                                    await api.memo(SOURCE_ADDED_TEXT_MEMO, added.text, context)
+                                    await api.memo(
+                                        APPROVAL_SNAPSHOT_MEMO,
+                                        oursSnapshot as unknown as JsonValue,
+                                        context
+                                    )
+                                    return waitForApproval(api, lib.Approval.key(call.id))
+                                }
                                 const { permission } = decision
                                 // Held to what was looked at here, as after a card.
                                 if (snapshot !== undefined)
@@ -3018,6 +4006,88 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             ],
         })
         const registry = lib.durable.createRegistry()
+        const companionTools = (companion?.tools ?? []).map(tool =>
+            lib.durable.defineTool({
+                name: tool.name,
+                description: tool.description,
+                parameters: tool.parameters,
+                prepareArguments: (args: unknown) =>
+                    withoutEmptyOptions(args, tool.parameters) as Record<string, unknown>,
+                async execute(
+                    args: Record<string, unknown>,
+                    execApi
+                ): Promise<ToolExecutionResult> {
+                    try {
+                        return companionText(await tool.run(args, execApi.callId))
+                    } catch (error) {
+                        if (error instanceof AssistantToolError)
+                            return toolText(`Not done: ${error.message}`)
+                        report(error)
+                        return toolText('Not done: Postdot could not complete this action.')
+                    }
+                },
+            })
+        )
+        const companionExtension =
+            companion &&
+            lib.durable.defineExtension({
+                name: 'postdot',
+                tools: [...companionTools, ...postdotTools, openTools],
+                sections: [
+                    ...companionSections.map(name =>
+                        lib.durable.section(
+                            `dot-${name}`,
+                            async () => (await companion.section(name)) || undefined,
+                            { tag: false }
+                        )
+                    ),
+                    // Last, because it follows services that come and go.
+                    lib.durable.section(
+                        'dot-hands',
+                        () =>
+                            companionHands({
+                                browser: browserAvailability,
+                                web: webTools,
+                                pages: web !== undefined,
+                                images: imageTools,
+                                videos: videoTools,
+                                sources: sourceToolsOffered,
+                                canManageSources: sourcesAccess !== undefined,
+                                sourceShell: sourceShellTools,
+                            }),
+                        { tag: false }
+                    ),
+                ],
+            })
+        /** How the open project speaks, and the versions shown to this person lately. */
+        async function projectVoice(voice: VoiceService, rules: ProjectGuidelineService) {
+            const projectId = memoryContext.projectId
+            try {
+                if (projectId === null || !(await rules.canRead(userId, projectId)))
+                    return undefined
+                const shown = await voice.shownTo(userId, projectId)
+                return [
+                    voiceLines('this project', await voice.voiceOf(projectId), escaped),
+                    withdrawnLine('this project', await voice.voiceOf(projectId), escaped),
+                    ...(options.methods === undefined
+                        ? []
+                        : [
+                              methodLines(
+                                  'this project',
+                                  await options.methods.contextOf(
+                                      projectId,
+                                      await options.personLanguage?.(userId)
+                                  ),
+                                  escaped
+                              ),
+                          ]),
+                    ...shown.map(set => `You showed ${versionsText(set, escaped)}`),
+                ].join('\n')
+            } catch (error) {
+                report(error)
+                return undefined
+            }
+        }
         const postdotExtension = lib.durable.defineExtension({
             name: 'postdot',
             tools: [...postdotTools, openTools],
@@ -3039,7 +4109,12 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 ),
                 lib.durable.section(
                     'postdot-web',
-                    () => (webTools ? webToolsPromptSection : undefined),
+                    () =>
+                        webTools
+                            ? webToolsPromptSection
+                            : web !== undefined && !due
+                              ? givenPagePromptSection
+                              : undefined,
                     { tag: false }
                 ),
                 ...(memory === undefined
@@ -3094,6 +4169,47 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                               { tag: false }
                           ),
                       ]),
+                ...(guidelines === undefined || options.voice === undefined || due
+                    ? []
+                    : [
+                          lib.durable.section(
+                              'postdot-project-voice',
+                              () => projectVoice(options.voice!, guidelines),
+                              { tag: false }
+                          ),
+                      ]),
+                ...(sourcesAccess === undefined
+                    ? []
+                    : [
+                          lib.durable.section(
+                              'postdot-project-sources',
+                              async () => {
+                                  const projectId = memoryContext.projectId
+                                  if (projectId === null) return undefined
+                                  try {
+                                      if (
+                                          !(await sourcesAccess.canAccessProject(userId, projectId))
+                                      )
+                                          return undefined
+                                      const list = await sourcesAccess.store.list(projectId)
+                                      if (list.length === 0) return projectSourcesManagePromptLine
+                                      const header = projectSourcesContextSection(projectId, list)
+                                      if (header === undefined) return undefined
+                                      return [
+                                          projectSourcesPromptSection,
+                                          sourceShellTools ? exploreSourcesPromptSection : '',
+                                          header,
+                                      ]
+                                          .filter(part => part !== '')
+                                          .join('\n')
+                                  } catch (error) {
+                                      report(error)
+                                      return undefined
+                                  }
+                              },
+                              { tag: false }
+                          ),
+                      ]),
                 // Last, because its words follow the browser service: ahead of the rules, a
                 // restart of that service would rewrite the start of every cached prompt.
                 lib.durable.section(
@@ -3121,6 +4237,23 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             ],
         })
         function installPostdot() {
+            if (companionExtension !== undefined) {
+                registry.install({
+                    ...companionExtension,
+                    tools: [
+                        ...companionTools,
+                        ...postdotTools,
+                        openTools,
+                        ...(browserToolsEnabled ? browserTools : []),
+                        ...offeredWebTools(),
+                        ...(sourceToolsOffered ? sourceToolDefinitions : []),
+                        ...(sourceShellTools ? exploreSourceToolDefinition : []),
+                        ...(imageTools ? imageToolDefinitions : []),
+                        ...(videoTools ? videoToolDefinitions : []),
+                    ],
+                })
+                return
+            }
             registry.install({
                 ...postdotExtension,
                 tools: [
@@ -3130,15 +4263,21 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                     ...(due ? [] : memoryToolDefinitions).filter(
                         tool => memoryTools || tool.name === guidelineToolName
                     ),
-                    ...(webTools ? webToolDefinitions : []),
+                    ...offeredWebTools(),
+                    ...(sourceToolsOffered ? sourceToolDefinitions : []),
+                    ...(sourceShellTools ? exploreSourceToolDefinition : []),
                     ...(due ? [] : imageTools ? imageToolDefinitions : []),
                     ...(due ? [] : videoTools ? videoToolDefinitions : []),
+                    ...botToolDefinitions,
                 ],
             })
         }
         async function refreshMemoryTools() {
             const enabled = await canOfferMemoryTools()
             const webEnabled = (await web?.current()) !== undefined
+            const nextSourceTools = await hasAccessibleSources()
+            const nextSourceShell =
+                nextSourceTools && ((await sourcesAccess?.shellEnabled()) ?? false)
             const imagesEnabled =
                 (await images?.current({ connectionId, chatModel: model })) ?? false
             const videosEnabled =
@@ -3149,6 +4288,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 nextLentTab === lentTabState &&
                 enabled === memoryTools &&
                 webEnabled === webTools &&
+                nextSourceTools === sourceToolsOffered &&
+                nextSourceShell === sourceShellTools &&
                 imagesEnabled === imageTools &&
                 videosEnabled === videoTools &&
                 nextBrowserAvailability === browserAvailability
@@ -3156,6 +4297,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 return
             memoryTools = enabled
             webTools = webEnabled
+            sourceToolsOffered = nextSourceTools
+            sourceShellTools = nextSourceShell
             imageTools = imagesEnabled
             videoTools = videosEnabled
             browserAvailability = nextBrowserAvailability
@@ -3174,7 +4317,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         installPostdot()
         registry.install(approvals)
 
-        await mkdir(join(options.directory, userId), { recursive: true })
+        await mkdir(dirname(storageFile(userId, id)), { recursive: true })
         const storage = await openStorage(lib, storageFile(userId, id))
         const harness = await lib.durable.Harness.open(
             storage,
@@ -3270,7 +4413,11 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             let pendingApproval = record.pending !== 0
             let question = ''
             let titled = record.named !== 0
+            /** The frame being written; closing waits for it. */
+            let observing: Promise<unknown> = Promise.resolve()
             const observe = async (value: Parameters<AssistantFrameTracker['next']>[0]) => {
+                // The conversation of a dot has its own record, titles and search.
+                if (companion !== undefined) return
                 const snapshots = await loadApprovalSnapshots(
                     harness,
                     value,
@@ -3308,29 +4455,34 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 )
                 if (answer && question && !titled) {
                     titled = true
-                    void (
-                        enabled
+                    inBackground(
+                        (enabled
                             ? nameConversation(settings, question, answer.text, id)
                             : Promise.resolve(conversationTitle(question))
-                    )
-                        .then(async title => {
+                        ).then(async title => {
+                            // A server that stops keeps the first words as the title.
+                            if (closing !== undefined) return
                             await index.name(userId, id, title)
                             notifyHistory(userId)
                         })
-                        .catch(report)
+                    )
                 }
             }
             try {
                 await observe(watch.value as Parameters<typeof observe>[0])
                 watch.start(async call => {
-                    if (call.kind === 'value')
-                        await observe(call.value as Parameters<typeof observe>[0]).catch(report)
+                    if (call.kind !== 'value') return
+                    observing = observe(call.value as Parameters<typeof observe>[0]).catch(report)
+                    await observing
                 })
             } catch (error) {
                 await watch.stop().catch(report)
                 throw error
             }
-            assistant.stopIndexing = () => watch.stop()
+            assistant.stopIndexing = async () => {
+                await watch.stop()
+                await observing
+            }
             return assistant
         }
     }
@@ -3364,7 +4516,9 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         const key = keyFor(userId, id)
         let opened = openConversations.get(key)
         if (opened === undefined) {
-            opened = row(userId, id).then(openConversation)
+            opened = isCompanionConversation(id)
+                ? openCompanion(userId, id)
+                : row(userId, id).then(record => openConversation(record))
             openConversations.set(key, opened)
             void opened.catch(error => {
                 openConversations.delete(key)
@@ -3464,6 +4618,47 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         })
     }
 
+    /**
+     * The pages of project sources behind the answers of tools, looked up as the person may see them
+     * now: a source that was removed, or a project they left, shows nothing.
+     */
+    async function withPages(
+        userId: string,
+        entries: readonly AssistantEntryView[],
+        stored: readonly unknown[]
+    ): Promise<readonly AssistantEntryView[]> {
+        const access = options.sources
+        if (access === undefined || entries.every(entry => entry.role !== 'tool')) return entries
+        const reads = new Map<string, readonly SourceRead[]>()
+        for (const entry of stored) {
+            if (!isRecord(entry) || !Array.isArray(entry.model)) continue
+            const [message] = entry.model as unknown[]
+            const read = isRecord(message) ? readSourceReads(message.details) : null
+            if (read !== null && read.length > 0) reads.set(String(entry.id), read)
+        }
+        if (reads.size === 0) return entries
+        try {
+            const open = new Map<string, boolean>()
+            const mayRead = async (projectId: string) => {
+                if (!open.has(projectId))
+                    open.set(projectId, await access.canAccessProject(userId, projectId))
+                return open.get(projectId)!
+            }
+            const shown: AssistantEntryView[] = []
+            for (const entry of entries) {
+                const allowed: SourceRead[] = []
+                for (const read of reads.get(entry.id) ?? [])
+                    if (await mayRead(read.projectId)) allowed.push(read)
+                const pages = allowed.length === 0 ? [] : await access.store.pages(allowed)
+                shown.push(pages.length === 0 ? entry : { ...entry, pages })
+            }
+            return shown
+        } catch (error) {
+            report(error)
+            return entries
+        }
+    }
+
     const report = (error: unknown) => {
         try {
             options.onError?.(error)
@@ -3528,7 +4723,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
     }
 
     // Repeat the bounded scan to recover a crash between committing a turn and indexing it.
-    queueMicrotask(() => void backfillSearch().catch(report))
+    const firstBackfill = Promise.resolve().then(backfillSearch).catch(report)
 
     // Closes quiet harnesses each minute; deletes conversations past the retention each hour.
     let minutes = 0
@@ -3707,6 +4902,219 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         }
     }
 
+    /** What was written since a turn started, newest first. */
+    async function turnEntries(assistant: OpenConversation, startedAt: number) {
+        const context = (await loadedPi()).chord.BACKGROUND_CONTEXT
+        const collected: { readonly kind: string; readonly model?: readonly unknown[] }[] = []
+        let cursor: Parameters<typeof assistant.conversation.entries>[2]
+        for (let page = 0; page < 5; page++) {
+            const result = await assistant.conversation.entries(
+                { order: 'descending' },
+                200,
+                cursor,
+                context
+            )
+            for (const entry of result.items) {
+                const message = entry.model?.[0]
+                if (
+                    isRecord(message) &&
+                    typeof message.timestamp === 'number' &&
+                    message.timestamp >= startedAt
+                )
+                    collected.push(entry)
+            }
+            if (result.next === undefined) break
+            cursor = result.next
+        }
+        return collected
+    }
+
+    /** Meters a turn once it settled: its messages carry what the provider reported. */
+    async function meterTurn(
+        turn: Omit<Parameters<typeof recordAssistantTurnUsage>[1], 'entries'>,
+        entries: Awaited<ReturnType<typeof turnEntries>>
+    ): Promise<void> {
+        if (options.usage !== undefined)
+            await recordAssistantTurnUsage(options.usage, { ...turn, entries })
+    }
+
+    /** Presses what a card of a dot was about, on the page as the card described it. */
+    async function companionSubmits(
+        userId: string,
+        dot: { readonly session: string; readonly cardId: string },
+        api: AssistantApi,
+        name: string,
+        args: Record<string, unknown>,
+        snapshot: AssistantApprovalSnapshot
+    ): Promise<CompanionOutcome> {
+        const { browser } = options
+        const submit = snapshot.browserSubmit!
+        if (!browser || !(await (options.browserEnabled?.() ?? true)))
+            throw new AssistantToolError('The browser is turned off on this installation.')
+        const project = await resolveAssistantToolProject(api, snapshot.project.id, true)
+        const act = (action: string, input: Record<string, unknown> = {}) =>
+            browser(project.id, dot.session, 'assistant', action, input, {
+                conversationId: dot.session,
+                idempotencyKey: `card-${dot.cardId}-${action}`,
+                actorUserId: userId,
+            })
+        try {
+            const page = await act('read')
+            if (submit.url === null || page.url !== submit.url)
+                throw new AssistantToolError(
+                    'The page is no longer the one the card was about. Open it again.'
+                )
+            const { summary: _summary, project: _project, ...input } = args
+            const done = await act(name.replace(/^browser_/, ''), {
+                ...input,
+                ...(submit.origin === null ? {} : { expectedOrigin: submit.origin }),
+            })
+            return { text: `The page is now ${String(done.url ?? submit.url)}.` }
+        } catch (error) {
+            if (error instanceof AssistantBrowserError) throw new AssistantToolError(error.message)
+            throw error
+        } finally {
+            await act('unlock').catch(report)
+        }
+    }
+
+    /**
+     * One turn of a dot, from its start or from where a stopped server left it, until it settles.
+     * The turn is named in the message that opens it, so it is never sent twice.
+     */
+    async function companionTurn(input: CompanionTurnInput): Promise<CompanionTurnResult> {
+        const { userId, conversationId: id, turnId, attended } = input
+        const marker = companionTurnMarker(turnId)
+        const lib = await loadedPi()
+        const context = lib.chord.BACKGROUND_CONTEXT
+        const opensTurn = (entry: { readonly kind: string; readonly model?: readonly unknown[] }) =>
+            entryUserText(entry)?.startsWith(marker) === true
+        const images = await loadMessageImages(userId, id, input.said)
+        const assistant = await serialize(async () => {
+            const settings = config()
+            if (options.usage !== undefined)
+                await checkAssistantBudget(options.usage, userId, {
+                    source: attended ? 'chat' : 'automation',
+                    now: now(),
+                })
+            if (attended) await options.credentials.ensure(userId)
+            const opened = await open(userId, id)
+            const newest = await opened.conversation.entries(
+                { order: 'descending' },
+                200,
+                undefined,
+                context
+            )
+            if (newest.items.some(opensTurn)) return opened
+            if ((await runningCount(keyFor(userId, id))) >= settings.limits.maxRunning)
+                throw new AssistantBusyError(
+                    'The assistant is answering other people. Try again in a moment.'
+                )
+            await opened.refreshMemoryTools()
+            await opened.conversation.submit(
+                {
+                    type: 'input',
+                    content: buildAssistantUserContent({
+                        context: marker,
+                        choicePrefix: '',
+                        reply: input.text,
+                        images,
+                    }),
+                    whenBusy: 'reject',
+                },
+                context
+            )
+            return opened
+        })
+        assistant.watchers++
+        try {
+            const watch = await assistant.conversation.watch(context, { min: 40, max: 80 })
+            const live = (value: unknown): Record<string, unknown> => {
+                const docs = isRecord(value) && isRecord(value.docs) ? value.docs : {}
+                return isRecord(docs['pi.live']) ? docs['pi.live'] : {}
+            }
+            let last: unknown = watch.value
+            const closed = Promise.withResolvers<never>()
+            const disconnect = async () => closed.reject(new AssistantStoppingError())
+            assistant.disconnect.add(disconnect)
+            const idle = new Promise<void>(resolve => {
+                if (live(last).run === undefined) resolve()
+                watch.start(async call => {
+                    if (call.kind !== 'value') return
+                    last = call.value
+                    if (live(last).run === undefined) resolve()
+                })
+            })
+            try {
+                await Promise.race([idle, closed.promise])
+            } finally {
+                assistant.disconnect.delete(disconnect)
+                await watch.stop().catch(report)
+            }
+            const all = await assistant.conversation.entries(
+                { order: 'descending' },
+                200,
+                undefined,
+                context
+            )
+            const start = all.items.findIndex(opensTurn)
+            const entries: { readonly kind: string; readonly model?: readonly unknown[] }[] =
+                all.items.slice(0, start < 0 ? undefined : start)
+            const answers = entries.flatMap(entry => {
+                const message = entry.model?.[0]
+                return isRecord(message) && message.role === 'assistant' ? [message] : []
+            })
+            await meterTurn(
+                {
+                    userId,
+                    conversationId: id,
+                    source: attended ? 'chat' : 'automation',
+                },
+                entries
+            ).catch(report)
+            const usage = { inputTokens: 0, outputTokens: 0, totalTokens: 0, cachedTokens: 0 }
+            for (const message of answers) {
+                const counts = usageFromModelResponse(message.usage)
+                usage.inputTokens += counts.inputTokens
+                usage.outputTokens += counts.outputTokens
+                usage.totalTokens += counts.totalTokens
+                if (isRecord(message.usage))
+                    usage.cachedTokens += Number(message.usage.cacheRead) || 0
+            }
+            const failure = live(last).runFailure
+            const text = answers
+                .map(message =>
+                    message.stopReason === 'error' || message.stopReason === 'aborted'
+                        ? ''
+                        : (renderEntry({ id: '0', kind: 'pi.assistant', model: [message] })?.text ??
+                          '')
+                )
+                .find(item => item !== '')
+            const [newest] = answers
+            return {
+                cut:
+                    newest?.stopReason === 'aborted'
+                        ? (renderEntry({ id: '0', kind: 'pi.assistant', model: [newest] })?.text ??
+                          '')
+                        : '',
+                status: isRecord(failure) ? 'unanswered' : 'done',
+                reason: isRecord(failure)
+                    ? [failure.reason, failure.detail]
+                          .filter(part => typeof part === 'string')
+                          .join(': ')
+                    : null,
+                text: text ?? '',
+                usage,
+                contextTokens: usageFromModelResponse(answers[0]?.usage).totalTokens,
+            }
+        } finally {
+            // Nobody holds the page once the turn is over: the person may take it.
+            await assistant.releaseBrowserLocks().catch(report)
+            assistant.watchers--
+            assistant.lastUsed = now()
+        }
+    }
+
     /**
      * Admits one turn in a conversation and returns its durable submission, so a
      * scheduled run can observe when the turn settles.
@@ -3787,8 +5195,9 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 throw new AssistantBusyError(
                     'This conversation is already answering. Wait for it to finish.'
                 )
-            await assistant.refreshMemoryTools()
+            // First the project: the tools offered depend on what it has.
             assistant.memoryContext.projectId = studioContextProjectId(line) ?? null
+            await assistant.refreshMemoryTools()
             assistant.takeBrowserSignedOut()
             const content = buildAssistantUserContent({
                 context: `${line}\n`,
@@ -3802,49 +5211,20 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                     { type: 'input', content, whenBusy: 'reject' },
                     lib.chord.BACKGROUND_CONTEXT
                 )
-                // Meter the turn once it settles: the stored assistant messages
-                // carry the provider-reported usage for every model response.
-                if (options.usage !== undefined) {
-                    const usageStore = options.usage
-                    const source = background ? ('automation' as const) : ('chat' as const)
-                    void submission
-                        .wait(lib.chord.BACKGROUND_CONTEXT)
-                        .then(async () => {
-                            const collected: {
-                                readonly kind: string
-                                readonly model?: readonly unknown[]
-                            }[] = []
-                            let cursor: Parameters<typeof assistant.conversation.entries>[2]
-                            for (let page = 0; page < 5; page++) {
-                                const result = await assistant.conversation.entries(
-                                    { order: 'descending' },
-                                    200,
-                                    cursor,
-                                    lib.chord.BACKGROUND_CONTEXT
-                                )
-                                for (const entry of result.items) {
-                                    const message = entry.model?.[0]
-                                    if (
-                                        isRecord(message) &&
-                                        typeof message.timestamp === 'number' &&
-                                        message.timestamp >= turnStartedAt
-                                    ) {
-                                        collected.push(entry)
-                                    }
-                                }
-                                if (result.next === undefined) break
-                                cursor = result.next
-                            }
-                            await recordAssistantTurnUsage(usageStore, {
-                                userId,
-                                projectId: projectId ?? null,
-                                conversationId: id,
-                                source,
-                                entries: collected,
-                            })
-                        })
-                        .catch(report)
-                }
+                if (options.usage !== undefined)
+                    inBackground(
+                        submission.wait(lib.chord.BACKGROUND_CONTEXT).then(async () =>
+                            meterTurn(
+                                {
+                                    userId,
+                                    projectId: projectId ?? null,
+                                    conversationId: id,
+                                    source: background ? 'automation' : 'chat',
+                                },
+                                await turnEntries(assistant, turnStartedAt)
+                            )
+                        )
+                    )
                 await index.activity(userId, id, now())
                 const placed = assistant.memoryContext.projectId
                 if (placed !== null && placed !== record.projectId) {
@@ -3867,6 +5247,94 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
     }
 
     return {
+        /** Runs one turn of a dot until it settles. */
+        companionTurn,
+
+        /** Runs an action the person accepted on a card of a dot, held to what the card showed. */
+        async companionAct(
+            userId: string,
+            companion: Pick<Companion, 'within'> & {
+                /** A last look before it runs; what it throws stops the action. */
+                readonly check: (api: AssistantApi) => Promise<void>
+                /**
+                 * Whether what is there now is what the person just agreed to. Then it takes the
+                 * place of what the card was made with.
+                 */
+                readonly agreed?: (now: AssistantApprovalSnapshot) => boolean
+                readonly session: string
+                /** The model it speaks with, whose connection makes the pictures. */
+                readonly connectionId: string
+                readonly model: string
+                /** Names the action: tried again, it is not done twice. */
+                readonly cardId: string
+            },
+            name: string,
+            args: Record<string, unknown>,
+            snapshot: AssistantApprovalSnapshot
+        ): Promise<CompanionOutcome> {
+            config()
+            await options.credentials.ensure(userId)
+            const client = await createAssistantApi(userId)
+            if (client === null) throw new AssistantToolError('You have no access any more.')
+            const api = companion.within(client.api)
+            await companion.check(api)
+            const { connectionId, model, cardId } = companion
+            const actor = { userId, connectionId, chatModel: model, callId: `card-${cardId}` }
+            if (name === generateImageToolName && options.images !== undefined)
+                return runGenerateImageTool(args, api, snapshot, options.images, actor, now)
+            if (name === generateVideoToolName && options.videos !== undefined)
+                return runGenerateVideoTool(args, api, snapshot, options.videos, actor, now)
+            if (snapshot.browserSubmit !== undefined)
+                return companionSubmits(userId, companion, api, name, args, snapshot)
+            const tool = assistantAllTools.find(item => item.name === name)
+            if (tool === undefined) throw new AssistantToolError('This action no longer exists.')
+            let shown = snapshot
+            if (companion.agreed !== undefined) {
+                const project = await resolveAssistantToolProject(api, args.project)
+                const current = await captureApprovalSnapshot(name, args, api, { project })
+                if (companion.agreed(current)) shown = current
+            }
+            const result = await runTool(userId, tool, args, api, shown)
+            return {
+                text:
+                    typeof result === 'string'
+                        ? result
+                        : isRecord(result) && typeof result.text === 'string'
+                          ? result.text
+                          : '',
+                ...(isSourceToolResult(result) ? { source: result.source } : {}),
+                ...(isCreatedProject(result) ? { createdProjectId: result.createdProjectId } : {}),
+            }
+        },
+
+        /** Closes the transcript of a dot and deletes its file. */
+        async companionForget(userId: string, id: string): Promise<void> {
+            if (!isCompanionConversation(id)) return
+            await serialize(async () => {
+                await close(keyFor(userId, id))
+                const file = storageFile(userId, id)
+                await Promise.all(
+                    ['', '-wal', '-shm', '-journal'].map(suffix =>
+                        rm(file + suffix, { force: true })
+                    )
+                )
+            })
+        },
+
+        /** Deletes the transcripts no dot holds any more, such as those of a deleted account. */
+        async companionSweep(held: ReadonlySet<string>): Promise<void> {
+            const directory = await opendir(join(options.directory, 'dots')).catch(error => {
+                if (error.code !== 'ENOENT') throw error
+                return null
+            })
+            if (directory === null) return
+            for await (const entry of directory) {
+                const id = /^([a-f0-9-]{36})\.sqlite/.exec(entry.name)?.[1]
+                if (id !== undefined && !held.has(companionPrefix + id))
+                    await rm(join(options.directory, 'dots', entry.name), { force: true })
+            }
+        },
+
         /** Whether the assistant is enabled on this installation. */
         enabled(): boolean {
             return options.settings.current() !== undefined
@@ -4217,7 +5685,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             id: string,
             callId: string,
             allow: boolean,
-            edits: AssistantMemoryDecision = {},
+            edits: AssistantMemoryDecision & { readonly bot?: BotChoice } = {},
             /** The person also wants this kind of action to stop asking in the project. */
             remember = false
         ): Promise<boolean> {
@@ -4258,7 +5726,13 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                               ...(edits.scope === undefined ? {} : { scope: edits.scope }),
                               ...(edits.remove === undefined ? {} : { remove: [...edits.remove] }),
                           }
-                        : { allow, ...(allow && remember ? { rememberedAt: now() } : {}) }
+                        : {
+                              allow,
+                              ...(allow && remember ? { rememberedAt: now() } : {}),
+                              ...(allow && slot.name === createBotToolName && edits.bot
+                                  ? { bot: JSON.stringify(edits.bot) }
+                                  : {}),
+                          }
                 const result = await assistant.harness.signal(
                     slot.taskId,
                     lib.Approval,
@@ -4461,7 +5935,19 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                             )
                             if (stopped()) return
                             const frame = tracker.next(value, snapshots)
-                            if (frame !== null) onFrame(frame)
+                            if (frame === null) return
+                            onFrame(
+                                frame.entries === undefined
+                                    ? frame
+                                    : {
+                                          ...frame,
+                                          entries: await withPages(
+                                              userId,
+                                              frame.entries,
+                                              value.entries
+                                          ),
+                                      }
+                            )
                         } catch (error) {
                             report(error)
                         }
@@ -4483,7 +5969,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                 const rendered = renderEntry({ ...entry, id: String(entry.id) })
                                 return rendered ? [rendered] : []
                             })
-                            if (entries.length) onFrame({ entries })
+                            if (entries.length)
+                                onFrame({ entries: await withPages(userId, entries, page.items) })
                             if (page.next === undefined) break
                             page = await assistant.conversation.entries(
                                 query,
@@ -4512,8 +5999,12 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             clearInterval(sweep)
             closing ??= tail.then(async () => {
                 await options.stopShared?.()
+                // It reads the folder of the conversations, which may go once this one is closed.
+                await firstBackfill
                 for (const watch of workspaceWatches) watch.close()
+                await written()
                 const results = await Promise.allSettled([...openConversations.keys()].map(close))
+                await written()
                 if (storageCloseFailed || results.some(result => result.status === 'rejected'))
                     throw new Error('Could not close all Assistant conversations')
             })

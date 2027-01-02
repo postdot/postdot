@@ -17,8 +17,8 @@ import {
     Shapes,
 } from '@expo/ui/jetpack-compose/modifiers'
 import * as Haptics from 'expo-haptics'
-import { Fragment, useEffect, useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { Fragment, useEffect, useRef, useState, type ComponentRef } from 'react'
+import { Dimensions, Pressable, View } from 'react-native'
 
 import { shortValue, submenuAt } from '../../lib/menu-path'
 import { useApp } from '../../lib/state'
@@ -41,6 +41,8 @@ const LEAVE_MS = 250
  */
 const ICON_BUTTON_MAX = 56
 const ICON_INSET = 10
+/** What a held menu needs at its side: its own width, and a margin. */
+const HELD_ROOM = 228
 
 /**
  * Android's own menu, held to the button that opens it: for a few actions or choices, where a
@@ -53,6 +55,7 @@ export function Menu({
     disabled = false,
     row: wide = false,
     fill = false,
+    hold = false,
     style,
     children,
 }: MenuProps) {
@@ -60,6 +63,9 @@ export function Menu({
     const [open, setOpen] = useState(false)
     const [mounted, setMounted] = useState(false)
     const [inset, setInset] = useState(0)
+    const frame = useRef<ComponentRef<typeof View>>(null)
+    /** Where the finger holds. */
+    const [held, setHeld] = useState<{ readonly x: number; readonly y: number } | null>(null)
     // The submenus gone through, from the first.
     const [path, setPath] = useState<readonly string[]>(START)
     const goBack = () => setPath(before => before.slice(0, -1))
@@ -189,8 +195,16 @@ export function Menu({
         )
     }
 
+    const show = () => {
+        void Haptics.selectionAsync().catch(() => undefined)
+        onOpen()
+        setPath(START)
+        setMounted(true)
+        setOpen(true)
+    }
+
     return (
-        <View>
+        <View ref={frame} collapsable={false}>
             <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={label}
@@ -199,14 +213,18 @@ export function Menu({
                 onLayout={event =>
                     setInset(event.nativeEvent.layout.width <= ICON_BUTTON_MAX ? ICON_INSET : 0)
                 }
-                onPress={() => {
-                    void Haptics.selectionAsync().catch(() => undefined)
-                    onOpen()
-                    setPath(START)
-                    setMounted(true)
-                    setOpen(true)
-                }}
-                style={({ pressed }) => [{ opacity: pressed ? 0.6 : 1 }, style]}>
+                {...(hold
+                    ? {
+                          onLongPress: ({ nativeEvent: { pageX, pageY } }) =>
+                              frame.current?.measureInWindow((x, y) => {
+                                  // Under the finger, and never against the edge of the screen.
+                                  const most = Dimensions.get('window').width - HELD_ROOM
+                                  setHeld({ x: Math.min(pageX, most) - x, y: pageY - y })
+                                  show()
+                              }),
+                      }
+                    : { onPress: show })}
+                style={({ pressed }) => [{ opacity: pressed && !hold ? 0.6 : 1 }, style]}>
                 {children}
             </Pressable>
             {mounted ? (
@@ -214,9 +232,13 @@ export function Menu({
                     pointerEvents="none"
                     style={{
                         position: 'absolute',
-                        top: 0,
-                        bottom: 0,
-                        ...(wide ? { end: 16, width: 48 } : { start: inset, end: inset }),
+                        ...(held !== null
+                            ? { top: held.y, left: held.x, width: 1, height: 1 }
+                            : {
+                                  top: 0,
+                                  bottom: 0,
+                                  ...(wide ? { end: 16, width: 48 } : { start: inset, end: inset }),
+                              }),
                     }}>
                     <Host
                         colorScheme={dark ? 'dark' : 'light'}

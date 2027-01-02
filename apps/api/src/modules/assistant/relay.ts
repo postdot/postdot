@@ -4,6 +4,8 @@ import { hostname, networkInterfaces } from 'node:os'
 import type { PostdotAuth } from '@postdot/auth'
 
 import { keepResponseAliveBeyondIdleTimeout } from '../../serving'
+import type { createAgentTokenAuthenticator } from '../oauth/authentication'
+import { mcpDispatchHeader, verifyMcpDispatchMarker } from '../oauth/crypto'
 import {
     assistantHostErrors,
     type AssistantHostState,
@@ -14,6 +16,7 @@ import { assistantUnauthorized, assistantUserId } from './session'
 const relayHeader = 'x-postdot-assistant-relay'
 const signatureWindowMs = 30_000
 const requestHeaders = [
+    mcpDispatchHeader,
     'accept',
     'authorization',
     'content-disposition',
@@ -54,6 +57,8 @@ export function defaultAssistantInternalUrl(port: number): string {
 }
 
 interface AssistantRelayOptions {
+    readonly authenticateToken?: ReturnType<typeof createAgentTokenAuthenticator>
+    readonly dispatchSecret?: string
     readonly auth: PostdotAuth
     readonly configured: () => boolean
     readonly authSecret: string
@@ -289,7 +294,25 @@ export function createAssistantRelay(options: AssistantRelayOptions) {
             return authenticateAndRelay()
 
             async function authenticateAndRelay() {
-                if ((await assistantUserId(options.auth, request)) === null)
+                const authorization = request.headers.get('authorization')
+                const token =
+                    authorization === null
+                        ? request.headers.get('x-api-key')
+                        : /^Bearer\s+(\S+)$/i.exec(authorization)?.[1]
+                const key =
+                    token && /^\/api\/assistant\/dots(?:\/|$)/.test(pathname)
+                        ? await options.authenticateToken?.(token, {
+                              recordUsage: false,
+                              viaMcp:
+                                  options.dispatchSecret !== undefined &&
+                                  verifyMcpDispatchMarker(
+                                      request.headers.get(mcpDispatchHeader),
+                                      token,
+                                      options.dispatchSecret
+                                  ),
+                          })
+                        : null
+                if (!key && (await assistantUserId(options.auth, request)) === null)
                     return assistantUnauthorized()
                 if (localState !== undefined || mode === 'request')
                     return assistantUnavailable(localState?.reason ?? 'handover', statusRequest)

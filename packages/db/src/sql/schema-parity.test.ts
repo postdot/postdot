@@ -129,6 +129,20 @@ describe('portable schema parity (ADR-097 §6)', () => {
                     '0112_assistant_providers',
                     '0113_more_assistant_providers',
                     '0114_assistant_permissions',
+                    '0115_dots',
+                    '0116_dot_hands',
+                    '0117_dot_promises',
+                    '0118_project_sources',
+                    '0119_source_screens',
+                    '0120_post_versions',
+                    '0121_bot_initiative',
+                    '0122_project_methods',
+                    '0123_detach_bot',
+                    '0124_project_services',
+                    '0125_service_application',
+                    '0126_bot_turn_outage',
+                    '0127_tiktok_resumable_checkpoints',
+                    '0128_media_drive_imports',
                 ])
                 expect(await describeSchema(opened.database)).toEqual(await portableSchema(engine))
             } finally {

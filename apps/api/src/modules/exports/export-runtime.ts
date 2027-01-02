@@ -155,9 +155,11 @@ export function createProjectExportRuntime(options: ProjectExportRuntimeOptions)
         // mistaken for an abandoned one. A heartbeat error is reported and the
         // build carries on: if renewals keep failing the lease lapses, another
         // attempt takes over, and the fenced completion below loses safely.
+        let renewal: Promise<boolean | void> | undefined
         const heartbeat = setInterval(() => {
+            if (renewal) return
             const at = now()
-            void options.store
+            renewal = options.store
                 .heartbeat({
                     id: exportId,
                     claimToken,
@@ -165,7 +167,11 @@ export function createProjectExportRuntime(options: ProjectExportRuntimeOptions)
                     leaseExpiresAt: at + leaseMs,
                 })
                 .catch(error => options.onError?.(error, { exportId }))
+                .finally(() => {
+                    renewal = undefined
+                })
         }, heartbeatMs)
+        let stored
         try {
             // `put` resolves with the stored metadata once the stream ends, so the
             // stream's own failure is what the caller sees.
@@ -180,7 +186,7 @@ export function createProjectExportRuntime(options: ProjectExportRuntimeOptions)
                     generator,
                 })
             })
-            const stored = await options.media
+            stored = await options.media
                 .put(attemptKey, source, { contentType: 'application/zip' })
                 .catch(async error => {
                     // A storage error can occur before the adapter starts
@@ -188,24 +194,27 @@ export function createProjectExportRuntime(options: ProjectExportRuntimeOptions)
                     if (!source.locked) await source.cancel().catch(() => {})
                     throw error
                 })
-            const completedAt = now()
-            const ready = await options.store.markReady({
-                id: exportId,
-                claimToken,
-                mediaKey: attemptKey,
-                bytes: stored.size,
-                at: completedAt,
-                // The download window starts when the archive is ready, not
-                // when it was requested: queueing and build time are free.
-                expiresAt: completedAt + linkTtlMs,
-            })
-            if (!ready) {
-                // Superseded while writing. The winning archive keeps its own
-                // unique key; this attempt's object is deleted, never promoted.
-                await discardAttempt(attemptKey, exportId)
-            }
         } finally {
+            // A concurrent renewal can abort the PostgreSQL transaction that
+            // marks this attempt ready or failed. Drain it before either write.
             clearInterval(heartbeat)
+            await renewal
+        }
+        const completedAt = now()
+        const ready = await options.store.markReady({
+            id: exportId,
+            claimToken,
+            mediaKey: attemptKey,
+            bytes: stored.size,
+            at: completedAt,
+            // The download window starts when the archive is ready, not
+            // when it was requested: queueing and build time are free.
+            expiresAt: completedAt + linkTtlMs,
+        })
+        if (!ready) {
+            // Superseded while writing. The winning archive keeps its own
+            // unique key; this attempt's object is deleted, never promoted.
+            await discardAttempt(attemptKey, exportId)
         }
     }
 

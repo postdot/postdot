@@ -83,6 +83,8 @@ export interface BrowserViewOptions {
     readonly projectId: string
     /** The tabs belong to a conversation, or to the project outside of one. */
     readonly conversationId: string | null
+    /** The browser of a bot: one page, in a session of its own. */
+    readonly session?: string | undefined
     readonly locale: string
     readonly onFrame: (frame: BrowserFrame) => void
     readonly openSocket?: (url: string, headers: Record<string, string>) => BrowserSocket
@@ -178,17 +180,26 @@ export function createBrowserView({
     connection,
     projectId,
     conversationId,
+    session,
     locale,
     onFrame,
     openSocket = nativeSocket,
-    request = sharedJson,
+    request: ask = sharedJson,
 }: BrowserViewOptions) {
+    const profile = session ?? 'default'
     const project = `/api/projects/${encodeURIComponent(projectId)}/browser`
     const tabsPath =
         conversationId === null
             ? `${project}/tabs`
             : `/api/assistant/conversations/${encodeURIComponent(conversationId)}/browser/tabs`
-    const streamUrl = `${connection.serverUrl.replace(/^http/i, 'ws')}${browserStreamPath(projectId)}&locale=${encodeURIComponent(locale)}`
+    /** A bot has one page and no list of them: what would be kept of its tabs is that page. */
+    const request: typeof sharedJson = (server, path, init, timeout) => {
+        if (session === undefined || !path.startsWith(tabsPath))
+            return ask(server, path, init, timeout)
+        const tab = { ordinal: 0, url: now.live?.url ?? BLANK, title: now.live?.title ?? '' }
+        return Promise.resolve(init.method === 'PATCH' ? tab : { activeOrdinal: 0, tabs: [tab] })
+    }
+    const streamUrl = `${connection.serverUrl.replace(/^http/i, 'ws')}${browserStreamPath(projectId, profile)}&locale=${encodeURIComponent(locale)}`
     const clientId = `phone-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`
 
     let now = START
@@ -338,7 +349,7 @@ export function createBrowserView({
                 body: {
                     ...input,
                     projectId,
-                    profile: 'default',
+                    profile,
                     action,
                     clientId,
                     ...(token !== null && action !== 'take' && action !== 'resume'
@@ -502,7 +513,7 @@ export function createBrowserView({
                             withOrigin: true,
                             body: {
                                 projectId,
-                                profile: 'default',
+                                profile,
                                 action: 'release',
                                 clientId,
                                 leaseToken: stillLease,
@@ -900,7 +911,7 @@ export function createBrowserView({
         /** Forgets every account this project's browser is signed in to. */
         async signOut(): Promise<void> {
             try {
-                await request(connection, `${project}/sessions/default/clear`, {
+                await request(connection, `${project}/sessions/${profile}/clear`, {
                     method: 'POST',
                     body: { confirm: true },
                 })

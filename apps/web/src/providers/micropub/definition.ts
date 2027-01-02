@@ -14,6 +14,16 @@ export const micropubProvider = {
     profileLabel: () => m.channel_micropub_profile(),
     authoring: { preserveEmptyHeadline: true },
     editor: 'article',
+    connectionFields: {
+        endpointUrl: {
+            label: m.provider_micropub_endpoint_url,
+            help: m.provider_micropub_endpoint_url_help,
+        },
+        accessToken: {
+            label: m.provider_micropub_access_token,
+            help: m.provider_micropub_access_token_help,
+        },
+    },
     loadConnection: () => import('./connection'),
     accountLabel: connection =>
         m.publisher_account({

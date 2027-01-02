@@ -14,6 +14,18 @@ export const discourseProvider = {
     profileLabel: () => m.channel_discourse_profile(),
     authoring: { preserveEmptyHeadline: true },
     editor: 'article',
+    connectionFields: {
+        siteUrl: { label: m.provider_discourse_site_url, help: m.provider_discourse_site_url_help },
+        apiUsername: {
+            label: m.provider_discourse_api_username,
+            help: m.provider_discourse_api_username_help,
+        },
+        apiKey: { label: m.provider_discourse_api_key, help: m.provider_discourse_api_key_help },
+        categoryId: {
+            label: m.provider_discourse_category_id,
+            help: m.provider_discourse_category_id_help,
+        },
+    },
     loadConnection: () => import('./connection'),
     accountLabel: connection =>
         m.publisher_account({

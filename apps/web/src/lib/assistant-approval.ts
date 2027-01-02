@@ -97,6 +97,10 @@ export function loadApprovalDetails(approval: ApprovalRequest): ApprovalDetails 
             canApprove = targets.length > 0 && typeof snapshot.scheduledAt === 'number'
             path = targets.length === 1 ? `publications/${targets[0]!.id}` : 'queue'
             break
+        case 'create_bot':
+            canApprove = snapshot.bot !== undefined
+            path = 'overview'
+            break
         case 'generate_image':
         case 'generate_video':
             canApprove = (snapshot.generation?.prompt ?? '') !== ''
@@ -154,6 +158,10 @@ export function loadApprovalDetails(approval: ApprovalRequest): ApprovalDetails 
             canApprove = targets.length > 0
             path = 'media'
             break
+        case 'create_project':
+            canApprove = targets.length > 0
+            path = 'overview'
+            break
         case 'create_client':
         case 'rename_client':
         case 'delete_client':
@@ -165,6 +173,16 @@ export function loadApprovalDetails(approval: ApprovalRequest): ApprovalDetails 
             // Clearing a client pins no target row; the project and the label carry the review.
             canApprove = true
             path = 'settings'
+            break
+        case 'add_source':
+        case 'rename_source':
+        case 'refresh_source':
+        case 'remove_source':
+        case 'restore_source':
+        case 'set_source_ours':
+            url = snapshot.url
+            canApprove = targets.length > 0 || snapshot.sourceOurs !== undefined
+            path = 'bots'
             break
         default:
             canApprove = targets.length > 0

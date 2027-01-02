@@ -333,6 +333,17 @@ export const queryKeys = {
     chatStatus: () => 'user:chat-status',
     chats: () => 'user:chats',
     access: () => 'user:access',
+    bots: () => 'user:bots',
+    botNames: () => 'user:bot-names',
+    /** Everything read about one bot. */
+    bot: (botId: string) => `user:bot:${botId}:`,
+    botLines: (botId: string) => `${queryKeys.bot(botId)}lines`,
+    postVersions: (projectId: string, id: string) =>
+        `${queryKeys.project(projectId)}post-versions:${id}`,
+    voiceNote: (projectId: string, id: string) => `${queryKeys.project(projectId)}voice:${id}`,
+    botMemory: (botId: string) => `${queryKeys.bot(botId)}memory`,
+    botWaking: (botId: string) => `${queryKeys.bot(botId)}waking`,
+    botPermissions: (botId: string) => `${queryKeys.bot(botId)}permissions`,
     assistantSettings: () => 'user:assistant-settings',
     assistantUsage: () => 'user:assistant-usage',
     composerAssistSettings: () => 'user:composer-assist-settings',
@@ -355,6 +366,13 @@ export const queryKeys = {
     imageDesigns: (projectId: string) => `${queryKeys.project(projectId)}image-designs`,
     linksPage: (projectId: string) => `${queryKeys.project(projectId)}links-page`,
     pastPosts: (projectId: string) => `${queryKeys.project(projectId)}past-posts`,
+    projectServices: (projectId: string) => `${queryKeys.project(projectId)}services`,
+    projectSources: (projectId: string) => `${queryKeys.project(projectId)}sources`,
+    projectSource: (projectId: string, sourceId: string) =>
+        `${queryKeys.projectSources(projectId)}/${sourceId}`,
+    projectMethods: (projectId: string) => `${queryKeys.project(projectId)}methods`,
+    projectMethod: (projectId: string, id: string, language: string) =>
+        `${queryKeys.projectMethods(projectId)}/${id}:${language}`,
     projectSettings: (projectId: string) => `${queryKeys.project(projectId)}settings`,
     projectFeeds: (projectId: string) => `${queryKeys.project(projectId)}feeds`,
     webhooks: (projectId: string) => `${queryKeys.project(projectId)}webhooks`,

@@ -9,6 +9,7 @@ import type {
     AssistantPickerConnection,
     AssistantReasoningLevel,
 } from '@postdot/core/assistant-models'
+import type { BotChoice } from '@postdot/core/bots'
 
 import { MobileApiError, sharedJson, type SharedConnection } from './api'
 import type { SharedApprovalCard } from './assistant'
@@ -180,11 +181,19 @@ export const decideAction = (
     /** What was changed on a memory before keeping it. */
     edits: AssistantMemoryDecision = {},
     /** Also stops asking for this kind of action in the project. */
-    remember = false
+    remember = false,
+    /** The bot as it is on its card, with what the person changed. */
+    bot?: BotChoice
 ) =>
     sharedJson(connection, `${BASE}/approvals?conversationId=${encodeURIComponent(id)}`, {
         method: 'POST',
-        body: { callId, allow, ...edits, ...(remember ? { remember } : {}) },
+        body: {
+            callId,
+            allow,
+            ...edits,
+            ...(remember ? { remember } : {}),
+            ...(bot === undefined ? {} : { bot }),
+        },
     })
 
 export const undoMemory = (

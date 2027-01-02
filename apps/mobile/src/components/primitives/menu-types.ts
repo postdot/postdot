@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import type { StyleProp, ViewStyle } from 'react-native'
 
 export type MenuIcon =
+    | 'arrowOut'
     | 'key'
     | 'bot'
     | 'camera'
@@ -36,7 +37,7 @@ export type MenuIcon =
 
 /** Something with a picture: a project, a workspace, a client, a channel, a person, a platform. */
 export interface MenuPicture {
-    readonly kind: 'place' | 'channel' | 'person' | 'platform'
+    readonly kind: 'place' | 'channel' | 'person' | 'platform' | 'bot'
     /** As the server gave it, with its picture. */
     readonly of: { readonly id: string; readonly name: string }
 }
@@ -47,6 +48,12 @@ export const channelPicture = (of: MenuPicture['of']): MenuPicture => ({ kind: '
 export const personPicture = (of: MenuPicture['of']): MenuPicture => ({ kind: 'person', of })
 
 export const platformPicture = (of: MenuPicture['of']): MenuPicture => ({ kind: 'platform', of })
+
+/** Somebody's bot, by its face. */
+export const botPicture = (of: MenuPicture['of'] & { readonly face: string }): MenuPicture => ({
+    kind: 'bot',
+    of,
+})
 
 export interface MenuItem {
     readonly id: string
@@ -81,6 +88,8 @@ export interface MenuProps {
     readonly row?: boolean
     /** Choices only: the chosen one is filled, and nothing beside it moves. */
     readonly fill?: boolean
+    /** Opened by holding what it is about, and shown under the finger: for a message, a picture. */
+    readonly hold?: boolean
     readonly style?: StyleProp<ViewStyle>
     readonly children: ReactNode
 }

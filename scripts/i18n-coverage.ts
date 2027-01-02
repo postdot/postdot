@@ -30,6 +30,7 @@ const messagesDirectory = resolve(webDirectory, 'messages')
  * not an untranslated string, so it does not need a per-locale entry.
  */
 const unchangedInEveryLocale: ReadonlySet<string> = new Set([
+    'media_source_google_drive_label', // Google Drive is the product name in every supported locale.
     'backups_bucket_name', // Bucket is what S3 consoles call it in every language written in Latin script.
     'channel_dailydev_profile', // daily.dev brand name in every supported locale.
     'provider_dailydev_api_key_help', // URL path daily.dev/settings/api in every supported locale.
@@ -43,6 +44,8 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'fr',
         new Set([
+            'source_tab', // The same word as in English.
+            'dot_word_label', // The same word as in English.
             'assistant_settings_region_international_label', // The same word as in English.
             'agent_administration_label', // French "Administration".
             'links_page_orange_label', // Orange is spelled the same in French.
@@ -146,6 +149,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'common_publication_count',
             'date_time_picker_date',
             'editor_markdown',
+            'dot_card_quote_label',
             'editor_target_compatible',
             'editor_target_null',
             'media_editor_aspect_source',
@@ -203,6 +207,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'es',
         new Set([
+            'dot_word_label', // The same word as in English.
             'assistant_settings_region_china_label', // The same word as in English.
             'project_settings_general_tab', // The same word in this locale.
             'image_color_label', // The same word in this locale.
@@ -258,8 +263,10 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'common_token_count',
             'editor_lab_spoiler',
             'editor_markdown',
+            'dot_card_quote_label',
             'editor_target_compatible',
             'editor_target_no',
+            'voice_refuse_button',
             'media_bytes',
             'media_editor_aspect_source',
             'media_filter_audio',
@@ -296,6 +303,8 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'de',
         new Set([
+            'method_in_project_label',
+            'dot_name_label', // The same word as in English.
             'provider_dailydev_squad_label',
             'assistant_settings_region_china_label', // The same word as in English.
             'assistant_settings_region_international_label', // The same word as in English.
@@ -391,6 +400,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'editor_format_link',
             'editor_lab_spoiler',
             'editor_markdown',
+            'dot_card_quote_label',
             'editor_sidebar_revision',
             'editor_target_null',
             'editor_target_text_field',
@@ -440,6 +450,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'it',
         // Brand names, technical terms and English loanwords Italian Studio copy uses as is.
         new Set([
+            'method_in_project_label',
             'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
             'csv_import_mapping_field_link_label', // Link is the loanword this locale uses too.
             'csv_import_mapping_preset_label', // Preset is the loanword this locale uses too.
@@ -520,7 +531,9 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'access_project_role_editor',
             'access_project_invite_email',
             'editor_markdown',
+            'dot_card_quote_label',
             'editor_target_no',
+            'voice_refuse_button',
             'editor_target_null',
             'calendar_view_agenda',
             'publication_preview_repost',
@@ -568,6 +581,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'pt',
         // Brand names, URLs, units and words spelled the same in Portuguese.
         new Set([
+            'dot_word_label', // The same word as in English.
             'assistant_settings_region_china_label', // The same word as in English.
             'installation_backups_title', // Brazilian Portuguese says backups.
             'home_day_posts', // The same word in this locale.
@@ -628,6 +642,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'editor_format_link',
             'editor_lab_spoiler',
             'editor_markdown',
+            'dot_card_quote_label',
             'editor_target_null',
             'guideline_topic_emoji',
             'labs_settings_experimental_badge',
@@ -683,6 +698,10 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'nl',
         // Brand names, URLs, units and words spelled the same in Dutch.
         new Set([
+            'method_in_project_label',
+            'method_posts_count',
+            'source_issues_label', // Dutch developers say issues, and open is the same word.
+            'dot_word_label', // The same word as in English.
             'assistant_settings_region_china_label', // The same word as in English.
             'image_pen_label', // The same word in this locale.
             'image_filters_label', // Filters is also the Dutch plural.
@@ -764,6 +783,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'editor_lab_source',
             'editor_lab_spoiler',
             'editor_markdown',
+            'dot_card_quote_label',
             'editor_target_null',
             'filter_label',
             'ghost_field_tags',
@@ -892,6 +912,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'editor_format_link',
             'editor_lab_spoiler',
             'editor_markdown',
+            'dot_card_quote_label',
             'editor_target_null',
             'guideline_topic_emoji',
             'media_accessibility_badge',
@@ -974,6 +995,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'diagnostics_check_platform',
             'diagnostics_source_webhook',
             'editor_markdown',
+            'dot_card_quote_label',
             'media_accessibility_badge',
             'media_settings_budget_unit',
             'media_source_url',
@@ -1039,6 +1061,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'diagnostics_check_platform',
             'diagnostics_source_webhook',
             'editor_markdown',
+            'dot_card_quote_label',
             'media_accessibility_badge',
             'media_settings_budget_unit',
             'media_source_url',
@@ -1107,6 +1130,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_x_profile',
             'diagnostics_check_platform',
             'editor_markdown',
+            'dot_card_quote_label',
             'media_accessibility_badge',
             'media_settings_budget_unit',
             'media_source_url',
@@ -1205,6 +1229,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'editor_lab_source',
             'editor_lab_spoiler',
             'editor_markdown',
+            'dot_card_quote_label',
             'editor_target_null',
             'guideline_topic_emoji',
             'installation_email_title',
@@ -1303,6 +1328,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_x_profile',
             'delivery_range',
             'editor_markdown',
+            'dot_card_quote_label',
             'installation_assistant_title',
             'media_accessibility_badge',
             'media_source_url_hint',
@@ -1379,6 +1405,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'diagnostics_source_webhook',
             'editor_lab_spoiler',
             'editor_markdown',
+            'dot_card_quote_label',
             'guideline_topic_emoji',
             'installation_assistant_title',
             'media_accessibility_badge',
@@ -1462,6 +1489,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'diagnostics_source_webhook',
             'editor_lab_spoiler',
             'editor_markdown',
+            'dot_card_quote_label',
             'installation_assistant_title',
             'installation_email_title',
             'media_accessibility_badge',
@@ -1539,6 +1567,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_x_profile',
             'delivery_range',
             'editor_markdown',
+            'dot_card_quote_label',
             'installation_assistant_title',
             'media_accessibility_badge',
             'media_settings_budget_unit',
@@ -1615,6 +1644,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'delivery_range',
             'diagnostics_check_platform',
             'editor_markdown',
+            'dot_card_quote_label',
             'installation_assistant_title',
             'media_accessibility_badge',
             'media_settings_budget_unit',
@@ -1658,6 +1688,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'pt-pt',
         new Set([
+            'dot_word_label', // The same word as in English.
             'assistant_settings_region_china_label', // The same word as in English.
             'csv_import_mapping_date_format_iso_label', // ISO and its example date are the same in this locale.
             'csv_import_mapping_preset_label', // Preset is the loanword this locale uses too.
@@ -1709,6 +1740,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'diagnostics_source_webhook',
             'diagnostics_status_ok',
             'editor_markdown',
+            'dot_card_quote_label',
             'guideline_topic_emoji',
             'labs_settings_experimental_badge',
             'labs_settings_title',
@@ -1786,6 +1818,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'delivery_range',
             'diagnostics_source_webhook',
             'editor_markdown',
+            'dot_card_quote_label',
             'media_accessibility_badge',
             'media_settings_budget_unit',
             'media_source_url_hint',
@@ -1856,6 +1889,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_x_profile',
             'delivery_range',
             'editor_markdown',
+            'dot_card_quote_label',
             'media_accessibility_badge',
             'media_settings_budget_unit',
             'media_source_url_hint',
@@ -1926,6 +1960,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'delivery_range',
             'diagnostics_check_platform',
             'editor_markdown',
+            'dot_card_quote_label',
             'media_accessibility_badge',
             'media_settings_budget_unit',
             'media_source_url_hint',

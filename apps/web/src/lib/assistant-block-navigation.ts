@@ -1,4 +1,4 @@
-import type { AssistantBlock } from '@postdot/core'
+import type { AssistantBlock, SourcePage } from '@postdot/core'
 
 export function assistantProjectPath(
     projectId: string,
@@ -12,6 +12,15 @@ export function assistantProjectPath(
     const query = search.toString()
     return `/dashboard/projects/${encodeURIComponent(projectId)}/${page}${query ? `?${query}` : ''}`
 }
+
+/** The reading copy of a page, at the passage that was read. */
+export const sourcePageHref = (page: SourcePage) =>
+    assistantProjectPath(page.projectId, 'bots', {
+        source: page.sourceId,
+        doc: page.id,
+        offset: page.offset?.toString(),
+        length: page.length?.toString(),
+    })
 
 export function assistantBlockHref(block: AssistantBlock): string | undefined {
     switch (block.kind) {
@@ -47,6 +56,7 @@ export function assistantBlockHref(block: AssistantBlock): string | undefined {
             return assistantProjectPath(block.projectId, 'channels')
         case 'image-design':
             return assistantProjectPath(block.projectId, 'media', { designId: block.designId })
+        case 'media-picture':
         case 'media-asset':
         case 'media-generation-job':
             return assistantProjectPath(block.projectId, 'media')
@@ -55,7 +65,10 @@ export function assistantBlockHref(block: AssistantBlock): string | undefined {
                 days: String(block.days),
                 deliveryChannel: block.channelId,
             })
+        case 'comment':
+            return assistantProjectPath(block.projectId, 'inbox')
         case 'notification-inbox':
+        case 'bot':
             return undefined
         case 'choices':
         case 'web-sources':

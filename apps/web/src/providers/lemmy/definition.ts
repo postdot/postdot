@@ -14,6 +14,20 @@ export const lemmyProvider = {
     profileLabel: () => m.channel_lemmy_profile(),
     authoring: { preserveEmptyHeadline: true },
     editor: 'article',
+    connectionFields: {
+        instanceUrl: {
+            label: m.provider_lemmy_installation_url,
+            help: m.provider_lemmy_installation_url_help,
+        },
+        accessToken: {
+            label: m.provider_lemmy_access_token,
+            help: m.provider_lemmy_access_token_help,
+        },
+        communityName: {
+            label: m.provider_lemmy_community_name,
+            help: m.provider_lemmy_community_name_help,
+        },
+    },
     loadConnection: () => import('./connection'),
     accountLabel: connection =>
         m.publisher_account({

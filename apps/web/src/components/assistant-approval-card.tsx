@@ -11,12 +11,15 @@ import type { ReactNode } from 'react'
 
 import { AssistantGesture } from '@/components/assistant-gesture'
 import { ChannelAvatar } from '@/components/identity-visuals'
+import { assistantActionLabel } from '@/lib/assistant-action-labels'
 import { loadApprovalDetails } from '@/lib/assistant-approval'
 import { assistantProjectPath } from '@/lib/assistant-block-navigation'
 import { permissionScope } from '@/lib/assistant-permissions'
 import { formatProjectDateTime } from '@/lib/date-time'
+import { botWords } from '@/lib/dots'
 import { formatNumber } from '@/lib/format'
 import { formatMessageNumber } from '@/lib/message-number'
+import { withFixedSpaces } from '@/lib/typography'
 import * as m from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
 
@@ -204,6 +207,8 @@ export function ApprovalCard({
                 timeZone={project.timeZone}
             />
         ) : null
+    const ours = snapshot?.sourceOurs?.ours === true ? snapshot.sourceOurs : undefined
+    const adds = snapshot?.sourceProposal !== undefined
     return (
         <section
             data-assistant-approval
@@ -211,9 +216,17 @@ export function ApprovalCard({
             className="mt-4 rounded-md border border-border bg-surface-raised p-3 [--gesture-hole:var(--surface-raised)]">
             <div className="flex min-h-9 items-center gap-2.5">
                 <AssistantGesture gesture="waiting" />
-                <h3 className="text-sm font-medium">{m.assistant_approval_title()}</h3>
+                <h3 className="text-sm font-medium">
+                    {ours === undefined
+                        ? m.assistant_approval_title()
+                        : m.source_ours_title({ source: ours.name })}
+                </h3>
             </div>
-            <p className="mt-1 text-sm">{label}</p>
+            <p className="mt-1 text-sm">
+                {snapshot?.sourceOurs !== undefined
+                    ? assistantActionLabel('set_source_ours')
+                    : label}
+            </p>
             {notice ? <p className="text-sm text-muted-foreground">{notice}</p> : null}
             {project && project.id !== 'browser' ? (
                 <p className="text-sm break-words text-muted-foreground">
@@ -345,6 +358,27 @@ export function ApprovalCard({
                             ))}
                         </div>
                     ) : null}
+                    {snapshot.sourceOurs !== undefined ? (
+                        <div className="space-y-0.5 pt-1">
+                            <p className="text-muted-foreground">
+                                {withFixedSpaces(
+                                    !snapshot.sourceOurs.ours
+                                        ? m.source_ours_off_hint({
+                                              bot: botWords().bot,
+                                          })
+                                        : snapshot.sourceOurs.kind === 'repository'
+                                          ? m.source_ours_repository_description({
+                                                bot: botWords().bot,
+                                                level: m.permission_level_alone_label(),
+                                            })
+                                          : m.source_ours_description({
+                                                bot: botWords().bot,
+                                                level: m.permission_level_alone_label(),
+                                            })
+                                )}
+                            </p>
+                        </div>
+                    ) : null}
                 </div>
             ) : null}
             {hasPublishedCopies ? (
@@ -382,14 +416,22 @@ export function ApprovalCard({
                                 onClick={() => onDecide(true)}
                                 size="sm"
                                 disabled={busy || data?.canApprove !== true}>
-                                {m.assistant_approve()}
+                                {ours !== undefined
+                                    ? m.source_ours_label()
+                                    : adds
+                                      ? m.common_add()
+                                      : m.assistant_approve()}
                             </Button>
                             <Button
                                 onClick={() => onDecide(false)}
                                 size="sm"
                                 variant="outline"
                                 disabled={busy}>
-                                {m.assistant_decline()}
+                                {ours !== undefined
+                                    ? m.voice_refuse_button()
+                                    : adds
+                                      ? m.source_add_refuse_button()
+                                      : m.assistant_decline()}
                             </Button>
                         </>
                     ) : null}

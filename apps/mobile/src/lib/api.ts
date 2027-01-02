@@ -1817,25 +1817,23 @@ export async function sharedJson(
         readonly body?: unknown
         /** For the routes that refuse a cookie without one. */
         readonly withOrigin?: boolean
+        readonly signal?: AbortSignal
     },
     timeoutMs: number = REQUEST_TIMEOUT_MS
 ): Promise<unknown> {
-    const response = await fetchWithTimeout(
-        fetch,
-        `${connection.serverUrl}${path}`,
-        {
-            method: init.method,
-            credentials: 'omit',
-            redirect: 'error',
-            headers: {
-                ...authHeaders(connection.credentials),
-                ...(init.withOrigin === true ? originOf(connection.serverUrl) : {}),
-                ...(init.body === undefined ? {} : { 'content-type': 'application/json' }),
-            },
-            ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
+    const send = reachability.watch(createTimedFetcher(fetch, timeoutMs))
+    const response = await send(`${connection.serverUrl}${path}`, {
+        method: init.method,
+        credentials: 'omit',
+        redirect: 'error',
+        headers: {
+            ...authHeaders(connection.credentials),
+            ...(init.withOrigin === true ? originOf(connection.serverUrl) : {}),
+            ...(init.body === undefined ? {} : { 'content-type': 'application/json' }),
         },
-        timeoutMs
-    )
+        ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
+        ...(init.signal === undefined ? {} : { signal: init.signal }),
+    })
     const body = await readJsonBody(response)
     if (!response.ok) {
         releaseBodyDeadline(response)
@@ -2237,7 +2235,8 @@ export async function listUserNotifications(
     options: {
         readonly projectId?: string
         readonly limit?: number
-        readonly cursor?: string
+        /** The server's next cursor, sent back as `before`. */
+        readonly before?: string
         readonly signal?: AbortSignal
     } = {}
 ): Promise<NotificationInbox> {
@@ -2246,7 +2245,7 @@ export async function listUserNotifications(
             await client.api.notifications.get({
                 query: {
                     ...(options.projectId === undefined ? {} : { projectId: options.projectId }),
-                    ...(options.cursor === undefined ? {} : { cursor: options.cursor }),
+                    ...(options.before === undefined ? {} : { before: options.before }),
                     ...(options.limit === undefined ? {} : { limit: options.limit }),
                 },
                 ...readOptions(options.signal),

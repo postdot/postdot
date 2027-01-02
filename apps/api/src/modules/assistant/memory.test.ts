@@ -51,6 +51,7 @@ beforeEach(async () => {
     await insertProject.run('p2', 'Archive', workspace, now)
     installation = {
         enabled: true,
+        chosen: true,
         limits: {
             maxEntriesAllProjects: 5,
             maxEntriesPerProject: 5,

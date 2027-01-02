@@ -68,6 +68,23 @@ function compositePagePlan(
     }
 }
 
+/**
+ * A sent file is kept as document parts; its archived words are the parts
+ * joined in path order (padded suffixes sort in reading order). The marker
+ * in the sources plan is exchanged for the dialect's joining aggregate.
+ */
+const sentFileTextSql = '__SENT_FILE_TEXT__'
+
+function sentFileText(dialect: string): string {
+    const where = `d."source_id" = "project_sources"."id"
+               and "project_sources"."credential_id" is null
+               and "project_sources"."media_asset_id" is null
+               and "project_sources"."kind" = 'file'`
+    return dialect === 'postgres'
+        ? `(select string_agg(d."body", chr(10) order by d."path" asc) from "project_source_documents" d where ${where})`
+        : `(select group_concat("body", char(10)) from (select d."body" from "project_source_documents" d where ${where} order by d."path" asc))`
+}
+
 const collections: Readonly<Record<ProjectArchiveCollection, CollectionPlan | null>> = {
     // The project's own categories are shared with the workspace, so the project
     // document names its primary category and the collection stays out.
@@ -410,6 +427,79 @@ const collections: Readonly<Record<ProjectArchiveCollection, CollectionPlan | nu
     // Feeds arrive with their own lot; an installation without them writes no file.
     feeds: null,
     feedItems: null,
+    // Project export includes the sources, never their reading copies or credentials.
+    // A source read through a connection is exported by name only, marked private:
+    // its address and words belong to that connection. A note's words and a sent
+    // file's words are the source itself, so they travel with it; a library file
+    // travels by its media reference. Whether it is "ours" and whether its name was
+    // given travel too, so the new project knows whose words it will read.
+    sources: {
+        kind: 'single',
+        key: 'id',
+        sql: `select "id", "project_id", "kind", "name",
+            case when "credential_id" is not null then null else "address" end as "address",
+            case when "credential_id" is not null then null else "media_asset_id" end as "media_asset_id",
+            "auto_named", "ours_at",
+            case when "credential_id" is not null then 1 else 0 end as "private",
+            (select "body" from "project_source_documents"
+             where "source_id" = "project_sources"."id"
+               and "project_sources"."credential_id" is null
+               and "path" = 'note.md') as "note_text",
+            ${sentFileTextSql} as "file_text",
+            "created_at", "updated_at"
+            from "project_sources"
+            where "project_id" = ?1 and "removed_at" is null and "id" > ?2
+            order by "id" limit ?3`,
+    },
+    // Only the methods in use travel: a waiting, refused or removed method is the
+    // exporting installation's working, not the project's voice. The bot that held
+    // it and who decided stay behind with it.
+    methods: pagePlan(
+        'id',
+        [
+            'id',
+            'project_id',
+            'key',
+            'origin',
+            'name',
+            'serves',
+            'lines',
+            'state',
+            'portraits',
+            'trial',
+            'revision',
+            'created_at',
+            'updated_at',
+        ],
+        '"project_methods"',
+        `"project_id" = ?1 and "state" = 'kept'`,
+        '"id"',
+        '"id"'
+    ),
+    // The rule travels with the words it came from and the posts behind it.
+    // The conversation it was said in and who keeps it stay behind: they belong to
+    // the exporting installation. Its channels are named so that a rule meant for
+    // one of them is never applied to all of them on import.
+    guidelines: pagePlan(
+        'id',
+        [
+            'id',
+            'project_id',
+            'topic',
+            'statement',
+            'channel_ids',
+            'source',
+            'basis',
+            'origins',
+            'revision',
+            'created_at',
+            'updated_at',
+        ],
+        '"project_guidelines"',
+        '"project_id" = ?1',
+        '"id"',
+        '"id"'
+    ),
 }
 
 /** The cursor of a row depends on the collection: one column or a composite. */
@@ -489,8 +579,12 @@ export function createProjectArchiveStore(database: DatabaseHandle) {
             const plan = collections[input.collection]
             if (plan === null) return []
             if (plan.kind === 'single') {
+                const sql =
+                    input.collection === 'sources'
+                        ? plan.sql.replace(sentFileTextSql, sentFileText(database.sql.dialect))
+                        : plan.sql
                 return database.sql
-                    .statement<Record<string, unknown>>(plan.sql)
+                    .statement<Record<string, unknown>>(sql)
                     .all(input.projectId, input.after, input.limit)
             }
             if (input.after === '') {

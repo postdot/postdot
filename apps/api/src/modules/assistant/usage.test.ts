@@ -243,6 +243,7 @@ describe('assistant usage routes', () => {
                         monthlyUserTokenCap: 5000,
                         monthlyImageGenerationCap: 40,
                         automationsPaused: true,
+                        botsPerPerson: 12,
                     }),
                 })
             )
@@ -258,7 +259,20 @@ describe('assistant usage routes', () => {
                 monthlyUserTokenCap: 5000,
                 monthlyImageGenerationCap: 40,
                 automationsPaused: true,
+                botsPerPerson: 12,
             })
+            for (const botsPerPerson of [0, 51])
+                expect(
+                    (
+                        await app.handle(
+                            new Request(baseURL + '/api/settings/assistant/usage/budgets', {
+                                method: 'PUT',
+                                headers: { 'content-type': 'application/json' },
+                                body: JSON.stringify({ botsPerPerson }),
+                            })
+                        )
+                    ).status
+                ).toBe(422)
         } finally {
             await closeTestDatabase(database)
         }

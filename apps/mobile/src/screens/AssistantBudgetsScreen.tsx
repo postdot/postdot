@@ -7,6 +7,7 @@ import {
     sortAssistantUsagePeople,
     type AssistantBudgetCapKey,
 } from '@postdot/core/assistant-settings-forms'
+import { botsPerPersonMost } from '@postdot/core/bots'
 import { useState } from 'react'
 import { RefreshControl, ScrollView, Text, View } from 'react-native'
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
@@ -21,11 +22,13 @@ import { TextField } from '../components/primitives/TextField'
 import { showToast } from '../components/Toast'
 import { ErrorBanner } from '../components/ui'
 import { isAuthenticationError } from '../lib/api'
+import { askName } from '../lib/ask'
 import {
     readAssistantUsage,
     saveAssistantBudgets,
     type AssistantUsage,
 } from '../lib/assistant-settings'
+import { botWords } from '../lib/bots'
 import { formatLocaleNumber } from '../lib/dates'
 import { formatList } from '../lib/list-format'
 import { queryCache, queryKeys } from '../lib/query-cache'
@@ -161,6 +164,26 @@ function BudgetsContent({
             else setToggleError(say('assistant_budgets_save_failed_message'))
         } finally {
             setOptimisticPaused(null)
+            setTogglePending(false)
+        }
+    }
+
+    // A server from before the bots says nothing of them.
+    const most = usage.budgets.botsPerPerson
+    const label = say('assistant_budgets_bots_label', { bots: botWords(say).bots })
+    const botsLabel = label.charAt(0).toLocaleUpperCase() + label.slice(1)
+    async function saveMost(next: number) {
+        if (busy || next === most) return
+        setTogglePending(true)
+        setToggleError(null)
+        try {
+            const saved = await saveAssistantBudgets(server!, { botsPerPerson: next })
+            queryCache.set(queryKeys.assistantUsage(), saved)
+            queryCache.invalidate(queryKeys.bots())
+        } catch (caught) {
+            if (isAuthenticationError(caught)) void expireSession()
+            else setToggleError(say('assistant_budgets_save_failed_message'))
+        } finally {
             setTogglePending(false)
         }
     }
@@ -311,6 +334,32 @@ function BudgetsContent({
 
                 <View style={{ gap: 10 }}>
                     <GroupedSection>
+                        {most === undefined ? null : (
+                            <SettingsRow
+                                label={botsLabel}
+                                value={formatLocaleNumber(locale, most)}
+                                disabled={busy}
+                                onPress={() =>
+                                    askName(
+                                        {
+                                            title: botsLabel,
+                                            detail: say('assistant_budgets_bots_note'),
+                                            value: String(most),
+                                            maxLength: 2,
+                                            keyboardType: 'number',
+                                            yes: say('common_save'),
+                                            no: say('common_cancel'),
+                                            validate: typed =>
+                                                /^[1-9]\d?$/u.test(typed) &&
+                                                Number(typed) <= botsPerPersonMost
+                                                    ? null
+                                                    : say('settings_limits_out_of_range'),
+                                        },
+                                        typed => void saveMost(Number(typed))
+                                    )
+                                }
+                            />
+                        )}
                         <SwitchRow
                             label={say('assistant_budgets_pause_label')}
                             hint={say('assistant_budgets_pause_description')}

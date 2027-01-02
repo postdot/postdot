@@ -5,9 +5,11 @@ import type { SharedConnection } from './api'
 import {
     parseConversationFrame,
     parseSharedEventFrame,
+    readServerEvent,
     takeSharedEventFrames,
     type SharedTurnEvent,
 } from './assistant-events'
+import { reachability } from './reachability'
 
 /** Reads one event stream of the server, a frame of text at a time, until it ends. */
 async function readEvents(
@@ -95,4 +97,51 @@ export async function streamSharedEvents({
             if (event !== null) onTurn(event)
         }
     )
+}
+
+const RETRY_MS = [1_000, 3_000, 10_000, 30_000]
+
+/**
+ * Follows what the server says about the bots, across the drops of a phone's network: of one
+ * conversation, or of all of them. `onOpen` tells that what was missed has to be read again.
+ */
+export function followBots(
+    connection: SharedConnection,
+    botId: string | null,
+    handlers: {
+        readonly onEvent: (event: string, data: unknown) => void
+        readonly onOpen: () => void
+        /** Not after one blip, which says nothing yet. */
+        readonly onLost?: () => void
+    }
+): () => void {
+    const path =
+        botId === null
+            ? '/api/assistant/stream?scope=workspace'
+            : `/api/assistant/dots/${encodeURIComponent(botId)}/stream`
+    const abort = new AbortController()
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let failures = 0
+    const follow = async () => {
+        let heard = false
+        await readEvents(connection, path, abort.signal, frame => {
+            if (!heard) {
+                heard = true
+                failures = 0
+                // The lists still ask by themselves: this is the first to know the network is back.
+                reachability.report(true)
+                handlers.onOpen()
+            }
+            const read = readServerEvent(frame)
+            if (read !== null) handlers.onEvent(read.event, read.data)
+        }).catch(() => undefined)
+        if (abort.signal.aborted) return
+        if (failures > 0) handlers.onLost?.()
+        timer = setTimeout(() => void follow(), RETRY_MS[Math.min(failures++, RETRY_MS.length - 1)])
+    }
+    void follow()
+    return () => {
+        abort.abort()
+        clearTimeout(timer)
+    }
 }

@@ -122,7 +122,15 @@ try {
         const stage = mkdtempSync(join(workDirectory, 'compile-'))
         try {
             const paraglide = join(stage, 'paraglide')
-            runParaglide(paraglide)
+            try {
+                runParaglide(paraglide)
+            } catch (error) {
+                // On a busy machine its worker sometimes dies while it opens. A new process with an
+                // empty folder starts from nothing, so a second try is safe; a real error stays.
+                console.warn(`Trying the message catalog once more: ${String(error)}`)
+                rmSync(paraglide, { recursive: true, force: true })
+                runParaglide(paraglide)
+            }
             await splitLocales(paraglide, join(stage, 'locales'))
 
             // An edit during compilation must be compiled again before publication.

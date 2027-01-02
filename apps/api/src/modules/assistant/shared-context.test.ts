@@ -16,6 +16,7 @@ function guideline(overrides: Partial<ProjectGuideline>): ProjectGuideline {
         sourceConversationId: null,
         basisMessageId: null,
         basis: null,
+        origins: [],
         createdBy: null,
         createdByName: null,
         updatedBy: null,

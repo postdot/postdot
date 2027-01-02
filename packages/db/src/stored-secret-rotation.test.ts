@@ -22,6 +22,7 @@ import {
 import { createManualStore } from './manual-store'
 import { createAuthorizationAttemptStore } from './oauth-authorization-attempt-store'
 import { createProjectBrowserSessionsStore } from './project-browser-sessions-store'
+import { createProjectServiceStore } from './project-service-store'
 import { createProviderApplicationStore } from './provider-application-store'
 import { createPublisherCredentialCipher } from './publisher-credential-crypto'
 import { runPortableMigrations } from './sql/migrator'
@@ -293,6 +294,7 @@ test('rotates every stored secret so its own store reads it with only the new ke
                     database,
                     cipher('postdot.installation-web-search')
                 ),
+                services: createProjectServiceStore(database, cipher('postdot.project-service')),
                 connections: createAssistantConnectionsStore(database, assistant),
                 people: createAssistantPeopleStore(database, cipher('postdot.assistant-people')),
                 browserProfiles: createProjectBrowserSessionsStore(
@@ -327,6 +329,18 @@ test('rotates every stored secret so its own store reads it with only the new ke
         await before.assistant.write('assistant-secret')
         await before.transcription.write('transcription-secret')
         await before.webSearch.write('web-search-secret')
+        const secret = crypto.randomUUID()
+        await before.services.saveApplication('google-drive', 'client', secret)
+        const serviceId = await before.services.create({
+            project: project.project.id,
+            user: 'person',
+            service: 'github',
+            client: null,
+            account: 'reader',
+            rights: null,
+            expires: null,
+            secret,
+        })
         await before.connections.upsertConnection({
             id: 'connection',
             provider: 'openai',
@@ -385,11 +399,22 @@ test('rotates every stored secret so its own store reads it with only the new ke
         })
 
         const after = stores({ keyId: 'rotated', key: newKey })
+        expect((await after.services.application('google-drive'))?.clientSecret === secret).toBe(
+            true
+        )
         expect(await after.email.read()).toBe('mail-secret')
         expect(await after.oidc.read()).toBe('sign-in-secret')
         expect(await after.assistant.read()).toBe('assistant-secret')
         expect(await after.transcription.read()).toBe('transcription-secret')
         expect(await after.webSearch.read()).toBe('web-search-secret')
+        expect(
+            await after.services.locked(
+                project.project.id,
+                'github',
+                serviceId,
+                async record => (await record.read()) === secret
+            )
+        ).toBe(true)
         expect((await after.connections.readConnection('connection'))?.apiKey).toBe(
             'connection-secret'
         )
@@ -429,6 +454,8 @@ test('rotates every stored secret so its own store reads it with only the new ke
         })
         const there = stores(adopted)
         expect(await there.email.read()).toBeNull()
+        expect(await there.services.application('google-drive')).toBeNull()
+        expect(await there.services.list(project.project.id)).toEqual([])
         expect(await there.connections.readConnection('connection')).toBeNull()
         const states = await database.sql
             .statement<{ readonly state: string }>(

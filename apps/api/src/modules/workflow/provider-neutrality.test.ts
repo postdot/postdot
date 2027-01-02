@@ -29,10 +29,13 @@ const apiComposition = new Set([
     'providers/connection-forms.ts',
     'providers/connection-links.ts',
     'providers/history-registry.ts',
+    // How people name each network, and what it asks before its link: data like the registry.
+    'providers/network-words.ts',
     'providers/operation-registry.ts',
     'providers/pin-registry.ts',
     'providers/post-engagement-registry.ts',
     'providers/project-routes.ts',
+    'providers/public-account-registry.ts',
     'providers/registry.ts',
     'providers/removal-registry.ts',
     'providers/routes.ts',

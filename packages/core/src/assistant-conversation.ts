@@ -3,6 +3,7 @@ import { assistantDisplayToolNames, type AssistantBlock } from './assistant-bloc
 import type { AssistantMemorySnapshot } from './assistant-memory'
 import type { PermissionNote } from './assistant-permissions'
 import type { ProjectGuidelineSnapshot } from './project-guidelines'
+import { pagesOfAnswer, type SourcePage } from './source-pages'
 
 /**
  * A private conversation as a client follows it: the frames of its stream, applied one after the
@@ -47,22 +48,45 @@ export interface EntryView {
     readonly isError?: boolean
     readonly block?: AssistantBlock
     readonly permission?: PermissionNote
+    /** Pages of project sources a tool showed. */
+    readonly pages?: readonly SourcePage[]
     readonly choiceEntryId?: string
     readonly projectId?: string
 }
 
 export type ToolRowStatus = 'running' | 'done' | 'failed' | 'waiting'
 
+export interface ReasoningRow {
+    readonly kind: 'reasoning'
+    readonly id: string
+    readonly reasoning?: string
+    readonly reasoningRedacted?: boolean
+    readonly reasoningTruncated?: boolean
+    readonly reasoningDurationMs?: number
+}
+
+/** Two thoughts in a row read as one. */
+function joinReasoning(first: ReasoningRow, second: ReasoningRow): ReasoningRow {
+    const text = [first.reasoning, second.reasoning].filter(Boolean).join('\n\n')
+    const took = [first, second].flatMap(row => row.reasoningDurationMs ?? [])
+    return {
+        kind: 'reasoning',
+        id: first.id,
+        ...(text === '' ? { reasoningRedacted: true } : { reasoning: text }),
+        ...(first.reasoningTruncated || second.reasoningTruncated
+            ? { reasoningTruncated: true }
+            : {}),
+        ...(took.length === 0 ? {} : { reasoningDurationMs: took.reduce((a, b) => a + b) }),
+    }
+}
+
 export type TranscriptRow =
-    | { readonly entry: EntryView }
     | {
-          readonly kind: 'reasoning'
-          readonly id: string
-          readonly reasoning?: string
-          readonly reasoningRedacted?: boolean
-          readonly reasoningTruncated?: boolean
-          readonly reasoningDurationMs?: number
+          readonly entry: EntryView
+          /** The pages this answer stands on. */
+          readonly pages?: readonly SourcePage[]
       }
+    | ReasoningRow
     | { readonly call: ToolCallView; count: number; status: ToolRowStatus }
     | { readonly kind: 'permission'; readonly id: string; readonly note: PermissionNote }
 
@@ -83,6 +107,10 @@ function statusOfLiveTool(slot: LiveToolView, resultIsError?: boolean): ToolRowS
 export function isDisplayToolName(name: string): boolean {
     return assistantDisplayToolNames.some(candidate => candidate === name)
 }
+
+/** Tools that look in the sources of a project. Once done, the pages under the answer say it. */
+export const looksInSources = (name: string): boolean =>
+    name === 'search_sources' || name === 'read_source'
 
 export interface LiveReasoningRow {
     readonly text: string
@@ -106,7 +134,11 @@ function recoveredCalls(
             const result = results.get(call)
             if (result === undefined) continue
             if (result.isError !== true) succeeded.add(call.name)
-            else if (isForModel(result.text) && succeeded.has(call.name)) recovered.add(call)
+            else if (
+                (isForModel(result.text) || call.name === 'propose_versions') &&
+                succeeded.has(call.name)
+            )
+                recovered.add(call)
         }
     }
     return recovered
@@ -133,10 +165,13 @@ export function assistantTranscriptRows(
         }
     }
     const recovered = recoveredCalls(entries, results)
+    const corrected = new Set([...recovered].map(call => results.get(call)))
     const seenCallIds = new Set<string>()
     const said = new Set<string>()
+    let read: readonly SourcePage[] = []
     const pushTool = (call: ToolCallView, status: ToolRowStatus) => {
         if (isDisplayToolName(call.name)) return
+        if (status === 'done' && looksInSources(call.name)) return
         const last = rows.at(-1)
         if (last && 'call' in last && last.call.name === call.name) {
             last.count++
@@ -147,9 +182,11 @@ export function assistantTranscriptRows(
     }
 
     for (const entry of entries) {
+        if (entry.role === 'user') read = []
+        if (entry.pages !== undefined) read = [...read, ...entry.pages]
         if (entry.role === 'assistant' && !entry.block) {
             if (entry.reasoning || entry.reasoningRedacted) {
-                rows.push({
+                const row: ReasoningRow = {
                     kind: 'reasoning',
                     id: `${entry.id}:reasoning`,
                     ...(entry.reasoning ? { reasoning: entry.reasoning } : {}),
@@ -158,7 +195,12 @@ export function assistantTranscriptRows(
                     ...(entry.reasoningDurationMs !== undefined
                         ? { reasoningDurationMs: entry.reasoningDurationMs }
                         : {}),
-                })
+                }
+                const last = rows.at(-1)
+                // Nothing is shown between two thoughts when it only looked in the sources.
+                if (last && 'kind' in last && last.kind === 'reasoning')
+                    rows[rows.length - 1] = joinReasoning(last, row)
+                else rows.push(row)
             }
             for (const call of entry.toolCalls ?? []) {
                 const result = results.get(call)
@@ -187,9 +229,19 @@ export function assistantTranscriptRows(
             continue
         }
         // The step shows as failed already.
-        if (entry.role === 'tool' && !entry.block && (!entry.isError || isForModel(entry.text)))
+        if (
+            entry.role === 'tool' &&
+            !entry.block &&
+            (!entry.isError || isForModel(entry.text) || corrected.has(entry))
+        )
             continue
-        rows.push({ entry })
+        // What was read counts for the answer, not for the words on the way to it.
+        const pages =
+            entry.role === 'assistant' && (entry.toolCalls ?? []).length === 0
+                ? pagesOfAnswer(entry.text, read)
+                : []
+        if (pages.length > 0) read = []
+        rows.push(pages.length === 0 ? { entry } : { entry, pages })
     }
 
     const uncommittedTools = liveTools.filter(

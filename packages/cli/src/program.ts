@@ -7,6 +7,7 @@ import { registerAssistantConversationCommands } from './assistant-conversation-
 import { registerAssistantMemoryCommands } from './assistant-memory-commands'
 import { registerAutomationCommands } from './automation-commands'
 import { registerBackupCommands } from './backup-commands'
+import { registerBotCommands } from './bot-commands'
 import { registerBrowserCommands } from './browser-commands'
 import { registerChannelOperations } from './channel-operations'
 import { registerCompletionCommands } from './completion'
@@ -28,11 +29,14 @@ import { registerPastPostsCommands } from './past-posts-commands'
 import { registerPersonalNotificationCommands } from './personal-notification-commands'
 import { registerProjectChannelSetCommands } from './project-channel-set-commands'
 import { registerProjectGuidelineCommands } from './project-guideline-commands'
+import { registerProjectMethodCommands } from './project-method-commands'
 import { registerProjectOperations } from './project-operations'
 import { registerProjectSignatureCommands } from './project-signature-commands'
 import { registerProviderSetupCommands } from './provider-setup-commands'
 import { registerPublicationCommands } from './publication-commands'
 import { registerPublicationOperations } from './publication-operations'
+import { registerServiceCommands } from './service-commands'
+import { registerSourceCommands } from './source-commands'
 import { registerWebhookCommands } from './webhook-commands'
 import { registerWebhookOperations } from './webhook-operations'
 import { registerWorkspaceOperations } from './workspace-operations'
@@ -87,6 +91,8 @@ export function createProgram({
     registerAnalyticsCommands(program)
     registerExportCommands(program)
     registerFeedCommands(program)
+    registerSourceCommands(program)
+    registerServiceCommands(program)
     registerDiscoveryCommands(program)
     registerPublicationCommands(program)
     registerInboxCommands(program)
@@ -100,11 +106,13 @@ export function createProgram({
     registerAssistantConversationCommands(program)
     registerDiagnosticsCommands(program)
     registerBackupCommands(program)
+    registerBotCommands(program)
     registerProviderSetupCommands(program)
     registerDoctorCommands(program)
     registerProjectOperations(program)
     registerMarketingCommands(program)
     registerProjectGuidelineCommands(program)
+    registerProjectMethodCommands(program)
     registerProjectChannelSetCommands(program)
     registerProjectSignatureCommands(program)
     registerLinksPageCommands(program)

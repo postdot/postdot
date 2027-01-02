@@ -16,6 +16,8 @@ export interface PushNotificationPlaintext {
     readonly url: string
     readonly severity: 'success' | 'warning' | 'error'
     readonly kind: string
+    /** The face of the bot that speaks. */
+    readonly face?: string
 }
 
 const hkdfInfoLabel = 'PostdotPush1'

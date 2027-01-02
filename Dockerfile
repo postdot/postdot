@@ -134,6 +134,12 @@ RUN bun run --cwd apps/api build:aot && cp apps/api/dist-aot/postdot /out/postdo
 # The renderer of designs runs in a process of its own, beside the server: a folder with its
 # program, its drawing library and Studio's fonts.
 RUN bun run --cwd packages/design-renderer build && cp -R packages/design-renderer/dist /out/renderer
+# The optional project-sources shell worker runs in a short-lived process of its own, so
+# just-bash stays out of the compiled API binary.
+RUN bun run --cwd apps/api build:source-shell && cp -R apps/api/dist-source-shell /out/source-shell
+# The PDF text worker likewise runs in a short-lived process of its own, so a
+# large PDF neither blocks the server nor keeps its memory.
+RUN bun run --cwd apps/api build:pdf-worker && cp -R apps/api/dist-pdf-worker /out/pdf-worker
 # Mobile third-party notices ship with the mobile app, not the server image.
 RUN rm -f licenses/JavaScript-mobile-dependencies.LICENSE
 
@@ -153,6 +159,8 @@ COPY --from=build --chown=bun:bun /out/postdot /usr/local/bin/postdot
 COPY --from=build --chown=bun:bun /out/migrations ./migrations
 COPY --from=build --chown=bun:bun /out/public ./public
 COPY --from=build --chown=bun:bun /out/renderer ./renderer
+COPY --from=build --chown=bun:bun /out/source-shell ./source-shell
+COPY --from=build --chown=bun:bun /out/pdf-worker ./pdf-worker
 COPY --from=build --chown=bun:bun /app/licenses/ ./licenses/
 
 # Emoji, Chinese and Japanese, for the designs drawn on the server.
@@ -173,6 +181,8 @@ ENV DB_FILE_NAME=/data/postdot.sqlite
 ENV POSTDOT_MIGRATIONS_DIR=/app/migrations
 ENV POSTDOT_WEB_ASSETS_DIR=/app/public
 ENV POSTDOT_DESIGN_RENDERER_DIR=/app/renderer
+ENV POSTDOT_SOURCE_SHELL_DIR=/app/source-shell
+ENV POSTDOT_PDF_WORKER_DIR=/app/pdf-worker
 
 USER bun
 

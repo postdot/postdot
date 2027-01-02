@@ -4,6 +4,7 @@ import {
     createManualChannelProfile,
     adaptSourceContentToProfile,
     applySourceContentToTarget,
+    addMediaToTarget,
     convertTargetContentToProfile,
     extractTargetMediaReferences,
     type ChannelProfileDefinition,
@@ -66,6 +67,24 @@ describe('target content', () => {
             media: [],
             language: 'fr',
         })
+    })
+
+    it('adds media to one version and keeps its own words and media', () => {
+        const profile = createManualChannelProfile()
+        const content = { body: 'Its own words', media: [{ assetId: 'own' }] }
+        const added = [{ assetId: 'own' }, { assetId: 'new', accessibilityText: 'A poster' }]
+        const changed = addMediaToTarget(profile, content, added)
+        expect(changed).toEqual({
+            body: 'Its own words',
+            media: [{ assetId: 'own' }, { assetId: 'new', accessibilityText: 'A poster' }],
+        })
+        expect(content.media).toHaveLength(1)
+        expect(addMediaToTarget(profile, changed!, added)).toBeNull()
+        const words = {
+            ...profile,
+            fieldBindings: profile.fieldBindings.filter(item => item.semantic !== 'ordered_media'),
+        }
+        expect(addMediaToTarget(words, { body: 'Words' }, added)).toBeNull()
     })
 
     it('validates target content without changing the caller value', () => {

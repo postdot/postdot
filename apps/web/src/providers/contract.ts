@@ -15,6 +15,7 @@ import type { MediaSelection } from '@/lib/target-media'
 import type { Locale } from '@/paraglide/runtime.js'
 
 import type { ProviderApplicationDefinition } from './application-contract'
+import type { ConnectionFieldWords } from './connection-fields'
 import type { ProviderEditorProfile } from './editor-dialects'
 
 export interface ProviderConnectionProps {
@@ -62,6 +63,8 @@ export interface ProviderDefinition {
     readonly remoteRemovalNote?: () => string
     readonly application?: ProviderApplicationDefinition
     readonly applicationProvider?: ProviderApplicationProvider
+    /** What its connection asks for, where the fields are drawn outside its own dialog. */
+    readonly connectionFields?: Readonly<Record<string, ConnectionFieldWords>>
     readonly loadConnection: () => Promise<{ default: ComponentType<ProviderConnectionProps> }>
     readonly accountLabel: (connection: PublisherConnection) => string
     readonly accountDetails?: (connection: PublisherConnection) => string

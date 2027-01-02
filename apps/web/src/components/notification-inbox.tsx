@@ -25,6 +25,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { useEffect, useId, useRef, useState } from 'react'
 
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
+import { FaceOf } from '@/components/dot-face'
 import { EmptyState } from '@/components/empty-state'
 import { ChannelAvatar } from '@/components/identity-visuals'
 import {
@@ -38,6 +39,7 @@ import {
 } from '@/lib/api'
 import { unwrap } from '@/lib/api-transport'
 import { formatProjectDateTime } from '@/lib/date-time'
+import { useDots, yourBotsLabel } from '@/lib/dots'
 import { useLanguage } from '@/lib/i18n'
 import { formatMessageNumber } from '@/lib/message-number'
 import {
@@ -322,7 +324,15 @@ export function NotificationInbox({ projectId, projects }: NotificationInboxProp
     // The bell follows the visible context. A project page should not show a
     // global count whose items are intentionally hidden until the user opens
     // the instance-wide inbox without a project selected.
+    const dots = useDots(workspace.enabled)
+    // The one on screen is being read.
+    const callingDots = (dots.data?.dots ?? []).filter(
+        dot =>
+            (dot.unread !== null || dot.waitingCards > 0) &&
+            !(workspace.showDot && workspace.dotId === dot.id)
+    )
     const unreadCount =
+        callingDots.length +
         (mentionInbox?.unread ?? 0) +
         (projectId === null ? (inbox?.totalUnreadCount ?? 0) : (inbox?.unreadCount ?? 0))
     // A new arrival earns one soft cue, and a browser alert while hidden.
@@ -474,6 +484,51 @@ export function NotificationInbox({ projectId, projects }: NotificationInboxProp
 
                     {panel === 'inbox' ? (
                         <ScrollArea className="max-h-[min(36rem,calc(100dvh-5rem))]">
+                            {callingDots.length === 0 ? null : (
+                                <ul
+                                    aria-label={yourBotsLabel()}
+                                    className="border-b border-border/60 px-3 py-2">
+                                    {callingDots.map(dot => (
+                                        <li key={dot.id}>
+                                            <button
+                                                type="button"
+                                                className="flex w-full items-start gap-2.5 rounded-md p-2 text-start text-sm hover:bg-surface-hover"
+                                                onClick={() => {
+                                                    setOpen(false)
+                                                    void navigate({
+                                                        to: '/dashboard/bots/$dotId',
+                                                        params: { dotId: dot.id },
+                                                        search:
+                                                            dot.unread === null
+                                                                ? {}
+                                                                : { line: dot.unread.lineId },
+                                                    })
+                                                }}>
+                                                <FaceOf dot={dot} className="mt-0.5" />
+                                                <span className="min-w-0">
+                                                    <span className="block font-medium">
+                                                        {dot.unread !== null &&
+                                                        dot.unread.text !== ''
+                                                            ? m.dot_bell_wrote_label({
+                                                                  name: dot.name,
+                                                              })
+                                                            : m.dot_bell_waits_label({
+                                                                  name: dot.name,
+                                                              })}
+                                                    </span>
+                                                    {dot.unread === null ? null : (
+                                                        <span
+                                                            dir="auto"
+                                                            className="line-clamp-2 text-muted-foreground">
+                                                            {dot.unread.text}
+                                                        </span>
+                                                    )}
+                                                </span>
+                                            </button>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
                             {mentionInbox?.notices.length ? (
                                 <section
                                     aria-label={m.shared_mentions()}
@@ -513,7 +568,9 @@ export function NotificationInbox({ projectId, projects }: NotificationInboxProp
                             ) : null}
                             {loading && inbox === undefined ? (
                                 <NotificationLoadingState />
-                            ) : notifications.length === 0 && !mentionInbox?.notices.length ? (
+                            ) : notifications.length === 0 &&
+                              callingDots.length === 0 &&
+                              !mentionInbox?.notices.length ? (
                                 <EmptyState
                                     className="py-10"
                                     description={null}

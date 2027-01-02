@@ -29,6 +29,13 @@ export const ghostProvider = {
     profileLabel: () => m.channel_ghost_profile(),
     authoring: { preserveEmptyHeadline: true },
     editor: 'article',
+    connectionFields: {
+        siteUrl: { label: m.provider_ghost_site_url, help: m.provider_ghost_site_url_help },
+        adminApiKey: {
+            label: m.provider_ghost_admin_api_key,
+            help: m.provider_ghost_admin_api_key_help,
+        },
+    },
     loadConnection: () => import('./connection'),
     accountLabel: connection =>
         m.publisher_account({

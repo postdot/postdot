@@ -7,6 +7,23 @@
  * instead of quietly missing a tool. Delete an entry when the operation joins the catalog.
  */
 export const mcpExcludedOperationIds: Readonly<Record<string, string>> = {
+    saveGoogleDriveSettings:
+        'Only an administrator enters the Google client secret outside a conversation.',
+    startGoogleDriveAuthorization: 'The editor opens Google Picker in their own session.',
+    finishGoogleDriveAuthorization: 'Google returns to the connecting browser.',
+    listGoogleDriveFiles: 'Only the connecting person sees unshared selections.',
+    addGoogleDriveSource: 'Only the connecting person may share a file.',
+    connectSlackToken: 'A signed-in editor enters a private bot token.',
+    connectNotionToken: 'A signed-in person enters a private integration secret.',
+    startNotionAuthorization: 'A signed-in person authorizes their own workspace.',
+    finishNotionAuthorization: 'Notion returns the person to their original browser session.',
+    searchNotionPages: 'Only the connecting person may browse unshared pages.',
+    addNotionSource: 'Only the connecting person may choose a page to share.',
+    listGitHubConnections: 'Compatibility alias for listProjectServices.',
+    connectGitHubToken:
+        'Only a signed-in person may provide a token. It must never enter a tool call.',
+    startGitHubDevice: 'Only a signed-in person may see a device code.',
+    pollGitHubDevice: 'Only the signed-in person who started the flow can finish or cancel it.',
     checkBackup:
         'session-only: checking a backup is the first step of a restore, which a signed-in person decides in Studio.',
     forgetBackupCheck: 'session-only: it ends the restore a signed-in person prepared in Studio.',

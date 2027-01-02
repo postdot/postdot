@@ -2,6 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto'
 
 import { createAuditEventWriter } from './acting-through'
 import type { DatabaseHandle } from './client'
+import { dotOfBrowserSession } from './dot-store'
 import type { SecretCipher } from './encrypted-secret-crypto'
 
 export interface ProjectBrowserSessionKey {
@@ -269,9 +270,10 @@ export function createProjectBrowserSessionsStore(
     ): Promise<{ readonly session: ProjectBrowserSessionKey; readonly created: boolean }> {
         const existing = await read(projectId, name)
         if (existing !== null) return { session: existing, created: false }
-        if (name !== 'default') {
+        // Each dot brings its own, and there are few of them: they leave the room of the project.
+        if (name !== 'default' && dotOfBrowserSession(name) === null) {
             const named = (await listStatement.all(projectId)).filter(
-                session => session.name !== 'default'
+                session => session.name !== 'default' && dotOfBrowserSession(session.name) === null
             ).length
             if (named >= maxNamedBrowserSessionsPerProject) {
                 throw new ProjectBrowserSessionLimitError()
@@ -298,9 +300,23 @@ export function createProjectBrowserSessionsStore(
         return { session: createdSession, created: createdSession.archiveId === archiveId }
     }
 
+    const ofBotsStatement = sql.statement<
+        { readonly projectId: string; readonly name: string },
+        []
+    >(
+        `select project_id as "projectId", name from project_browser_sessions
+         where name like 'bot-%' order by project_id, name`
+    )
+
     return {
         read,
         ensure,
+        /** The sessions of the bots, in every project. */
+        async ofBots() {
+            return (await ofBotsStatement.all()).filter(
+                ({ name }) => dotOfBrowserSession(name) !== null
+            )
+        },
         async getOrCreate(projectId: string, name: string): Promise<ProjectBrowserSessionKey> {
             return (await ensure(projectId, name)).session
         },
