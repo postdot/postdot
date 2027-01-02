@@ -1,9 +1,5 @@
 import type { ProjectAnalytics } from './api'
-import {
-    deliveryCoverageIncomplete,
-    deliveryDays,
-    previousDeliveryRange,
-} from './delivery-analytics'
+import { deliveryDays, previousDeliveryRange } from './delivery-analytics'
 import { createDateTimeFormatter } from './format'
 import {
     performancePeriod,
@@ -57,28 +53,11 @@ export function periodDays(
     return deliveryDays(report)
 }
 
-export function periodRangeFor(report: Pick<ProjectAnalytics, 'range'>): {
-    from: number
-    to: number
-} {
-    return report.range
-}
-
 export function previousRange(report: Pick<ProjectAnalytics, 'range'>): {
     from: number
     to: number
 } {
     return previousDeliveryRange(report.range)
-}
-
-export function comparisonIsHonest(
-    report: Pick<ProjectAnalytics, 'coverage'>,
-    previous: Pick<ProjectAnalytics, 'coverage'>
-): boolean {
-    return (
-        !deliveryCoverageIncomplete(report.coverage) &&
-        !deliveryCoverageIncomplete(previous.coverage)
-    )
 }
 
 /** `YYYY-MM-DD` shifted by whole civil days, without a timezone: a calendar operation. */
@@ -473,23 +452,6 @@ export function seriesColors(channelIds: readonly string[]): Map<string, string>
     return colors
 }
 
-export function dayKeyAt(timestamp: number, timeZone: string): string {
-    return new Intl.DateTimeFormat('en-CA', {
-        timeZone,
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-    }).format(new Date(timestamp))
-}
-
-export function rangeDayKeys(from: number, to: number, timeZone: string): string[] {
-    const first = dayKeyAt(from, timeZone)
-    const last = dayKeyAt(Math.max(from, to - 1), timeZone)
-    const keys: string[] = []
-    for (let day = first; day <= last; day = shiftDayKey(day, 1)) keys.push(day)
-    return keys
-}
-
 /**
  * A civil day or week start written the way the locale writes a date. Reading the key at
  * noon UTC keeps the calendar date stable for every zone the app supports.
@@ -509,10 +471,6 @@ export function weekdayNames(locale: string): string[] {
     return Array.from({ length: 7 }, (_, index) =>
         formatter.format(new Date(Date.UTC(2024, 0, 1 + index)))
     )
-}
-
-export function weekLabelKey(date: string): number {
-    return new Date(`${date}T12:00:00Z`).getTime()
 }
 
 export function dayCount(days: PerformancePeriod): number {

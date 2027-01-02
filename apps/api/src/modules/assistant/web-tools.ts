@@ -90,10 +90,6 @@ export function createWebUsage(): WebUsage {
 
 export const webSearchToolName = 'web_search'
 export const webFetchToolName = 'web_fetch'
-export const assistantWebToolNames: ReadonlySet<string> = new Set([
-    webSearchToolName,
-    webFetchToolName,
-])
 
 export const assistantWebToolDeclarations = [
     {

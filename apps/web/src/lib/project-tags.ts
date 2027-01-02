@@ -55,21 +55,6 @@ export function removeProjectTag(tags: readonly ProjectTag[], tagId: string): Pr
     return tags.filter(tag => tag.id !== tagId)
 }
 
-export function synchronizeProjectTag(tags: readonly ProjectTag[], tag: ProjectTag): ProjectTag[] {
-    return tag.state === 'active' ? upsertProjectTag(tags, tag) : removeProjectTag(tags, tag.id)
-}
-
-export function mergeProjectTags(
-    catalog: readonly ProjectTag[],
-    retained: readonly ProjectTag[]
-): ProjectTag[] {
-    const byId = new Map(catalog.map(tag => [tag.id, tag]))
-    for (const tag of retained) {
-        if (!byId.has(tag.id)) byId.set(tag.id, tag)
-    }
-    return sortProjectTags([...byId.values()])
-}
-
 export function formatProjectTagMutationError(error: unknown): string {
     if (!(error instanceof ApiError)) return m.project_tags_error_network()
     if (error.code === 'write_conflict') return m.project_tags_error_duplicate()

@@ -109,12 +109,6 @@ export function loginPath(continuation: string | undefined): string {
         : `/login?${new URLSearchParams({ continue: continuation }).toString()}`
 }
 
-/** Leaves a page whose session ended for sign-in, keeping it out of the back history. */
-export function goToLogin(continuation: string | undefined): void {
-    if (typeof window === 'undefined') return
-    window.location.replace(loginPath(continuation))
-}
-
 /**
  * The sign-in navigation a protected loader takes. A loader that fails its page instead
  * leaves the person on an error whose retry answer never changes.
