@@ -1604,7 +1604,7 @@ it('offers the shared Assistant conversation tools within a key ceiling and its 
             name: 'list_shared_assistant_conversations',
             arguments: {},
         })
-        expect(JSON.parse(textOf(listed))).toEqual({ conversations: [] })
+        expect(JSON.parse(textOf(listed))).toEqual({ conversations: [], nextCursor: null })
         for (const partial of [{ conversationId: 'one' }, { position: 1 }]) {
             const refused = await reader.client.callTool({
                 name: 'read_shared_assistant_mentions',
