@@ -541,7 +541,6 @@ function ProjectRealtimeBridge({
         // Access given back restarts the stream: what was refused must be read again.
         let connectedBefore = restart > 0
         let wasDisconnected = false
-        let sawInitialStatus = false
         let errorRecheckPending = false
         const refresh = createRealtimeRefreshQueue(
             async (key, { full, includePublicationEditors }) => {
@@ -702,13 +701,6 @@ function ProjectRealtimeBridge({
                 }
             },
             status => {
-                if (!sawInitialStatus) {
-                    sawInitialStatus = true
-                    if (status === 'disconnected') {
-                        wasDisconnected = true
-                        return
-                    }
-                }
                 if (status === 'disconnected') {
                     wasDisconnected = true
                     return
