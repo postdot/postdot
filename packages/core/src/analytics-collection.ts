@@ -28,11 +28,6 @@ export interface AnalyticsCollectionSettings {
     readonly stepsHours: readonly number[]
 }
 
-export const defaultAnalyticsCollectionSettings: AnalyticsCollectionSettings = {
-    enabled: true,
-    stepsHours: defaultAnalyticsCollectionStepsHours,
-}
-
 /** Keeps a saved ladder usable: whole hours, ascending, inside the allowed range. */
 export function normalizeAnalyticsCollectionStepsHours(
     steps: readonly number[]

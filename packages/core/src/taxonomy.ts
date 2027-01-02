@@ -1,10 +1,5 @@
-import {
-    DomainInvariantError,
-    requireNonBlank,
-    requireSameProject,
-    requireTimestamp,
-} from './invariants'
-import type { Actor, Project, Publication, Timestamp } from './model'
+import { DomainInvariantError, requireNonBlank, requireTimestamp } from './invariants'
+import type { Project, Timestamp } from './model'
 
 export const taxonomyStates = ['active', 'archived'] as const
 export const taxonomyLabelMaximumLength = 120
@@ -127,14 +122,4 @@ export function createProjectTag(input: {
         // A new tag carries no post until someone assigns it.
         postCount: 0,
     }
-}
-
-export function requireProjectPublication(project: Project, publication: Publication): Publication {
-    requireSameProject(project.id, publication.projectId, 'publication')
-    return publication
-}
-
-export function requireProjectActor(project: Project, actor: Actor): Actor {
-    requireSameProject(project.id, actor.projectId, 'actor')
-    return actor
 }

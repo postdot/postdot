@@ -23,9 +23,6 @@ export const csvImportTargetFields = [
 
 export type CsvImportTargetField = (typeof csvImportTargetFields)[number]
 
-/** Fields the existing `validateCsvImport` reads directly. */
-export const canonicalCsvImportFields = ['text', 'channels', 'scheduled_at', 'title'] as const
-
 export interface CsvColumnMapping {
     readonly text: string | null
     readonly scheduledAt: string | null
@@ -34,16 +31,6 @@ export interface CsvColumnMapping {
     readonly mediaUrl: string | null
     readonly link: string | null
     readonly tags: string | null
-}
-
-export const emptyCsvColumnMapping: CsvColumnMapping = {
-    text: null,
-    scheduledAt: null,
-    title: null,
-    channels: null,
-    mediaUrl: null,
-    link: null,
-    tags: null,
 }
 
 export const csvDateFormats = ['iso', 'us', 'eu'] as const
