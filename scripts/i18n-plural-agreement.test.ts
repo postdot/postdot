@@ -1,3 +1,4 @@
+// cspell:ignore kanały zmienione kanałów zmienionych Importowano tagi tagów podpisy podpisów
 import { describe, expect, test } from 'bun:test'
 
 import arCatalog from '../apps/web/messages/ar.json'
