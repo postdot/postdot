@@ -54,6 +54,7 @@ import {
     useMemo,
     useRef,
     useState,
+    type ReactElement,
     type ReactNode,
 } from 'react'
 
@@ -217,74 +218,6 @@ export function QueueAgenda({
     // render below): a cold chunk swaps rows instantly, and the switch
     // remounts the rows once so none is born mid-exit when the features land.
     const featuresReady = useMotionFeaturesReady()
-    // The ready flip swaps the rows' parent for AnimatePresence (see the list
-    // render), which remounts every row once. A keyboard user already
-    // tabbing through the rows would lose focus to <body> in that remount, so
-    // remember where focus was inside the list and put it back on the
-    // matching control when the flip lands. Focus that moved outside the
-    // list in the meantime is never overridden.
-    const agendaRef = useRef<HTMLDivElement>(null)
-    const focusableControl = 'a[href], button, input, select, textarea, [tabindex]'
-    const restoreFocusRef = useRef<{
-        readonly rowKey: string
-        readonly label: string | null
-        readonly tagName: string
-        readonly index: number
-    } | null>(null)
-    useEffect(() => {
-        if (featuresReady) return
-        const container = agendaRef.current
-        if (container === null) return
-        const capture = (event: FocusEvent) => {
-            const target = event.target
-            if (!(target instanceof HTMLElement) || !container.contains(target)) return
-            const row = target.closest('[data-queue-row-key]')
-            const rowKey = row?.getAttribute('data-queue-row-key')
-            restoreFocusRef.current =
-                row == null || rowKey == null
-                    ? null
-                    : {
-                          rowKey,
-                          label: target.getAttribute('aria-label'),
-                          tagName: target.tagName,
-                          index: Array.from(row.querySelectorAll(focusableControl)).indexOf(target),
-                      }
-        }
-        const release = (event: FocusEvent) => {
-            // Only a real move to another element outside the list clears the
-            // saved focus. The ready-flip remount also fires focusout (target
-            // still connected, relatedTarget null, focus falling to <body>);
-            // that loss is what the restore below repairs, and a blur to
-            // <body> makes no focus claim worth overriding it for.
-            const next = event.relatedTarget
-            if (next instanceof Node && next.isConnected && !container.contains(next)) {
-                restoreFocusRef.current = null
-            }
-        }
-        container.addEventListener('focusin', capture)
-        container.addEventListener('focusout', release)
-        return () => {
-            container.removeEventListener('focusin', capture)
-            container.removeEventListener('focusout', release)
-        }
-    }, [featuresReady, focusableControl])
-    useEffect(() => {
-        if (!featuresReady) return
-        const saved = restoreFocusRef.current
-        restoreFocusRef.current = null
-        const active = document.activeElement
-        if (saved === null || (active !== null && active !== document.body)) return
-        const container = agendaRef.current
-        if (container === null) return
-        const row = Array.from(container.querySelectorAll('[data-queue-row-key]')).find(
-            element => element.getAttribute('data-queue-row-key') === saved.rowKey
-        )
-        const target = row?.querySelectorAll<HTMLElement>(focusableControl)[saved.index]
-        // The row may have disappeared or changed while the chunk was loading.
-        // Leave focus alone if the same control is gone.
-        if (target?.tagName === saved.tagName && target.getAttribute('aria-label') === saved.label)
-            target.focus()
-    }, [featuresReady, focusableControl])
     const sections = useMemo(
         () =>
             agendaSections(
@@ -310,6 +243,73 @@ export function QueueAgenda({
             channelsById,
         ]
     )
+    const totalRows = sections.reduce((sum, section) => sum + section.items.length, 0)
+    // Per-row layout projection and AnimatePresence popLayout call
+    // getBoundingClientRect() on every mounted row, defeating content-visibility
+    // and freezing the main thread at 1,000+ loaded rows. Keep row animations on
+    // standard-sized lists and render plain <li> rows past the cap so every row
+    // stays mounted (PR #474: find-in-page, Tab order, and focus survival).
+    const animateRows = featuresReady && totalRows <= ANIMATED_ROW_LIMIT
+    // Swapping between plain <li> and AnimatePresence/motion.li remounts the
+    // rows once. Preserve keyboard focus on the matching control across either
+    // transition (domMax arrival or crossing ANIMATED_ROW_LIMIT).
+    const agendaRef = useRef<HTMLDivElement>(null)
+    const focusableControl = 'a[href], button, input, select, textarea, [tabindex]'
+    const restoreFocusRef = useRef<{
+        readonly rowKey: string
+        readonly label: string | null
+        readonly tagName: string
+        readonly index: number
+    } | null>(null)
+    const prevAnimateRowsRef = useRef(animateRows)
+    useEffect(() => {
+        const container = agendaRef.current
+        if (container === null) return
+        const capture = (event: FocusEvent) => {
+            const target = event.target
+            if (!(target instanceof HTMLElement) || !container.contains(target)) return
+            const row = target.closest('[data-queue-row-key]')
+            const rowKey = row?.getAttribute('data-queue-row-key')
+            restoreFocusRef.current =
+                row == null || rowKey == null
+                    ? null
+                    : {
+                          rowKey,
+                          label: target.getAttribute('aria-label'),
+                          tagName: target.tagName,
+                          index: Array.from(row.querySelectorAll(focusableControl)).indexOf(target),
+                      }
+        }
+        const release = (event: FocusEvent) => {
+            const next = event.relatedTarget
+            if (next instanceof Node && next.isConnected && !container.contains(next)) {
+                restoreFocusRef.current = null
+            }
+        }
+        container.addEventListener('focusin', capture)
+        container.addEventListener('focusout', release)
+        return () => {
+            container.removeEventListener('focusin', capture)
+            container.removeEventListener('focusout', release)
+        }
+    }, [focusableControl])
+    useEffect(() => {
+        const flipped = prevAnimateRowsRef.current !== animateRows
+        prevAnimateRowsRef.current = animateRows
+        if (!flipped) return
+        const saved = restoreFocusRef.current
+        restoreFocusRef.current = null
+        const active = document.activeElement
+        if (saved === null || (active !== null && active !== document.body)) return
+        const container = agendaRef.current
+        if (container === null) return
+        const row = Array.from(container.querySelectorAll('[data-queue-row-key]')).find(
+            element => element.getAttribute('data-queue-row-key') === saved.rowKey
+        )
+        const target = row?.querySelectorAll<HTMLElement>(focusableControl)[saved.index]
+        if (target?.tagName === saved.tagName && target.getAttribute('aria-label') === saved.label)
+            target.focus()
+    }, [animateRows, focusableControl])
     const selecting = selectedPublicationIds.size > 0
     // Every row stays mounted: off-screen rows skip layout and paint through
     // content-visibility (see AgendaRow), so find-in-page, screen-reader list
@@ -317,6 +317,7 @@ export function QueueAgenda({
     const renderItem = (section: (typeof sections)[number], item: AgendaItem) => (
         <AgendaRow
             key={item.key}
+            animated={animateRows}
             actions={actions}
             channelsById={channelsById}
             error={error}
@@ -387,7 +388,7 @@ export function QueueAgenda({
                                     instantly (the M6 chip rule), and the switch remounts
                                     the rows once, so no row is ever born mid-exit when the
                                     features land (motion 12.x upstream #4049). */}
-                                {featuresReady ? (
+                                {animateRows ? (
                                     <AnimatePresence initial={false} mode="popLayout">
                                         {section.items.map(item => renderItem(section, item))}
                                     </AnimatePresence>
@@ -400,6 +401,33 @@ export function QueueAgenda({
                 </div>
             </TooltipProvider>
         </MotionLazy>
+    )
+}
+
+const ANIMATED_ROW_LIMIT = 60
+
+/**
+ * Mounts a Base UI Tooltip only once a row control is hovered or focused.
+ * Every row stays mounted in the DOM (PR #474: find-in-page, Tab order, focus
+ * survival), while avoiding ~3,500 idle floating-ui tooltip subtrees at 1,000+
+ * loaded rows.
+ */
+function DeferredTooltip({
+    disabled,
+    trigger,
+    content,
+    children,
+}: {
+    readonly disabled?: boolean
+    readonly trigger: ReactElement<Record<string, unknown>>
+    readonly content: ReactNode
+    readonly children?: ReactNode
+}) {
+    return (
+        <Tooltip disabled={disabled}>
+            <TooltipTrigger render={trigger}>{children}</TooltipTrigger>
+            <TooltipContent>{content}</TooltipContent>
+        </Tooltip>
     )
 }
 
@@ -491,6 +519,7 @@ function leadingWork(
 }
 
 type AgendaRowProps = {
+    readonly animated: boolean
     readonly actions: QueueAgendaActions
     readonly browserSignedOutPublicationIds?: ReadonlySet<string>
     readonly channelsById: ReadonlyMap<string, ChannelIdentity>
@@ -521,6 +550,7 @@ type AgendaRowProps = {
  */
 function agendaRowPropsEqual(previous: AgendaRowProps, next: AgendaRowProps): boolean {
     if (
+        previous.animated !== next.animated ||
         previous.actions !== next.actions ||
         previous.channelsById !== next.channelsById ||
         previous.error !== next.error ||
@@ -585,6 +615,7 @@ export function queueRowMotion(reduce: boolean) {
 const AgendaRow = memo(
     forwardRef<HTMLLIElement, AgendaRowProps>(function AgendaRow(
         {
+            animated,
             actions,
             browserSignedOutPublicationIds,
             channelsById,
@@ -604,31 +635,11 @@ const AgendaRow = memo(
         }: AgendaRowProps,
         ref
     ) {
-        const { reduce } = useMotionPrefs()
-        const rowMotion = queueRowMotion(reduce)
-        // M2 exit surface: the moment a row's exit starts it leaves every
-        // query and interaction surface, so the row gliding up beneath is
-        // clickable as soon as it is visible (the M6 chip rule). Presence is
-        // read here with useIsPresent: the subscribing usePresence registers
-        // with AnimatePresence and, never calling safeToRemove, would hold
-        // the exiting row mounted after its exit animation finished.
-        const isPresent = useIsPresent()
-        // Exit stall safety net: motion 12.x can leave an exiting row mounted
-        // forever when its exit never completes (upstream #4049 and friends,
-        // fixed only in 15.x). If the row is still mounted this long after its
-        // exit started, the exit stalled: render nothing so the motion
-        // consumers unmount, unregister, and AnimatePresence evicts the row.
-        // Logged outside production so the net cannot hide a real bug.
-        const stalled = useExitWatchdog(
-            isPresent,
-            rowMotion.exit.transition.duration * 1000 + EXIT_STALL_MARGIN_MS,
-            item.key
-        )
-        if (stalled) return null
         if (item.composerDraft !== undefined) {
             return (
                 <ComposerDraftRow
                     ref={ref}
+                    animated={animated}
                     actions={actions}
                     channelsById={channelsById}
                     composerDraft={item.composerDraft}
@@ -679,36 +690,23 @@ const AgendaRow = memo(
                   } as const)
         const asksForPerson =
             work !== null || (rowState !== null && attentionRowStates.has(rowState))
-        return (
-            <motion.li
-                ref={ref}
-                layout
-                {...exitSurfaceProps(isPresent)}
-                data-publication-selection-card="true"
-                data-publication-selection-active={selected || undefined}
-                data-queue-post-group={view === 'posts' ? item.postId : undefined}
-                data-queue-row={view === 'posts' ? 'post' : 'channel'}
-                data-queue-row-key={item.key}
-                data-queue-row-state={rowState ?? undefined}
-                initial={rowMotion.initial}
-                animate={rowMotion.animate}
-                exit={rowMotion.exit}
-                transition={rowMotion.transition}
-                className={cn(
-                    // Audit Q2: one line on a page and two on a phone, each opening the item.
-                    // The excerpt moved into the title's tooltip, so the list shows about twice
-                    // the work per screen instead of repeating a sentence per row.
-                    // Rows stay mounted; off-screen rows skip layout/paint via
-                    // content-visibility with the per-breakpoint intrinsic size.
-                    'group/row relative grid min-h-11 min-w-0 items-center gap-x-2 gap-y-1 rounded-md px-2 py-1 transition-colors hover:bg-surface-hover [content-visibility:auto] [contain-intrinsic-size:auto_56px] page-lg:[contain-intrinsic-size:auto_44px]',
-                    'grid-cols-[auto_minmax(0,1fr)_auto_auto] [grid-template-areas:"check_main_chip_menu""check_meta_meta_work"]',
-                    // On a phone the state and the action would leave the title a few letters:
-                    // they take a line of their own under it.
-                    asksForPerson &&
-                        'max-page-sm:grid-cols-[auto_minmax(0,1fr)_auto_2rem] max-page-sm:[grid-template-areas:"check_main_main_menu""check_meta_meta_meta""check_chip_work_work"]',
-                    'page-lg:flex page-lg:items-center page-lg:gap-x-3',
-                    selected && 'bg-primary/[0.07]'
-                )}>
+        const rowClassName = cn(
+            // Audit Q2: one line on a page and two on a phone, each opening the item.
+            // The excerpt moved into the title's tooltip, so the list shows about twice
+            // the work per screen instead of repeating a sentence per row.
+            // Rows stay mounted; off-screen rows skip layout/paint via
+            // content-visibility with the per-breakpoint intrinsic size.
+            'group/row relative grid min-h-11 min-w-0 items-center gap-x-2 gap-y-1 rounded-md px-2 py-1 transition-colors hover:bg-surface-hover [content-visibility:auto] [contain-intrinsic-size:auto_56px] page-lg:[contain-intrinsic-size:auto_44px]',
+            'grid-cols-[auto_minmax(0,1fr)_auto_auto] [grid-template-areas:"check_main_chip_menu""check_meta_meta_work"]',
+            // On a phone the state and the action would leave the title a few letters:
+            // they take a line of their own under it.
+            asksForPerson &&
+                'max-page-sm:grid-cols-[auto_minmax(0,1fr)_auto_2rem] max-page-sm:[grid-template-areas:"check_main_main_menu""check_meta_meta_meta""check_chip_work_work"]',
+            'page-lg:flex page-lg:items-center page-lg:gap-x-3',
+            selected && 'bg-primary/[0.07]'
+        )
+        const rowContent = (
+            <>
                 <div className="relative z-10 [grid-area:check]">
                     {onToggleSelection ? (
                         <SelectionCheckbox
@@ -730,34 +728,31 @@ const AgendaRow = memo(
                 {/* On a phone the time, the cover and the channel marks share the second line;
                 a page flattens them into the row's own line. */}
                 <div className="flex min-w-0 items-center gap-2 [grid-area:meta] page-lg:contents">
-                    <Tooltip disabled={!time}>
-                        <TooltipTrigger
-                            render={
-                                <span
-                                    className={cn(
-                                        // The title link stretches an overlay across the row, so
-                                        // the time lifts above it to keep its own tooltip.
-                                        'relative z-10 flex min-w-0 shrink-0 flex-col leading-tight text-xs tabular-nums text-muted-foreground page-lg:w-[11.5rem] page-lg:text-sm',
-                                        item.attention && 'text-state-attention'
-                                    )}
-                                />
-                            }>
-                            <span className="truncate">{time}</span>
-                            {/* RC-080: a planned row says so under its time, in the same muted
-                            step as the zone, so it never reads as a confirmed scheduled row
-                            (which keeps no word at all, QA1B-1). */}
-                            {rowState === 'planned' ? (
-                                <span
-                                    className="truncate text-[11px] text-muted-foreground page-lg:text-xs"
-                                    data-queue-row-planned-state="true">
-                                    {publicationStateLabel('planned')}
-                                </span>
-                            ) : null}
-                        </TooltipTrigger>
-                        <TooltipContent>
-                            {timeParts.zone ? `${time}, ${timeParts.zone}` : time}
-                        </TooltipContent>
-                    </Tooltip>
+                    <DeferredTooltip
+                        disabled={!time}
+                        trigger={
+                            <span
+                                className={cn(
+                                    // The title link stretches an overlay across the row, so
+                                    // the time lifts above it to keep its own tooltip.
+                                    'relative z-10 flex min-w-0 shrink-0 flex-col leading-tight text-xs tabular-nums text-muted-foreground page-lg:w-[11.5rem] page-lg:text-sm',
+                                    item.attention && 'text-state-attention'
+                                )}
+                            />
+                        }
+                        content={timeParts.zone ? `${time}, ${timeParts.zone}` : time}>
+                        <span className="truncate">{time}</span>
+                        {/* RC-080: a planned row says so under its time, in the same muted
+                        step as the zone, so it never reads as a confirmed scheduled row
+                        (which keeps no word at all, QA1B-1). */}
+                        {rowState === 'planned' ? (
+                            <span
+                                className="truncate text-[11px] text-muted-foreground page-lg:text-xs"
+                                data-queue-row-planned-state="true">
+                                {publicationStateLabel('planned')}
+                            </span>
+                        ) : null}
+                    </DeferredTooltip>
                     {/* A page gives the cover a fixed slot, empty when the post has no media,
                     so the title column starts at one x on every row (QA batch C follow-up). */}
                     <div
@@ -785,25 +780,27 @@ const AgendaRow = memo(
                 </div>
                 {/* The title is what a person looks for: the state and the action give way first. */}
                 <div className="flex min-w-0 items-baseline gap-2 [grid-area:main] page-lg:min-w-48 page-lg:flex-1">
-                    <Tooltip>
-                        <TooltipTrigger
-                            render={
-                                <Link
-                                    {...linkProps}
-                                    data-queue-row-link
-                                    dir="auto"
-                                    className="block min-w-0 truncate text-sm font-medium outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring/50"
-                                />
-                            }>
-                            {title}
-                        </TooltipTrigger>
-                        <TooltipContent>
-                            <span className="block">{title}</span>
-                            {excerpt ? (
-                                <span className="mt-1 block max-w-80 opacity-80">{excerpt}</span>
-                            ) : null}
-                        </TooltipContent>
-                    </Tooltip>
+                    <DeferredTooltip
+                        trigger={
+                            <Link
+                                {...linkProps}
+                                data-queue-row-link
+                                dir="auto"
+                                className="block min-w-0 truncate text-sm font-medium outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring/50"
+                            />
+                        }
+                        content={
+                            <>
+                                <span className="block">{title}</span>
+                                {excerpt ? (
+                                    <span className="mt-1 block max-w-80 opacity-80">
+                                        {excerpt}
+                                    </span>
+                                ) : null}
+                            </>
+                        }>
+                        {title}
+                    </DeferredTooltip>
                     {/* DESIGN.md queue row: time, title, an excerpt, a thumbnail and the channels.
                     A page has the width for the excerpt beside the title (QA1A-11); a phone
                     keeps it in the title's tooltip, where the row has two lines. */}
@@ -970,11 +967,81 @@ const AgendaRow = memo(
                         view={view}
                     />
                 </div>
-            </motion.li>
+            </>
+        )
+        const rowDataProps = {
+            'data-publication-selection-card': 'true' as const,
+            'data-publication-selection-active': selected || undefined,
+            'data-queue-post-group': view === 'posts' ? item.postId : undefined,
+            'data-queue-row': (view === 'posts' ? 'post' : 'channel') as 'post' | 'channel',
+            'data-queue-row-key': item.key,
+            'data-queue-row-state': rowState ?? undefined,
+        }
+        if (!animated) {
+            return (
+                <li ref={ref} {...rowDataProps} className={rowClassName}>
+                    {rowContent}
+                </li>
+            )
+        }
+        return (
+            <AnimatedAgendaRowItem
+                ref={ref}
+                rowKey={item.key}
+                className={rowClassName}
+                dataProps={rowDataProps}>
+                {rowContent}
+            </AnimatedAgendaRowItem>
         )
     }),
     agendaRowPropsEqual
 )
+
+const AnimatedAgendaRowItem = forwardRef<
+    HTMLLIElement,
+    {
+        readonly rowKey: string
+        readonly className: string
+        readonly dataProps: Record<string, string | boolean | undefined>
+        readonly children: ReactNode
+    }
+>(function AnimatedAgendaRowItem({ rowKey, className, dataProps, children }, ref) {
+    const { reduce } = useMotionPrefs()
+    const rowMotion = queueRowMotion(reduce)
+    // M2 exit surface: the moment a row's exit starts it leaves every
+    // query and interaction surface, so the row gliding up beneath is
+    // clickable as soon as it is visible (the M6 chip rule). Presence is
+    // read here with useIsPresent: the subscribing usePresence registers
+    // with AnimatePresence and, never calling safeToRemove, would hold
+    // the exiting row mounted after its exit animation finished.
+    const isPresent = useIsPresent()
+    // Exit stall safety net: motion 12.x can leave an exiting row mounted
+    // forever when its exit never completes (upstream #4049 and friends,
+    // fixed only in 15.x). If the row is still mounted this long after its
+    // exit started, the exit stalled: render nothing so the motion
+    // consumers unmount, unregister, and AnimatePresence evicts the row.
+    // Logged outside production so the net cannot hide a real bug.
+    const stalled = useExitWatchdog(
+        isPresent,
+        rowMotion.exit.transition.duration * 1000 + EXIT_STALL_MARGIN_MS,
+        rowKey
+    )
+    if (stalled) return null
+    return (
+        <motion.li
+            ref={ref}
+            layout
+            {...exitSurfaceProps(isPresent)}
+            {...dataProps}
+            initial={rowMotion.initial}
+            animate={rowMotion.animate}
+            exit={rowMotion.exit}
+            transition={rowMotion.transition}
+            className={className}>
+            {children}
+        </motion.li>
+    )
+})
 
 /**
  * The author's unfinished composer draft (PUB-10): one row like any draft, opening the
@@ -985,6 +1052,7 @@ const AgendaRow = memo(
 const ComposerDraftRow = forwardRef<
     HTMLLIElement,
     {
+        readonly animated: boolean
         readonly actions: QueueAgendaActions
         readonly channelsById: ReadonlyMap<string, ChannelIdentity>
         readonly composerDraft: NonNullable<AgendaItem['composerDraft']>
@@ -997,6 +1065,7 @@ const ComposerDraftRow = forwardRef<
     }
 >(function ComposerDraftRow(
     {
+        animated,
         actions,
         channelsById,
         composerDraft,
@@ -1009,30 +1078,22 @@ const ComposerDraftRow = forwardRef<
     },
     ref
 ) {
-    const { reduce } = useMotionPrefs()
-    const rowMotion = queueRowMotion(reduce)
-    const isPresent = useIsPresent()
     const title = composerDraft.title
     const channels = composerDraft.channelIds
         .map(channelId => channelsById.get(channelId))
         .filter(channel => channel !== undefined)
-    return (
-        <motion.li
-            ref={ref}
-            layout
-            {...exitSurfaceProps(isPresent)}
-            initial={rowMotion.initial}
-            animate={rowMotion.animate}
-            exit={rowMotion.exit}
-            transition={rowMotion.transition}
-            data-queue-row="composer-draft"
-            data-publication-selection-active={selected || undefined}
-            className={cn(
-                'group/row relative grid min-h-11 min-w-0 items-center gap-x-2 gap-y-1 rounded-md px-2 py-1 transition-colors hover:bg-surface-hover [content-visibility:auto] [contain-intrinsic-size:auto_56px] page-lg:[contain-intrinsic-size:auto_44px]',
-                'grid-cols-[auto_minmax(0,1fr)_auto_auto] [grid-template-areas:"check_main_chip_menu""check_meta_meta_work"]',
-                'page-lg:flex page-lg:items-center page-lg:gap-x-3',
-                selected && 'bg-primary/[0.07]'
-            )}>
+    const rowClassName = cn(
+        'group/row relative grid min-h-11 min-w-0 items-center gap-x-2 gap-y-1 rounded-md px-2 py-1 transition-colors hover:bg-surface-hover [content-visibility:auto] [contain-intrinsic-size:auto_56px] page-lg:[contain-intrinsic-size:auto_44px]',
+        'grid-cols-[auto_minmax(0,1fr)_auto_auto] [grid-template-areas:"check_main_chip_menu""check_meta_meta_work"]',
+        'page-lg:flex page-lg:items-center page-lg:gap-x-3',
+        selected && 'bg-primary/[0.07]'
+    )
+    const rowDataProps = {
+        'data-queue-row': 'composer-draft' as const,
+        'data-publication-selection-active': selected || undefined,
+    }
+    const rowContent = (
+        <>
             <div className="relative z-10 [grid-area:check]">
                 {onToggleComposerDraft ? (
                     <SelectionCheckbox
@@ -1146,7 +1207,23 @@ const ComposerDraftRow = forwardRef<
                     </DropdownMenu>
                 </div>
             ) : null}
-        </motion.li>
+        </>
+    )
+    if (!animated) {
+        return (
+            <li ref={ref} {...rowDataProps} className={rowClassName}>
+                {rowContent}
+            </li>
+        )
+    }
+    return (
+        <AnimatedAgendaRowItem
+            ref={ref}
+            rowKey={`composer-draft:${composerDraft.id}`}
+            className={rowClassName}
+            dataProps={rowDataProps}>
+            {rowContent}
+        </AnimatedAgendaRowItem>
     )
 })
 
@@ -1250,60 +1327,59 @@ function ChannelMarks({
                               .filter(Boolean)
                               .join(', ')
                     return (
-                        <Tooltip key={publication.id}>
-                            <TooltipTrigger
-                                render={
-                                    <Link
-                                        to="/dashboard/projects/$projectId/publications/$publicationId"
-                                        params={{
-                                            projectId: publication.projectId,
-                                            publicationId: publication.id,
-                                        }}
-                                        aria-label={label}
-                                        data-publication-edit-link="true"
-                                        data-queue-channel-state={due ? 'due' : publication.state}
-                                        className="flex min-w-0 items-center gap-2 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                                        <span className="relative flex shrink-0 rounded-full ring-2 ring-surface-raised">
-                                            <ChannelAvatar
-                                                channel={
-                                                    channelsById.get(publication.channelId) ?? {
-                                                        id: publication.channelId,
-                                                        name: publication.channelName,
-                                                        profileId: '',
-                                                    }
+                        <DeferredTooltip
+                            key={publication.id}
+                            trigger={
+                                <Link
+                                    to="/dashboard/projects/$projectId/publications/$publicationId"
+                                    params={{
+                                        projectId: publication.projectId,
+                                        publicationId: publication.id,
+                                    }}
+                                    aria-label={label}
+                                    data-publication-edit-link="true"
+                                    data-queue-channel-state={due ? 'due' : publication.state}
+                                    className="flex min-w-0 items-center gap-2 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                                    <span className="relative flex shrink-0 rounded-full ring-2 ring-surface-raised">
+                                        <ChannelAvatar
+                                            channel={
+                                                channelsById.get(publication.channelId) ?? {
+                                                    id: publication.channelId,
+                                                    name: publication.channelName,
+                                                    profileId: '',
                                                 }
-                                                size="sm"
-                                                className="rounded-full"
-                                            />
-                                            {/* A plan that is on track needs no mark; one that is not does. */}
-                                            {due || !quietStates.has(publication.state) ? (
-                                                <span
-                                                    aria-hidden="true"
-                                                    className={cn(
-                                                        'absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-surface-raised',
-                                                        statusDotClass(
-                                                            due
-                                                                ? 'attention'
-                                                                : publicationStatusTone(
-                                                                      publication.state
-                                                                  )
-                                                        )
-                                                    )}
-                                                />
-                                            ) : null}
-                                        </span>
-                                        {withName ? (
+                                            }
+                                            size="sm"
+                                            className="rounded-full"
+                                        />
+                                        {/* A plan that is on track needs no mark; one that is not does. */}
+                                        {due || !quietStates.has(publication.state) ? (
                                             <span
-                                                className="min-w-0 truncate text-sm text-muted-foreground page-lg:max-w-56"
-                                                dir="auto">
-                                                {publication.channelName}
-                                            </span>
+                                                aria-hidden="true"
+                                                className={cn(
+                                                    'absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-surface-raised',
+                                                    statusDotClass(
+                                                        due
+                                                            ? 'attention'
+                                                            : publicationStatusTone(
+                                                                  publication.state
+                                                              )
+                                                    )
+                                                )}
+                                            />
                                         ) : null}
-                                    </Link>
-                                }
-                            />
-                            <TooltipContent>{label}</TooltipContent>
-                        </Tooltip>
+                                    </span>
+                                    {withName ? (
+                                        <span
+                                            className="min-w-0 truncate text-sm text-muted-foreground page-lg:max-w-56"
+                                            dir="auto">
+                                            {publication.channelName}
+                                        </span>
+                                    ) : null}
+                                </Link>
+                            }
+                            content={label}
+                        />
                     )
                 })}
             </div>
@@ -1398,10 +1474,50 @@ function RowWork({
     )
 }
 
-function RowMenu({
+function RowMenu(props: {
+    readonly actions: QueueAgendaActions
+    readonly channelsById: ReadonlyMap<string, ChannelIdentity>
+    readonly error?: string | null
+    readonly item: AgendaItem
+    /** The publication whose action is already in view. */
+    readonly lead: string | undefined
+    readonly pending: boolean
+    readonly readOnly: boolean
+    readonly timeZone: string
+    readonly title: string
+    readonly view: 'posts' | 'queue'
+}) {
+    // Mounting a Base UI DropdownMenu + floating-ui tree for every idle row
+    // costs ~1s of mount/unmount work at 1,000+ loaded rows. Keep a plain
+    // IconButton until the user activates the row menu (no hover/focus swap,
+    // which would unmount the button between pointerenter and click).
+    const [opened, setOpened] = useState(false)
+    if (!opened) {
+        return (
+            <IconButton
+                data-publication-row-actions="true"
+                label={m.queue_row_actions({ title: props.title })}
+                onClick={() => setOpened(true)}
+                onKeyDown={event => {
+                    if (event.key === 'ArrowDown') {
+                        event.preventDefault()
+                        setOpened(true)
+                    }
+                }}
+                size="icon-sm"
+                variant="ghost">
+                <MenuDotsVerticalIcon aria-hidden="true" />
+            </IconButton>
+        )
+    }
+    return <RowMenuLoaded {...props} initialOpen />
+}
+
+function RowMenuLoaded({
     actions,
     channelsById,
     error,
+    initialOpen,
     item,
     lead,
     pending,
@@ -1413,6 +1529,7 @@ function RowMenu({
     readonly actions: QueueAgendaActions
     readonly channelsById: ReadonlyMap<string, ChannelIdentity>
     readonly error?: string | null
+    readonly initialOpen: boolean
     readonly item: AgendaItem
     /** The publication whose action is already in view. */
     readonly lead: string | undefined
@@ -1458,7 +1575,7 @@ function RowMenu({
     )
     return (
         <>
-            <DropdownMenu modal={false}>
+            <DropdownMenu defaultOpen={initialOpen} modal={false}>
                 <DropdownMenuTrigger
                     render={
                         <IconButton
