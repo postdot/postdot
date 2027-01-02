@@ -904,7 +904,7 @@ export function createDotLife(options: DotLifeOptions) {
             {
                 name: 'remind',
                 description:
-                    'When they ask to be reminded at a later time they name (“tomorrow at 8”, “in an hour”): a promise Postdot keeps itself, at the minute, even if you are paused or they are away. A reminder meant to be read now stays in your answer (or a post if they asked to publish one). Never set_wakeup for a reminder, and never promise a reminder without this. With id, changes one they asked for, when they ask.',
+                    'When they ask to be reminded of something later: a promise Postdot keeps itself, at the minute, even if you are paused or they are away. A reminder meant to be read now (an answer in chat, or a reminder post for their audience) is not a remind call. Never set_wakeup for a reminder, and never promise a reminder without this. With id, changes one they asked for, when they ask.',
                 parameters: object(
                     {
                         what: string('What they read then, in their words.'),
@@ -1997,12 +1997,15 @@ export function createDotLife(options: DotLifeOptions) {
                     callId: 'stopped',
                 })
             // Silence is an answer, but not to a question, and not as a first message,
-            // unless this turn already put a card before the person.
+            // unless a completed non-first turn already put a card before the person.
             else if (text === '' && (result?.status !== 'done' || whole || asksSomething(asked))) {
-                const madeCard = (await life.linesAfter(dot.id, turn.heardLineId)).some(
-                    line => line.turnId === turn.id && line.kind === 'card'
-                )
-                if (!madeCard)
+                const cardInTurn =
+                    result?.status === 'done' &&
+                    turn.kind !== 'first' &&
+                    (await life.linesAfter(dot.id, turn.heardLineId)).some(
+                        line => line.turnId === turn.id && line.kind === 'card'
+                    )
+                if (!cardInTurn)
                     await addLine(dot, {
                         kind: 'notice',
                         author: 'postdot',
