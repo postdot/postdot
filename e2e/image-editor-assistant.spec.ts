@@ -127,7 +127,7 @@ test('the assistant works on the open page beside what the person does meanwhile
         // Letters typed there are no tools of the editor.
         await composer.fill('Make the page green and write Low tide on it')
         await page.keyboard.press('Enter')
-        await expect(conversation.getByText('Make the page green')).toBeVisible()
+        await expect(conversation.getByRole('log').getByText('Make the page green')).toBeVisible()
 
         // Meanwhile the person goes on, without saving.
         await draw('o', 100)

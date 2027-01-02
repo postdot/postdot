@@ -13,6 +13,15 @@ export async function resetAssistantSettings(page: Page) {
             retentionDays: number
         }
     }
+    const list = await page.request.get('/api/assistant/conversations')
+    if (list.ok()) {
+        const { conversations } = (await list.json()) as { conversations: { id: string }[] }
+        for (const conversation of conversations) {
+            await page.request.delete(
+                `/api/assistant/conversations/${encodeURIComponent(conversation.id)}`
+            )
+        }
+    }
     expect(
         (
             await page.request.put('/api/settings/assistant', {
