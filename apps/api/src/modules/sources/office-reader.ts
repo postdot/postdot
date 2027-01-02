@@ -195,14 +195,15 @@ const attrPattern = /([^\s=/>]+)\s*(?:=\s*(?:"([^"]*)"?|'([^']*)'?|([^\s/>]*)))?
 function readAttr(attrs: string, targetName: string): string | null {
     const target = targetName.toLowerCase()
     const targetLocal = localName(targetName)
+    let fallback: string | null = null
     for (const match of attrs.matchAll(attrPattern)) {
         const value = match[2] ?? match[3] ?? match[4]
         if (value === undefined) continue
         const raw = match[1]!
-        if (raw.toLowerCase() === target || localName(raw) === targetLocal)
-            return decodeEntities(value)
+        if (raw.toLowerCase() === target) return decodeEntities(value)
+        if (fallback === null && localName(raw) === targetLocal) fallback = decodeEntities(value)
     }
-    return null
+    return fallback
 }
 
 const intAttr = (a: string, n: string) => Number.parseInt(readAttr(a, n) ?? '1', 10) || 1
@@ -388,6 +389,7 @@ function extractBlocks(xml: string, spec: BlockSpec): string[] {
                 if (!sh || sheetRows.length < MAX_ROWS) {
                     row = []
                     rowRepeats = spec.rowRepeat?.(token.attrs) ?? 1
+                    nextCol = 0
                 }
             } else if (tbl && token.local === tbl.cell && tableDepth === 1) {
                 cellRepeats = cellRep?.(token.attrs) ?? 1

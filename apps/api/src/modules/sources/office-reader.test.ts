@@ -381,4 +381,32 @@ describe('hostile files and isolated worker integration', () => {
         ])
         expect(textOf(extract('epub', epub))).toContain('# Recovered')
     })
+
+    it('resets XLSX column index per row when cell r attributes are omitted and prefers exact qualified attribute matches', () => {
+        const rows = Array.from(
+            { length: 100 },
+            (_, i) =>
+                `<row><c t="inlineStr"><is><t>r${i}c0</t></is></c><c t="inlineStr"><is><t>r${i}c1</t></is></c><c t="inlineStr"><is><t>r${i}c2</t></is></c></row>`
+        ).join('')
+        const xlsx = makeZip([
+            e(
+                'xl/workbook.xml',
+                '<workbook><sheets><sheet name="NoRef" id="999" r:id="rIdCustom"/></sheets></workbook>'
+            ),
+            e(
+                'xl/_rels/workbook.xml.rels',
+                '<Relationships><Relationship Id="rIdCustom" Target="worksheets/custom.xml"/></Relationships>'
+            ),
+            e('xl/worksheets/custom.xml', `<worksheet><sheetData>${rows}</sheetData></worksheet>`),
+        ])
+        const res = extract('xlsx', xlsx)
+        expect(res.kind).toBe('sheets')
+        if (res.kind === 'sheets') {
+            expect(res.sheets).toHaveLength(1)
+            expect(res.sheets[0]!.rows).toHaveLength(100)
+            expect(res.sheets[0]!.rows[0]).toBe('r0c0\tr0c1\tr0c2')
+            expect(res.sheets[0]!.rows[1]).toBe('r1c0\tr1c1\tr1c2')
+            expect(res.sheets[0]!.rows[99]).toBe('r99c0\tr99c1\tr99c2')
+        }
+    })
 })
