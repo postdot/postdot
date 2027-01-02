@@ -904,7 +904,7 @@ export function createDotLife(options: DotLifeOptions) {
             {
                 name: 'remind',
                 description:
-                    'When they ask to be reminded of something: a promise Postdot keeps itself, at the minute, even if you are paused or they are away. Never set_wakeup for that, and never promise a reminder without this. With id, changes one they asked for, when they ask.',
+                    'When they ask to be reminded at a later time they name (“tomorrow at 8”, “in an hour”): a promise Postdot keeps itself, at the minute, even if you are paused or they are away. A reminder meant to be read now stays in your answer (or a post if they asked to publish one). Never set_wakeup for a reminder, and never promise a reminder without this. With id, changes one they asked for, when they ask.',
                 parameters: object(
                     {
                         what: string('What they read then, in their words.'),
@@ -1996,15 +1996,21 @@ export function createDotLife(options: DotLifeOptions) {
                     turnId: turn.id,
                     callId: 'stopped',
                 })
-            // Silence is an answer, but not to a question, and not as a first message.
-            else if (text === '' && (result?.status !== 'done' || whole || asksSomething(asked)))
-                await addLine(dot, {
-                    kind: 'notice',
-                    author: 'postdot',
-                    text: 'failed',
-                    turnId: turn.id,
-                    callId: 'answer',
-                })
+            // Silence is an answer, but not to a question, and not as a first message,
+            // unless this turn already put a card before the person.
+            else if (text === '' && (result?.status !== 'done' || whole || asksSomething(asked))) {
+                const madeCard = (await life.linesAfter(dot.id, turn.heardLineId)).some(
+                    line => line.turnId === turn.id && line.kind === 'card'
+                )
+                if (!madeCard)
+                    await addLine(dot, {
+                        kind: 'notice',
+                        author: 'postdot',
+                        text: 'failed',
+                        turnId: turn.id,
+                        callId: 'answer',
+                    })
+            }
         }
         if (failed && giveBack && isOwn(turn)) {
             const outageAt = dot.turnOutageAt ?? now()
