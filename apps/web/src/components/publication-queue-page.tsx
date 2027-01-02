@@ -834,7 +834,6 @@ export function PublicationQueuePage({
                 <>
                     <div className="mt-5 min-w-0" data-queue-controls="true">
                         <Tabs
-                            aria-label={m.queue_filters()}
                             className="min-w-0 max-w-full"
                             value={filter === 'manual' ? null : filter}
                             onValueChange={value => {
@@ -842,7 +841,7 @@ export function PublicationQueuePage({
                                 if (value === 'manual') return
                                 changeFilter(value)
                             }}>
-                            <TabsList variant="line">
+                            <TabsList aria-label={m.queue_filters()} variant="line">
                                 {queueTabs.map(tab => (
                                     <TabsTrigger
                                         aria-label={m.queue_filter_aria({

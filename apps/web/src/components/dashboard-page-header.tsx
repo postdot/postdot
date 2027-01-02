@@ -1,5 +1,5 @@
 import { cn } from '@postdot/ui/lib/utils'
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 
 import { pageColumnClass, type PageColumnVariant } from '@/components/page-column'
 
@@ -30,6 +30,14 @@ export function DashboardPageHeader({
     readonly tabs?: ReactNode
     readonly title: string
 }) {
+    useEffect(() => {
+        const trimmed = title.trim()
+        document.title = trimmed ? `${trimmed} - Postdot` : 'Postdot'
+        return () => {
+            document.title = 'Postdot'
+        }
+    }, [title])
+
     return (
         <header className={cn('min-w-0 pb-5', pageColumnClass(column))} data-page-header="true">
             {tabs ? <div className="mb-6 min-w-0">{tabs}</div> : null}
