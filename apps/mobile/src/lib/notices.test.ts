@@ -6,7 +6,7 @@ import {
     CLIENT_CHANGES_NOTIFICATION_TITLE,
 } from '@postdot/core'
 
-import { appendNoticesPage, groupNotices, noticeWord } from './notices'
+import { appendNoticesPage, groupNotices, noticeDestination, noticeWord } from './notices'
 
 const notice = (id: string, channel: string, change: Partial<Notification> = {}) =>
     ({
@@ -54,4 +54,45 @@ it('appends an older page without showing a notice twice', () => {
         [notice('b', 'Mastodon'), notice('c', 'Mastodon')]
     )
     expect(merged.map(({ id }) => id)).toEqual(['a', 'b', 'c'])
+})
+
+it('routes publication, channel, connection and webhook notices to their screens', () => {
+    expect(
+        noticeDestination({
+            kind: 'post_comment_mention',
+            projectId: 'proj-1',
+            subject: { type: 'publication', id: 'pub-1' },
+        })
+    ).toEqual({ kind: 'publication', projectId: 'proj-1', publicationId: 'pub-1' })
+
+    expect(
+        noticeDestination({
+            kind: 'connection_needs_attention',
+            projectId: 'proj-1',
+            subject: { type: 'channel', id: 'ch-1' },
+        })
+    ).toEqual({ kind: 'channel', projectId: 'proj-1', channelId: 'ch-1' })
+
+    expect(
+        noticeDestination({
+            kind: 'connection_needs_attention',
+            projectId: 'proj-1',
+        })
+    ).toEqual({ kind: 'channel', projectId: 'proj-1', channelId: null })
+
+    expect(
+        noticeDestination({
+            kind: 'webhook_paused',
+            projectId: 'proj-1',
+            subject: { type: 'webhook_subscription', id: 'wh-1' },
+        })
+    ).toEqual({ kind: 'webhook', projectId: 'proj-1', webhookId: 'wh-1' })
+
+    expect(
+        noticeDestination({
+            kind: 'connection_needs_attention',
+            projectId: null,
+            subject: { type: 'channel', id: 'ch-1' },
+        })
+    ).toBeNull()
 })

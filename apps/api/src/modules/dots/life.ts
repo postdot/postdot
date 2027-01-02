@@ -3036,8 +3036,9 @@ export function createDotLife(options: DotLifeOptions) {
             cardId: about.cardId ?? null,
             projectId: about.projectId ?? null,
         })
+        if (id === null) throw new Error(`Could not store message for bot ${dotId}`)
         void wake(dotId)
-        return id!
+        return id
     }
 
     async function requestPermissions(

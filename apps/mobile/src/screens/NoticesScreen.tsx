@@ -15,7 +15,13 @@ import { isAuthenticationError, isTimeoutError, listUserNotifications } from '..
 import { botCalls, yourBotsLabel } from '../lib/bots'
 import { formatDateTime } from '../lib/dates'
 import { formatList } from '../lib/list-format'
-import { appendNoticesPage, groupNotices, noticeWord, type NoticeGroup } from '../lib/notices'
+import {
+    appendNoticesPage,
+    groupNotices,
+    noticeDestination,
+    noticeWord,
+    type NoticeGroup,
+} from '../lib/notices'
 import { archiveNotices, markRead } from '../lib/project-care'
 import { queryCache, queryKeys } from '../lib/query-cache'
 import { refusalWord } from '../lib/refusals'
@@ -25,7 +31,8 @@ import { circle, fontFor } from '../lib/theme'
 
 /** What happened while the person was away, across their projects. */
 export function NoticesScreen({ onClose }: { readonly onClose: () => void }) {
-    const { say, t, theme, client, expireSession, openPublication } = useApp()
+    const { say, t, theme, client, expireSession, openPublication, projectId, setProjectId } =
+        useApp()
     const router = useRouter()
     const query = useNotices()
     const calling = (useBots().data?.dots ?? []).filter(botCalls)
@@ -79,8 +86,18 @@ export function NoticesScreen({ onClose }: { readonly onClose: () => void }) {
         if (client === null) return
         const ids = members.filter(({ readAt }) => readAt === null).map(({ id }) => id)
         if (ids.length > 0) void change(() => markRead(client, ids))
-        if (lead.projectId !== null && lead.subject?.type === 'publication')
-            openPublication(lead.projectId, lead.subject.id)
+        const destination = noticeDestination(lead)
+        if (destination === null) return
+        if (destination.kind === 'publication') {
+            openPublication(destination.projectId, destination.publicationId)
+            return
+        }
+        if (destination.projectId !== projectId) void setProjectId(destination.projectId)
+        if (destination.kind === 'channel') {
+            router.push('/channels')
+            return
+        }
+        router.push({ pathname: '/webhook', params: { webhookId: destination.webhookId } })
     }
 
     return (
