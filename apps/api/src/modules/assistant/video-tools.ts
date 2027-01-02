@@ -8,7 +8,6 @@ import {
     type AssistantApi,
     type AssistantToolSpec,
 } from './assistant-tools'
-import { untrustedData } from './prompt'
 import type { AssistantActiveConfig } from './settings'
 
 /**
@@ -313,10 +312,6 @@ export async function runGenerateVideoTool(
             aspectRatio,
         },
     }
-}
-
-export function videoToolResultText(name: string, result: GenerateVideoResult): string {
-    return untrustedData(name, result.text)
 }
 
 type AssistantSettingsSource = {

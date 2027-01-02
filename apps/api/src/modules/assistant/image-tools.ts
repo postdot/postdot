@@ -12,7 +12,6 @@ import {
     type AssistantApi,
     type AssistantToolSpec,
 } from './assistant-tools'
-import { untrustedData } from './prompt'
 import {
     resolveAssistantSelection,
     type AssistantActiveConfig,
@@ -326,10 +325,6 @@ export async function runGenerateImageTool(
             model,
         },
     }
-}
-
-export function imageToolResultText(name: string, result: GenerateImageResult): string {
-    return untrustedData(name, result.text)
 }
 
 const closedAuth = { env: async () => undefined, fileExists: async () => false }
