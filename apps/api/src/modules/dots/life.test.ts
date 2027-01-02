@@ -805,6 +805,47 @@ describe('what it may do', () => {
         expect(await world.rows.waitingCards(dotId)).toHaveLength(0)
     })
 
+    test('a completed turn that puts a card before the person is not marked failed when it adds no words', async () => {
+        const post = await world.post(garden, 'Cold tonight')
+        world.mind = ({ results }) =>
+            results.length === 0
+                ? {
+                      call: 'schedule_publications',
+                      args: {
+                          project: 'Rainfall',
+                          publications: [post],
+                          time: '2027-01-06 09:30',
+                      },
+                  }
+                : ''
+        await say('Can you propose this post for tomorrow?')
+        expect(await world.rows.waitingCards(dotId)).toHaveLength(1)
+        expect(
+            (await lines()).filter(line => line.kind === 'notice' && line.text === 'failed')
+        ).toHaveLength(0)
+    })
+
+    test('a turn that fails after creating a card still reports the failure', async () => {
+        const post = await world.post(garden, 'Frost warning')
+        world.mind = ({ results }) => {
+            if (results.length === 0)
+                return {
+                    call: 'schedule_publications',
+                    args: {
+                        project: 'Rainfall',
+                        publications: [post],
+                        time: '2027-01-06 09:30',
+                    },
+                }
+            throw new Error('provider down')
+        }
+        await say('Can you propose this post for tomorrow?')
+        expect(await world.rows.waitingCards(dotId)).toHaveLength(1)
+        expect(
+            (await lines()).filter(line => line.kind === 'notice' && line.text === 'failed')
+        ).toHaveLength(1)
+    }, 30_000)
+
     test('one wake-up can propose a whole batch of posts', async () => {
         const published = await world.post(garden, 'Our new forecast', 'published')
         const posts: string[] = []
