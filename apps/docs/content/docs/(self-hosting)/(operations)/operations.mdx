@@ -178,10 +178,11 @@ file or your existing secure authentication method. Run:
 pg_dump --format=custom --file="$stage/postdot.dump" 'service=postdot-source'
 ```
 
-For local media at the default path, archive the directory contents:
+For local media at the default path, archive the directory contents (creating it first if no media has been uploaded yet):
 
 ```sh
-docker compose run --rm --no-deps -T --entrypoint tar postdot -C /data/media -cf - . \
+docker compose run --rm --no-deps -T --entrypoint sh postdot \
+  -c 'mkdir -p /data/media && tar -C /data/media -cf - .' \
   > "$stage/media.tar"
 ```
 
@@ -202,7 +203,8 @@ default. Substitute your `POSTDOT_ASSISTANT_DIRECTORY` or the corresponding path
 the container with the transcript volume mounted.
 
 ```sh
-docker compose run --rm --no-deps -T --entrypoint tar postdot -C /data/assistant -cf - . \
+docker compose run --rm --no-deps -T --entrypoint sh postdot \
+  -c 'mkdir -p /data/assistant && tar -C /data/assistant -cf - .' \
   > "$stage/assistant.tar"
 ```
 
