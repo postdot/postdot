@@ -3,10 +3,11 @@ title: Connect Notion
 description: Share selected Notion pages and their child pages with a project, by approval or by a read-only key.
 ---
 
-A project can read pages you choose in Notion, with the pages inside them.
-Only a signed-in project editor connects, and only that editor can search the
-connection and choose pages. Every member of the project and every bot of the
-project can then read the chosen pages and their child pages.
+A project can read pages you choose in Notion, along with child pages up to
+three levels deep. Only a signed-in project editor connects, and only that
+editor can search the connection and choose pages. Every member of the project
+and every bot of the project can then read the chosen pages and their child
+pages.
 
 Read the warning before you connect. With the approval method, Notion MCP may
 grant access to everything you can see in Notion, not only to the pages you
@@ -58,8 +59,9 @@ an error for a page that was not shared with the connection.
 ## Choose pages
 
 After connecting, search under **Find a page by its title** and choose **Add**
-beside each page the project may read. The pages inside a chosen page come
-with it. Database rows and file contents inside a page are not read.
+beside each page the project may read. Child pages inside a chosen page come
+with it up to three levels deep; deeper pages are left out. Database rows and
+file contents inside a page are not read.
 
 Only the person who connected Notion can choose its pages. Studio says so to
 everyone else. Another project editor can replace or remove the connection,

@@ -11,7 +11,9 @@ project may use. Postdot only reads. GitHub Enterprise addresses are not
 supported.
 
 Grant read access to **Contents** and **Issues**. GitHub includes **Metadata**
-with them. Postdot refuses a key or an application that reports more than that.
+with them. When connecting through a GitHub App, Postdot checks the granted
+permissions and refuses wider access; for a pasted fine-grained key, GitHub may
+omit the permission list, so keep the key read-only yourself.
 
 Open **What they read** on the **Assistant and bots** page of the project and
 choose **GitHub** under **Read only, for the whole team of** the project.
