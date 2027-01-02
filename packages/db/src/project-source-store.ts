@@ -15,6 +15,8 @@ import {
     looksLikeAssistantMemoryCredential,
     projectSourceLimits,
     serviceOfSource,
+    sourcePageAtOffset,
+    stripSourcePageMarkers,
 } from '@postdot/core'
 
 import { foldSearchText, searchTextTerms } from './assistant-search-text'
@@ -239,8 +241,13 @@ export function extractSourcePassage(
     body: string,
     terms: readonly string[],
     windowChars = 320
-): { readonly excerpt: string; readonly offset: number; readonly line: number } {
-    if (body.length === 0) return { excerpt: '', offset: 0, line: 1 }
+): {
+    readonly excerpt: string
+    readonly offset: number
+    readonly matchOffset: number
+    readonly line: number
+} {
+    if (body.length === 0) return { excerpt: '', offset: 0, matchOffset: 0, line: 1 }
     const last = terms.at(-1)
     const termSet = new Set(terms)
     const matches: { readonly index: number; readonly term: string }[] = []
@@ -284,7 +291,7 @@ export function extractSourcePassage(
     }
     const raw = body.slice(start, end).trim()
     const excerpt = `${start > 0 ? '…' : ''}${raw}${end < body.length ? '…' : ''}`
-    return { excerpt, offset: start, line }
+    return { excerpt, offset: start, matchOffset: anchor, line }
 }
 
 /** Slices a document around a 0-based `offset` or 1-based `line`. */
@@ -1285,6 +1292,7 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
             }
             return rows.map(row => {
                 const passage = extractSourcePassage(row.body, terms)
+                const page = sourcePageAtOffset(row.body, passage.matchOffset, row.path)
                 return {
                     documentId: row.document_id,
                     sourceId: row.source_id,
@@ -1293,9 +1301,10 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
                     path: row.path,
                     address: row.address,
                     title: row.title,
-                    excerpt: passage.excerpt,
+                    excerpt: stripSourcePageMarkers(passage.excerpt),
                     offset: passage.offset,
                     line: passage.line,
+                    ...(page === undefined ? {} : { page }),
                     length: passage.excerpt.length,
                     contentHash: row.content_hash,
                     ...(row.credential_id === null ? {} : { private: true }),
@@ -1330,6 +1339,7 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
                 ...(input.line === undefined ? {} : { line: input.line }),
                 ...(input.maxChars === undefined ? {} : { maxChars: input.maxChars }),
             })
+            const page = sourcePageAtOffset(row.body, slice.offset, row.path)
             return {
                 documentId: row.document_id,
                 sourceId: row.source_id,
@@ -1340,7 +1350,9 @@ export function createProjectSourceStore({ sql }: DatabaseHandle) {
                 contentHash: row.content_hash,
                 ...(row.credential_id === null ? {} : { private: true }),
                 place: placeOfDocument(row),
+                ...(page === undefined ? {} : { page }),
                 ...slice,
+                text: stripSourcePageMarkers(slice.text),
             }
         },
     }

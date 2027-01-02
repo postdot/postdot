@@ -1254,6 +1254,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
         store: sourceStore,
         access: options.access,
         mediaAssets: options.media,
+        ...(options.drive === undefined ? {} : { drive: options.drive }),
         ...(options.demoMode === true ? { demoMode: true } : {}),
         ...(options.sourceOwnOrigins === undefined ? {} : { ownOrigins: options.sourceOwnOrigins }),
         ...(options.sourceResolveHostname === undefined

@@ -289,6 +289,7 @@ async function runTool(
                 issues: hit.path === sourceIssuesPath,
                 offset: hit.offset,
                 length: hit.length,
+                ...(hit.page === undefined ? {} : { page: hit.page }),
                 hash: hit.contentHash,
                 opened: false,
             })
@@ -296,7 +297,7 @@ async function runTool(
             .map(
                 (hit, i) =>
                     `${i + 1}. ${hit.title} (${hit.sourceName})\n` +
-                    `   documentId: ${hit.documentId} | path: ${hit.path} | line: ${hit.line} | offset: ${hit.offset}\n` +
+                    `   documentId: ${hit.documentId} | path: ${hit.path} | line: ${hit.line} | offset: ${hit.offset}${hit.page === undefined ? '' : ` | page: ${hit.page}`}\n` +
                     `   address: ${hit.address}\n` +
                     `   ${hit.excerpt}`
             )
@@ -329,13 +330,14 @@ async function runTool(
             issues: doc.path === sourceIssuesPath,
             offset: doc.offset,
             length: doc.text.length,
+            ...(doc.page === undefined ? {} : { page: doc.page }),
             hash: doc.contentHash,
             opened: true,
         })
         const header =
             `# ${doc.title}\n` +
             `Source: ${doc.sourceName} | Path: ${doc.path} | Address: ${doc.address}\n` +
-            `Line: ${doc.line} | Offset: ${doc.offset}/${doc.totalChars}${doc.truncated ? ' (truncated)' : ''}\n\n`
+            `Line: ${doc.line} | Offset: ${doc.offset}/${doc.totalChars}${doc.page === undefined ? '' : ` | Page: ${doc.page}`}${doc.truncated ? ' (truncated)' : ''}\n\n`
         return { text: untrustedData(name, header + doc.text) }
     }
 
