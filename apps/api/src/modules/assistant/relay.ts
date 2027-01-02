@@ -64,6 +64,8 @@ interface AssistantRelayOptions {
     readonly discoveryTimeoutMs?: number
     readonly requestTimeoutMs?: number
     readonly streamIdleTimeoutMs?: number
+    /** Aborted when the server starts shutting down, ending open relay streams at once. */
+    readonly shutdownSignal?: AbortSignal
 }
 
 const sharedAssistantPath = /^\/api\/assistant\/(?:memories|memory-settings|search|shared)(?:\/|$)/
@@ -156,6 +158,20 @@ export function createAssistantRelay(options: AssistantRelayOptions) {
         const abort = new AbortController()
         const clientAbort = () => abort.abort(request.signal.reason)
         request.signal.addEventListener('abort', clientAbort, { once: true })
+        let streamController: ReadableStreamDefaultController<Uint8Array> | undefined
+        const onShutdown = () => {
+            try {
+                abort.abort(options.shutdownSignal?.reason)
+                streamController?.close()
+            } catch {
+                // The reader may already have cancelled or closed the stream.
+            }
+        }
+        if (options.shutdownSignal?.aborted) {
+            onShutdown()
+        } else {
+            options.shutdownSignal?.addEventListener('abort', onShutdown, { once: true })
+        }
         const timeoutError = new Error('Assistant relay timed out')
         let timer: ReturnType<typeof setTimeout> | undefined
         const deadline = (ms: number) => {
@@ -165,6 +181,7 @@ export function createAssistantRelay(options: AssistantRelayOptions) {
         const cleanup = () => {
             clearTimeout(timer)
             request.signal.removeEventListener('abort', clientAbort)
+            options.shutdownSignal?.removeEventListener('abort', onShutdown)
         }
         let streaming = false
         try {
@@ -225,6 +242,13 @@ export function createAssistantRelay(options: AssistantRelayOptions) {
             if (sse) clearTimeout(timer)
             const body = new ReadableStream<Uint8Array>(
                 {
+                    start(controller) {
+                        streamController = controller
+                        if (options.shutdownSignal?.aborted) {
+                            cleanup()
+                            controller.close()
+                        }
+                    },
                     async pull(controller) {
                         if (sse) deadline(streamIdleTimeoutMs)
                         try {

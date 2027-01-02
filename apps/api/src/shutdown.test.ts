@@ -244,6 +244,76 @@ describe('createShutdownHandler', () => {
         expect(outcome.exitCalls).toBe(1)
         expect(outcome.exitCode).toBe(0)
     })
+
+    test('closes live streams before draining workers', async () => {
+        const calls: string[] = []
+        const outcome = recordOutcome()
+        const handleShutdown = createShutdownHandler({
+            ...baseDependencies(call => calls.push(call), outcome.exit),
+            closeStreams: () => calls.push('streams'),
+            log: () => {},
+        })
+
+        await handleShutdown('SIGTERM')
+
+        expect(calls.indexOf('streams')).toBe(0)
+        expect(calls.indexOf('worker')).toBe(1)
+        expect(outcome.exitCode).toBe(0)
+    })
+
+    test('bounds a stuck drain, abandons later drain steps, force-stops the server, closes the database and releases the lock', async () => {
+        const calls: string[] = []
+        const logs: string[] = []
+        const outcome = recordOutcome()
+        let finishWorker!: () => void
+        const handleShutdown = createShutdownHandler({
+            ...baseDependencies(call => calls.push(call), outcome.exit),
+            closeStreams: () => calls.push('streams'),
+            stopWorker: () => {
+                calls.push('worker')
+                return new Promise<void>(resolve => {
+                    finishWorker = resolve
+                })
+            },
+            forceStopServer: () => {
+                calls.push('force-server')
+            },
+            drainTimeoutMs: 25,
+            log: (message, details) => logs.push(details ? `${message} ${details}` : message),
+        })
+
+        await handleShutdown('SIGTERM')
+
+        expect(calls).toEqual(['streams', 'worker', 'force-server', 'close', 'release'])
+        expect(outcome.exitCode).toBe(1)
+        expect(logs.some(entry => entry.includes('drain timed out'))).toBe(true)
+        expect(logs.some(entry => entry.includes('worker-stop'))).toBe(true)
+
+        // Even if the abandoned worker promise later resolves, later drain steps never run.
+        finishWorker()
+        await Bun.sleep(10)
+        expect(calls).toEqual(['streams', 'worker', 'force-server', 'close', 'release'])
+    })
+
+    test('bounds a stuck database close and retains the runtime lock with exit 2', async () => {
+        const calls: string[] = []
+        const outcome = recordOutcome()
+        const handleShutdown = createShutdownHandler({
+            ...baseDependencies(call => calls.push(call), outcome.exit),
+            closeDatabase: () => {
+                calls.push('close')
+                return new Promise<void>(() => {})
+            },
+            closeDatabaseTimeoutMs: 25,
+            log: () => {},
+        })
+
+        await handleShutdown('SIGTERM')
+
+        expect(calls).toContain('close')
+        expect(calls).not.toContain('release')
+        expect(outcome.exitCode).toBe(2)
+    })
 })
 
 describe('createShutdownDependencies', () => {

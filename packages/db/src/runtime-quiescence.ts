@@ -1,3 +1,4 @@
+import { Database } from 'bun:sqlite'
 import { randomUUID } from 'node:crypto'
 import {
     closeSync,
@@ -6,6 +7,9 @@ import {
     mkdirSync,
     openSync,
     readFileSync,
+    renameSync,
+    rmSync,
+    statSync,
     unlinkSync,
     writeFileSync,
 } from 'node:fs'
@@ -16,6 +20,19 @@ import { adoptLegacyDatabaseName } from './legacy-database-name'
 
 const RUNTIME_LOCK_VERSION = 1
 const RUNTIME_LOCK_SUFFIX = '.runtime.lock'
+const RUNTIME_LOCK_HOLD_SUFFIX = '.hold'
+const LINUX_BOOT_ID_PATH = '/proc/sys/kernel/random/boot_id'
+const FRESH_HOLD_RETRY_ATTEMPTS = 20
+const FRESH_HOLD_RETRY_DELAY_MS = 25
+const sleepBuffer = new Int32Array(new SharedArrayBuffer(4))
+
+/**
+ * Tracks lock files held by this process. POSIX fcntl byte-range locks (used by
+ * SQLite) are per-process rather than per-descriptor, so an in-process check is
+ * required to reject a second acquisition within the same process without
+ * disturbing the active handle.
+ */
+const heldLockPaths = new Set<string>()
 
 export type RuntimeQuiescenceOwner = 'server' | 'restore' | 'recovery'
 
@@ -35,17 +52,33 @@ export interface RuntimeQuiescenceLock {
     release(): boolean
 }
 
+export interface AcquireRuntimeQuiescenceLockOptions {
+    /** Chosen by a caller that wrote it down first, to recognise its own marker later. */
+    readonly token?: string
+    /**
+     * Overrides the host boot identity for testing. Production callers omit
+     * this and read `/proc/sys/kernel/random/boot_id` on Linux.
+     */
+    readonly bootId?: string | null
+}
+
 /**
  * Acquires the process-level boundary shared by the API runtime and recovery
- * commands. The marker is deliberately fail-closed: a leftover marker is not
- * reclaimed based on a possibly reused PID. An operator must verify that no
- * Postdot process is using the database before removing such a marker.
+ * commands.
+ *
+ * The marker stays fail-closed whenever ownership is in doubt (different host,
+ * host reboot, legacy marker, or missing hold file). On the same host and boot
+ * (`bootId` matches), each owner also holds an OS-enforced exclusive lock on
+ * `<database>.runtime.lock.hold`: the kernel releases it automatically when the
+ * owning process dies, even on SIGKILL or OOM, and even when a restarted
+ * container reuses PID 1 and the same hostname. A new process on the same host
+ * that acquires the exclusive lock on the existing hold file therefore knows
+ * with certainty that the prior owner is dead and reclaims the marker safely.
  */
 export function acquireRuntimeQuiescenceLock(
     databaseFilename: string,
     owner: RuntimeQuiescenceOwner,
-    /** Chosen by a caller that wrote it down first, to recognise its own marker later. */
-    options: { readonly token?: string } = {}
+    options: AcquireRuntimeQuiescenceLockOptions = {}
 ): RuntimeQuiescenceLock {
     if (databaseFilename === ':memory:') {
         throw new Error('Runtime quiescence requires a filesystem-backed database')
@@ -53,18 +86,22 @@ export function acquireRuntimeQuiescenceLock(
 
     const databasePath = resolve(databaseFilename)
     const lockFilename = `${databasePath}${RUNTIME_LOCK_SUFFIX}`
+    const holdFilename = `${lockFilename}${RUNTIME_LOCK_HOLD_SUFFIX}`
     mkdirSync(dirname(lockFilename), { recursive: true })
 
-    let descriptor: number
-    try {
-        descriptor = openSync(lockFilename, 'wx', 0o600)
-    } catch (error) {
-        if (errorCode(error) === 'EEXIST') {
-            throw new Error(
-                `Cannot acquire Postdot runtime lock for ${databasePath}: ${lockFilename} is already held. Stop the active Postdot runtime, or verify and remove this exact stale marker after a forced stop, before retrying.`
-            )
-        }
-        throw error
+    if (heldLockPaths.has(lockFilename)) {
+        throw lockAlreadyHeldError(databasePath, lockFilename)
+    }
+
+    const bootId = options.bootId !== undefined ? options.bootId : readHostBootId()
+    let holdExistedBefore = existsSync(holdFilename)
+    let holdInodeBefore = holdExistedBefore ? readInode(holdFilename) : null
+    const hold = acquireKernelHoldWithRetry(holdFilename, lockFilename, () => {
+        holdExistedBefore = existsSync(holdFilename)
+        holdInodeBefore = holdExistedBefore ? readInode(holdFilename) : null
+    })
+    if (hold === null) {
+        throw lockAlreadyHeldError(databasePath, lockFilename)
     }
 
     const token = options.token ?? randomUUID()
@@ -73,19 +110,55 @@ export function acquireRuntimeQuiescenceLock(
         owner,
         pid: process.pid,
         host: hostname(),
+        ...(bootId === null ? {} : { bootId }),
+        kernelLock: true,
         acquiredAt: new Date().toISOString(),
         token,
     }
+    const serialized = `${JSON.stringify(record)}\n`
 
+    let descriptor: number | undefined
     try {
-        writeFileSync(descriptor, `${JSON.stringify(record)}\n`, 'utf8')
+        descriptor = openSync(lockFilename, 'wx', 0o600)
+        writeFileSync(descriptor, serialized, 'utf8')
         fsyncSync(descriptor)
         adoptLegacyDatabaseName(databasePath)
     } catch (error) {
-        closeSync(descriptor)
-        removeLockIfOwned(lockFilename, token)
-        throw error
+        if (descriptor !== undefined) {
+            closeSync(descriptor)
+            descriptor = undefined
+            removeLockIfOwned(lockFilename, token)
+            releaseKernelHold(hold, holdFilename, !holdExistedBefore)
+            throw error
+        }
+        if (errorCode(error) !== 'EEXIST') {
+            releaseKernelHold(hold, holdFilename, !holdExistedBefore)
+            throw error
+        }
+        // The marker already exists. Only reclaim it when we acquired the
+        // kernel hold on the *existing* hold file (proving the prior owner is
+        // dead on this exact local kernel) and the marker proves it came from
+        // this same host boot with kernel locking enabled. Hostname is not
+        // required to match because a restarted container on the same host
+        // may receive a new container ID.
+        const sameHoldFile =
+            holdExistedBefore &&
+            holdInodeBefore !== null &&
+            readInode(holdFilename) === holdInodeBefore
+        if (!sameHoldFile || !canSafelyReclaimMarker(lockFilename, bootId)) {
+            releaseKernelHold(hold, holdFilename, !holdExistedBefore)
+            throw lockAlreadyHeldError(databasePath, lockFilename)
+        }
+        try {
+            adoptLegacyDatabaseName(databasePath)
+            replaceMarkerAtomically(lockFilename, serialized)
+        } catch (reclaimError) {
+            releaseKernelHold(hold, holdFilename, false)
+            throw reclaimError
+        }
     }
+
+    heldLockPaths.add(lockFilename)
 
     let outcome: boolean | undefined
     return {
@@ -95,12 +168,19 @@ export function acquireRuntimeQuiescenceLock(
         release() {
             if (outcome !== undefined) return outcome
             try {
-                closeSync(descriptor)
+                if (descriptor !== undefined) {
+                    closeSync(descriptor)
+                    descriptor = undefined
+                }
                 outcome = removeLockIfOwned(lockFilename, token)
             } catch (error) {
                 outcome = false
+                heldLockPaths.delete(lockFilename)
+                releaseKernelHold(hold, holdFilename, false)
                 throw error
             }
+            heldLockPaths.delete(lockFilename)
+            releaseKernelHold(hold, holdFilename, outcome)
             return outcome
         },
     }
@@ -113,6 +193,122 @@ export function acquireRuntimeQuiescenceLock(
 export function clearRuntimeMarker(databaseFilename: string, tokens: readonly string[]): void {
     const lockFilename = `${resolve(databaseFilename)}${RUNTIME_LOCK_SUFFIX}`
     for (const token of tokens) if (removeLockIfOwned(lockFilename, token)) return
+}
+
+function lockAlreadyHeldError(databasePath: string, lockFilename: string): Error {
+    return new Error(
+        `Cannot acquire Postdot runtime lock for ${databasePath}: ${lockFilename} is already held. Stop the active Postdot runtime, or verify and remove this exact stale marker after a forced stop, before retrying.`
+    )
+}
+
+function readHostBootId(): string | null {
+    if (process.platform !== 'linux') return null
+    try {
+        const value = readFileSync(LINUX_BOOT_ID_PATH, 'utf8').trim()
+        return value || null
+    } catch {
+        return null
+    }
+}
+
+function readInode(path: string): number | null {
+    try {
+        return statSync(path).ino
+    } catch {
+        return null
+    }
+}
+
+function acquireKernelHoldWithRetry(
+    holdFilename: string,
+    lockFilename: string,
+    onRetry: () => void
+): Database | null {
+    for (let attempt = 0; attempt < FRESH_HOLD_RETRY_ATTEMPTS; attempt += 1) {
+        if (attempt > 0) {
+            Atomics.wait(sleepBuffer, 0, 0, FRESH_HOLD_RETRY_DELAY_MS)
+            onRetry()
+        }
+        const hold = tryAcquireKernelHold(holdFilename)
+        if (hold !== null) return hold
+        // Marker on disk + SQLITE_BUSY means a live owner holds the lock: fail at once.
+        if (existsSync(lockFilename)) return null
+    }
+    return null
+}
+
+function tryAcquireKernelHold(holdFilename: string): Database | null {
+    closeSync(openSync(holdFilename, 'a', 0o600))
+    let database: Database | undefined
+    try {
+        database = new Database(holdFilename)
+        database.run('PRAGMA journal_mode = MEMORY')
+        database.run('PRAGMA busy_timeout = 0')
+        database.run('BEGIN EXCLUSIVE')
+        return database
+    } catch (error) {
+        try {
+            database?.close()
+        } catch {}
+        const code = errorCode(error)
+        const message = error instanceof Error ? error.message : String(error)
+        if (
+            code === 'SQLITE_BUSY' ||
+            code === 'SQLITE_LOCKED' ||
+            /database(?: table)? is locked/i.test(message)
+        ) {
+            return null
+        }
+        throw new Error(`Cannot open Postdot runtime hold lock at ${holdFilename}: ${message}`, {
+            cause: error,
+        })
+    }
+}
+
+function releaseKernelHold(database: Database, holdFilename: string, removeFile: boolean): void {
+    if (removeFile) {
+        try {
+            rmSync(holdFilename, { force: true })
+        } catch {}
+    }
+    try {
+        database.close()
+    } catch {}
+}
+
+function canSafelyReclaimMarker(lockFilename: string, currentBootId: string | null): boolean {
+    if (currentBootId === null) return false
+    try {
+        const parsed: unknown = JSON.parse(readFileSync(lockFilename, 'utf8'))
+        return isRecord(parsed) && parsed.kernelLock === true && parsed.bootId === currentBootId
+    } catch {
+        return false
+    }
+}
+
+function replaceMarkerAtomically(lockFilename: string, serialized: string): void {
+    const tempFilename = `${lockFilename}.${randomUUID()}.reclaim`
+    let descriptor: number | undefined
+    try {
+        descriptor = openSync(tempFilename, 'wx', 0o600)
+        writeFileSync(descriptor, serialized, 'utf8')
+        fsyncSync(descriptor)
+        closeSync(descriptor)
+        descriptor = undefined
+        renameSync(tempFilename, lockFilename)
+        try {
+            const dirFd = openSync(dirname(lockFilename), 'r')
+            try {
+                fsyncSync(dirFd)
+            } finally {
+                closeSync(dirFd)
+            }
+        } catch {}
+    } catch (error) {
+        if (descriptor !== undefined) closeSync(descriptor)
+        rmSync(tempFilename, { force: true })
+        throw error
+    }
 }
 
 function removeLockIfOwned(lockFilename: string, token: string): boolean {

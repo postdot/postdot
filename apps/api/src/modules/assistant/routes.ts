@@ -43,6 +43,8 @@ export interface AssistantRoutesOptions {
     readonly transcriptionFetch?: typeof fetch
     /** When true, this cookie-authenticated person must set up two-factor first. */
     readonly requiresTwoFactorSetup?: (userId: string) => Promise<boolean>
+    /** Aborted when the server starts shutting down, ending open SSE streams at once. */
+    readonly shutdownSignal?: AbortSignal
 }
 
 const hidden = { detail: { hide: true } }
@@ -423,8 +425,25 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
                         const close = () => {
                             if (abort.signal.aborted) return
                             abort.abort()
-                            controller.close()
+                            try {
+                                controller.close()
+                            } catch {
+                                // The reader may already have cancelled the stream.
+                            }
                         }
+                        if (options.shutdownSignal?.aborted) {
+                            close()
+                            return
+                        }
+                        const onShutdown = () => close()
+                        options.shutdownSignal?.addEventListener('abort', onShutdown, {
+                            once: true,
+                        })
+                        abort.signal.addEventListener(
+                            'abort',
+                            () => options.shutdownSignal?.removeEventListener('abort', onShutdown),
+                            { once: true }
+                        )
                         // Synchronous registration lets guarded() return a handover before
                         // committing the response if the runtime is already stopping.
                         if (id === undefined) {

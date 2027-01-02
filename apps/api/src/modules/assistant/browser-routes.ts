@@ -77,6 +77,8 @@ export function createAssistantBrowserRoutes(options: {
         /** How often a watching viewer touches its start slot. */
         readonly queueHeartbeatMs?: number
     }
+    /** Aborted when the server starts shutting down, closing open browser sockets at once. */
+    readonly shutdownSignal?: AbortSignal
 }) {
     const configuredBrowser = options.browser
     const streamHubs =
@@ -121,6 +123,18 @@ export function createAssistantBrowserRoutes(options: {
     /** Viewers watching each ticket: the slot is released with the last one. */
     const ticketViewers = new Map<string, number>()
     const socketHeartbeats = new Map<string, ReturnType<typeof setInterval>>()
+
+    options.shutdownSignal?.addEventListener(
+        'abort',
+        () => {
+            try {
+                streamHubs?.closeAll()
+            } catch {
+                // Best-effort teardown on shutdown; never abort the shutdown handler.
+            }
+        },
+        { once: true }
+    )
 
     function watchTicket(wsId: string, ticket: string) {
         streamTickets.set(wsId, ticket)
@@ -194,12 +208,26 @@ export function createAssistantBrowserRoutes(options: {
         if (reserved.ticket === undefined) return undefined
         const ticket = reserved.ticket
         while (reserved.state === 'queued') {
-            await new Promise<void>(resolve => {
-                const timer = setTimeout(resolve, queuePollMs)
-                timer.unref?.()
-            })
-            if (!liveStreamSockets.has(ws.id)) {
+            if (options.shutdownSignal?.aborted) {
                 queue.release(ticket)
+                ws.close(1001, 'server shutting down')
+                return null
+            }
+            await new Promise<void>(resolve => {
+                const onShutdown = () => {
+                    clearTimeout(timer)
+                    resolve()
+                }
+                const timer = setTimeout(() => {
+                    options.shutdownSignal?.removeEventListener('abort', onShutdown)
+                    resolve()
+                }, queuePollMs)
+                timer.unref?.()
+                options.shutdownSignal?.addEventListener('abort', onShutdown, { once: true })
+            })
+            if (options.shutdownSignal?.aborted || !liveStreamSockets.has(ws.id)) {
+                queue.release(ticket)
+                if (options.shutdownSignal?.aborted) ws.close(1001, 'server shutting down')
                 return null
             }
             const status = queue.status(ticket)

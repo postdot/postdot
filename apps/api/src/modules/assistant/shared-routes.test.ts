@@ -700,6 +700,78 @@ it('replays committed turn state from a durable cursor', async () => {
     }
 })
 
+it('ends an open shared conversation SSE stream immediately when shutdownSignal aborts', async () => {
+    const opened = await openTestDatabase()
+    try {
+        const auth = createAuth(opened.database, {
+            baseURL,
+            secret,
+            access: createAccessStore(opened.database),
+            allowAdditionalSignups: 'members',
+        })
+        const shutdown = new AbortController()
+        const app = registerSharedAssistantRoutes(createAuthenticatedElysia(auth), {
+            labsSettings: { isEnabled: async () => true },
+            configured: () => true,
+            conversations: {} as never,
+            turns: {
+                subscribe: async () => (signal: AbortSignal) => ({
+                    [Symbol.asyncIterator]() {
+                        return {
+                            next: () =>
+                                new Promise<IteratorResult<never>>(resolve => {
+                                    if (signal.aborted) resolve({ done: true, value: undefined })
+                                    else
+                                        signal.addEventListener(
+                                            'abort',
+                                            () => resolve({ done: true, value: undefined }),
+                                            { once: true }
+                                        )
+                                }),
+                        }
+                    },
+                }),
+            } as never,
+            approvals: {} as never,
+            shutdownSignal: shutdown.signal,
+        }).use(createAuthRoutes(auth))
+        const signedUp = await app.handle(
+            new Request(`${baseURL}/api/auth/sign-up/email`, {
+                method: 'POST',
+                headers: { 'content-type': 'application/json', origin: baseURL },
+                body: JSON.stringify({
+                    email: 'stream-shutdown@postdot.local',
+                    name: 'Shutdown Watcher',
+                    password: 'correct-horse-battery-staple',
+                }),
+            })
+        )
+        const cookie = signedUp.headers.getSetCookie()[0]?.split(';')[0] ?? ''
+
+        const response = await app.handle(
+            new Request(`${baseURL}/api/assistant/shared/conversations/conv-1/events?cursor=0`, {
+                headers: { cookie },
+            })
+        )
+        expect(response.status).toBe(200)
+        expect(response.headers.get('content-type')).toContain('text/event-stream')
+        const reader = response.body!.getReader()
+        const first = await reader.read()
+        expect(first.done).toBe(false)
+
+        // Aborting shutdownSignal must close the stream immediately, not wait for a 15s heartbeat.
+        shutdown.abort()
+        const ended = await Promise.race([
+            reader.read(),
+            Bun.sleep(500).then(() => 'timed-out' as const),
+        ])
+        expect(ended).not.toBe('timed-out')
+        expect(ended !== 'timed-out' && ended.done).toBe(true)
+    } finally {
+        await opened.close()
+    }
+})
+
 it('lets an API key approve only its owner’s parked effect, over HTTP and MCP', async () => {
     const fixtureApp = await fixture()
     try {

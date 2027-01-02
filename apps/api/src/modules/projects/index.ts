@@ -413,6 +413,8 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly publicationRemoteEdit: PublicationRemoteEditService
     readonly publicationRemoteEngagement: Record<'like' | 'repost', PublicationRemotePinService>
     readonly publicationRemotePin: PublicationRemotePinService
+    /** Aborted when the server starts shutting down, ending open SSE streams at once. */
+    readonly shutdownSignal?: AbortSignal
     readonly publicationRemoteRemoval: PublicationRemoteRemovalService
     readonly publicationComments: PublicationCommentStore
     readonly database: DatabaseHandle
@@ -714,6 +716,9 @@ export function createProjectModule(input: ProjectModuleOptions) {
             isSessionActive: async (request, userId) =>
                 (await options.auth.api.getSession({ headers: request.headers }))?.user.id ===
                 userId,
+            ...(options.shutdownSignal === undefined
+                ? {}
+                : { shutdownSignal: options.shutdownSignal }),
             ...(options.sharedAssistant === undefined ? {} : options.sharedAssistant),
         }
     )

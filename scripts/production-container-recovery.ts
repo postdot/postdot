@@ -409,51 +409,104 @@ async function verifyForcedStopRetainsLock(dataDirectory: string): Promise<void>
             'A SIGKILLed production container must retain its runtime lock; graceful shutdown is the only path that releases it.'
         )
     }
-    // Bounded refused-restart probe: a regression that lets the server start
-    // must fail the gate instead of hanging it on a foreground container, and
-    // the identifiable probe container is always removed, even when the
-    // regression keeps it running.
-    const probeName = `${containerName}-refused-restart`
+    // Same-host forced-stop recovery: the kernel released the killed
+    // container's hold lock, so a fresh container on the same host safely
+    // reclaims the stale marker and serves. While it runs, a concurrent
+    // container must still be refused with "already held".
+    const assertRefusedStart = async (probeName: string, message: string): Promise<void> => {
+        runDocker([
+            'run',
+            '--detach',
+            '--name',
+            probeName,
+            '--publish',
+            '127.0.0.1::3000',
+            ...serverEnvironment(dataDirectory),
+            executionImage,
+        ])
+        try {
+            const deadline = Date.now() + 20_000
+            let probe = inspectContainerState(probeName)
+            while (
+                (probe.status === 'created' || probe.status === 'running') &&
+                Date.now() < deadline
+            ) {
+                await new Promise(resolve => setTimeout(resolve, 500))
+                probe = inspectContainerState(probeName)
+            }
+            if (probe.status === 'created' || probe.status === 'running' || probe.exitCode === 0) {
+                throw new Error(message)
+            }
+            const probeLogs = runDockerLogs(probeName)
+            if (!probeLogs.includes('already held')) {
+                throw new Error(
+                    `A refused start must cite the held lock; probe logs:\n${probeLogs}`
+                )
+            }
+        } finally {
+            runDocker(['rm', '--force', probeName])
+        }
+    }
+
+    const reclaimedName = `${containerName}-reclaimed`
     runDocker([
         'run',
         '--detach',
         '--name',
-        probeName,
+        reclaimedName,
         '--publish',
         '127.0.0.1::3000',
         ...serverEnvironment(dataDirectory),
         executionImage,
     ])
     try {
-        const deadline = Date.now() + 20_000
-        let probe = inspectContainerState(probeName)
-        while (
-            (probe.status === 'created' || probe.status === 'running') &&
-            Date.now() < deadline
-        ) {
-            await new Promise(resolve => setTimeout(resolve, 500))
-            probe = inspectContainerState(probeName)
-        }
-        if (probe.status === 'created' || probe.status === 'running') {
-            throw new Error(
-                'The refused-restart probe is still running after 20s; a fresh server must exit promptly against the retained lock instead of hanging the gate.'
-            )
-        }
-        if (probe.exitCode === 0) {
-            throw new Error(
-                'A fresh server started successfully against the retained lock; runtime exclusion regressed.'
-            )
-        }
-        const probeLogs = runDockerLogs(probeName)
-        if (!probeLogs.includes('already held')) {
-            throw new Error(`A refused restart must cite the held lock; probe logs:\n${probeLogs}`)
-        }
-        console.log(
-            'Forced termination stays visible (exit 137), retains the runtime lock, and blocks a fresh server until an operator verifies the stale marker.'
+        const reclaimedPort = Number(
+            runDocker(['port', reclaimedName, '3000/tcp']).split(':').pop()
         )
+        await waitForReadiness(reclaimedPort)
+
+        await assertRefusedStart(
+            `${containerName}-refused-concurrent`,
+            'A second container started while the reclaimed container held the runtime lock.'
+        )
+
+        runDocker(['stop', '--timeout', '30', reclaimedName])
+        const stopped = inspectContainerState(reclaimedName)
+        if (stopped.exitCode !== 0) {
+            throw new Error(
+                `The reclaimed container did not stop gracefully: exit code ${stopped.exitCode}`
+            )
+        }
+        if (await Bun.file(retainedLock).exists()) {
+            throw new Error(
+                'The reclaimed container retained its runtime lock after graceful stop.'
+            )
+        }
     } finally {
-        runDocker(['rm', '--force', probeName])
+        runDocker(['rm', '--force', reclaimedName])
     }
+
+    // A stale marker from a different host boot must still fail closed.
+    await Bun.write(
+        retainedLock,
+        `${JSON.stringify({
+            version: 1,
+            owner: 'server',
+            pid: 1,
+            host: 'other-node',
+            bootId: 'different-host-boot-id',
+            kernelLock: true,
+            acquiredAt: new Date(0).toISOString(),
+            token: 'foreign-boot-token',
+        })}\n`
+    )
+    await assertRefusedStart(
+        `${containerName}-refused-foreign`,
+        'A container reclaimed a foreign-boot runtime lock; cross-host exclusion regressed.'
+    )
+    console.log(
+        'Forced termination stays visible (exit 137), same-host restart safely reclaims the stale lock, concurrent start is refused, and foreign-boot markers stay fail-closed.'
+    )
     runDocker(['rm', containerName])
     containerStarted = false
 }
