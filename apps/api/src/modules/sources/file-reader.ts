@@ -489,8 +489,9 @@ function splitPdfPages(
     }
     for (const [index, page] of pages.entries()) {
         const pageNumber = index + 1
-        const text = page.trim()
-        if (text === '') continue
+        const raw = page.trim()
+        if (raw === '') continue
+        const text = `<!-- page ${pageNumber} -->\n${raw}`
         if (text.length > perDoc) {
             if (body !== '' && !flush(pageNumber - 1)) {
                 stopped = true

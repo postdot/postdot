@@ -233,6 +233,8 @@ export interface ProjectSourceSearchHit {
     readonly offset: number
     /** 1-based line number in the document body where the matched passage starts. */
     readonly line: number
+    /** 1-based page number when the source document has page markers (e.g. a PDF). */
+    readonly page?: number
     /** The passage and the page it was cut from, to find it again. */
     readonly length: number
     readonly contentHash: string
@@ -250,6 +252,8 @@ export interface ProjectSourceReadResult {
     readonly text: string
     readonly offset: number
     readonly line: number
+    /** 1-based page number when the source document has page markers (e.g. a PDF). */
+    readonly page?: number
     readonly totalChars: number
     readonly truncated: boolean
     readonly contentHash: string
@@ -270,8 +274,54 @@ export interface SourceRead {
     readonly issues: boolean
     readonly offset: number
     readonly length: number
+    /** 1-based page number when the read came from a paginated source (e.g. a PDF). */
+    readonly page?: number
     /** The page as it was read. */
     readonly hash: string
     /** It was opened, and not only found by a search. */
     readonly opened: boolean
+}
+
+const pageMarkerPattern = /<!-- page (\d+) -->/g
+const pageMarkerLinePattern = /<!-- page \d+ -->\n?/g
+const singlePagePathPattern = /#pages-0*(\d+)$/
+const pdfPathPattern = /\.pdf(?:#|$)/i
+
+/** Removes internal PDF page markers before showing text to a person or model. */
+export function stripSourcePageMarkers(text: string): string {
+    return text.replace(pageMarkerLinePattern, '')
+}
+
+/**
+ * Resolves the 1-based page number at `offset` within a PDF source document body.
+ * Reads `<!-- page N -->` markers emitted during PDF extraction, falling back
+ * only to single-page `#pages-NNNN` paths for already-indexed PDFs.
+ */
+export function sourcePageAtOffset(
+    body: string,
+    offset: number,
+    path?: string
+): number | undefined {
+    if (path !== undefined && !pdfPathPattern.test(path)) return undefined
+    const target = Math.max(0, offset)
+    let page: number | undefined
+    pageMarkerPattern.lastIndex = 0
+    for (
+        let match = pageMarkerPattern.exec(body);
+        match !== null;
+        match = pageMarkerPattern.exec(body)
+    ) {
+        if (match.index > target) break
+        const parsed = Number.parseInt(match[1]!, 10)
+        if (Number.isInteger(parsed) && parsed >= 1) page = parsed
+    }
+    if (page !== undefined) return page
+    if (path !== undefined) {
+        const match = singlePagePathPattern.exec(path)
+        if (match !== null) {
+            const parsed = Number.parseInt(match[1]!, 10)
+            if (Number.isInteger(parsed) && parsed >= 1) return parsed
+        }
+    }
+    return undefined
 }

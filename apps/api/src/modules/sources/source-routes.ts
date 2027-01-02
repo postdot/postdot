@@ -18,10 +18,13 @@ import type { AccessStore, MediaAssetStore, ProjectSourceStore } from '@postdot/
 import { Type } from 'typebox'
 
 import { preserveAuthenticatedRoutes } from '../../plugins/auth'
+import { parseMediaByteRange } from '../media/byte-range'
 import { errorResponse } from '../projects/models'
 import type { AuthenticatedElysia } from '../projects/types'
 import { FileSourceError, readFileDocuments, type FileDocumentPart } from './file-reader'
+import { driveAddressPrefix, type DriveService } from './google-drive'
 import { parseRepositoryUrl } from './repo-reader'
+import { ServiceError } from './service'
 import { normalizePublicSourceUrl, SourceHttpError } from './source-http'
 
 /**
@@ -158,10 +161,60 @@ function firstWords(text: string): string {
     return line.length <= 60 ? line : `${line.slice(0, 60).replace(/\s+\S*$/u, '')}…`
 }
 
+const safeInlineOriginalTypes = new Set([
+    'application/pdf',
+    'image/png',
+    'image/jpeg',
+    'image/webp',
+    'image/gif',
+    'image/avif',
+    'text/plain',
+    'text/csv',
+])
+
+function safeOriginalFilename(name: string): string {
+    const cleaned = name
+        .replace(/[\r\n"\\]/g, '_')
+        .replace(/[^\x20-\x7e]/g, '_')
+        .trim()
+        .slice(0, 140)
+    return cleaned || 'source'
+}
+
+function safeOriginalHeaders(
+    mime: string,
+    filename: string,
+    extra: Record<string, string> = {}
+): Record<string, string> {
+    const baseMime = mime.split(';')[0]!.trim().toLowerCase()
+    const inline = safeInlineOriginalTypes.has(baseMime)
+    return {
+        'content-type': inline ? baseMime : 'application/octet-stream',
+        'content-disposition': `${inline ? 'inline' : 'attachment'}; filename="${safeOriginalFilename(filename)}"`,
+        'content-security-policy': "default-src 'none'; sandbox",
+        'x-content-type-options': 'nosniff',
+        'cross-origin-resource-policy': 'same-origin',
+        'cache-control': 'private, no-store',
+        ...extra,
+    }
+}
+
+function ifRangeMatches(
+    ifRange: string | null,
+    etag: string | null,
+    lastModified: string
+): boolean {
+    if (ifRange === null) return true
+    const trimmed = ifRange.trim()
+    return (etag !== null && trimmed === etag) || trimmed === lastModified
+}
+
 export interface SourceRouteOptions {
     readonly store: ProjectSourceStore
     readonly access: AccessStore
-    readonly mediaAssets?: Pick<MediaAssetStore, 'getAsset'>
+    readonly mediaAssets?: Pick<MediaAssetStore, 'getAsset'> &
+        Partial<Pick<MediaAssetStore, 'openAssetContent'>>
+    readonly drive?: Pick<DriveService, 'openOriginal'>
     readonly limits?: Partial<ProjectSourceLimits>
     readonly ownOrigins?: readonly string[]
     readonly demoMode?: boolean
@@ -611,6 +664,199 @@ export function registerSourceRoutes<const Routes extends Record<string, unknown
                         updatedAt: doc.updatedAt,
                     },
                 }
+            }
+        )
+        .get(
+            '/api/projects/:projectId/sources/:sourceId/original',
+            {
+                auth: true,
+                params: Type.Object({ projectId: id, sourceId: id }),
+                detail: {
+                    operationId: 'getProjectSourceOriginal',
+                    summary: 'Stream the original file of a project source',
+                    description:
+                        'Streams the original bytes of a library file or Google Drive source with byte-range support and sandboxed headers so untrusted files never execute in Postdot’s origin.',
+                    tags: ['Projects'],
+                },
+            },
+            async ({ user, params, request, status }) => {
+                if (!(await options.access.canAccessProject(params.projectId, user.id, 'viewer')))
+                    return status(404, refuse('not_found', 'Project not found'))
+                const source = await options.store.get(params.projectId, params.sourceId)
+                if (source === null) return status(404, refuse('not_found', 'Source not found'))
+
+                const rangeHeader = request.headers.get('range')
+
+                if (source.kind === 'file' && source.mediaAssetId !== null) {
+                    if (
+                        options.mediaAssets === undefined ||
+                        options.mediaAssets.openAssetContent === undefined
+                    )
+                        return status(
+                            404,
+                            refuse('not_found', 'Original file is not available for this source')
+                        )
+                    const ref = await options.mediaAssets.getAsset(
+                        params.projectId,
+                        source.mediaAssetId,
+                        user.id
+                    )
+                    if (ref === null || ref.asset.deletedAt !== null)
+                        return status(404, refuse('not_found', 'Original file not found'))
+                    const original = ref.representations.find(
+                        rep =>
+                            rep.kind === 'original' &&
+                            (rep.state === 'ready' || rep.state === 'deletion_requested')
+                    )
+                    if (original === undefined || original.byteSize === null)
+                        return status(404, refuse('not_found', 'Original file not found'))
+                    if (original.byteSize > limits.maxFileBytes)
+                        return status(
+                            413,
+                            refuse(
+                                'too_large',
+                                'The original file exceeds the streaming size limit'
+                            )
+                        )
+                    const trimmedRange = rangeHeader?.trim() ?? null
+                    const normalizedRange =
+                        trimmedRange !== null && /^bytes=/i.test(trimmedRange)
+                            ? `bytes=${trimmedRange.slice(6)}`
+                            : null
+                    const isSingleRange = normalizedRange !== null && !normalizedRange.includes(',')
+                    const parsedRange =
+                        isSingleRange && normalizedRange !== null
+                            ? parseMediaByteRange(normalizedRange, original.byteSize)
+                            : null
+                    if (isSingleRange && parsedRange === null) {
+                        return new Response(null, {
+                            status: 416,
+                            headers: {
+                                'content-range': `bytes */${original.byteSize}`,
+                                'content-security-policy': "default-src 'none'; sandbox",
+                                'x-content-type-options': 'nosniff',
+                                'cache-control': 'private, no-store',
+                            },
+                        })
+                    }
+                    const ifRange = request.headers.get('if-range')
+                    const expectedEtag = original.sha256 ? `"${original.sha256}"` : null
+                    const expectedLastModified = new Date(original.updatedAt).toUTCString()
+                    const honorRange =
+                        parsedRange !== null &&
+                        ifRangeMatches(ifRange, expectedEtag, expectedLastModified)
+                    const effectiveRange = honorRange ? parsedRange : null
+                    const opened = await options.mediaAssets.openAssetContent(
+                        params.projectId,
+                        source.mediaAssetId,
+                        user.id,
+                        effectiveRange ?? undefined
+                    )
+                    if (opened === null)
+                        return status(404, refuse('not_found', 'Original file not found'))
+                    const mime =
+                        original.detectedContentType ??
+                        original.declaredContentType ??
+                        opened.contentType
+                    return new Response(opened.stream, {
+                        status: effectiveRange ? 206 : 200,
+                        headers: safeOriginalHeaders(
+                            mime,
+                            ref.asset.originalFilename || source.name,
+                            {
+                                'content-length': String(
+                                    effectiveRange
+                                        ? effectiveRange.end - effectiveRange.start
+                                        : opened.size
+                                ),
+                                'accept-ranges': 'bytes',
+                                ...(effectiveRange
+                                    ? {
+                                          'content-range': `bytes ${effectiveRange.start}-${effectiveRange.end - 1}/${opened.size}`,
+                                      }
+                                    : {}),
+                                etag: `"${opened.sha256}"`,
+                                'last-modified': opened.lastModified.toUTCString(),
+                            }
+                        ),
+                    })
+                }
+
+                if (
+                    source.credentialId !== null &&
+                    source.address !== null &&
+                    source.address.startsWith(driveAddressPrefix) &&
+                    options.drive !== undefined
+                ) {
+                    const fileId = source.address.slice(driveAddressPrefix.length)
+                    try {
+                        const opened = await options.drive.openOriginal(
+                            params.projectId,
+                            source.credentialId,
+                            fileId,
+                            {
+                                rangeHeader,
+                                maxBytes: limits.maxFileBytes,
+                                signal: request.signal,
+                            }
+                        )
+                        if (opened.status === 416) {
+                            return new Response(null, {
+                                status: 416,
+                                headers: {
+                                    ...(opened.contentRange
+                                        ? { 'content-range': opened.contentRange }
+                                        : {}),
+                                    'content-security-policy': "default-src 'none'; sandbox",
+                                    'x-content-type-options': 'nosniff',
+                                    'cache-control': 'private, no-store',
+                                },
+                            })
+                        }
+                        return new Response(opened.stream, {
+                            status: opened.status,
+                            headers: safeOriginalHeaders(opened.contentType, opened.filename, {
+                                ...(opened.contentLength !== null
+                                    ? { 'content-length': String(opened.contentLength) }
+                                    : {}),
+                                ...(opened.acceptRanges ? { 'accept-ranges': 'bytes' } : {}),
+                                ...(opened.contentRange
+                                    ? { 'content-range': opened.contentRange }
+                                    : {}),
+                            }),
+                        })
+                    } catch (error) {
+                        if (error instanceof ServiceError) {
+                            if (error.code === 'too_large')
+                                return status(
+                                    413,
+                                    refuse(
+                                        'too_large',
+                                        'The original file exceeds the streaming size limit'
+                                    )
+                                )
+                            if (error.code === 'not_found')
+                                return status(404, refuse('not_found', 'Original file not found'))
+                            if (error.code === 'access_denied' || error.code === 'reconnect')
+                                return status(
+                                    409,
+                                    refuse(
+                                        'reconnect_required',
+                                        'The Google Drive connection must be reconnected to open this file'
+                                    )
+                                )
+                        }
+                        return status(
+                            502,
+                            refuse('upstream_unavailable', 'Google Drive could not be reached')
+                        )
+                    }
+                }
+
+                return status(
+                    404,
+                    refuse('not_found', 'Original file is not available for this source')
+                )
             }
         )
         .patch(

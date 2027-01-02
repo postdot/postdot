@@ -35,7 +35,8 @@ export interface DriveMediaGrant {
 export const driveCallback = '/api/services/google-drive/callback'
 export const filePattern = '^[a-zA-Z0-9_-]{1,256}$'
 const validId = new RegExp(filePattern, 'u')
-const addressPrefix = 'https://drive.google.com/open?id='
+export const driveAddressPrefix = 'https://drive.google.com/open?id='
+const addressPrefix = driveAddressPrefix
 const files = 'https://www.googleapis.com/drive/v3/files/'
 const spreadsheet = 'application/vnd.google-apps.spreadsheet'
 type Sheet = {
@@ -271,12 +272,19 @@ export function createDriveService(
             hostname.endsWith('.googleusercontent.com')
         )
     }
-    async function downloadFetch(url: string, access: string, signal: AbortSignal | undefined) {
+    async function downloadFetch(
+        url: string,
+        access: string,
+        signal: AbortSignal | undefined,
+        extraHeaders?: Record<string, string>
+    ) {
         let current = url
         let bearer: string | null = access
         for (let hop = 0; hop <= 5; hop += 1) {
-            const headers: Record<string, string> =
-                bearer === null ? {} : { authorization: 'Bearer ' + bearer }
+            const headers: Record<string, string> = {
+                ...extraHeaders,
+                ...(bearer === null ? {} : { authorization: 'Bearer ' + bearer }),
+            }
             const init = {
                 headers,
                 redirect: 'manual' as const,
@@ -644,6 +652,117 @@ export function createDriveService(
                 }
                 throw new SourceHttpError('unavailable', 'Google Drive could not be reached.')
             }
+        },
+        /**
+         * Streams the original file (or PDF export for Google Docs/Slides/Sheets) directly from
+         * Google Drive without persisting it on disk. Forwards single byte-range requests on
+         * binary files and bounds total streamed bytes by `maxBytes`.
+         */
+        async openOriginal(
+            project: string,
+            connectionId: string,
+            fileId: string,
+            streamOptions: {
+                readonly rangeHeader?: string | null
+                readonly maxBytes?: number
+                readonly signal?: AbortSignal
+            } = {}
+        ): Promise<{
+            readonly status: number
+            readonly stream: ReadableStream<Uint8Array>
+            readonly contentType: string
+            readonly filename: string
+            readonly contentLength: number | null
+            readonly contentRange: string | null
+            readonly acceptRanges: boolean
+        }> {
+            if (!validId.test(fileId)) throw new ServiceError('not_found')
+            const maxBytes = streamOptions.maxBytes ?? projectSourceLimits.maxFileBytes
+            return use(project, connectionId, async access => {
+                const file = await metadata(access, fileId, streamOptions.signal)
+                const isGoogleNative = file.mime === spreadsheet || Boolean(file.format)
+                if (!isGoogleNative && file.size !== null && file.size > maxBytes) {
+                    throw new ServiceError('too_large')
+                }
+                const targetUrl = isGoogleNative
+                    ? `${files}${fileId}/export?mimeType=${encodeURIComponent('application/pdf')}`
+                    : `${files}${fileId}?alt=media&supportsAllDrives=true`
+                const extraHeaders: Record<string, string> = {}
+                if (
+                    !isGoogleNative &&
+                    typeof streamOptions.rangeHeader === 'string' &&
+                    /^bytes=(?:\d+-\d*|-\d+)$/i.test(streamOptions.rangeHeader.trim())
+                ) {
+                    extraHeaders.range = streamOptions.rangeHeader.trim()
+                }
+                const response = await downloadFetch(
+                    targetUrl,
+                    access,
+                    streamOptions.signal,
+                    extraHeaders
+                )
+                if (response.status === 401) {
+                    void response.body?.cancel().catch(() => undefined)
+                    throw new ServiceError('invalid_token')
+                }
+                if (response.status === 404) {
+                    void response.body?.cancel().catch(() => undefined)
+                    throw new ServiceError('not_found')
+                }
+                if (response.status === 403) {
+                    void response.body?.cancel().catch(() => undefined)
+                    throw new ServiceError('access_denied')
+                }
+                if (response.status === 416) {
+                    void response.body?.cancel().catch(() => undefined)
+                    return {
+                        status: 416,
+                        stream: new ReadableStream<Uint8Array>({ start: c => c.close() }),
+                        contentType: isGoogleNative ? 'application/pdf' : file.mime,
+                        filename: isGoogleNative ? `${file.title}.pdf` : file.title,
+                        contentLength: 0,
+                        contentRange: response.headers.get('content-range'),
+                        acceptRanges: !isGoogleNative,
+                    }
+                }
+                if (!response.ok || response.body === null) {
+                    void response.body?.cancel().catch(() => undefined)
+                    throw new ServiceError('unavailable')
+                }
+                const lengthHeader = response.headers.get('content-length')
+                const parsedLength =
+                    lengthHeader !== null && /^\d+$/.test(lengthHeader)
+                        ? Number(lengthHeader)
+                        : null
+                if (parsedLength !== null && parsedLength > maxBytes) {
+                    void response.body.cancel().catch(() => undefined)
+                    throw new ServiceError('too_large')
+                }
+                let seen = 0
+                const bounded = response.body.pipeThrough(
+                    new TransformStream<Uint8Array, Uint8Array>({
+                        transform(chunk, controller) {
+                            seen += chunk.byteLength
+                            if (seen > maxBytes) {
+                                controller.error(new ServiceError('too_large'))
+                                return
+                            }
+                            controller.enqueue(chunk)
+                        },
+                    })
+                )
+                return {
+                    status: response.status === 206 ? 206 : 200,
+                    stream: bounded,
+                    contentType: isGoogleNative
+                        ? 'application/pdf'
+                        : response.headers.get('content-type') || file.mime,
+                    filename: isGoogleNative ? `${file.title}.pdf` : file.title,
+                    contentLength: parsedLength,
+                    contentRange: response.headers.get('content-range'),
+                    acceptRanges: !isGoogleNative,
+                }
+            })
         },
     }
 }
