@@ -137,6 +137,7 @@ export function TextField({
     keyboardType,
     autoCapitalize = 'none',
     editable = true,
+    ltr,
     testID,
 }: {
     readonly label: string
@@ -150,9 +151,11 @@ export function TextField({
     readonly keyboardType?: 'default' | 'email-address' | 'url'
     readonly autoCapitalize?: 'none' | 'sentences'
     readonly editable?: boolean
+    readonly ltr?: boolean
     readonly testID?: string
 }) {
     const { locale, theme } = useApp()
+    const forceLtr = ltr ?? (keyboardType === 'email-address' || keyboardType === 'url')
     return (
         <View style={{ gap: 6 }}>
             <Text style={{ color: theme.ink, fontFamily: fontFor(500, locale), fontSize: 14 }}>
@@ -184,7 +187,13 @@ export function TextField({
                     fontFamily: fontFor(400, locale),
                     fontSize: 15,
                     textAlignVertical: multiline ? 'top' : 'center',
-                    ...contentTextStyle(value.length > 0 ? value : placeholder),
+                    ...(forceLtr
+                        ? {
+                              writingDirection: 'ltr' as const,
+                              textAlign: 'left' as const,
+                              direction: 'ltr' as const,
+                          }
+                        : contentTextStyle(value.length > 0 ? value : placeholder)),
                 }}
             />
             {error !== undefined ? (
@@ -655,6 +664,7 @@ export function DateTimePickerFields({
                     onChangeText={value => onWebChange(value, webTime)}
                     editable={!disabled}
                     placeholder="YYYY-MM-DD"
+                    ltr
                 />
                 <TextField
                     label={t('pub_time_label')}
@@ -662,6 +672,7 @@ export function DateTimePickerFields({
                     onChangeText={value => onWebChange(webDate, value)}
                     editable={!disabled}
                     placeholder="HH:mm"
+                    ltr
                 />
             </View>
         )

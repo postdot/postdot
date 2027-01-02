@@ -4461,7 +4461,7 @@
             "match": {
                 "countPlural=one": "{c} kanał zmieniony",
                 "countPlural=few": "{c} kanały zmienione",
-                "countPlural=many": "{c} kanały zmienione",
+                "countPlural=many": "{c} kanałów zmienionych",
                 "countPlural=other": "{c} kanały zmienione"
             }
         }
@@ -6361,7 +6361,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Importowano {c} tag",
-                "countPlural=few": "Importowano {c} tagów",
+                "countPlural=few": "Importowano {c} tagi",
                 "countPlural=many": "Importowano {c} tagów",
                 "countPlural=other": "Importowano {c} tagów"
             }
@@ -6377,7 +6377,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Importowano {c} podpis",
-                "countPlural=few": "Importowano {c} podpisów",
+                "countPlural=few": "Importowano {c} podpisy",
                 "countPlural=many": "Importowano {c} podpisów",
                 "countPlural=other": "Importowano {c} podpisów"
             }

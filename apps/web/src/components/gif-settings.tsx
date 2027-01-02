@@ -181,6 +181,7 @@ function GifSettingsForm({ settings }: { readonly settings: Settings }) {
                                 autoCapitalize="none"
                                 autoComplete="off"
                                 className="w-64 max-w-full"
+                                dir="ltr"
                                 disabled={save.isPending}
                                 id="gif-settings-api-key"
                                 maxLength={apiKeyMaxLength}

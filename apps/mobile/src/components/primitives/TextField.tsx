@@ -25,7 +25,7 @@ export function TextField({
     keyboardType,
     autoCapitalize = 'none',
     autoComplete,
-    ltr = false,
+    ltr,
     testID,
     accessibilityLabel,
     inputRef,
@@ -69,6 +69,14 @@ export function TextField({
 }) {
     const { locale, theme } = useApp()
     const [focused, setFocused] = useState(false)
+    const forceLtr =
+        ltr ??
+        (keyboardType === 'email-address' ||
+            keyboardType === 'url' ||
+            keyboardType === 'number-pad' ||
+            autoComplete === 'email' ||
+            autoComplete === 'url' ||
+            autoComplete === 'one-time-code')
     const borderColor =
         error !== undefined || invalid ? theme.danger : focused ? theme.accent : theme.border
 
@@ -121,9 +129,13 @@ export function TextField({
                     fontFamily: fontFor(400, locale),
                     fontSize: 16,
                     // Content direction follows the typed text (or its
-                    // placeholder while empty); explicit ltr fields stay put.
-                    ...(ltr
-                        ? { writingDirection: 'ltr' as const, textAlign: 'left' as const }
+                    // placeholder while empty); explicit or address/code ltr fields stay put.
+                    ...(forceLtr
+                        ? {
+                              writingDirection: 'ltr' as const,
+                              textAlign: 'left' as const,
+                              direction: 'ltr' as const,
+                          }
                         : contentTextStyle(value.length > 0 ? value : placeholder)),
                 }}
             />

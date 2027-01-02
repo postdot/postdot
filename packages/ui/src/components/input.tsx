@@ -14,12 +14,34 @@ const inputClassName =
  * `//:https`, because the paragraph direction decides where the scheme goes.
  * The field stays left-aligned for those types unless a caller says otherwise.
  */
-function Input({ className, type, dir, ...props }: React.ComponentProps<'input'>) {
-    const direction = dir ?? (type === 'url' || type === 'email' || type === 'tel' ? 'ltr' : null)
+function Input({
+    className,
+    type,
+    inputMode,
+    autoComplete,
+    dir,
+    ...props
+}: React.ComponentProps<'input'>) {
+    const direction =
+        dir ??
+        (type === 'url' ||
+        type === 'email' ||
+        type === 'tel' ||
+        inputMode === 'url' ||
+        inputMode === 'email' ||
+        inputMode === 'tel' ||
+        inputMode === 'numeric' ||
+        autoComplete === 'url' ||
+        autoComplete === 'email' ||
+        autoComplete === 'one-time-code'
+            ? 'ltr'
+            : null)
     return (
         <InputPrimitive
             {...(direction === null ? {} : { dir: direction })}
             type={type}
+            inputMode={inputMode}
+            autoComplete={autoComplete}
             data-slot="input"
             className={cn(inputClassName, className)}
             {...props}

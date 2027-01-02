@@ -186,7 +186,10 @@ export function MemoryApproval({
                         : null}
                     {hosts.length === 0
                         ? null
-                        : words(say('memory_card_links', { hosts: hosts.join(', ') }), true)}
+                        : words(
+                              say('memory_card_links', { hosts: formatList(locale, hosts) }),
+                              true
+                          )}
                     {(review?.replaces.length ?? 0) === 0 ? null : (
                         <View>
                             {words(say('memory_card_replaces'), true)}

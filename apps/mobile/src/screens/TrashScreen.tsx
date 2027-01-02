@@ -15,6 +15,7 @@ import {
 } from '../lib/api'
 import { askBefore } from '../lib/ask'
 import { formatDateTime } from '../lib/dates'
+import { formatList } from '../lib/list-format'
 import { invalidateProjectQueries, queryCache, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
@@ -192,9 +193,9 @@ export function TrashScreen({ onClose }: { readonly onClose: () => void }) {
                                             color: theme.muted,
                                             fontFamily: fontFor(400, locale),
                                             fontSize: 13,
-                                            ...contentTextStyle(channelNames.join(', ')),
+                                            ...contentTextStyle(formatList(locale, channelNames)),
                                         }}>
-                                        {channelNames.join(', ')}
+                                        {formatList(locale, channelNames)}
                                     </Text>
                                 ) : null}
                                 <Text

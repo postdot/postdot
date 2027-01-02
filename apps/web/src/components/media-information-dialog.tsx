@@ -25,11 +25,12 @@ import {
 import { MediaPreview, readyRepresentation } from '@/components/media-asset-card'
 import { api, type MediaAssetUsage, type MediaReference } from '@/lib/api'
 import { formatViewerDateTime, getBrowserTimeZone } from '@/lib/date-time'
-import { formatBytes, formatNumber } from '@/lib/format'
+import { formatBytes, formatList, formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { mediaFormatLabel } from '@/lib/media-format-label'
 import { mediaPreviewSizes } from '@/lib/media-image-sources'
 import * as m from '@/paraglide/messages.js'
+import { getLocale } from '@/paraglide/runtime.js'
 
 export function MediaInformationDialog({
     asset,
@@ -484,12 +485,18 @@ function UsageReference({
         reference.publicationState === null
             ? null
             : publicationStateLabel(reference.publicationState)
-    const locations = reference.locations.map(mediaUsageLocationLabel).join(', ')
+    const locations = formatList(
+        reference.locations.map(mediaUsageLocationLabel),
+        getLocale(),
+        'unit'
+    )
 
     const content = (
         <>
             <div className="flex min-w-0 items-start justify-between gap-3">
-                <span className="min-w-0 truncate text-sm font-medium">{title}</span>
+                <span dir="auto" className="min-w-0 truncate text-sm font-medium">
+                    {title}
+                </span>
                 {reference.publicationId !== null ? (
                     <AltArrowRightIcon
                         aria-hidden="true"

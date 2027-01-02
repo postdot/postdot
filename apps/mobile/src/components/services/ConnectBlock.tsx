@@ -4,6 +4,7 @@ import { Text, View } from 'react-native'
 
 import { listChannels, listPublisherConnections } from '../../lib/api'
 import { accountKind, addChannel } from '../../lib/channel-connect'
+import { formatList } from '../../lib/list-format'
 import { readSources, sourceState } from '../../lib/project-sources'
 import { queryKeys } from '../../lib/query-cache'
 import { readServices, repositoryAddress, serviceNames, type ServiceId } from '../../lib/services'
@@ -169,7 +170,10 @@ function ServiceCard({
     )
     const reading = given.some(({ state }) => state === 'reading')
     const failed = given.some(({ state }) => state === 'failed')
-    const names = given.map(({ name }) => name).join(', ')
+    const names = formatList(
+        locale,
+        given.map(({ name }) => name)
+    )
     useEffect(() => {
         if (!reading) return
         const timer = setInterval(() => void refresh(), 3_000)

@@ -12,11 +12,13 @@ import { useEffect, useState } from 'react'
 
 import { MediaPreview, readyRepresentation } from '@/components/media-asset-card'
 import { api, type MediaAssetUsage, type MediaReference } from '@/lib/api'
+import { formatList } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { mediaCanBeDeleted } from '@/lib/media-deletion-policy'
 import { mediaPreviewSizes } from '@/lib/media-image-sources'
 import { formatMediaRetentionDuration } from '@/lib/media-retention'
 import * as m from '@/paraglide/messages.js'
+import { getLocale } from '@/paraglide/runtime.js'
 
 export function MediaDeletionDialog({
     asset,
@@ -190,5 +192,5 @@ function mediaUsageDescription(usage: MediaAssetUsage | null): string {
     if (usage.auditEventCount > 0) {
         labels.push(m.media_usage_audit({ count: usage.auditEventCount }))
     }
-    return labels.join(', ')
+    return formatList(labels, getLocale(), 'unit')
 }

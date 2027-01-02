@@ -22,7 +22,9 @@ import {
     guidelineTopicLabel,
 } from '@/lib/assistant-memory'
 import { formatProjectDate } from '@/lib/date-time'
+import { formatList } from '@/lib/format'
 import * as m from '@/paraglide/messages.js'
+import { getLocale } from '@/paraglide/runtime.js'
 
 type MemorySavedBlock = Extract<AssistantBlock, { kind: 'memory-saved' | 'guideline-saved' }>
 
@@ -196,13 +198,27 @@ export function MemoryApprovalCard({
                 onChange={event => setStatement(event.target.value)}
             />
             <p className="mt-1 text-xs text-muted-foreground">
-                {snapshot.topic === undefined ? null : guidelineTopicLabel(snapshot.topic)}
-                {snapshot.channels !== undefined && snapshot.channels.length > 0 && sameScope
-                    ? `, ${snapshot.channels.map(channel => channel.name).join(', ')}`
-                    : null}
-                {snapshot.expiresAt !== undefined && snapshot.expiresAt !== null
-                    ? `, ${m.memory_until({ date: formatProjectDate(snapshot.expiresAt - 1, 'UTC') })}`
-                    : null}
+                {formatList(
+                    [
+                        ...(snapshot.topic === undefined
+                            ? []
+                            : [guidelineTopicLabel(snapshot.topic)]),
+                        ...(snapshot.channels !== undefined &&
+                        snapshot.channels.length > 0 &&
+                        sameScope
+                            ? snapshot.channels.map(channel => channel.name)
+                            : []),
+                        ...(snapshot.expiresAt !== undefined && snapshot.expiresAt !== null
+                            ? [
+                                  m.memory_until({
+                                      date: formatProjectDate(snapshot.expiresAt - 1, 'UTC'),
+                                  }),
+                              ]
+                            : []),
+                    ],
+                    getLocale(),
+                    'unit'
+                )}
             </p>
             {guideline ? null : project === null ? (
                 <p className="mt-2 text-sm text-muted-foreground">
@@ -242,7 +258,7 @@ export function MemoryApprovalCard({
             ) : null}
             {urlHosts.length > 0 ? (
                 <p className="mt-1 text-sm break-all text-muted-foreground">
-                    {m.memory_card_links({ hosts: urlHosts.join(', ') })}
+                    {m.memory_card_links({ hosts: formatList(urlHosts, getLocale(), 'unit') })}
                 </p>
             ) : null}
             {review !== undefined && review.replaces.length > 0 ? (
