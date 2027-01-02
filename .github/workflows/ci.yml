@@ -194,7 +194,8 @@ jobs:
                   if [[ -n "${{ github.event.pull_request.base.sha }}" ]]; then
                       args+=(--affected)
                   fi
-                  bunx turbo run format lint typecheck --summarize "${args[@]}"
+                  bunx turbo run format lint "${args[@]}"
+                  bunx turbo run typecheck --summarize "${args[@]}"
 
             # The per-task timings this job cannot show: turbo replays a finished task's
             # output in one block, so the log dates the replay, not the task. The summary
