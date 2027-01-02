@@ -125,8 +125,7 @@ function OtherDetails({ card, name }: { readonly card: DotCard; readonly name: s
         snapshot.url,
     ].filter((line): line is string => typeof line === 'string' && line !== '')
     const ours = snapshot.sourceOurs
-    const words =
-        ours === undefined ? null : { bot: botWords().bot, level: m.permission_level_alone_label() }
+    const words = ours === undefined ? null : { bot: botWords().bot }
     return (
         <>
             {title ? (

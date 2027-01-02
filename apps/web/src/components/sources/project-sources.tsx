@@ -37,6 +37,7 @@ import {
     SettingsErrorState,
     SettingsLoadingState,
 } from '@/components/settings-layout'
+import { announceDriveFilesChanged } from '@/components/sources/drive-files-sync'
 import { GitHubIcon, GitHubPanel } from '@/components/sources/github-panel'
 import { GoogleDriveIcon, GoogleDrivePanel } from '@/components/sources/google-drive-panel'
 import { NotionIcon, NotionPanel } from '@/components/sources/notion-panel'
@@ -131,6 +132,10 @@ export function ProjectSources({
         readonly reconnect?: string
         readonly refused?: string | undefined
     } | null>(service === undefined ? null : { service, refused })
+    useEffect(() => {
+        if (service === 'google-drive' && refused === undefined)
+            announceDriveFilesChanged(project.id)
+    }, [project.id, service, refused])
     const forget = (id: string) => setRemoved(rows => rows.filter(row => row.id !== id))
 
     /** Does something to a source and reads the list again; says what went wrong. */
@@ -859,7 +864,7 @@ function SourceView({
     const repository = source.kind === 'repository'
     const read = detail.data?.documents ?? []
     const documents = repository ? inReadingOrder(read) : read
-    const words = { bot: botWords().bot, level: m.permission_level_alone_label() }
+    const words = { bot: botWords().bot }
     return (
         <div className="space-y-6">
             <header className="flex items-start gap-2">

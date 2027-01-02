@@ -226,7 +226,7 @@ function Ours({
     const { say, theme, locale } = useApp()
     const [saving, setSaving] = useState<boolean | null>(null)
     const repository = source.kind === 'repository'
-    const words = { bot: botWords(say).bot, level: say('permission_level_alone_label') }
+    const words = { bot: botWords(say).bot }
     const ours = saving ?? source.ours
     const about = [
         ...(ours ? [] : [say('source_ours_off_hint', words)]),
