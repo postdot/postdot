@@ -1,38 +1,7 @@
-// cspell:words colorschememapping colortbl deltext emdash endash eocd fldinst fonttbl footerf footerl footerr headerf headerl headerr latentstyles ldblquote listoverridetable listtable lquote Overskrift pstyle rdblquote revtbl rootfile rquote rsidtbl themedata xmlnstbl
+// cspell:words colorschememapping colortbl deltext emdash endash eocd fldinst fonttbl footerf footerl footerr headerf headerl headerr latentstyles ldblquote listoverridetable listtable lquote Overskrift pstyle rdblquote revtbl rootfile rquote rsidtbl sheetdata themedata xmlnstbl
 import { inflateRawSync } from 'node:zlib'
 
-/**
- * Hardened, zero-dependency, linear-time readers for Office (DOCX, XLSX, PPTX),
- * OpenDocument (ODT, ODS, ODP), EPUB, HTML, and RTF files.
- *
- * Security invariants:
- * - ZIP entries are validated before and during unpacking: entry count cap,
- *   per-entry and total uncompressed byte caps, compression-ratio bomb check,
- *   `maxOutputLength` on `inflateRawSync`, exact length verification for both
- *   stored and deflated entries, duplicate-name rejection, local-header name
- *   verification, and non-overlapping byte-range checks. Encrypted entries and
- *   path traversal entries are rejected.
- * - XML/HTML parsing uses O(n) single-pass scanning (no quadratic lazy regexes)
- *   and never resolves DTDs or custom/external entities (immune to XXE and
- *   billion-laughs expansion). Unclosed `<script>`/`<style>` blocks are
- *   discarded through EOF.
- * - Spreadsheet extractors enforce total output character and cell budgets
- *   across all sheets and repeats.
- * - RTF parsing caps group nesting depth and skips `\binN` binary runs cleanly.
- * - Macros (`vbaProject.bin`, scripts) are never read or executed.
- */
-
-export type OfficeFormat =
-    | 'docx'
-    | 'xlsx'
-    | 'pptx'
-    | 'odt'
-    | 'ods'
-    | 'odp'
-    | 'epub'
-    | 'html'
-    | 'rtf'
-
+/** Zero-dependency readers for DOCX, XLSX, PPTX, ODT, ODS, ODP, EPUB, HTML, and RTF; ZIP entries are size/ratio/path checked and XML never expands DTD entities. */
 export type OfficeExtractionResult =
     | { readonly kind: 'text'; readonly text: string }
     | {
@@ -50,286 +19,143 @@ export class OfficeReadError extends Error {
     }
 }
 
-const MAX_ZIP_ENTRIES = 1_000
-const MAX_ENTRY_UNCOMPRESSED_BYTES = 20 * 1024 * 1024
-const MAX_TOTAL_UNCOMPRESSED_BYTES = 64 * 1024 * 1024
-const MAX_COMPRESSION_RATIO = 100
-const RATIO_CHECK_MIN_UNCOMPRESSED = 64 * 1024
-const MAX_EXTRACTED_CHARS = 4_000_000
-const MAX_SHEET_COLUMNS = 256
-const MAX_SHEET_ROWS = 50_000
-const MAX_TOTAL_CELLS = 500_000
-const MAX_ODS_ROW_REPEAT = 1_000
-const MAX_RTF_DEPTH = 256
+const MAX_ENTRIES = 1_000,
+    MAX_COLS = 256,
+    MAX_DEPTH = 256,
+    MAX_RATIO = 100
+const MAX_ENTRY_BYTES = 20 * 1024 * 1024,
+    MAX_TOTAL_BYTES = 64 * 1024 * 1024
+const MAX_CHARS = 4_000_000,
+    MAX_CELLS = 500_000,
+    MAX_ROWS = 50_000,
+    RATIO_MIN = 64 * 1024
+function bad(message: string): never {
+    throw new OfficeReadError('unreadable', message)
+}
+function big(message: string): never {
+    throw new OfficeReadError('too_large', message)
+}
+const u16 = (b: Uint8Array, o: number) => b[o]! | (b[o + 1]! << 8)
+const u32 = (b: Uint8Array, o: number) =>
+    (b[o]! | (b[o + 1]! << 8) | (b[o + 2]! << 16) | (b[o + 3]! << 24)) >>> 0
+const clampInt = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n))
+const clampText = (text: string) => (text.length > MAX_CHARS ? text.slice(0, MAX_CHARS) : text)
 
-const EOCD_SIGNATURE = 0x06054b50
-const CD_SIGNATURE = 0x02014b50
-const LOCAL_SIGNATURE = 0x04034b50
+const checkRatio = (raw: number, comp: number) => {
+    if (raw >= RATIO_MIN && (comp === 0 || raw / comp > MAX_RATIO))
+        big('This document has an unsafe compression ratio and cannot be read.')
+}
 
 interface ZipEntryMeta {
     readonly name: string
     readonly method: number
     readonly flags: number
-    readonly compressedSize: number
-    readonly uncompressedSize: number
-    readonly localHeaderOffset: number
-    readonly dataStart: number
-    readonly dataEnd: number
-}
-
-interface ZipArchive {
-    readonly entries: readonly ZipEntryMeta[]
-    readText(name: string): string | null
-}
-
-function readUint16LE(bytes: Uint8Array, offset: number): number {
-    return bytes[offset]! | (bytes[offset + 1]! << 8)
-}
-
-function readUint32LE(bytes: Uint8Array, offset: number): number {
-    return (
-        (bytes[offset]! |
-            (bytes[offset + 1]! << 8) |
-            (bytes[offset + 2]! << 16) |
-            (bytes[offset + 3]! << 24)) >>>
-        0
-    )
+    readonly comp: number
+    readonly raw: number
+    readonly off: number
+    readonly start: number
+    readonly end: number
 }
 
 function isSafeZipPath(name: string): boolean {
     if (name.length === 0 || name.includes('\0') || name.startsWith('/')) return false
-    const normalized = name.replace(/\\/g, '/')
-    if (normalized.startsWith('/')) return false
-    for (const segment of normalized.split('/')) {
-        if (segment === '..') return false
-    }
-    return true
+    return !name.replace(/\\/g, '/').split('/').includes('..')
 }
 
-function openZipArchive(bytes: Uint8Array): ZipArchive {
-    if (bytes.byteLength < 22) {
-        throw new OfficeReadError('unreadable', 'The document archive is incomplete or invalid.')
-    }
-
-    const minOffset = Math.max(0, bytes.byteLength - 65_557)
-    let eocdOffset = -1
-    for (let offset = bytes.byteLength - 22; offset >= minOffset; offset -= 1) {
-        if (readUint32LE(bytes, offset) === EOCD_SIGNATURE) {
-            const commentLength = readUint16LE(bytes, offset + 20)
-            if (offset + 22 + commentLength === bytes.byteLength) {
-                eocdOffset = offset
-                break
-            }
-        }
-    }
-    if (eocdOffset === -1) {
-        throw new OfficeReadError('unreadable', 'The document archive is not a valid ZIP file.')
-    }
-
-    const totalEntries = readUint16LE(bytes, eocdOffset + 10)
-    const cdSize = readUint32LE(bytes, eocdOffset + 12)
-    const cdOffset = readUint32LE(bytes, eocdOffset + 16)
-    if (totalEntries === 0xffff || cdSize === 0xffffffff || cdOffset === 0xffffffff) {
-        throw new OfficeReadError('too_large', 'The document archive exceeds supported limits.')
-    }
-    if (totalEntries > MAX_ZIP_ENTRIES) {
-        throw new OfficeReadError('too_large', 'The document archive contains too many entries.')
-    }
-    if (cdOffset + cdSize > eocdOffset) {
-        throw new OfficeReadError('unreadable', 'The document archive directory is corrupted.')
-    }
-
-    const entriesList: ZipEntryMeta[] = []
-    const byLowerName = new Map<string, ZipEntryMeta>()
+function openZipArchive(bytes: Uint8Array) {
+    if (bytes.byteLength < 22) bad('The document archive is incomplete or invalid.')
+    const eocd = bytes.findLastIndex(
+        (_, o) =>
+            o <= bytes.byteLength - 22 &&
+            u32(bytes, o) === 0x06054b50 &&
+            o + 22 + u16(bytes, o + 20) === bytes.byteLength
+    )
+    if (eocd === -1) bad('The document archive is not a valid ZIP file.')
+    const n = u16(bytes, eocd + 10)
+    const cdSize = u32(bytes, eocd + 12)
+    const cdOffset = u32(bytes, eocd + 16)
+    if (n === 0xffff || cdSize === 0xffffffff || cdOffset === 0xffffffff)
+        big('The document archive exceeds supported limits.')
+    if (n > MAX_ENTRIES) big('The document archive contains too many entries.')
+    if (cdOffset + cdSize > eocd) bad('The document archive directory is corrupted.')
+    const entries: ZipEntryMeta[] = []
+    const byName = new Map<string, ZipEntryMeta>()
     const utf8 = new TextDecoder('utf-8', { fatal: false })
-    let cursor = cdOffset
-
-    for (let index = 0; index < totalEntries; index += 1) {
-        if (cursor + 46 > cdOffset + cdSize || readUint32LE(bytes, cursor) !== CD_SIGNATURE) {
-            throw new OfficeReadError('unreadable', 'The document archive directory is corrupted.')
-        }
-        const flags = readUint16LE(bytes, cursor + 8)
-        const method = readUint16LE(bytes, cursor + 10)
-        const compressedSize = readUint32LE(bytes, cursor + 20)
-        const uncompressedSize = readUint32LE(bytes, cursor + 24)
-        const nameLength = readUint16LE(bytes, cursor + 28)
-        const extraLength = readUint16LE(bytes, cursor + 30)
-        const commentLength = readUint16LE(bytes, cursor + 32)
-        const localHeaderOffset = readUint32LE(bytes, cursor + 42)
-        const nameStart = cursor + 46
-        const nextCursor = nameStart + nameLength + extraLength + commentLength
-        if (nextCursor > cdOffset + cdSize) {
-            throw new OfficeReadError('unreadable', 'The document archive directory is truncated.')
-        }
-        const rawName = utf8.decode(bytes.subarray(nameStart, nameStart + nameLength))
-        const name = rawName.replace(/\\/g, '/')
-        cursor = nextCursor
-
+    const decodeName = (offset: number, length: number) =>
+        utf8.decode(bytes.subarray(offset, offset + length)).replace(/\\/g, '/')
+    let c = cdOffset
+    for (let i = 0; i < n; i += 1) {
+        if (c + 46 > cdOffset + cdSize || u32(bytes, c) !== 0x02014b50)
+            bad('The document archive directory is corrupted.')
+        const flags = u16(bytes, c + 8)
+        const method = u16(bytes, c + 10)
+        const comp = u32(bytes, c + 20)
+        const raw = u32(bytes, c + 24)
+        const nameLen = u16(bytes, c + 28)
+        const off = u32(bytes, c + 42)
+        const next = c + 46 + nameLen + u16(bytes, c + 30) + u16(bytes, c + 32)
+        if (next > cdOffset + cdSize) bad('The document archive directory is truncated.')
+        const name = decodeName(c + 46, nameLen)
+        c = next
         if (!isSafeZipPath(name)) continue
-        const lower = name.toLowerCase()
-        if (byLowerName.has(lower)) {
-            throw new OfficeReadError(
-                'unreadable',
-                'The document archive contains duplicate entry names.'
-            )
-        }
-
-        // Validate local header and compute exact byte span for overlap detection.
-        if (
-            localHeaderOffset + 30 > cdOffset ||
-            readUint32LE(bytes, localHeaderOffset) !== LOCAL_SIGNATURE
-        ) {
-            throw new OfficeReadError('unreadable', 'The document archive entry is corrupted.')
-        }
-        const localNameLength = readUint16LE(bytes, localHeaderOffset + 26)
-        const localExtraLength = readUint16LE(bytes, localHeaderOffset + 28)
-        const localNameStart = localHeaderOffset + 30
-        const dataStart = localNameStart + localNameLength + localExtraLength
-        const dataEnd = dataStart + compressedSize
-        if (dataEnd > cdOffset) {
-            throw new OfficeReadError('unreadable', 'The document archive entry is truncated.')
-        }
-        const localName = utf8
-            .decode(bytes.subarray(localNameStart, localNameStart + localNameLength))
-            .replace(/\\/g, '/')
-        if (localName !== name) {
-            throw new OfficeReadError(
-                'unreadable',
-                'The document archive entry header does not match its directory.'
-            )
-        }
-
-        const meta: ZipEntryMeta = {
-            name,
-            method,
-            flags,
-            compressedSize,
-            uncompressedSize,
-            localHeaderOffset,
-            dataStart,
-            dataEnd,
-        }
-        entriesList.push(meta)
-        byLowerName.set(lower, meta)
+        if (byName.has(name.toLowerCase()))
+            bad('The document archive contains duplicate entry names.')
+        if (off + 30 > cdOffset || u32(bytes, off) !== 0x04034b50)
+            bad('The document archive entry is corrupted.')
+        const localNameLength = u16(bytes, off + 26)
+        const start = off + 30 + localNameLength + u16(bytes, off + 28)
+        const end = start + comp
+        if (end > cdOffset) bad('The document archive entry is truncated.')
+        if (decodeName(off + 30, localNameLength) !== name)
+            bad('The document archive entry header does not match its directory.')
+        const meta = { name, method, flags, comp, raw, off, start, end }
+        entries.push(meta)
+        byName.set(name.toLowerCase(), meta)
     }
-
-    // Reject overlapping or aliased entries (e.g. two CD entries pointing to the same data).
-    const byOffset = [...entriesList].sort((a, b) => a.localHeaderOffset - b.localHeaderOffset)
-    for (let index = 1; index < byOffset.length; index += 1) {
-        const previous = byOffset[index - 1]!
-        const current = byOffset[index]!
-        if (current.localHeaderOffset < previous.dataEnd) {
-            throw new OfficeReadError(
-                'unreadable',
-                'The document archive contains overlapping entries.'
-            )
-        }
-    }
-
+    const byOffset = [...entries].sort((a, b) => a.off - b.off)
+    if (byOffset.some((entry, i) => i > 0 && entry.off < byOffset[i - 1]!.end))
+        bad('The document archive contains overlapping entries.')
     let totalInflated = 0
-
     function readEntryBytes(name: string): Uint8Array | null {
-        const meta = byLowerName.get(name.toLowerCase())
+        const meta = byName.get(name.toLowerCase())
         if (meta === undefined) return null
-        if ((meta.flags & 0x01) !== 0) {
-            throw new OfficeReadError('unreadable', 'Encrypted documents cannot be read.')
-        }
-        if (meta.uncompressedSize > MAX_ENTRY_UNCOMPRESSED_BYTES) {
-            throw new OfficeReadError(
-                'too_large',
-                'A section of this document exceeds the maximum readable size.'
-            )
-        }
-        if (
-            meta.uncompressedSize >= RATIO_CHECK_MIN_UNCOMPRESSED &&
-            (meta.compressedSize === 0 ||
-                meta.uncompressedSize / meta.compressedSize > MAX_COMPRESSION_RATIO)
-        ) {
-            throw new OfficeReadError(
-                'too_large',
-                'This document has an unsafe compression ratio and cannot be read.'
-            )
-        }
-        const remaining = MAX_TOTAL_UNCOMPRESSED_BYTES - totalInflated
-        if (remaining <= 0 || meta.uncompressedSize > remaining) {
-            throw new OfficeReadError(
-                'too_large',
-                'The uncompressed document exceeds the maximum readable size.'
-            )
-        }
-
-        const slice = bytes.subarray(meta.dataStart, meta.dataEnd)
+        if ((meta.flags & 0x01) !== 0) bad('Encrypted documents cannot be read.')
+        if (meta.raw > MAX_ENTRY_BYTES)
+            big('A section of this document exceeds the maximum readable size.')
+        checkRatio(meta.raw, meta.comp)
+        const remaining = MAX_TOTAL_BYTES - totalInflated
+        if (remaining <= 0 || meta.raw > remaining)
+            big('The uncompressed document exceeds the maximum readable size.')
+        const slice = bytes.subarray(meta.start, meta.end)
         let inflated: Uint8Array
         if (meta.method === 0) {
-            if (slice.byteLength !== meta.uncompressedSize) {
-                throw new OfficeReadError(
-                    'unreadable',
-                    'The document archive entry size does not match its directory.'
-                )
-            }
-            if (slice.byteLength > MAX_ENTRY_UNCOMPRESSED_BYTES || slice.byteLength > remaining) {
-                throw new OfficeReadError(
-                    'too_large',
-                    'A section of this document exceeds the maximum readable size.'
-                )
-            }
+            if (slice.byteLength !== meta.raw)
+                bad('The document archive entry size does not match its directory.')
             inflated = slice
         } else if (meta.method === 8) {
-            const cap = Math.min(MAX_ENTRY_UNCOMPRESSED_BYTES, remaining)
             try {
-                const output = inflateRawSync(slice, { maxOutputLength: cap })
-                inflated = new Uint8Array(output.buffer, output.byteOffset, output.byteLength)
+                const out = inflateRawSync(slice, {
+                    maxOutputLength: Math.min(MAX_ENTRY_BYTES, remaining),
+                })
+                inflated = new Uint8Array(out.buffer, out.byteOffset, out.byteLength)
             } catch (error) {
-                const code =
-                    typeof error === 'object' && error !== null && 'code' in error
-                        ? String((error as { code: unknown }).code)
-                        : ''
-                if (code === 'ERR_BUFFER_TOO_LARGE') {
-                    throw new OfficeReadError(
-                        'too_large',
-                        'The uncompressed document exceeds the maximum readable size.'
-                    )
-                }
-                throw new OfficeReadError(
-                    'unreadable',
-                    'The document archive could not be unpacked.'
-                )
+                if ((error as { code?: unknown }).code === 'ERR_BUFFER_TOO_LARGE')
+                    big('The uncompressed document exceeds the maximum readable size.')
+                bad('The document archive could not be unpacked.')
             }
-            if (inflated.byteLength !== meta.uncompressedSize) {
-                throw new OfficeReadError(
-                    'too_large',
-                    'The uncompressed document size does not match its directory.'
-                )
-            }
+            if (inflated.byteLength !== meta.raw)
+                big('The uncompressed document size does not match its directory.')
         } else {
-            throw new OfficeReadError(
-                'unreadable',
-                'This document uses an unsupported archive compression method.'
-            )
+            bad('This document uses an unsupported archive compression method.')
         }
-
-        if (
-            inflated.byteLength >= RATIO_CHECK_MIN_UNCOMPRESSED &&
-            (meta.compressedSize === 0 ||
-                inflated.byteLength / meta.compressedSize > MAX_COMPRESSION_RATIO)
-        ) {
-            throw new OfficeReadError(
-                'too_large',
-                'This document has an unsafe compression ratio and cannot be read.'
-            )
-        }
+        checkRatio(inflated.byteLength, meta.comp)
         totalInflated += inflated.byteLength
-        if (totalInflated > MAX_TOTAL_UNCOMPRESSED_BYTES) {
-            throw new OfficeReadError(
-                'too_large',
-                'The uncompressed document exceeds the maximum readable size.'
-            )
-        }
+        if (totalInflated > MAX_TOTAL_BYTES)
+            big('The uncompressed document exceeds the maximum readable size.')
         return inflated
     }
-
     return {
-        entries: entriesList,
+        entries,
         readText(name: string): string | null {
             const data = readEntryBytes(name)
             return data === null ? null : utf8.decode(data)
@@ -337,44 +163,14 @@ function openZipArchive(bytes: Uint8Array): ZipArchive {
     }
 }
 
-const namedEntities: Record<string, string> = {
-    amp: '&',
-    lt: '<',
-    gt: '>',
-    quot: '"',
-    apos: "'",
-    nbsp: ' ',
-    ensp: ' ',
-    emsp: ' ',
-    mdash: '\u2014',
-    ndash: '\u2013',
-    hellip: '\u2026',
-    lsquo: '\u2018',
-    rsquo: '\u2019',
-    ldquo: '\u201c',
-    rdquo: '\u201d',
-    bull: '\u2022',
-    copy: '\u00a9',
-    reg: '\u00ae',
-    trade: '\u2122',
-    euro: '\u20ac',
-    pound: '\u00a3',
-    yen: '\u00a5',
-    rarr: '\u2192',
-    larr: '\u2190',
-    eacute: '\u00e9',
-    egrave: '\u00e8',
-    ecirc: '\u00ea',
-    agrave: '\u00e0',
-    acirc: '\u00e2',
-    ccedil: '\u00e7',
-    ugrave: '\u00f9',
-    ocirc: '\u00f4',
-    uuml: '\u00fc',
-    ouml: '\u00f6',
-    auml: '\u00e4',
-    ntilde: '\u00f1',
-    szlig: '\u00df',
+const namedEntities = new Map(
+    'amp:& lt:< gt:> quot:" apos:\' nbsp:\u0020 ensp:\u0020 emsp:\u0020 mdash:\u2014 ndash:\u2013 hellip:\u2026 lsquo:\u2018 rsquo:\u2019 ldquo:\u201c rdquo:\u201d bull:\u2022 copy:\u00a9 reg:\u00ae trade:\u2122 euro:\u20ac pound:\u00a3 yen:\u00a5 rarr:\u2192 larr:\u2190 eacute:\u00e9 egrave:\u00e8 ecirc:\u00ea agrave:\u00e0 acirc:\u00e2 ccedil:\u00e7 ugrave:\u00f9 ocirc:\u00f4 uuml:\u00fc ouml:\u00f6 auml:\u00e4 ntilde:\u00f1 szlig:\u00df'
+        .split(' ')
+        .map(pair => pair.split(':') as [string, string])
+)
+
+function isValidCodePoint(code: number): boolean {
+    return code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff)
 }
 
 /** Single-pass entity decoder; never expands custom or recursive DTD entities. */
@@ -383,90 +179,55 @@ function decodeEntities(input: string): string {
     return input.replace(
         /&(#x[0-9a-fA-F]{1,6}|#\d{1,7}|[a-zA-Z]{2,10});/g,
         (full, body: string) => {
-            if (body.startsWith('#x') || body.startsWith('#X')) {
-                const code = Number.parseInt(body.slice(2), 16)
-                return isValidCodePoint(code) ? String.fromCodePoint(code) : full
-            }
-            if (body.startsWith('#')) {
-                const code = Number.parseInt(body.slice(1), 10)
-                return isValidCodePoint(code) ? String.fromCodePoint(code) : full
-            }
-            return namedEntities[body.toLowerCase()] ?? full
+            if (!body.startsWith('#')) return namedEntities.get(body.toLowerCase()) ?? full
+            const hex = body[1] === 'x'
+            const code = Number.parseInt(body.slice(hex ? 2 : 1), hex ? 16 : 10)
+            return isValidCodePoint(code) ? String.fromCodePoint(code) : full
         }
     )
 }
 
-function isValidCodePoint(code: number): boolean {
-    if (!Number.isInteger(code) || code <= 0 || code > 0x10ffff) return false
-    if (code >= 0xd800 && code <= 0xdfff) return false
-    return true
-}
+const localName = (raw: string) =>
+    (raw.includes(':') ? raw.slice(raw.indexOf(':') + 1) : raw).toLowerCase()
 
-/** Local tag name without XML namespace prefix, lowercased. */
-function localName(rawName: string): string {
-    const colon = rawName.indexOf(':')
-    return (colon === -1 ? rawName : rawName.slice(colon + 1)).toLowerCase()
-}
+const attrPattern = /([^\s=/>]+)\s*(?:=\s*(?:"([^"]*)"?|'([^']*)'?|([^\s/>]*)))?/g
 
-/** Linear-time XML/HTML tag attribute reader (no quadratic regexes). */
 function readAttr(attrs: string, targetName: string): string | null {
-    const targetLower = targetName.toLowerCase()
+    const target = targetName.toLowerCase()
     const targetLocal = localName(targetName)
-    let index = 0
-    const len = attrs.length
-    while (index < len) {
-        while (index < len && /\s/.test(attrs[index]!)) index += 1
-        if (index >= len) break
-        const nameStart = index
-        while (index < len && !/[\s=/>]/.test(attrs[index]!)) index += 1
-        const raw = attrs.slice(nameStart, index)
-        while (index < len && /\s/.test(attrs[index]!)) index += 1
-        if (index >= len || attrs[index] !== '=') continue
-        index += 1
-        while (index < len && /\s/.test(attrs[index]!)) index += 1
-        if (index >= len) break
-        let value = ''
-        const quote = attrs[index]!
-        if (quote === '"' || quote === "'") {
-            index += 1
-            const valStart = index
-            const close = attrs.indexOf(quote, index)
-            if (close === -1) {
-                value = attrs.slice(valStart)
-                index = len
-            } else {
-                value = attrs.slice(valStart, close)
-                index = close + 1
-            }
-        } else {
-            const valStart = index
-            while (index < len && !/[\s/>]/.test(attrs[index]!)) index += 1
-            value = attrs.slice(valStart, index)
-        }
-        const rawLower = raw.toLowerCase()
-        if (rawLower === targetLower || localName(raw) === targetLocal) {
+    for (const match of attrs.matchAll(attrPattern)) {
+        const value = match[2] ?? match[3] ?? match[4]
+        if (value === undefined) continue
+        const raw = match[1]!
+        if (raw.toLowerCase() === target || localName(raw) === targetLocal)
             return decodeEntities(value)
-        }
     }
     return null
 }
 
-type XmlToken =
-    | {
-          readonly kind: 'open'
-          readonly name: string
-          readonly local: string
-          readonly attrs: string
-          readonly selfClosing: boolean
-      }
-    | { readonly kind: 'close'; readonly name: string; readonly local: string }
-    | { readonly kind: 'text'; readonly value: string }
+const intAttr = (a: string, n: string) => Number.parseInt(readAttr(a, n) ?? '1', 10) || 1
 
-/**
- * Single-pass O(n) XML/HTML tokenizer. Skips comments (`<!--...-->`),
- * processing instructions (`<?...?>`), and DTD declarations (`<!DOCTYPE...>`),
- * and emits raw CDATA text without expanding custom entities.
- */
+type XmlToken =
+    | { kind: 'open'; local: string; attrs: string; selfClosing: boolean }
+    | { kind: 'close'; local: string }
+    | { kind: 'text'; value: string }
+
+function tagEnd(source: string, start: number, declaration = false): number {
+    let quote = ''
+    let depth = 0
+    for (let i = start; i < source.length; i += 1) {
+        const ch = source[i]!
+        if (quote !== '') {
+            if (ch === quote) quote = ''
+        } else if (ch === '"' || ch === "'") quote = ch
+        else if (declaration && ch === '[') depth += 1
+        else if (declaration && ch === ']') depth = Math.max(0, depth - 1)
+        else if (ch === '>' && depth === 0) return i
+    }
+    return -1
+}
+
+/** Single-pass tokenizer; skips comments, PIs, and DTD declarations, emits raw CDATA text. */
 function* tokenizeXml(source: string): Generator<XmlToken> {
     const len = source.length
     let index = 0
@@ -476,212 +237,300 @@ function* tokenizeXml(source: string): Generator<XmlToken> {
             yield { kind: 'text', value: source.slice(index) }
             return
         }
-        if (lt > index) {
-            yield { kind: 'text', value: source.slice(index, lt) }
-        }
-        if (source.startsWith('<!--', lt)) {
-            const end = source.indexOf('-->', lt + 4)
-            index = end === -1 ? len : end + 3
+        if (lt > index) yield { kind: 'text', value: source.slice(index, lt) }
+        if (source.startsWith('<!--', lt) || source.startsWith('<?', lt)) {
+            const isComment = source.startsWith('<!--', lt)
+            const end = source.indexOf(isComment ? '-->' : '?>', lt + (isComment ? 4 : 2))
+            index = end === -1 ? len : end + (isComment ? 3 : 2)
             continue
         }
         if (source.startsWith('<![CDATA[', lt)) {
             const end = source.indexOf(']]>', lt + 9)
-            if (end === -1) {
-                yield { kind: 'text', value: source.slice(lt + 9) }
-                return
-            }
-            yield { kind: 'text', value: source.slice(lt + 9, end) }
+            yield { kind: 'text', value: source.slice(lt + 9, end === -1 ? len : end) }
+            if (end === -1) return
             index = end + 3
             continue
         }
-        if (source.startsWith('<?', lt)) {
-            const end = source.indexOf('?>', lt + 2)
-            index = end === -1 ? len : end + 2
-            continue
-        }
         if (source.startsWith('<!', lt)) {
-            // Skip <!DOCTYPE ... [ ... ]> or any declaration in O(n).
-            let cursor = lt + 2
-            let bracketDepth = 0
-            let quote = ''
-            while (cursor < len) {
-                const ch = source[cursor]!
-                if (quote !== '') {
-                    if (ch === quote) quote = ''
-                } else if (ch === '"' || ch === "'") {
-                    quote = ch
-                } else if (ch === '[') {
-                    bracketDepth += 1
-                } else if (ch === ']') {
-                    if (bracketDepth > 0) bracketDepth -= 1
-                } else if (ch === '>' && bracketDepth === 0) {
-                    cursor += 1
-                    break
-                }
-                cursor += 1
-            }
-            index = cursor
+            const end = tagEnd(source, lt + 2, true)
+            index = end === -1 ? len : end + 1
             continue
         }
-
-        // Find end of tag `>` respecting quoted attribute values.
-        let cursor = lt + 1
-        let quote = ''
-        while (cursor < len) {
-            const ch = source[cursor]!
-            if (quote !== '') {
-                if (ch === quote) quote = ''
-            } else if (ch === '"' || ch === "'") {
-                quote = ch
-            } else if (ch === '>') {
-                break
-            }
-            cursor += 1
-        }
-        if (cursor >= len) return
-        const inside = source.slice(lt + 1, cursor).trim()
-        index = cursor + 1
-        if (inside.length === 0) continue
-
-        if (inside.startsWith('/')) {
-            const rawName = inside.slice(1).trim().split(/\s+/)[0] ?? ''
-            if (rawName.length > 0) {
-                yield { kind: 'close', name: rawName, local: localName(rawName) }
-            }
+        const end = tagEnd(source, lt + 1)
+        if (end === -1) return
+        const tag = source.slice(lt + 1, end).trim()
+        index = end + 1
+        if (tag.length === 0) continue
+        if (tag.startsWith('/')) {
+            const raw = tag.slice(1).trim().split(/\s+/)[0] ?? ''
+            if (raw.length > 0) yield { kind: 'close', local: localName(raw) }
             continue
         }
-
-        const selfClosing = inside.endsWith('/')
-        const body = selfClosing ? inside.slice(0, -1).trimEnd() : inside
-        let nameEnd = 0
-        while (nameEnd < body.length && !/\s/.test(body[nameEnd]!)) nameEnd += 1
-        const rawName = body.slice(0, nameEnd)
-        if (rawName.length === 0) continue
-        const attrs = body.slice(nameEnd)
-        yield {
-            kind: 'open',
-            name: rawName,
-            local: localName(rawName),
-            attrs,
-            selfClosing,
-        }
+        const selfClosing = tag.endsWith('/')
+        const b = selfClosing ? tag.slice(0, -1).trimEnd() : tag
+        let n = 0
+        while (n < b.length && !/\s/.test(b[n]!)) n += 1
+        const raw = b.slice(0, n)
+        if (raw.length > 0)
+            yield { kind: 'open', local: localName(raw), attrs: b.slice(n), selfClosing }
     }
-}
-
-function clampText(text: string): string {
-    return text.length > MAX_EXTRACTED_CHARS ? text.slice(0, MAX_EXTRACTED_CHARS) : text
 }
 
 function formatMarkdownTable(rows: readonly (readonly string[])[]): string {
     const nonEmpty = rows.filter(row => row.some(cell => cell.trim() !== ''))
-    if (nonEmpty.length === 0) return ''
-    const width = Math.max(...nonEmpty.map(row => row.length))
+    const width = Math.max(0, ...nonEmpty.map(row => row.length))
     if (width === 0) return ''
-    const escapeCell = (value: string) =>
-        value
+    const esc = (v: string) =>
+        v
             .replace(/\|/g, '\\|')
             .replace(/\s*\n+\s*/g, ' ')
             .trim()
-    const padRow = (row: readonly string[]) => {
-        const cells: string[] = []
-        for (let index = 0; index < width; index += 1) {
-            cells.push(escapeCell(row[index] ?? ''))
-        }
-        return `| ${cells.join(' | ')} |`
-    }
-    const header = padRow(nonEmpty[0]!)
+    const pad = (row: readonly string[]) =>
+        `| ${Array.from({ length: width }, (_, i) => esc(row[i] ?? '')).join(' | ')} |`
     const separator = `| ${Array.from({ length: width }, () => '---').join(' | ')} |`
-    const body = nonEmpty.slice(1).map(padRow)
-    return [header, separator, ...body].join('\n')
+    return [pad(nonEmpty[0]!), separator, ...nonEmpty.slice(1).map(pad)].join('\n')
 }
 
-function extractDocxBlocks(xml: string): string[] {
-    const blocks: string[] = []
-    let totalChars = 0
-    let deletedDepth = 0
-    let tableDepth = 0
-    let currentTable: string[][] = []
-    let currentRow: string[] | null = null
-    let currentCell: string[] | null = null
-    let inParagraph = false
-    let inText = false
-    let headingLevel = 0
-    let paraParts: string[] = []
+function* opens(xml: string, local: string): Generator<OpenToken> {
+    for (const token of tokenizeXml(xml))
+        if (token.kind === 'open' && token.local === local) yield token
+}
 
+type OpenToken = Extract<XmlToken, { kind: 'open' }>
+
+interface BlockSpec {
+    readonly paras: readonly string[]
+    readonly textTag?: string
+    readonly skipTags?: readonly string[]
+    readonly onOpen?: (token: OpenToken, setHeading: (level: number) => void) => void
+    readonly inlineTags?: Record<string, string | ((token: OpenToken) => string)>
+    readonly table?: { readonly open: string; readonly row: string; readonly cell: string }
+    readonly cellRepeat?: (attrs: string) => number
+    readonly trimRow?: boolean
+    readonly rawText?: boolean
+    readonly sections?: {
+        readonly open: string
+        readonly nameAttr: string
+        readonly title: (name: string | null, n: number) => string
+    }
+    readonly rowRepeat?: (attrs: string) => number
+    readonly sheets?: {
+        readonly title?: string | ((attrs: string) => string | null)
+        readonly budget?: Budget
+        readonly mode?: 'xlsx'
+        readonly shared?: readonly string[]
+        readonly onSheet: (title: string, rows: string[]) => void
+    }
+}
+
+/** Paragraph blocks with optional markdown tables or page sections. */
+function extractBlocks(xml: string, spec: BlockSpec): string[] {
+    const tbl = spec.table,
+        sh = spec.sheets,
+        sec = spec.sections
+    const tt = spec.textTag,
+        raw = spec.rawText,
+        trim = spec.trimRow
+    const skip = spec.skipTags,
+        cellRep = spec.cellRepeat
+    const xlsxMode = sh?.mode === 'xlsx'
+    const blocks: string[] = []
+    const budget: Budget = sh?.budget ?? { cells: 0, chars: 0 }
+    let sheetRows: string[] = [],
+        currentTable: string[][] = [],
+        parts: string[] = []
+    let sheetTitle = '',
+        pending = '',
+        paraKind = ''
+    let rowRepeats = 1,
+        cellCol = 0,
+        nextCol = 0,
+        sheetsDone = 0,
+        groupNo = 0
+    let totalChars = 0,
+        deleted = 0,
+        tableDepth = 0,
+        cellRepeats = 1,
+        heading = 0
+    let inText = false,
+        inGroup = false
+    let row: string[] | null = null,
+        cell: string[] | null = null
     const pushBlock = (text: string) => {
-        if (text === '' || totalChars >= MAX_EXTRACTED_CHARS) return
+        if (text === '' || totalChars >= MAX_CHARS) return
         blocks.push(text)
         totalChars += text.length
     }
-
     for (const token of tokenizeXml(xml)) {
-        if (totalChars >= MAX_EXTRACTED_CHARS) break
+        if (!raw && (sh ? sheetFull(budget) : totalChars >= MAX_CHARS)) break
         if (token.kind === 'open') {
-            if (token.local === 'del' || token.local === 'deltext') {
-                if (!token.selfClosing) deletedDepth += 1
+            if (skip?.includes(token.local)) {
+                if (!token.selfClosing) deleted += 1
                 continue
             }
-            if (deletedDepth > 0) continue
-
-            if (token.local === 'tbl' && !token.selfClosing) {
+            if (deleted > 0) continue
+            if (sec && token.local === sec.open && !token.selfClosing) {
+                inGroup = true
+                groupNo += 1
+                pending = `## ${sec.title(readAttr(token.attrs, sec.nameAttr), groupNo)}`
+            } else if (tbl && token.local === tbl.open && !token.selfClosing) {
                 tableDepth += 1
-                if (tableDepth === 1) currentTable = []
-            } else if (token.local === 'tr' && tableDepth === 1 && !token.selfClosing) {
-                currentRow = []
-            } else if (token.local === 'tc' && tableDepth === 1 && !token.selfClosing) {
-                currentCell = []
-            } else if (token.local === 'p' && !token.selfClosing) {
-                inParagraph = true
-                headingLevel = 0
-                paraParts = []
-            } else if (token.local === 'pstyle' && inParagraph) {
-                const val = readAttr(token.attrs, 'val') ?? ''
-                const heading = /^(?:Heading|Titre|Overskrift|Title)(\d)?$/i.exec(val)
-                if (heading !== null) {
-                    headingLevel = heading[1] ? Math.min(6, Math.max(1, Number(heading[1]))) : 1
-                }
-            } else if (token.local === 't' && inParagraph && !token.selfClosing) {
-                inText = true
-            } else if (token.local === 'tab' && inParagraph) {
-                paraParts.push('\t')
-            } else if ((token.local === 'br' || token.local === 'cr') && inParagraph) {
-                paraParts.push('\n')
-            }
-        } else if (token.kind === 'close') {
-            if (token.local === 'del' || token.local === 'deltext') {
-                if (deletedDepth > 0) deletedDepth -= 1
-                continue
-            }
-            if (deletedDepth > 0) continue
-
-            if (token.local === 't') {
-                inText = false
-            } else if (token.local === 'p' && inParagraph) {
-                inParagraph = false
-                inText = false
-                const text = paraParts.join('').trim()
-                if (text !== '') {
-                    if (tableDepth >= 1 && currentCell !== null) {
-                        currentCell.push(text)
-                    } else {
-                        pushBlock(headingLevel > 0 ? `${'#'.repeat(headingLevel)} ${text}` : text)
+                if (tableDepth === 1) {
+                    currentTable = []
+                    if (sh) {
+                        sheetRows = []
+                        const titleValue =
+                            typeof sh.title === 'function' ? sh.title(token.attrs) : sh.title
+                        sheetTitle = titleValue ?? `Sheet ${sheetsDone + 1}`
                     }
                 }
-            } else if (token.local === 'tc' && tableDepth === 1 && currentCell !== null) {
-                currentRow?.push(currentCell.join(' '))
-                currentCell = null
-            } else if (token.local === 'tr' && tableDepth === 1 && currentRow !== null) {
-                if (currentRow.length > 0) currentTable.push(currentRow)
-                currentRow = null
-            } else if (token.local === 'tbl' && tableDepth > 0) {
+            } else if (tbl && token.local === tbl.row && tableDepth === 1 && !token.selfClosing) {
+                if (!sh || sheetRows.length < MAX_ROWS) {
+                    row = []
+                    rowRepeats = spec.rowRepeat?.(token.attrs) ?? 1
+                }
+            } else if (tbl && token.local === tbl.cell && tableDepth === 1) {
+                cellRepeats = cellRep?.(token.attrs) ?? 1
+                if (sh) {
+                    pending = token.attrs
+                    if (xlsxMode) {
+                        const letters = /^([A-Z]+)\d+$/i.exec(readAttr(token.attrs, 'r') ?? '')
+                        const parsed =
+                            letters === null ? -1 : columnIndex(letters[1]!.toUpperCase())
+                        cellCol = parsed >= 0 ? parsed : nextCol
+                        nextCol = cellCol + 1
+                        parts = []
+                    }
+                }
+                if (token.selfClosing) {
+                    if (cellRep && (sh || cellRepeats <= 16) && row !== null) {
+                        for (let r = 0; r < cellRepeats && row.length < MAX_COLS; r += 1)
+                            row.push('')
+                    }
+                } else cell = []
+            } else if (spec.paras.includes(token.local) && !token.selfClosing) {
+                paraKind = token.local
+                heading = 0
+                spec.onOpen?.(token, level => (heading = level))
+                parts = []
+            } else if (
+                !token.selfClosing &&
+                ((paraKind !== '' && tt && token.local === tt) ||
+                    (cell !== null && xlsxMode && (token.local === 'v' || token.local === 't')))
+            ) {
+                inText = true
+            } else if (paraKind !== '') {
+                spec.onOpen?.(token, level => (heading = level))
+                const inlineValue = spec.inlineTags?.[token.local]
+                if (inlineValue !== undefined)
+                    parts.push(typeof inlineValue === 'string' ? inlineValue : inlineValue(token))
+            }
+        } else if (token.kind === 'close') {
+            if (skip?.includes(token.local)) {
+                if (deleted > 0) deleted -= 1
+                continue
+            }
+            if (deleted > 0) continue
+            if (
+                (tt && token.local === tt) ||
+                (xlsxMode && (token.local === 'v' || token.local === 't'))
+            )
+                inText = false
+            else if (token.local === paraKind && paraKind !== '') {
+                inText = false
+                paraKind = ''
+                const text = raw ? parts.join('') : parts.join('').trim()
+                if (raw) blocks.push(text)
+                else if (text !== '') {
+                    if (inGroup) {
+                        if (pending !== '') {
+                            pushBlock(pending)
+                            pending = ''
+                        }
+                        pushBlock(text)
+                    } else if (!sec) {
+                        if (tableDepth >= 1 && cell !== null) cell.push(text)
+                        else if (!sh)
+                            pushBlock(heading > 0 ? `${'#'.repeat(heading)} ${text}` : text)
+                    }
+                }
+            } else if (sec && token.local === sec.open && inGroup) {
+                inGroup = false
+                pending = ''
+            } else if (tbl && token.local === tbl.cell && tableDepth === 1 && cell !== null) {
+                if (xlsxMode) {
+                    if (cellCol < MAX_COLS && row !== null) {
+                        const raw = parts.join('')
+                        const type = readAttr(pending, 't') ?? ''
+                        const idx = Number.parseInt(raw, 10)
+                        const resolved =
+                            type === 'b'
+                                ? raw === '1'
+                                    ? 'TRUE'
+                                    : 'FALSE'
+                                : type === 's'
+                                  ? Number.isInteger(idx) && idx >= 0
+                                      ? (sh?.shared?.[idx] ?? '')
+                                      : ''
+                                  : raw
+                        const value = resolved.replace(/[\r\n\t]+/g, ' ').trim()
+                        if (value !== '') {
+                            while (row.length < cellCol) row.push('')
+                            row[cellCol] = value
+                            budget.cells += 1
+                        }
+                    }
+                } else if (sh) {
+                    const text = cell
+                        .join(' ')
+                        .replace(/[\r\n\t]+/g, ' ')
+                        .trim()
+                    if (row !== null) {
+                        for (let r = 0; r < cellRepeats && row.length < MAX_COLS; r += 1)
+                            row.push(text)
+                    }
+                } else if (cellRep) {
+                    const text = cell.join(' ')
+                    if (row !== null && !(text === '' && cellRepeats > 16)) {
+                        for (let r = 0; r < cellRepeats && row.length < MAX_COLS; r += 1)
+                            row.push(text)
+                    }
+                } else row?.push(cell.join(' '))
+                cell = null
+            } else if (tbl && token.local === tbl.row && tableDepth === 1 && row !== null) {
+                if (sh) {
+                    if (trim) while (row.length > 0 && row[row.length - 1] === '') row.pop()
+                    if (row.length > 0) {
+                        const reps = xlsxMode ? 1 : Math.min(rowRepeats, 1_000)
+                        const per = xlsxMode ? 0 : Math.max(1, row.filter(c => c !== '').length)
+                        emitRow(budget, sheetRows, row.join('\t'), reps, per)
+                    }
+                } else {
+                    if (trim) while (row.length > 0 && row[row.length - 1] === '') row.pop()
+                    if (row.length > 0) currentTable.push(row)
+                }
+                row = null
+            } else if (tbl && token.local === tbl.open && tableDepth > 0) {
                 if (tableDepth === 1) {
-                    pushBlock(formatMarkdownTable(currentTable))
-                    currentTable = []
+                    if (sh) {
+                        if (sheetRows.length > 0) {
+                            sh.onSheet(sheetTitle, sheetRows)
+                            sheetsDone += 1
+                        }
+                    } else {
+                        pushBlock(formatMarkdownTable(currentTable))
+                        currentTable = []
+                    }
                 }
                 tableDepth -= 1
             }
-        } else if (token.kind === 'text' && inText && deletedDepth === 0) {
-            paraParts.push(decodeEntities(token.value))
+        } else if (
+            token.kind === 'text' &&
+            deleted === 0 &&
+            (paraKind !== '' || cell !== null) &&
+            ((!tt && !xlsxMode) || inText)
+        ) {
+            parts.push(decodeEntities(token.value))
         }
     }
     return blocks
@@ -690,589 +539,225 @@ function extractDocxBlocks(xml: string): string[] {
 function readDocx(bytes: Uint8Array): OfficeExtractionResult {
     const zip = openZipArchive(bytes)
     const main = zip.readText('word/document.xml')
-    if (main === null) {
-        throw new OfficeReadError('unreadable', 'The Word document is missing its main content.')
+    if (main === null) bad('The Word document is missing its main content.')
+    const spec: BlockSpec = {
+        paras: ['p'],
+        textTag: 't',
+        skipTags: ['del', 'deltext'],
+        table: { open: 'tbl', row: 'tr', cell: 'tc' },
+        onOpen: (token, setHeading) => {
+            if (token.local !== 'pstyle') return
+            const val = readAttr(token.attrs, 'val') ?? ''
+            const match = /^(?:Heading|Titre|Overskrift|Title)(\d)?$/i.exec(val)
+            if (match !== null) setHeading(match[1] ? clampInt(Number(match[1]), 1, 6) : 1)
+        },
+        inlineTags: { tab: '\t', br: '\n', cr: '\n' },
     }
-    const blocks = extractDocxBlocks(main)
+    const blocks = extractBlocks(main, spec)
     for (const extra of ['word/footnotes.xml', 'word/endnotes.xml']) {
         const xml = zip.readText(extra)
-        if (xml !== null) {
-            const notes = extractDocxBlocks(xml)
-            if (notes.length > 0) blocks.push(...notes)
-        }
+        if (xml !== null) blocks.push(...extractBlocks(xml, spec))
     }
     return { kind: 'text', text: clampText(blocks.join('\n\n')) }
 }
 
-function columnLettersToIndex(letters: string): number {
-    let result = 0
-    for (let index = 0; index < letters.length; index += 1) {
-        const code = letters.charCodeAt(index) - 64
-        if (code < 1 || code > 26) return -1
-        result = result * 26 + code
-    }
-    return result - 1
-}
+const columnIndex = (letters: string) =>
+    [...letters].reduce((r, ch) => {
+        const c = ch.charCodeAt(0) - 64
+        return r < 0 || c < 1 || c > 26 ? -1 : r * 26 + c
+    }, 0) - 1
 
-function parseSharedStrings(xml: string | null): string[] {
-    if (xml === null) return []
-    const strings: string[] = []
-    let inSi = false
-    let inT = false
-    let parts: string[] = []
-    for (const token of tokenizeXml(xml)) {
-        if (token.kind === 'open') {
-            if (token.local === 'si' && !token.selfClosing) {
-                inSi = true
-                parts = []
-            } else if (token.local === 't' && inSi && !token.selfClosing) {
-                inT = true
-            }
-        } else if (token.kind === 'close') {
-            if (token.local === 't') inT = false
-            else if (token.local === 'si' && inSi) {
-                inSi = false
-                inT = false
-                strings.push(parts.join(''))
-            }
-        } else if (token.kind === 'text' && inT) {
-            parts.push(decodeEntities(token.value))
-        }
-    }
-    return strings
-}
-
-function resolveRelativeZipPath(baseDir: string, target: string): string {
-    const cleanTarget = target.replace(/\\/g, '/')
-    if (cleanTarget.startsWith('/')) return cleanTarget.slice(1)
-    const segments = [...baseDir.split('/').filter(Boolean), ...cleanTarget.split('/')]
-    const resolved: string[] = []
-    for (const segment of segments) {
-        if (segment === '' || segment === '.') continue
+function resolveZipPath(baseDir: string, target: string): string {
+    const clean = target.replace(/\\/g, '/')
+    if (clean.startsWith('/')) return clean.slice(1)
+    const resolved = baseDir.split('/').filter(Boolean)
+    for (const segment of clean.split('/')) {
         if (segment === '..') resolved.pop()
-        else resolved.push(segment)
+        else if (segment !== '' && segment !== '.') resolved.push(segment)
     }
     return resolved.join('/')
 }
 
-function readXlsx(bytes: Uint8Array): OfficeExtractionResult {
-    const zip = openZipArchive(bytes)
-    const workbookXml = zip.readText('xl/workbook.xml')
-    if (workbookXml === null) {
-        throw new OfficeReadError('unreadable', 'The Excel workbook is missing xl/workbook.xml.')
-    }
-    const relsXml = zip.readText('xl/_rels/workbook.xml.rels')
-    const relTargets = new Map<string, string>()
-    if (relsXml !== null) {
-        for (const token of tokenizeXml(relsXml)) {
-            if (token.kind === 'open' && token.local === 'relationship') {
-                const id = readAttr(token.attrs, 'Id')
-                const target = readAttr(token.attrs, 'Target')
-                if (id !== null && target !== null) {
-                    relTargets.set(id, resolveRelativeZipPath('xl', target))
-                }
-            }
-        }
-    }
+type Budget = { cells: number; chars: number }
+const sheetFull = (budget: Budget) => budget.cells >= MAX_CELLS || budget.chars >= MAX_CHARS
 
-    const sheetSpecs: { title: string; path: string }[] = []
-    for (const token of tokenizeXml(workbookXml)) {
-        if (token.kind === 'open' && token.local === 'sheet') {
-            const title = readAttr(token.attrs, 'name') ?? `Sheet ${sheetSpecs.length + 1}`
-            const relId = readAttr(token.attrs, 'r:id') ?? readAttr(token.attrs, 'id')
-            const target = relId !== null ? relTargets.get(relId) : undefined
-            const path = target ?? `xl/worksheets/sheet${sheetSpecs.length + 1}.xml`
-            sheetSpecs.push({ title, path })
-        }
+function emitRow(budget: Budget, rows: string[], line: string, repeats: number, perRow: number) {
+    const count = Math.min(repeats, MAX_ROWS - rows.length)
+    for (let r = 0; r < count; r += 1) {
+        if (sheetFull(budget)) break
+        const kept = line.slice(0, MAX_CHARS - budget.chars)
+        rows.push(kept)
+        budget.chars += kept.length
+        budget.cells += perRow
     }
-    if (sheetSpecs.length === 0) {
-        throw new OfficeReadError('unreadable', 'The Excel workbook contains no sheets.')
-    }
-
-    const sharedStrings = parseSharedStrings(zip.readText('xl/sharedStrings.xml'))
-    const sheets: { title: string; rows: string[] }[] = []
-    let totalCells = 0
-    let totalChars = 0
-
-    for (const spec of sheetSpecs) {
-        if (totalCells >= MAX_TOTAL_CELLS || totalChars >= MAX_EXTRACTED_CHARS) break
-        const xml = zip.readText(spec.path)
-        if (xml === null) continue
-        const rows: string[] = []
-        let inRow = false
-        let cells: string[] = []
-        let nextCol = 0
-        let inCell = false
-        let cellCol = 0
-        let cellType = ''
-        let inV = false
-        let inT = false
-        let cellParts: string[] = []
-
-        for (const token of tokenizeXml(xml)) {
-            if (
-                rows.length >= MAX_SHEET_ROWS ||
-                totalCells >= MAX_TOTAL_CELLS ||
-                totalChars >= MAX_EXTRACTED_CHARS
-            ) {
-                break
-            }
-            if (token.kind === 'open') {
-                if (token.local === 'row' && !token.selfClosing) {
-                    inRow = true
-                    cells = []
-                    nextCol = 0
-                } else if (token.local === 'c' && inRow) {
-                    const ref = readAttr(token.attrs, 'r')
-                    let colIndex = nextCol
-                    if (ref !== null) {
-                        const letters = /^([A-Z]+)\d+$/i.exec(ref)
-                        if (letters !== null) {
-                            const parsed = columnLettersToIndex(letters[1]!.toUpperCase())
-                            if (parsed >= 0) colIndex = parsed
-                        }
-                    }
-                    nextCol = colIndex + 1
-                    cellCol = colIndex
-                    cellType = readAttr(token.attrs, 't') ?? ''
-                    cellParts = []
-                    inCell = !token.selfClosing && colIndex < MAX_SHEET_COLUMNS
-                    inV = false
-                    inT = false
-                } else if (inCell && token.local === 'v' && !token.selfClosing) {
-                    inV = true
-                } else if (inCell && token.local === 't' && !token.selfClosing) {
-                    inT = true
-                }
-            } else if (token.kind === 'close') {
-                if (token.local === 'v') inV = false
-                else if (token.local === 't') inT = false
-                else if (token.local === 'c' && inCell) {
-                    inCell = false
-                    inV = false
-                    inT = false
-                    const raw = cellParts.join('')
-                    let value = ''
-                    if (cellType === 'inlineStr') {
-                        value = raw
-                    } else if (cellType === 's') {
-                        const idx = Number.parseInt(raw, 10)
-                        value = Number.isInteger(idx) && idx >= 0 ? (sharedStrings[idx] ?? '') : ''
-                    } else if (cellType === 'b') {
-                        value = raw === '1' ? 'TRUE' : 'FALSE'
-                    } else {
-                        value = raw
-                    }
-                    value = value.replace(/[\r\n\t]+/g, ' ').trim()
-                    if (value !== '') {
-                        while (cells.length < cellCol) cells.push('')
-                        cells[cellCol] = value
-                        totalCells += 1
-                    }
-                } else if (token.local === 'row' && inRow) {
-                    inRow = false
-                    if (cells.length > 0) {
-                        const line = cells.join('\t')
-                        const remaining = MAX_EXTRACTED_CHARS - totalChars
-                        if (remaining <= 0) break
-                        const kept = line.length <= remaining ? line : line.slice(0, remaining)
-                        rows.push(kept)
-                        totalChars += kept.length
-                    }
-                }
-            } else if (token.kind === 'text' && inCell && (inV || inT)) {
-                cellParts.push(decodeEntities(token.value))
-            }
-        }
-        if (rows.length > 0) sheets.push({ title: spec.title, rows })
-    }
-
-    return { kind: 'sheets', sheets }
 }
 
-function extractDrawingText(xml: string): string[] {
-    const paragraphs: string[] = []
-    let inP = false
-    let inT = false
-    let parts: string[] = []
-    for (const token of tokenizeXml(xml)) {
-        if (token.kind === 'open') {
-            if (token.local === 'p' && !token.selfClosing) {
-                inP = true
-                parts = []
-            } else if (token.local === 't' && inP && !token.selfClosing) {
-                inT = true
-            } else if (token.local === 'br' && inP) {
-                parts.push('\n')
-            }
-        } else if (token.kind === 'close') {
-            if (token.local === 't') inT = false
-            else if (token.local === 'p' && inP) {
-                inP = false
-                inT = false
-                const text = parts.join('').trim()
-                if (text !== '') paragraphs.push(text)
-            }
-        } else if (token.kind === 'text' && inT) {
-            parts.push(decodeEntities(token.value))
-        }
+function readXlsx(bytes: Uint8Array): OfficeExtractionResult {
+    const zip = openZipArchive(bytes)
+    const workbook = zip.readText('xl/workbook.xml')
+    if (workbook === null) bad('The Excel workbook is missing xl/workbook.xml.')
+    const targets = new Map<string, string>()
+    const rels = zip.readText('xl/_rels/workbook.xml.rels') ?? ''
+    for (const token of opens(rels, 'relationship')) {
+        const id = readAttr(token.attrs, 'Id')
+        const target = readAttr(token.attrs, 'Target')
+        if (id !== null && target !== null) targets.set(id, resolveZipPath('xl', target))
     }
-    return paragraphs
+    const specs: { title: string; path: string }[] = []
+    for (const token of opens(workbook, 'sheet')) {
+        const title = readAttr(token.attrs, 'name') ?? `Sheet ${specs.length + 1}`
+        const relId = readAttr(token.attrs, 'r:id') ?? readAttr(token.attrs, 'id')
+        const path = targets.get(relId ?? '') ?? `xl/worksheets/sheet${specs.length + 1}.xml`
+        specs.push({ title, path })
+    }
+    if (specs.length === 0) bad('The Excel workbook contains no sheets.')
+    const sharedXml = zip.readText('xl/sharedStrings.xml')
+    const sharedStrings =
+        sharedXml === null
+            ? []
+            : extractBlocks(sharedXml, { paras: ['si'], textTag: 't', rawText: true })
+    const sheets: { title: string; rows: string[] }[] = []
+    const budget: Budget = { cells: 0, chars: 0 }
+    for (const spec of specs) {
+        if (sheetFull(budget)) break
+        const xml = zip.readText(spec.path)
+        if (xml === null) continue
+        extractBlocks(xml, {
+            paras: [],
+            table: { open: 'sheetdata', row: 'row', cell: 'c' },
+            sheets: {
+                title: spec.title,
+                budget,
+                mode: 'xlsx',
+                shared: sharedStrings,
+                onSheet: (title, rows) => sheets.push({ title, rows }),
+            },
+        })
+    }
+    return { kind: 'sheets', sheets }
 }
 
 function readPptx(bytes: Uint8Array): OfficeExtractionResult {
     const zip = openZipArchive(bytes)
-    const slideEntries = zip.entries
-        .map(entry => {
+    const slides = zip.entries
+        .flatMap(entry => {
             const match = /^ppt\/slides\/slide(\d+)\.xml$/i.exec(entry.name)
             return match === null
-                ? null
-                : { name: entry.name, number: Number.parseInt(match[1]!, 10) }
+                ? []
+                : [{ name: entry.name, number: Number.parseInt(match[1]!, 10) }]
         })
-        .filter((item): item is { name: string; number: number } => item !== null)
         .sort((a, b) => a.number - b.number)
-
-    if (slideEntries.length === 0) {
-        throw new OfficeReadError('unreadable', 'The presentation contains no readable slides.')
-    }
-
+    if (slides.length === 0) bad('The presentation contains no readable slides.')
+    const drawing: BlockSpec = { paras: ['p'], textTag: 't', inlineTags: { br: '\n' } }
     const sections: string[] = []
     let totalChars = 0
-    for (const slide of slideEntries) {
-        if (totalChars >= MAX_EXTRACTED_CHARS) break
+    for (const slide of slides) {
+        if (totalChars >= MAX_CHARS) break
         const xml = zip.readText(slide.name)
         if (xml === null) continue
-        const lines = extractDrawingText(xml)
+        const lines = extractBlocks(xml, drawing)
         const notesXml = zip.readText(`ppt/notesSlides/notesSlide${slide.number}.xml`)
-        const notes = notesXml === null ? [] : extractDrawingText(notesXml)
+        const notes = notesXml === null ? [] : extractBlocks(notesXml, drawing)
         if (lines.length === 0 && notes.length === 0) continue
-        const parts = [`## Slide ${slide.number}`, ...lines]
-        if (notes.length > 0) parts.push(...notes)
-        const section = parts.join('\n\n')
+        const section = [`## Slide ${slide.number}`, ...lines, ...notes].join('\n\n')
         sections.push(section)
         totalChars += section.length
     }
     return { kind: 'text', text: clampText(sections.join('\n\n')) }
 }
 
-function readOdt(bytes: Uint8Array): OfficeExtractionResult {
+function readOdtText(bytes: Uint8Array, missing: string): OfficeExtractionResult {
     const zip = openZipArchive(bytes)
     const content = zip.readText('content.xml')
-    if (content === null) {
-        throw new OfficeReadError('unreadable', 'The OpenDocument file is missing content.xml.')
-    }
-    const blocks: string[] = []
-    let totalChars = 0
-    let tableDepth = 0
-    let currentTable: string[][] = []
-    let currentRow: string[] | null = null
-    let inCell = false
-    let cellRepeat = 1
-    let cellParagraphs: string[] = []
-    let inBlock: 'p' | 'h' | null = null
-    let headingLevel = 1
-    let parts: string[] = []
-
-    const pushBlock = (text: string) => {
-        if (text === '' || totalChars >= MAX_EXTRACTED_CHARS) return
-        blocks.push(text)
-        totalChars += text.length
-    }
-
-    for (const token of tokenizeXml(content)) {
-        if (totalChars >= MAX_EXTRACTED_CHARS) break
-        if (token.kind === 'open') {
-            if (token.local === 'table' && !token.selfClosing) {
-                tableDepth += 1
-                if (tableDepth === 1) currentTable = []
-            } else if (token.local === 'table-row' && tableDepth === 1 && !token.selfClosing) {
-                currentRow = []
-            } else if (token.local === 'table-cell' && tableDepth === 1) {
-                cellRepeat = Math.min(
-                    MAX_SHEET_COLUMNS,
-                    Math.max(
-                        1,
-                        Number.parseInt(
-                            readAttr(token.attrs, 'number-columns-repeated') ?? '1',
-                            10
-                        ) || 1
-                    )
-                )
-                if (token.selfClosing) {
-                    if (cellRepeat <= 16 && currentRow !== null) {
-                        for (
-                            let r = 0;
-                            r < cellRepeat && currentRow.length < MAX_SHEET_COLUMNS;
-                            r += 1
-                        ) {
-                            currentRow.push('')
-                        }
-                    }
-                } else {
-                    inCell = true
-                    cellParagraphs = []
-                }
-            } else if (token.local === 'h' && !token.selfClosing) {
-                inBlock = 'h'
-                headingLevel = Math.min(
-                    6,
-                    Math.max(
-                        1,
-                        Number.parseInt(readAttr(token.attrs, 'outline-level') ?? '1', 10) || 1
-                    )
-                )
-                parts = []
-            } else if (token.local === 'p' && !token.selfClosing) {
-                inBlock = 'p'
-                parts = []
-            } else if (inBlock !== null && token.local === 'tab') {
-                parts.push('\t')
-            } else if (inBlock !== null && token.local === 'line-break') {
-                parts.push('\n')
-            } else if (inBlock !== null && token.local === 's') {
-                const count = Number.parseInt(readAttr(token.attrs, 'c') ?? '1', 10)
-                parts.push(
-                    ' '.repeat(Number.isInteger(count) && count > 0 ? Math.min(count, 32) : 1)
-                )
-            }
-        } else if (token.kind === 'close') {
-            if ((token.local === 'p' || token.local === 'h') && inBlock === token.local) {
-                const text = parts.join('').trim()
-                if (text !== '') {
-                    if (tableDepth >= 1 && inCell) {
-                        cellParagraphs.push(text)
-                    } else {
-                        pushBlock(inBlock === 'h' ? `${'#'.repeat(headingLevel)} ${text}` : text)
-                    }
-                }
-                inBlock = null
-            } else if (token.local === 'table-cell' && tableDepth === 1 && inCell) {
-                const text = cellParagraphs.join(' ')
-                if (currentRow !== null && !(text === '' && cellRepeat > 16)) {
-                    for (
-                        let r = 0;
-                        r < cellRepeat && currentRow.length < MAX_SHEET_COLUMNS;
-                        r += 1
-                    ) {
-                        currentRow.push(text)
-                    }
-                }
-                inCell = false
-            } else if (token.local === 'table-row' && tableDepth === 1 && currentRow !== null) {
-                while (currentRow.length > 0 && currentRow[currentRow.length - 1] === '') {
-                    currentRow.pop()
-                }
-                if (currentRow.length > 0) currentTable.push(currentRow)
-                currentRow = null
-            } else if (token.local === 'table' && tableDepth > 0) {
-                if (tableDepth === 1) {
-                    pushBlock(formatMarkdownTable(currentTable))
-                    currentTable = []
-                }
-                tableDepth -= 1
-            }
-        } else if (token.kind === 'text' && inBlock !== null) {
-            parts.push(decodeEntities(token.value))
-        }
-    }
+    if (content === null) bad(missing)
+    const blocks = extractBlocks(content, {
+        paras: ['p', 'h'],
+        table: { open: 'table', row: 'table-row', cell: 'table-cell' },
+        trimRow: true,
+        onOpen: (token, setHeading) => {
+            if (token.local === 'h')
+                setHeading(clampInt(intAttr(token.attrs, 'outline-level'), 1, 6))
+        },
+        cellRepeat: attrs => clampInt(intAttr(attrs, 'number-columns-repeated'), 1, MAX_COLS),
+        inlineTags: {
+            tab: '\t',
+            'line-break': '\n',
+            s: token => ' '.repeat(Math.min(32, Math.max(1, intAttr(token.attrs, 'c')))),
+        },
+    })
     return { kind: 'text', text: clampText(blocks.join('\n\n')) }
 }
 
 function readOds(bytes: Uint8Array): OfficeExtractionResult {
     const zip = openZipArchive(bytes)
     const content = zip.readText('content.xml')
-    if (content === null) {
-        throw new OfficeReadError(
-            'unreadable',
-            'The OpenDocument spreadsheet is missing content.xml.'
-        )
-    }
+    if (content === null) bad('The OpenDocument spreadsheet is missing content.xml.')
     const sheets: { title: string; rows: string[] }[] = []
-    let totalCells = 0
-    let totalChars = 0
-
-    let inTable = false
-    let tableTitle = ''
-    let rows: string[] = []
-    let inRow = false
-    let rowRepeatRaw = 1
-    let rowCells: string[] = []
-    let inCell = false
-    let colRepeatRaw = 1
-    let cellParts: string[] = []
-
-    for (const token of tokenizeXml(content)) {
-        if (totalCells >= MAX_TOTAL_CELLS || totalChars >= MAX_EXTRACTED_CHARS) break
-        if (token.kind === 'open') {
-            if (token.local === 'table' && !token.selfClosing) {
-                inTable = true
-                tableTitle = readAttr(token.attrs, 'name') ?? `Sheet ${sheets.length + 1}`
-                rows = []
-            } else if (token.local === 'table-row' && inTable && !token.selfClosing) {
-                if (rows.length >= MAX_SHEET_ROWS) continue
-                inRow = true
-                rowRepeatRaw =
-                    Number.parseInt(readAttr(token.attrs, 'number-rows-repeated') ?? '1', 10) || 1
-                rowCells = []
-            } else if (token.local === 'table-cell' && inRow) {
-                colRepeatRaw =
-                    Number.parseInt(readAttr(token.attrs, 'number-columns-repeated') ?? '1', 10) ||
-                    1
-                if (token.selfClosing) {
-                    const advance = Math.min(colRepeatRaw, MAX_SHEET_COLUMNS - rowCells.length)
-                    for (let r = 0; r < advance; r += 1) rowCells.push('')
-                } else {
-                    inCell = true
-                    cellParts = []
-                }
-            } else if (inCell && token.local === 'tab') {
-                cellParts.push(' ')
-            } else if (inCell && token.local === 'line-break') {
-                cellParts.push(' ')
-            } else if (inCell && token.local === 's') {
-                cellParts.push(' ')
-            }
-        } else if (token.kind === 'close') {
-            if (token.local === 'table-cell' && inCell) {
-                inCell = false
-                const text = cellParts
-                    .join('')
-                    .replace(/[\r\n\t]+/g, ' ')
-                    .trim()
-                const repeat = Math.min(colRepeatRaw, MAX_SHEET_COLUMNS - rowCells.length)
-                for (let r = 0; r < repeat; r += 1) {
-                    rowCells.push(text)
-                }
-            } else if (token.local === 'table-row' && inRow) {
-                inRow = false
-                while (rowCells.length > 0 && rowCells[rowCells.length - 1] === '') rowCells.pop()
-                if (rowCells.length === 0) continue
-                const line = rowCells.join('\t')
-                const nonEmptyInRow = rowCells.filter(cell => cell !== '').length
-                const maxByRows = Math.min(
-                    rowRepeatRaw,
-                    MAX_ODS_ROW_REPEAT,
-                    MAX_SHEET_ROWS - rows.length
-                )
-                for (let r = 0; r < maxByRows; r += 1) {
-                    if (totalCells >= MAX_TOTAL_CELLS || totalChars >= MAX_EXTRACTED_CHARS) break
-                    const remaining = MAX_EXTRACTED_CHARS - totalChars
-                    const kept = line.length <= remaining ? line : line.slice(0, remaining)
-                    rows.push(kept)
-                    totalChars += kept.length
-                    totalCells += Math.max(1, nonEmptyInRow)
-                }
-            } else if (token.local === 'table' && inTable) {
-                inTable = false
-                if (rows.length > 0) sheets.push({ title: tableTitle, rows })
-            }
-        } else if (token.kind === 'text' && inCell) {
-            cellParts.push(decodeEntities(token.value))
-        }
-    }
+    extractBlocks(content, {
+        paras: ['p', 'h'],
+        table: { open: 'table', row: 'table-row', cell: 'table-cell' },
+        trimRow: true,
+        rowRepeat: attrs => intAttr(attrs, 'number-rows-repeated'),
+        cellRepeat: attrs => intAttr(attrs, 'number-columns-repeated'),
+        inlineTags: { tab: ' ', 'line-break': ' ', s: ' ' },
+        sheets: {
+            title: attrs => readAttr(attrs, 'name'),
+            onSheet: (title, rows) => sheets.push({ title, rows }),
+        },
+    })
     return { kind: 'sheets', sheets }
 }
 
 function readOdp(bytes: Uint8Array): OfficeExtractionResult {
     const zip = openZipArchive(bytes)
     const content = zip.readText('content.xml')
-    if (content === null) {
-        throw new OfficeReadError(
-            'unreadable',
-            'The OpenDocument presentation is missing content.xml.'
-        )
-    }
-    const sections: string[] = []
-    let totalChars = 0
-    let slideNumber = 0
-    let inPage = false
-    let pageName: string | null = null
-    let lines: string[] = []
-    let inTextBlock = false
-    let parts: string[] = []
-
-    for (const token of tokenizeXml(content)) {
-        if (totalChars >= MAX_EXTRACTED_CHARS) break
-        if (token.kind === 'open') {
-            if (token.local === 'page' && !token.selfClosing) {
-                inPage = true
-                slideNumber += 1
-                pageName = readAttr(token.attrs, 'name')
-                lines = []
-            } else if (
-                inPage &&
-                (token.local === 'p' || token.local === 'h') &&
-                !token.selfClosing
-            ) {
-                inTextBlock = true
-                parts = []
-            } else if (inTextBlock && token.local === 's') {
-                parts.push(' ')
-            } else if (inTextBlock && token.local === 'line-break') {
-                parts.push('\n')
-            }
-        } else if (token.kind === 'close') {
-            if ((token.local === 'p' || token.local === 'h') && inTextBlock) {
-                inTextBlock = false
-                const text = parts.join('').trim()
-                if (text !== '') lines.push(text)
-            } else if (token.local === 'page' && inPage) {
-                inPage = false
-                if (lines.length > 0) {
-                    const heading =
-                        pageName && !/^page\d+$/i.test(pageName) ? pageName : `Slide ${slideNumber}`
-                    const section = `## ${heading}\n\n${lines.join('\n\n')}`
-                    sections.push(section)
-                    totalChars += section.length
-                }
-            }
-        } else if (token.kind === 'text' && inTextBlock) {
-            parts.push(decodeEntities(token.value))
-        }
-    }
+    if (content === null) bad('The OpenDocument presentation is missing content.xml.')
+    const sections = extractBlocks(content, {
+        paras: ['p', 'h'],
+        sections: {
+            open: 'page',
+            nameAttr: 'name',
+            title: (name, n) => (name && !/^page\d+$/i.test(name) ? name : `Slide ${n}`),
+        },
+        inlineTags: { s: ' ', 'line-break': '\n' },
+    })
     return { kind: 'text', text: clampText(sections.join('\n\n')) }
 }
 
-const htmlSkipTags = new Set(['script', 'style', 'noscript', 'svg', 'template', 'head'])
-const htmlBlockCloseTags = new Set([
-    'p',
-    'div',
-    'section',
-    'article',
-    'blockquote',
-    'pre',
-    'ul',
-    'ol',
-    'table',
-    'header',
-    'footer',
-    'main',
-])
+const htmlSkipTags = new Set('script style noscript svg template head'.split(' '))
+const htmlBlockCloseTags = new Set(
+    'p div section article blockquote pre ul ol table header footer main'.split(' ')
+)
 
-/** Linear-time O(n) HTML-to-Markdown converter; unclosed skip tags discard through EOF. */
+/** HTML to markdown; unclosed skip tags discard through EOF. */
 function htmlToMarkdown(html: string): string {
     const out: string[] = []
-    let totalChars = 0
+    let totalChars = 0,
+        skipDepth = 0,
+        headingLevel = 0,
+        mode = 0
     let skipTag: string | null = null
-    let skipDepth = 0
-    let headingLevel = 0
-    let headingParts: string[] = []
-    let inListItem = false
-    let listItemParts: string[] = []
-
+    let parts: string[] = []
     const append = (chunk: string) => {
-        if (chunk === '' || totalChars >= MAX_EXTRACTED_CHARS) return
+        if (chunk === '' || totalChars >= MAX_CHARS) return
         out.push(chunk)
         totalChars += chunk.length
     }
-
+    const flush = (prefix: string, suffix = '') => {
+        const text = parts.join('').replace(/\s+/g, ' ').trim()
+        parts = []
+        if (text !== '') append(prefix + text + suffix)
+    }
     for (const token of tokenizeXml(html)) {
-        if (totalChars >= MAX_EXTRACTED_CHARS) break
+        if (totalChars >= MAX_CHARS) break
+        if (skipTag !== null) {
+            if (token.kind === 'open' && token.local === skipTag && !token.selfClosing)
+                skipDepth += 1
+            else if (token.kind === 'close' && token.local === skipTag && --skipDepth <= 0)
+                skipTag = null
+            continue
+        }
         if (token.kind === 'open') {
-            if (skipTag !== null) {
-                if (token.local === skipTag && !token.selfClosing) skipDepth += 1
-                continue
-            }
             if (htmlSkipTags.has(token.local)) {
                 if (!token.selfClosing) {
                     skipTag = token.local
@@ -1281,118 +766,80 @@ function htmlToMarkdown(html: string): string {
                 continue
             }
             if (token.local === 'br') {
-                if (headingLevel > 0) headingParts.push(' ')
-                else if (inListItem) listItemParts.push(' ')
+                if (mode > 0) parts.push(' ')
                 else append('\n')
             } else if (/^h[1-6]$/.test(token.local) && !token.selfClosing) {
+                mode = 1
                 headingLevel = Number(token.local[1])
-                headingParts = []
+                parts = []
             } else if (token.local === 'li' && !token.selfClosing) {
-                inListItem = true
-                listItemParts = []
+                mode = 2
+                parts = []
             }
         } else if (token.kind === 'close') {
-            if (skipTag !== null) {
-                if (token.local === skipTag) {
-                    skipDepth -= 1
-                    if (skipDepth <= 0) skipTag = null
-                }
-                continue
-            }
-            if (/^h[1-6]$/.test(token.local) && headingLevel > 0) {
-                const text = headingParts.join('').replace(/\s+/g, ' ').trim()
-                if (text !== '') append(`\n\n${'#'.repeat(headingLevel)} ${text}\n\n`)
+            if (/^h[1-6]$/.test(token.local) && mode === 1) {
+                flush(`\n\n${'#'.repeat(headingLevel)} `, '\n\n')
+                mode = 0
                 headingLevel = 0
-                headingParts = []
-            } else if (token.local === 'li' && inListItem) {
-                const text = listItemParts.join('').replace(/\s+/g, ' ').trim()
-                if (text !== '') append(`\n- ${text}`)
-                inListItem = false
-                listItemParts = []
-            } else if (token.local === 'tr') {
-                append('\n')
-            } else if (token.local === 'td' || token.local === 'th') {
-                append('\t')
-            } else if (htmlBlockCloseTags.has(token.local)) {
-                append('\n\n')
-            }
+            } else if (token.local === 'li' && mode === 2) {
+                flush('\n- ')
+                mode = 0
+            } else if (token.local === 'tr') append('\n')
+            else if (token.local === 'td' || token.local === 'th') append('\t')
+            else if (htmlBlockCloseTags.has(token.local)) append('\n\n')
         } else if (token.kind === 'text' && skipTag === null) {
             const decoded = decodeEntities(token.value)
-            if (headingLevel > 0) headingParts.push(decoded)
-            else if (inListItem) listItemParts.push(decoded)
+            if (mode > 0) parts.push(decoded)
             else append(decoded)
         }
     }
-
     const lines = out
         .join('')
         .replace(/\r\n?/g, '\n')
         .split('\n')
-        .map(line => line.replace(/[ \t]+$/g, '').replace(/^[ \t]+/g, ''))
-    const compact: string[] = []
-    let blankRun = 0
-    for (const line of lines) {
-        if (line === '') {
-            blankRun += 1
-            if (blankRun <= 1 && compact.length > 0) compact.push('')
-        } else {
-            blankRun = 0
-            compact.push(line)
-        }
-    }
-    return compact.join('\n').trim()
-}
-
-function safeDecodeHref(href: string): string {
-    const withoutFragment = href.split('#')[0] ?? href
-    try {
-        return decodeURIComponent(withoutFragment)
-    } catch {
-        return withoutFragment
-    }
+        .map(line => line.replace(/^[ \t]+|[ \t]+$/g, ''))
+    return lines
+        .filter((line, i) => line !== '' || (i > 0 && lines[i - 1] !== ''))
+        .join('\n')
+        .trim()
 }
 
 function readEpub(bytes: Uint8Array): OfficeExtractionResult {
     const zip = openZipArchive(bytes)
-    const containerXml = zip.readText('META-INF/container.xml')
-    if (containerXml === null) {
-        throw new OfficeReadError('unreadable', 'The EPUB file is missing META-INF/container.xml.')
-    }
+    const container = zip.readText('META-INF/container.xml')
+    if (container === null) bad('The EPUB file is missing META-INF/container.xml.')
     let opfPath: string | null = null
-    for (const token of tokenizeXml(containerXml)) {
-        if (token.kind === 'open' && token.local === 'rootfile') {
-            opfPath = readAttr(token.attrs, 'full-path')
-            if (opfPath !== null) break
-        }
+    for (const token of opens(container, 'rootfile')) {
+        opfPath = readAttr(token.attrs, 'full-path')
+        if (opfPath !== null) break
     }
-    if (opfPath === null) {
-        throw new OfficeReadError('unreadable', 'The EPUB container does not name an OPF package.')
-    }
+    if (opfPath === null) bad('The EPUB container does not name an OPF package.')
     const opfXml = zip.readText(opfPath)
-    if (opfXml === null) {
-        throw new OfficeReadError('unreadable', 'The EPUB package file could not be read.')
-    }
+    if (opfXml === null) bad('The EPUB package file could not be read.')
     const opfDir = opfPath.includes('/') ? opfPath.slice(0, opfPath.lastIndexOf('/')) : ''
     const manifest = new Map<string, string>()
-    const spineIds: string[] = []
-    for (const token of tokenizeXml(opfXml)) {
-        if (token.kind !== 'open') continue
-        if (token.local === 'item') {
-            const id = readAttr(token.attrs, 'id')
-            const href = readAttr(token.attrs, 'href')
-            if (id !== null && href !== null) {
-                manifest.set(id, resolveRelativeZipPath(opfDir, safeDecodeHref(href)))
-            }
-        } else if (token.local === 'itemref') {
-            const idref = readAttr(token.attrs, 'idref')
-            if (idref !== null) spineIds.push(idref)
+    for (const token of opens(opfXml, 'item')) {
+        const id = readAttr(token.attrs, 'id')
+        const href = readAttr(token.attrs, 'href')
+        if (id === null || href === null) continue
+        const clean = href.split('#')[0] ?? href
+        let decoded = clean
+        try {
+            decoded = decodeURIComponent(clean)
+        } catch {
+            decoded = clean
         }
+        manifest.set(id, resolveZipPath(opfDir, decoded))
     }
-
+    const spineIds: string[] = []
+    for (const token of opens(opfXml, 'itemref')) {
+        const idref = readAttr(token.attrs, 'idref')
+        if (idref !== null) spineIds.push(idref)
+    }
     const chapters: string[] = []
     let totalChars = 0
     for (const idref of spineIds) {
-        if (totalChars >= MAX_EXTRACTED_CHARS) break
+        if (totalChars >= MAX_CHARS) break
         const path = manifest.get(idref)
         if (path === undefined) continue
         const html = zip.readText(path)
@@ -1406,193 +853,97 @@ function readEpub(bytes: Uint8Array): OfficeExtractionResult {
     return { kind: 'text', text: clampText(chapters.join('\n\n')) }
 }
 
-function readHtml(bytes: Uint8Array): OfficeExtractionResult {
-    const html = new TextDecoder('utf-8', { fatal: false }).decode(bytes)
-    return { kind: 'text', text: clampText(htmlToMarkdown(html)) }
-}
-
-const rtfSkippedDestinations = new Set([
-    'fonttbl',
-    'colortbl',
-    'stylesheet',
-    'info',
-    'pict',
-    'object',
-    'header',
-    'footer',
-    'headerl',
-    'headerr',
-    'headerf',
-    'footerl',
-    'footerr',
-    'footerf',
-    'fldinst',
-    'listtable',
-    'listoverridetable',
-    'revtbl',
-    'rsidtbl',
-    'generator',
-    'themedata',
-    'colorschememapping',
-    'datastore',
-    'latentstyles',
-    'xmlnstbl',
-])
-
+const rtfSkip = new Set(
+    'fonttbl colortbl stylesheet info pict object header footer headerl headerr headerf footerl footerr footerf fldinst listtable listoverridetable revtbl rsidtbl generator themedata colorschememapping datastore latentstyles xmlnstbl'.split(
+        ' '
+    )
+)
+const rtfWords = new Map(
+    'par:\n line:\n row:\n tab:\t cell:\t emdash:\u2014 endash:\u2013 lquote:\u2018 rquote:\u2019 ldblquote:\u201c rdblquote:\u201d'
+        .split(' ')
+        .map(pair => pair.split(':') as [string, string])
+)
 const win1252Decoder = new TextDecoder('windows-1252', { fatal: false })
 
 function readRtf(bytes: Uint8Array): OfficeExtractionResult {
-    const rawSource = new TextDecoder('latin1').decode(bytes)
-    const source = rawSource.startsWith('\u00ef\u00bb\u00bf') ? rawSource.slice(3) : rawSource
-    if (!source.trimStart().startsWith('{\\rtf')) {
-        throw new OfficeReadError('unreadable', 'The file is not a valid RTF document.')
-    }
+    const raw = new TextDecoder('latin1').decode(bytes)
+    const src = raw.startsWith('\u00ef\u00bb\u00bf') ? raw.slice(3) : raw
+    if (!src.trimStart().startsWith('{\\rtf')) bad('The file is not a valid RTF document.')
     const stack: { uc: number; skip: boolean }[] = [{ uc: 1, skip: false }]
     const out: string[] = []
-    let index = 0
-    const length = source.length
     let outChars = 0
-
-    while (index < length && outChars < MAX_EXTRACTED_CHARS) {
-        const ch = source[index]!
+    const emit = (text: string) => {
+        if (stack[stack.length - 1]!.skip) return
+        out.push(text)
+        outChars += text.length
+    }
+    let index = 0
+    while (index < src.length && outChars < MAX_CHARS) {
+        const ch = src[index]!
         const state = stack[stack.length - 1]!
         if (ch === '{') {
-            if (stack.length >= MAX_RTF_DEPTH) {
-                throw new OfficeReadError('unreadable', 'The RTF document nesting is too deep.')
-            }
+            if (stack.length >= MAX_DEPTH) bad('The RTF document nesting is too deep.')
             stack.push({ uc: state.uc, skip: state.skip })
             index += 1
-            continue
-        }
-        if (ch === '}') {
+        } else if (ch === '}') {
             if (stack.length > 1) stack.pop()
             index += 1
-            continue
-        }
-        if (ch === '\r' || ch === '\n') {
+        } else if (ch === '\r' || ch === '\n') index += 1
+        else if (ch !== '\\') {
+            emit(ch)
             index += 1
-            continue
-        }
-        if (ch === '\\') {
+        } else {
             index += 1
-            if (index >= length) break
-            const next = source[index]!
+            if (index >= src.length) break
+            const next = src[index]!
             if (next === '*' && !state.skip) {
                 state.skip = true
                 index += 1
-                continue
-            }
-            if (next === '\\' || next === '{' || next === '}') {
-                if (!state.skip) {
-                    out.push(next)
-                    outChars += 1
-                }
+            } else if (next === '\\' || next === '{' || next === '}') {
+                emit(next)
                 index += 1
-                continue
-            }
-            if (next === '~') {
-                if (!state.skip) {
-                    out.push(' ')
-                    outChars += 1
-                }
+            } else if (next === '~') {
+                emit(' ')
                 index += 1
-                continue
-            }
-            if (next === "'") {
-                const hex = source.slice(index + 1, index + 3)
+            } else if (next === "'") {
+                const hex = src.slice(index + 1, index + 3)
                 if (/^[0-9a-fA-F]{2}$/.test(hex)) {
-                    if (!state.skip) {
-                        const decoded = win1252Decoder.decode(
-                            new Uint8Array([Number.parseInt(hex, 16)])
-                        )
-                        out.push(decoded)
-                        outChars += decoded.length
-                    }
+                    emit(win1252Decoder.decode(new Uint8Array([Number.parseInt(hex, 16)])))
                     index += 3
-                    continue
-                }
+                } else index += 1
+            } else if (next === '\n' || next === '\r') {
+                emit('\n')
                 index += 1
-                continue
-            }
-            if (next === '\n' || next === '\r') {
-                if (!state.skip) {
-                    out.push('\n')
-                    outChars += 1
+            } else {
+                const wordStart = index
+                while (index < src.length && /[a-zA-Z]/.test(src[index]!)) index += 1
+                const word = src.slice(wordStart, index)
+                let param: number | null = null
+                if (index < src.length && (src[index] === '-' || /[0-9]/.test(src[index]!))) {
+                    const numStart = index
+                    if (src[index] === '-') index += 1
+                    while (index < src.length && /[0-9]/.test(src[index]!)) index += 1
+                    param = Number.parseInt(src.slice(numStart, index), 10)
                 }
-                index += 1
-                continue
-            }
-            const wordStart = index
-            while (index < length && /[a-zA-Z]/.test(source[index]!)) index += 1
-            const word = source.slice(wordStart, index)
-            let param: number | null = null
-            if (index < length && (source[index] === '-' || /[0-9]/.test(source[index]!))) {
-                const numStart = index
-                if (source[index] === '-') index += 1
-                while (index < length && /[0-9]/.test(source[index]!)) index += 1
-                param = Number.parseInt(source.slice(numStart, index), 10)
-            }
-            if (index < length && source[index] === ' ') index += 1
-
-            // Skip raw binary payload bytes (`\binN`) so binary bytes cannot break group nesting.
-            if (word === 'bin' && param !== null && param > 0) {
-                index = Math.min(length, index + param)
-                continue
-            }
-            if (rtfSkippedDestinations.has(word)) {
-                state.skip = true
-                continue
-            }
-            if (word === 'uc' && param !== null && param >= 0) {
-                state.uc = Math.min(param, 8)
-                continue
-            }
-            if (state.skip) continue
-            if (word === 'par' || word === 'line' || word === 'row') {
-                out.push('\n')
-                outChars += 1
-            } else if (word === 'tab' || word === 'cell') {
-                out.push('\t')
-                outChars += 1
-            } else if (word === 'emdash') {
-                out.push('\u2014')
-                outChars += 1
-            } else if (word === 'endash') {
-                out.push('\u2013')
-                outChars += 1
-            } else if (word === 'lquote') {
-                out.push('\u2018')
-                outChars += 1
-            } else if (word === 'rquote') {
-                out.push('\u2019')
-                outChars += 1
-            } else if (word === 'ldblquote') {
-                out.push('\u201c')
-                outChars += 1
-            } else if (word === 'rdblquote') {
-                out.push('\u201d')
-                outChars += 1
-            } else if (word === 'u' && param !== null) {
-                const code = param < 0 ? param + 65_536 : param
-                if (isValidCodePoint(code)) {
-                    out.push(String.fromCodePoint(code))
-                    outChars += 1
-                }
-                for (let skipped = 0; skipped < state.uc && index < length; skipped += 1) {
-                    if (source[index] === '\\' && source[index + 1] === "'") index += 4
-                    else if (source[index] === '{' || source[index] === '}') break
-                    else index += 1
+                if (src[index] === ' ') index += 1
+                if (word === 'bin' && param !== null && param > 0) {
+                    index = Math.min(src.length, index + param)
+                } else if (rtfSkip.has(word)) state.skip = true
+                else if (word === 'uc' && param !== null && param >= 0)
+                    state.uc = Math.min(param, 8)
+                else if (!state.skip && rtfWords.has(word)) emit(rtfWords.get(word)!)
+                else if (!state.skip && word === 'u' && param !== null) {
+                    const code = param < 0 ? param + 65_536 : param
+                    if (isValidCodePoint(code)) emit(String.fromCodePoint(code))
+                    for (let k = 0; k < state.uc && index < src.length; k += 1) {
+                        if (src[index] === '\\' && src[index + 1] === "'") index += 4
+                        else if (src[index] === '{' || src[index] === '}') break
+                        else index += 1
+                    }
                 }
             }
-            continue
         }
-        if (!state.skip) {
-            out.push(ch)
-            outChars += 1
-        }
-        index += 1
     }
-
     const text = out
         .join('')
         .replace(/\n{3,}/g, '\n\n')
@@ -1600,28 +951,26 @@ function readRtf(bytes: Uint8Array): OfficeExtractionResult {
     return { kind: 'text', text: clampText(text) }
 }
 
+const readers = {
+    docx: readDocx,
+    xlsx: readXlsx,
+    pptx: readPptx,
+    odt: (bytes: Uint8Array) => readOdtText(bytes, 'The OpenDocument file is missing content.xml.'),
+    ods: readOds,
+    odp: readOdp,
+    epub: readEpub,
+    html: (bytes: Uint8Array): OfficeExtractionResult => ({
+        kind: 'text',
+        text: clampText(htmlToMarkdown(new TextDecoder('utf-8', { fatal: false }).decode(bytes))),
+    }),
+    rtf: readRtf,
+} as const
+
+export type OfficeFormat = keyof typeof readers
+
 export function extractOfficeDocument(
     format: OfficeFormat,
     bytes: Uint8Array
 ): OfficeExtractionResult {
-    switch (format) {
-        case 'docx':
-            return readDocx(bytes)
-        case 'xlsx':
-            return readXlsx(bytes)
-        case 'pptx':
-            return readPptx(bytes)
-        case 'odt':
-            return readOdt(bytes)
-        case 'ods':
-            return readOds(bytes)
-        case 'odp':
-            return readOdp(bytes)
-        case 'epub':
-            return readEpub(bytes)
-        case 'html':
-            return readHtml(bytes)
-        case 'rtf':
-            return readRtf(bytes)
-    }
+    return readers[format](bytes)
 }
