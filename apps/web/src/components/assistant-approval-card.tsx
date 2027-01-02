@@ -369,11 +369,9 @@ export function ApprovalCard({
                                         : snapshot.sourceOurs.kind === 'repository'
                                           ? m.source_ours_repository_description({
                                                 bot: botWords().bot,
-                                                level: m.permission_level_alone_label(),
                                             })
                                           : m.source_ours_description({
                                                 bot: botWords().bot,
-                                                level: m.permission_level_alone_label(),
                                             })
                                 )}
                             </p>

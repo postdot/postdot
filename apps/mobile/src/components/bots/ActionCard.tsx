@@ -217,7 +217,7 @@ export function ActionCard({
     const ours = snapshot.sourceOurs?.ours === true ? snapshot.sourceOurs : undefined
     const adds = card.tool === 'add_source'
     /** What saying that a source is theirs would allow. */
-    const given = { bot: botWords(say).bot, level: say('permission_level_alone_label') }
+    const given = { bot: botWords(say).bot }
     const accept =
         cardButtons[card.tool]?.(say) ??
         (ours !== undefined

@@ -5,10 +5,14 @@ import { projectServiceNames, projectSourceLimits } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
 import { Input } from '@postdot/ui/components/input'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useId, useState, type ReactNode } from 'react'
+import { useEffect, useEffectEvent, useId, useState, type ReactNode } from 'react'
 
 import { CopyableSecretBox } from '@/components/secret-box'
 import { SlowLoading } from '@/components/slow-loading'
+import {
+    announceDriveFilesChanged,
+    subscribeDriveFilesChanged,
+} from '@/components/sources/drive-files-sync'
 import {
     ApprovalButton,
     Outside,
@@ -140,19 +144,39 @@ export function GoogleDriveFiles({
     readonly onChanged: () => Promise<unknown>
 }) {
     const project = useServiceProject()
+    const client = useQueryClient()
     const { locale } = useLanguage()
     const mine = useDashboardUserId() === connection.connectedBy
     const [adding, setAdding] = useState(false)
     const [problem, setProblem] = useState<string | null>(null)
     const found = useQuery({
-        queryKey: [...projectQueryKeys.services(project.id), connection.id, 'files'],
+        queryKey: [
+            ...projectQueryKeys.services(project.id),
+            connection.id,
+            'files',
+            connection.expiresAt,
+        ],
         queryFn: () => api.listGoogleDriveFiles(project.id, connection.id),
         enabled: mine,
     })
+    const refreshFromOtherTab = useEffectEvent(() => {
+        void found.refetch()
+        void client.invalidateQueries({
+            queryKey: projectQueryKeys.sources(project.id),
+            refetchType: 'active',
+        })
+    })
+    useEffect(() => {
+        if (!mine) return
+        return subscribeDriveFilesChanged(project.id, connection.id, refreshFromOtherTab)
+    }, [mine, project.id, connection.id])
     const approval = useApproval(
         service,
         () => api.startGoogleDrive(project.id, connection.id),
-        () => found.refetch()
+        async () => {
+            announceDriveFilesChanged(project.id, connection.id)
+            await Promise.all([found.refetch(), onChanged()])
+        }
     )
     if (!mine)
         return (
