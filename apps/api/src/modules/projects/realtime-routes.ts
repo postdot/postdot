@@ -216,13 +216,17 @@ export function registerRealtimeRoutes<const Routes extends Record<string, unkno
                         return status(400, invalidCursorResponse)
                     }
                     const parsedSince = Number(sinceParam)
-                    // Reject a future timestamp (>5s ahead of server clock) so clock
-                    // skew never silently skips missed events; the client falls back
+                    // Reject a future timestamp (>5s ahead of server clock) or one
+                    // older than the recent replay window so clock skew or long-hidden
+                    // tabs never silently skip missed events; the client falls back
                     // to a clean resync.
-                    if (!Number.isFinite(parsedSince) || parsedSince > Date.now() + 5_000) {
+                    if (parsedSince > Date.now() + 5_000) {
                         return status(400, invalidCursorResponse)
                     }
-                    since = Math.max(parsedSince, Date.now() - recentReplayWindowMs)
+                    if (parsedSince < Date.now() - recentReplayWindowMs) {
+                        return status(409, cursorAheadResponse)
+                    }
+                    since = parsedSince
                 }
                 after = await journal.recentReplayCursor({
                     projectId: params.projectId,

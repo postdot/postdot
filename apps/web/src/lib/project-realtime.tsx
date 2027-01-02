@@ -43,6 +43,7 @@ export type ProjectRealtimeSignal =
     | { readonly kind: 'resync-required'; readonly reason: string }
     | { readonly kind: 'access-revoked' }
     | { readonly kind: 'access-changed' }
+    | { readonly kind: 'stream-error' }
 
 export type ProjectRealtimeStatus = 'connected' | 'disconnected'
 
@@ -156,7 +157,12 @@ export class BrowserProjectRealtimeEventSource implements ProjectRealtimeEventSo
                 : { withCredentials: true }
         )
         this.eventSource.addEventListener('open', () => this.setStatus('connected'))
-        this.eventSource.addEventListener('error', () => this.setStatus('disconnected'))
+        this.eventSource.addEventListener('error', () => {
+            this.setStatus('disconnected')
+            if (!this.closed) {
+                for (const listener of this.listeners) listener({ kind: 'stream-error' })
+            }
+        })
         this.eventSource.addEventListener('project.update', event => {
             const parsed = parseProjectRealtimeEvent(event.data, this.projectId)
             if (parsed === null) return
@@ -587,7 +593,6 @@ function ProjectRealtimeBridge({
 
         const source = createProjectRealtimeClient(projectId, undefined, resume)
         let stopped = false
-        let sawInitialStatus = false
         let openedOnce = false
         // Access given back restarts the stream: what was refused must be read again.
         let connectedBefore = restart > 0
@@ -714,6 +719,17 @@ function ProjectRealtimeBridge({
                     void refresh('notifications', true)
                     return
                 }
+                if (signal.kind === 'stream-error') {
+                    // An error before ever opening (e.g. 409 cursor_ahead or 400
+                    // clock skew on ?after=/?since=) drops the stale resume state and
+                    // reconnects cleanly with a full resync.
+                    if (resumingFromHidden && !openedOnce && resume !== undefined) {
+                        lastCursorRef.current = { projectId, cursor: null }
+                        hiddenAtRef.current = { projectId, at: null }
+                        setRestart(value => value + 1)
+                    }
+                    return
+                }
 
                 lastCursorRef.current = { projectId, cursor: signal.event.cursor }
 
@@ -749,26 +765,9 @@ function ProjectRealtimeBridge({
             },
             status => {
                 if (status === 'disconnected') {
-                    // The first synchronous callback carries the initial disconnected state.
-                    // A subsequent error before ever opening (e.g. 409 cursor_ahead or 400
-                    // clock skew on ?after=/?since=) drops the stale resume state and
-                    // reconnects cleanly with a full resync.
-                    if (
-                        sawInitialStatus &&
-                        resumingFromHidden &&
-                        !openedOnce &&
-                        resume !== undefined
-                    ) {
-                        lastCursorRef.current = { projectId, cursor: null }
-                        hiddenAtRef.current = { projectId, at: null }
-                        setRestart(value => value + 1)
-                        return
-                    }
-                    sawInitialStatus = true
                     wasDisconnected = true
                     return
                 }
-                sawInitialStatus = true
                 openedOnce = true
                 if (!wasDisconnected) return
                 wasDisconnected = false
