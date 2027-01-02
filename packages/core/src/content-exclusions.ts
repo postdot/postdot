@@ -147,15 +147,6 @@ export function contentExclusions(
     return exclusions
 }
 
-/** True when the destination will publish everything in this content. */
-export function publishesEverything(
-    profile: ExclusionProfile,
-    content: Readonly<Record<string, unknown>>,
-    options: ContentExclusionOptions = {}
-): boolean {
-    return contentExclusions(profile, content, options).length === 0
-}
-
 function scalarBinding(
     profile: ExclusionProfile,
     bindingId: string

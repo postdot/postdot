@@ -95,10 +95,3 @@ export function getLabsFeatureDefinition(
 ): LabsFeatureDefinition | undefined {
     return registry.find(feature => feature.id === id)
 }
-
-export function isRegisteredLabsFeature(
-    id: string,
-    registry: readonly LabsFeatureDefinition[] = labsFeatures
-): boolean {
-    return getLabsFeatureDefinition(id, registry) !== undefined
-}

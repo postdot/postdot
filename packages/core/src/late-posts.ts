@@ -1,5 +1,3 @@
-/** Minutes after its planned time during which a post still leaves, unless the project says otherwise. */
-export const defaultLatePostLimitMinutes = 6 * 60
 export const minimumLatePostLimitMinutes = 5
 export const maximumLatePostLimitMinutes = 30 * 24 * 60
 
