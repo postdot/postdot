@@ -1762,8 +1762,11 @@ export function ComposeScreen({
                     setDriveState(state)
                     const batch: LibraryAttachment[] = []
                     for (const file of state.files) {
-                        if (file.status === 'ready' && file.media !== undefined) {
-                            if (!driveAttachedRef.current.has(file.media.asset.id)) {
+                        if (file.status === 'ready') {
+                            if (
+                                file.media !== undefined &&
+                                !driveAttachedRef.current.has(file.media.asset.id)
+                            ) {
                                 driveAttachedRef.current.add(file.media.asset.id)
                                 batch.push({
                                     assetId: file.media.asset.id,
@@ -1801,6 +1804,8 @@ export function ComposeScreen({
             if (isAuthenticationError(caught)) void expireSession()
             else if (caught instanceof MobileApiError && caught.code === 'not_configured')
                 setError(say('channel_platform_setup_missing', { platform: 'Google Drive' }))
+            else if (caught instanceof MobileApiError && caught.code === 'not_found')
+                setError(say('media_drive_try_again_message'))
             else if (caught instanceof Error && caught.message === 'google-drive-import-expired')
                 setError(say('media_drive_try_again_message'))
             else setError(t('pub_action_failed'))
@@ -2267,6 +2272,7 @@ export function ComposeScreen({
      * answered with the reload banner, never a silent overwrite.
      */
     async function submitEdit() {
+        if (importingDrive) return
         if (client === null || projectId === null || connection === null || editData === null) {
             return
         }
@@ -2401,6 +2407,9 @@ export function ComposeScreen({
         action: 'publish' | 'draft',
         options?: { readonly publishImmediately?: boolean }
     ) {
+        // Files still arriving from Drive land beside the text as they settle;
+        // sending now would leave them behind in the next draft.
+        if (importingDrive) return
         if (client === null || projectId === null || connection === null) return
         setError(null)
         setPermissionSettingsNeeded(false)
@@ -2747,7 +2756,12 @@ export function ComposeScreen({
         created: createdPublicationIdsRef.current !== null,
     })
     const submitDisabled =
-        busy || selected.size === 0 || emptyChannels.length > 0 || anyOver || fieldJumps.length > 0
+        busy ||
+        importingDrive ||
+        selected.size === 0 ||
+        emptyChannels.length > 0 ||
+        anyOver ||
+        fieldJumps.length > 0
     const primaryAction = composePrimaryAction(scheduled)
     const titleVisible =
         (showTitle || title.length > 0) && !(selected.size === 1 && activeChannelHasHeadline)

@@ -834,15 +834,14 @@ export function registerServiceRoutes<const Routes extends Record<string, unknow
                 if (mediaImport !== null) {
                     let accepted = false
                     try {
+                        // Without an importer there is nobody to copy the picks:
+                        // the tab is told to try again instead of closing on a
+                        // promise nothing will keep.
                         if (options.driveImporter !== undefined) {
                             await options.driveImporter.finish(url, user.id, session.id, project =>
                                 editor(project, user.id)
                             )
                             accepted = true
-                        } else if (options.drive !== undefined) {
-                            await options.drive.finishMedia(url, user.id, session.id, project =>
-                                editor(project, user.id)
-                            )
                         }
                     } catch {
                         accepted = false

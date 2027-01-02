@@ -543,6 +543,8 @@ export function MediaScreen({ onClose }: { readonly onClose: () => void }) {
                     text: say('channel_platform_setup_missing', { platform: 'Google Drive' }),
                     left: [],
                 })
+            else if (caught instanceof MobileApiError && caught.code === 'not_found')
+                setProblem({ text: say('media_drive_try_again_message'), left: [] })
             else if (caught instanceof Error && caught.message === 'google-drive-import-expired')
                 setProblem({ text: say('media_drive_try_again_message'), left: [] })
             else setProblem({ text: t('pub_action_failed'), left: [] })

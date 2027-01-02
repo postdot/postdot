@@ -965,9 +965,13 @@ export function registerMediaRoutes<const Routes extends Record<string, unknown>
             },
             async ({ params, status, user }) => {
                 if (media === undefined) return status(503, mediaUnavailableError())
-                const job = options.driveImporter?.get(params.projectId, params.importId, user.id)
+                const job = await options.driveImporter
+                    ?.get(params.projectId, params.importId, user.id)
+                    .catch(() => null)
                 if (job === undefined || job === null) {
-                    const existing = options.driveImporter?.peek(params.importId)
+                    const existing = await options.driveImporter
+                        ?.peek(params.importId)
+                        .catch(() => null)
                     if (
                         existing !== undefined &&
                         existing !== null &&
@@ -982,15 +986,23 @@ export function registerMediaRoutes<const Routes extends Record<string, unknown>
                 return {
                     importId: job.id,
                     status: job.status,
-                    files: job.files.map(file => ({
-                        id: file.id,
-                        title: file.title,
-                        status: file.status,
-                        problem: file.problem,
-                        ...(file.reservation === null
-                            ? {}
-                            : { media: toMediaReferenceResponse(file.reservation) }),
-                    })),
+                    files: await Promise.all(
+                        job.files.map(async file => {
+                            const reference =
+                                file.assetId === null
+                                    ? null
+                                    : await media.getAsset(params.projectId, file.assetId, user.id)
+                            return {
+                                id: file.id,
+                                title: file.title,
+                                status: file.status,
+                                problem: file.problem,
+                                ...(reference === null
+                                    ? {}
+                                    : { media: toMediaReferenceResponse(reference) }),
+                            }
+                        })
+                    ),
                 }
             }
         )

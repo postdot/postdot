@@ -11,6 +11,7 @@ import {
     createOAuthStore,
     createProjectArchiveStore,
     createProjectSourceStore,
+    createMediaDriveImportStore,
     createProjectServiceStore,
     createResourceLifecycleStore,
 } from '@postdot/db'
@@ -1529,6 +1530,7 @@ export async function assembleProductionApp(
     const mediaDriveImporter = createDriveMediaImporter({
         media,
         drive,
+        store: createMediaDriveImportStore(database),
         ...(demoService === undefined
             ? {}
             : {

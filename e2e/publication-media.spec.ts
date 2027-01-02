@@ -1959,11 +1959,16 @@ test('pictures chosen at Google land in the post being written, in order, beside
     await expect(sourcePicker.getByRole('status')).toHaveText(
         'Choose your pictures and videos on Google, in the other tab.'
     )
+    // While the import runs, the waiting sentence and the files take the
+    // place of the source rows.
+    await expect(driveRow).toBeHidden()
     await googleTab.close().catch(() => undefined)
 
     await expect(sourcePicker.getByText('first-from-drive.png')).toBeVisible()
     await expect(sourcePicker.getByText(/Too large\. The limit is/)).toBeVisible()
     await expect(sourcePicker.getByText('third-from-drive.png')).toBeVisible()
+    // Settled, the rows are back to choose again and the refusal stays readable.
+    await expect(driveRow).toBeVisible()
 
     await sourcePicker.locator('[data-slot="dialog-close"]').click()
     const previews = page.locator('[data-media-selection-preview="true"]')

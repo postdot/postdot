@@ -1,4 +1,4 @@
-// cspell:words onepick mimetypes
+// cspell:words onepick mimetypes usercontent googleusercontent
 import { isIP } from 'node:net'
 
 import { projectSourceLimits, type ProjectSourceLimits } from '@postdot/core'
@@ -193,7 +193,7 @@ export function createDriveService(
         const format = exportsByType.get(mime)
         const title =
             typeof data.name === 'string' && !data.name.includes(access)
-                ? data.name.trim().slice(0, 160)
+                ? [...data.name.trim()].slice(0, 160).join('')
                 : ''
         const size = Number(data.size)
         const knownSize = Number.isFinite(size) && size > 0 ? size : null
@@ -257,6 +257,51 @@ export function createDriveService(
         held.expires = renewed.expires ?? held.expires
         return held.access
     }
+    /**
+     * The one host shape a download redirect may land on. Google answers a
+     * media download with a signed address on its own content hosts; a
+     * redirect anywhere else is refused instead of followed with (or
+     * without) the person's bearer token.
+     */
+    function downloadHostAllowed(hostname: string) {
+        return (
+            hostname === 'www.googleapis.com' ||
+            hostname === 'drive.usercontent.google.com' ||
+            hostname === 'docs.google.com' ||
+            hostname.endsWith('.googleusercontent.com')
+        )
+    }
+    async function downloadFetch(url: string, access: string, signal: AbortSignal | undefined) {
+        let current = url
+        let bearer: string | null = access
+        for (let hop = 0; hop <= 5; hop += 1) {
+            const headers: Record<string, string> =
+                bearer === null ? {} : { authorization: 'Bearer ' + bearer }
+            const init = {
+                headers,
+                redirect: 'manual' as const,
+                ...(signal ? { signal } : {}),
+            }
+            const response = injectedFetcher
+                ? await injectedFetcher(current, init)
+                : await fetch(current, init)
+            if (![301, 302, 303, 307, 308].includes(response.status)) return response
+            const location = response.headers.get('location')
+            if (location === null) return response
+            void response.body?.cancel().catch(() => undefined)
+            let next: URL
+            try {
+                next = new URL(location, current)
+            } catch {
+                throw new ServiceError('unavailable')
+            }
+            if (next.protocol !== 'https:' || !downloadHostAllowed(next.hostname))
+                throw new ServiceError('unavailable')
+            if (next.hostname !== new URL(current).hostname) bearer = null
+            current = next.href
+        }
+        throw new ServiceError('unavailable')
+    }
     async function mediaSend(
         grant: DriveMediaGrant,
         url: string,
@@ -272,20 +317,12 @@ export function createDriveService(
                         headers: { authorization: 'Bearer ' + access },
                         ...(signal ? { signal } : {}),
                     })
-                } else if (injectedFetcher) {
-                    response = await injectedFetcher(url, {
-                        headers: { authorization: 'Bearer ' + access },
-                        redirect: 'error',
-                        ...(signal ? { signal } : {}),
-                    })
                 } else {
                     // A download can be far larger than the JSON limit the controlled
-                    // fetcher buffers: stream it from the fixed Google host instead.
-                    // The import bounds it by size and by time without progress.
-                    response = await fetch(url, {
-                        headers: { authorization: 'Bearer ' + access },
-                        ...(signal ? { signal } : {}),
-                    })
+                    // fetcher buffers: stream it instead, following only redirects
+                    // that stay on Google's own hosts. The import bounds the copy
+                    // by size and by time without progress.
+                    response = await downloadFetch(url, access, signal)
                 }
             } catch (error) {
                 if (error instanceof ServiceError) throw error
@@ -473,7 +510,7 @@ export function createDriveService(
             if (data.id !== id || data.trashed) throw new ServiceError('not_found')
             const title =
                 typeof data.name === 'string' && !data.name.includes(grant.access)
-                    ? data.name.trim().slice(0, 160)
+                    ? [...data.name.trim()].slice(0, 160).join('')
                     : ''
             const size = Number(data.size)
             return {

@@ -1586,8 +1586,13 @@ function MediaAttachmentPickerView({
         )
         const batch: MediaReference[] = []
         for (const file of job.files) {
-            if (file.status === 'ready' && file.media !== undefined) {
-                if (!driveAttachedRef.current.has(file.media.asset.id)) {
+            if (file.status === 'ready') {
+                // A ready file whose media no longer loads settles the prefix
+                // without attaching; it must not block the files after it.
+                if (
+                    file.media !== undefined &&
+                    !driveAttachedRef.current.has(file.media.asset.id)
+                ) {
                     driveAttachedRef.current.add(file.media.asset.id)
                     batch.push(file.media)
                 }
@@ -1608,38 +1613,27 @@ function MediaAttachmentPickerView({
                 if (visible.length > 0) {
                     setAssets(current => upsertAssets(current, visible).slice(0, MEDIA_PAGE_SIZE))
                 }
-                if (compact) {
+                if (compact && pendingLibrarySelectionRef.current !== null) {
                     // Stage silently: the library reopening over this dialog would hide the
                     // waiting and the refusals. The value carries the files either way, and
                     // a library selection already under way carries them too.
-                    if (pendingLibrarySelectionRef.current !== null) {
-                        const staged = [...pendingLibrarySelectionRef.current]
-                        for (const asset of batch) {
-                            if (!staged.some(item => item.assetId === asset.asset.id)) {
-                                staged.push(mediaSelectionFor(asset))
-                            }
-                        }
-                        pendingLibrarySelectionRef.current = staged
-                        setPendingLibrarySelection(staged)
-                    }
-                    const selected = [...currentValueRef.current]
+                    const staged = [...pendingLibrarySelectionRef.current]
                     for (const asset of batch) {
-                        if (!selected.some(item => item.assetId === asset.asset.id)) {
-                            selected.push(mediaSelectionFor(asset))
+                        if (!staged.some(item => item.assetId === asset.asset.id)) {
+                            staged.push(mediaSelectionFor(asset))
                         }
                     }
-                    currentValueRef.current = selected
-                    onChangeRef.current(selected)
-                } else {
-                    const selected = [...currentValueRef.current]
-                    for (const asset of batch) {
-                        if (!selected.some(item => item.assetId === asset.asset.id)) {
-                            selected.push(mediaSelectionFor(asset))
-                        }
-                    }
-                    currentValueRef.current = selected
-                    onChangeRef.current(selected)
+                    pendingLibrarySelectionRef.current = staged
+                    setPendingLibrarySelection(staged)
                 }
+                const selected = [...currentValueRef.current]
+                for (const asset of batch) {
+                    if (!selected.some(item => item.assetId === asset.asset.id)) {
+                        selected.push(mediaSelectionFor(asset))
+                    }
+                }
+                currentValueRef.current = selected
+                onChangeRef.current(selected)
             }
         }
         if (job.status === 'done') setDriveWaiting(false)

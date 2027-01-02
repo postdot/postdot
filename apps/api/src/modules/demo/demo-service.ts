@@ -121,7 +121,7 @@ export interface DemoService {
     uploadByteLimit(projectId: string, intentId: string): Promise<number | null>
     /**
      * Runs `run` serialized per demo workspace so concurrent check-then-
-     * reserve sequences cannot race past the quota on this single instance.
+     * reserve sequences cannot race past the quota, on every server.
      */
     withWorkspaceQuota<T>(projectId: string, run: () => Promise<T>): Promise<T>
     startReaper(): Promise<void>
@@ -231,24 +231,13 @@ export function createDemoService(options: DemoServiceOptions): DemoService {
         return remaining + (intent?.declared ?? 0)
     }
 
-    const quotaChains = new Map<string, Promise<void>>()
+    // The shared exclusive lock (an advisory lock on PostgreSQL) serializes
+    // the quota section across servers too; a per-process chain would let
+    // two servers race past the same workspace quota at once.
     const withWorkspaceQuota = async <T>(projectId: string, run: () => Promise<T>): Promise<T> => {
         const workspaceId = await access.getProjectWorkspaceId(projectId)
         if (workspaceId === null || !(await isDemoWorkspace(workspaceId))) return run()
-        const previous = quotaChains.get(workspaceId) ?? Promise.resolve()
-        let release!: () => void
-        const current = new Promise<void>(resolve => {
-            release = resolve
-        })
-        const chained = previous.then(() => current)
-        quotaChains.set(workspaceId, chained)
-        await previous
-        try {
-            return await run()
-        } finally {
-            release()
-            if (quotaChains.get(workspaceId) === chained) quotaChains.delete(workspaceId)
-        }
+        return database.sql.exclusive('demo-workspace-media:' + workspaceId, run)
     }
 
     const purgeProject = async (projectId: string, actorId: string): Promise<boolean> => {
