@@ -132,7 +132,7 @@ test('restore refuses an active destination reader and preserves its WAL data', 
         closeDatabase(source)
         await rm(directory, { recursive: true, force: true })
     }
-}, 10_000)
+})
 
 for (const withMedia of [false, true]) {
     test(`refuses orphaned destination WAL during ${withMedia ? 'media' : 'database'} restore`, async () => {
