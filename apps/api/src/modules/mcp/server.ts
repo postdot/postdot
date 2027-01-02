@@ -267,7 +267,12 @@ function refusedTool(context: McpServerContext, name: unknown): string | null {
 function argumentsProblem(inputSchema: object, input: Json): string | null {
     const schema = inputSchema as { properties: Json; required?: readonly string[] }
     const unknown = Object.keys(input).filter(key => !(key in schema.properties))
-    if (unknown.length > 0) return `Unknown argument: ${unknown.join(', ')}`
+    if (unknown.length > 0) {
+        const accepted = Object.keys(schema.properties)
+        return accepted.length > 0
+            ? `Unknown argument: ${unknown.join(', ')}. Accepted arguments: ${accepted.join(', ')}`
+            : `Unknown argument: ${unknown.join(', ')}`
+    }
     const missing = (schema.required ?? []).filter(key => input[key] === undefined)
     return missing.length > 0 ? `Missing required argument: ${missing.join(', ')}` : null
 }

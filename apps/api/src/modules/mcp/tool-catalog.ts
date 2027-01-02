@@ -55,6 +55,11 @@ const schedulesDelivery = (input: Arguments) =>
 export const mcpToolCatalog: readonly McpToolEntry[] = [
     // Instance access, members, invitations, and API keys
     { operationId: 'getCurrentInstanceAccess' },
+    {
+        operationId: 'getCurrentApiKeyAccess',
+        guidance:
+            'Inspects the current API key’s own name, autonomy level, allowed project IDs, and action capabilities (scope and permissions).',
+    },
     { operationId: 'listAccessMembers' },
     {
         operationId: 'createAccessMember',
@@ -391,13 +396,30 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     { operationId: 'getProjectVoiceNote' },
     { operationId: 'answerProjectVoiceNote', confirm: true },
     // Bots
-    { operationId: 'listBots' },
-    { operationId: 'createBot' },
+    {
+        operationId: 'listBots',
+        guidance:
+            'Lists the signed-in owner’s bots across the installation with their state, project scope, and wakeups.',
+    },
+    {
+        operationId: 'createBot',
+        guidance:
+            'Creates a new bot owned by the caller, subject to the installation’s bots-per-person cap (default 5, 1 to 50).',
+    },
     { operationId: 'getBot' },
-    { operationId: 'updateBot' },
+    {
+        operationId: 'updateBot',
+        guidance: 'Updates a bot’s name, purpose, project scope, model, or settings.',
+    },
     { operationId: 'removeBot', confirm: true },
-    { operationId: 'pauseBot' },
-    { operationId: 'resumeBot' },
+    {
+        operationId: 'pauseBot',
+        guidance: 'Pauses a bot so its scheduled and event wakeups stop until resumed.',
+    },
+    {
+        operationId: 'resumeBot',
+        guidance: 'Resumes a paused bot so its wakeups run again.',
+    },
     { operationId: 'listBotLines' },
     { operationId: 'searchBotLines' },
     {
@@ -720,7 +742,10 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         guidance:
             'Updates the installation identity provider (OIDC): issuer, client, button label and automatic accounts. Takes effect at once.',
     },
-    { operationId: 'getRecoveryState' },
+    {
+        operationId: 'getRecoveryState',
+        guidance: 'Reads the installation’s post-restore dispatch hold status and recovery state.',
+    },
     {
         operationId: 'resumeAfterRestore',
         rename: { confirm: 'acknowledgeRecovery' },
@@ -1098,7 +1123,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     {
         operationId: 'createPost',
         confirm: schedulesDelivery,
-        guidance: `Without automatic delivery or a time it only creates drafts. Pass confirm:true for automatic delivery, a scheduledAt time or immediate publication with publishNow:true. Set planned:true with scheduledAt to create a Planned publication that never publishes until confirmed. ${structuredText}`,
+        guidance: `Without automatic delivery or a time it only creates drafts. Pass confirm:true for automatic delivery, a scheduledAt time or immediate publication with publishNow:true. Set planned:true with scheduledAt to create a Planned publication that never publishes until confirmed. sourceContent.media is required (pass [] for text-only posts). ${structuredText}`,
     },
     { operationId: 'savePostSource', guidance: structuredText },
     {
@@ -1224,7 +1249,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     {
         operationId: 'createIdea',
         guidance:
-            'Captures an idea: a post with source text and optional project tag ids, but no channels and no date. It appears in the project’s Ideas view until someone adds destinations in the composer.',
+            'Captures an idea: a post with source text (pass sourceContent.media as [] for text-only ideas) and optional project tag ids, with no channels and no date. It appears in the project’s Ideas view until someone adds destinations in the composer.',
     },
     {
         operationId: 'listIdeas',
@@ -1434,7 +1459,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     {
         operationId: 'savePublicationFirstComment',
         guidance:
-            'The reply Postdot posts under the publication once it is out. Use it for links or a follow-up instead of a [Reply] section in the text.',
+            'The reply Postdot posts under the publication once it is out. Requires deliveryMode automatic on a connected channel that supports first comments (manual publications are refused with 409). Pass expectedRevision:0 for a new first comment, or read the current revision first with get_publication_first_comment. Use it for links or a follow-up instead of a [Reply] section in the text.',
     },
     { operationId: 'cancelPublicationFirstComment', destructive: true },
     {
@@ -1514,6 +1539,10 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     { operationId: 'getProjectMediaUsage' },
     { operationId: 'importMediaFromUrl', openWorld: true },
     {
+        operationId: 'listGitHubConnections',
+        guidance: 'Lists GitHub connections configured for the project’s reading sources.',
+    },
+    {
         operationId: 'startGoogleDriveMediaImport',
         openWorld: true,
         guidance:
@@ -1543,7 +1572,11 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
 
     // Analytics
     ...providerAnalyticsReadTools,
-    { operationId: 'getProjectAnalytics' },
+    {
+        operationId: 'getProjectAnalytics',
+        guidance:
+            'Returns operational and lifecycle counts (created, published, failed, execution attempts, latency). For per-post engagement metrics such as likes, replies, or impressions, use the provider analytics tools (find_tools query "provider analytics") or get_project_engagement.',
+    },
     { operationId: 'getProjectEngagement' },
     { operationId: 'getChannelBestTime' },
     {

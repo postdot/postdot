@@ -19,7 +19,6 @@ export const mcpExcludedOperationIds: Readonly<Record<string, string>> = {
     finishNotionAuthorization: 'Notion returns the person to their original browser session.',
     searchNotionPages: 'Only the connecting person may browse unshared pages.',
     addNotionSource: 'Only the connecting person may choose a page to share.',
-    listGitHubConnections: 'Compatibility alias for listProjectServices.',
     connectGitHubToken:
         'Only a signed-in person may provide a token. It must never enter a tool call.',
     startGitHubDevice: 'Only a signed-in person may see a device code.',
@@ -120,8 +119,6 @@ export const mcpExcludedOperationIds: Readonly<Record<string, string>> = {
         'session-only: an invitation link is previewed in the browser before sign-up.',
     getAgentOnboardingState: 'studio-only: onboarding progress and dismissals are Studio state.',
     getApiAccountAvatarsById: 'studio-only: the account avatar is chosen and served in Studio.',
-    getCurrentApiKeyAccess:
-        'internal: the tool list already reflects the calling key’s capabilities.',
     getHealth: 'internal: an infrastructure probe for the container runtime.',
     getIdentityImage: 'internal: binary image bytes, not a structured result.',
     getInstanceSetupStatus: 'internal: the first-run setup form is served to a browser.',

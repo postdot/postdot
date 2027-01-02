@@ -188,7 +188,16 @@ export function createPublicationFirstCommentService(options: {
             }
         ) {
             const current = await get(input.projectId, input.publicationId, input.subjectId)
-            if (!current) return { kind: 'not_found' } as const
+            if (!current) {
+                const editor = await manual.getPublicationEditorState(
+                    input.projectId,
+                    input.publicationId,
+                    input.subjectId
+                )
+                return editor === null
+                    ? ({ kind: 'not_found' } as const)
+                    : ({ kind: 'unsupported' } as const)
+            }
             if (
                 !current.canConfigure ||
                 providerEngagement(current.providerId)?.textValid(input.text) !== true

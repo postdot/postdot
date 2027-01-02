@@ -81,6 +81,14 @@ export function registerPublicationFirstCommentRoutes<const Routes extends Recor
                     return status(404, {
                         error: { code: 'not_found', message: 'Publication not found' },
                     })
+                if (result.kind === 'unsupported')
+                    return status(409, {
+                        error: {
+                            code: 'conflict',
+                            message:
+                                'Prepared first comments require automatic delivery on a connected channel that supports them',
+                        },
+                    })
                 if (result.kind === 'conflict')
                     return status(409, {
                         error: {
