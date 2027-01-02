@@ -166,6 +166,23 @@ describe('post assignment and ideas', () => {
             if (second === null) throw new Error('Second idea was not created')
             const ordered = await store.listIdeas({ projectId, subjectId: 'user-1' })
             expect(ordered?.map(record => record.post.id)).toEqual([second.post.id, idea.post.id])
+
+            // Retrying with the same clientRequestId returns the existing idea without duplicating it.
+            const keyed = await store.createIdea({
+                projectId,
+                subjectId: 'user-1',
+                sourceContent: sourceContent('Written in a tunnel.'),
+                clientRequestId: 'req-idea-tunnel-01',
+            })
+            const replayed = await store.createIdea({
+                projectId,
+                subjectId: 'user-1',
+                sourceContent: sourceContent('Written in a tunnel.'),
+                clientRequestId: 'req-idea-tunnel-01',
+            })
+            expect(replayed?.post.id).toBe(keyed?.post.id)
+            const afterReplay = await store.listIdeas({ projectId, subjectId: 'user-1' })
+            expect(afterReplay?.filter(record => record.post.id === keyed?.post.id)).toHaveLength(1)
         } finally {
             await closeTestDatabase(database)
         }

@@ -84,9 +84,14 @@ export function registerSharedAssistantRoutes<const Routes extends Record<string
                     project: Type.Optional(sharedId),
                     channel: Type.Optional(sharedId),
                     archived: Type.Optional(Type.Boolean()),
+                    cursor: Type.Optional(Type.String({ minLength: 1, maxLength: 200 })),
+                    limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 100 })),
                 }),
                 response: {
-                    200: Type.Object({ conversations: Type.Array(sharedListedConversationSchema) }),
+                    200: Type.Object({
+                        conversations: Type.Array(sharedListedConversationSchema),
+                        nextCursor: Type.Union([Type.String(), Type.Null()]),
+                    }),
                     401: errorResponse,
                     403: sharedForbidden,
                     503: errorResponse,
@@ -95,7 +100,7 @@ export function registerSharedAssistantRoutes<const Routes extends Record<string
                     operationId: 'listSharedAssistantConversations',
                     summary: 'List the shared Assistant conversations you can read',
                     description:
-                        'Returns every shared conversation whose whole scope history you satisfy, with its current scope. A project or channel narrows the list. Requires a session or an API key with conversation:read, and the shared-assistant-conversations Labs feature.',
+                        'Returns shared conversations whose whole scope history you satisfy, newest activity first, with a cursor when more pages remain. A project or channel narrows the list. Requires a session or an API key with conversation:read, and the shared-assistant-conversations Labs feature.',
                     tags: ['Assistant conversations'],
                 },
             },
@@ -103,7 +108,7 @@ export function registerSharedAssistantRoutes<const Routes extends Record<string
                 const disabled = await gate()
                 if (disabled !== null) return status(403, disabled)
                 if (missing) return status(503, sharedUnavailable)
-                const rows = await store.list(
+                const page = await store.listPage(
                     sharedActorOf({
                         userId: user.id,
                         apiKeyId,
@@ -116,9 +121,14 @@ export function registerSharedAssistantRoutes<const Routes extends Record<string
                         ...(query.archived === undefined
                             ? {}
                             : { includeArchived: query.archived }),
+                        ...(query.cursor === undefined ? {} : { cursor: query.cursor }),
+                        ...(query.limit === undefined ? {} : { limit: query.limit }),
                     }
                 )
-                return { conversations: (rows ?? []).map(row => presentConversation(row)) }
+                return {
+                    conversations: (page?.conversations ?? []).map(row => presentConversation(row)),
+                    nextCursor: page?.nextCursor ?? null,
+                }
             }
         )
         .post(

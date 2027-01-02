@@ -7,10 +7,34 @@ export const sharedAssistant: SharedAssistantApi = lazyClient(() => client.api.a
 export const sharedAssistantKey = ['shared-assistant'] as const
 export const sharedAssistantFeature = 'shared-assistant-conversations'
 
+const SHARED_CONVERSATIONS_MAX_PAGES = 20
+
 export async function listSharedConversations(signal: AbortSignal) {
-    return unwrap(
+    type Page = Awaited<ReturnType<typeof sharedAssistant.conversations.get>>['data'] & {
+        readonly nextCursor?: string | null
+    }
+    const first = unwrap(
         await sharedAssistant.conversations.get({ query: { archived: true }, fetch: { signal } })
     )
+    const conversations = [...first.conversations]
+    const seen = new Set(conversations.map(item => item.id))
+    let cursor = (first as Page | null)?.nextCursor ?? null
+    for (let page = 1; cursor !== null && page < SHARED_CONVERSATIONS_MAX_PAGES; page++) {
+        const next = unwrap(
+            await sharedAssistant.conversations.get({
+                query: { archived: true, cursor },
+                fetch: { signal },
+            })
+        )
+        for (const item of next.conversations) {
+            if (!seen.has(item.id)) {
+                seen.add(item.id)
+                conversations.push(item)
+            }
+        }
+        cursor = (next as Page | null)?.nextCursor ?? null
+    }
+    return { conversations, nextCursor: cursor }
 }
 
 export async function searchSharedConversations(q: string, signal: AbortSignal) {

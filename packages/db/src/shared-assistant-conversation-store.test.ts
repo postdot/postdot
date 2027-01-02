@@ -860,3 +860,33 @@ it('retains shared history from the last completed message and expires its repla
     expect(await turns.subscribe(owner, id)).toBeNull()
     expect(await turns.history(member, id)).toBeNull()
 })
+
+it('paginates shared conversations with a cursor without gaps or duplicates', async () => {
+    await using opened = await openFixtureDatabase()
+    const { a, store } = await fixture(opened)
+    const created: string[] = []
+    for (let i = 0; i < 5; i++) {
+        const id = (await store.create(
+            owner,
+            {
+                title: `Thread ${i}`,
+                connectionId: 'conn',
+                model: 'model',
+                reasoningLevel: null,
+                scope: { kind: 'project', projectId: a },
+            },
+            100 + i
+        ))!
+        created.push(id)
+    }
+    const collected: string[] = []
+    let cursor: string | undefined
+    for (let page = 0; page < 5; page++) {
+        const result = await store.listPage(owner, { projectId: a, limit: 2, cursor })
+        expect(result).not.toBeNull()
+        collected.push(...result!.conversations.map(item => item.id))
+        if (result!.nextCursor === null) break
+        cursor = result!.nextCursor
+    }
+    expect(collected).toEqual([...created].reverse())
+})

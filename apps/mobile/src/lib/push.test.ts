@@ -309,6 +309,25 @@ describe('push routes and foreground handling', () => {
             publicationId: 'publication-1',
         })
         expect(
+            resolvePushRoute('https://example.test/dashboard/projects/project-1/posts/post-42')
+        ).toEqual({
+            name: 'post',
+            projectId: 'project-1',
+            postId: 'post-42',
+        })
+        expect(
+            resolvePushRoute('https://example.test/dashboard/channels?project=project-1#channel-7')
+        ).toEqual({
+            name: 'channels',
+            projectId: 'project-1',
+            channelId: 'channel-7',
+        })
+        expect(resolvePushRoute('https://example.test/dashboard/channels#channel-7')).toEqual({
+            name: 'channels',
+            projectId: null,
+            channelId: 'channel-7',
+        })
+        expect(
             resolvePushRoute('https://example.test/dashboard/preferences/notifications')
         ).toEqual({ name: 'notification-settings' })
         expect(resolvePushRoute('https://example.test/somewhere/else')).toEqual({ name: 'queue' })

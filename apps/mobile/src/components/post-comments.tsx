@@ -1,5 +1,5 @@
 import type { PostComment } from '@postdot/client'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native'
 
 import { actedBy } from '../lib/activity'
@@ -7,6 +7,7 @@ import {
     createPostComment,
     deletePostComment,
     getProjectMembership,
+    isUnanswered,
     listPostComments,
     listProjectMembers,
     setPostCommentResolved,
@@ -14,6 +15,7 @@ import {
 } from '../lib/api'
 import { askBefore } from '../lib/ask'
 import { formatScheduledDateTime } from '../lib/dates'
+import { newIdeaRequestId } from '../lib/idea-outbox'
 import { commentThreadState } from '../lib/publication-detail'
 import { queryKeys } from '../lib/query-cache'
 import { refusalWord } from '../lib/refusals'
@@ -72,6 +74,7 @@ export function PostCommentField({
     const [draft, setDraft] = useState('')
     const [state, setState] = useState<'idle' | 'busy'>('idle')
     const [refusal, setRefusal] = useState<StudioMessageKey | null>(null)
+    const pendingRequestIdRef = useRef<string | null>(null)
     const written = draft.trim() !== ''
     useEffect(() => onUnsent(written), [written, onUnsent])
     if (!canWrite || !shown) return null
@@ -80,12 +83,24 @@ export function PostCommentField({
         if (client === null || projectId === null || !written || state === 'busy') return
         setState('busy')
         setRefusal(null)
+        const requestId = (pendingRequestIdRef.current ??= newIdeaRequestId())
         try {
-            await createPostComment(client, projectId, postId, publicationId, draft.trim())
+            await createPostComment(
+                client,
+                projectId,
+                postId,
+                publicationId,
+                draft.trim(),
+                requestId
+            )
+            pendingRequestIdRef.current = null
             setDraft('')
             await comments.refresh()
             onSent()
         } catch (caught) {
+            // Keep the request id when the answer was lost so retrying sends the same key;
+            // a definite server refusal retires it.
+            if (!isUnanswered(caught)) pendingRequestIdRef.current = null
             setRefusal(refusalWord(caught))
         } finally {
             setState('idle')
@@ -111,7 +126,10 @@ export function PostCommentField({
                 <TextInput
                     accessibilityLabel={t('post_comment_your_label')}
                     value={draft}
-                    onChangeText={setDraft}
+                    onChangeText={nextDraft => {
+                        setDraft(nextDraft)
+                        pendingRequestIdRef.current = null
+                    }}
                     editable={state !== 'busy'}
                     multiline
                     autoCapitalize="sentences"

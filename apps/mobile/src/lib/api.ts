@@ -902,13 +902,18 @@ export async function createPostComment(
     projectId: string,
     postId: string,
     publicationId: string,
-    bodyText: string
+    bodyText: string,
+    clientRequestId?: string
 ): Promise<PostComment> {
     const body = unwrap(
-        await client.api.projects({ projectId }).posts({ postId }).comments.post({
-            body: bodyText,
-            publicationId,
-        })
+        await client.api
+            .projects({ projectId })
+            .posts({ postId })
+            .comments.post({
+                body: bodyText,
+                publicationId,
+                ...(clientRequestId === undefined ? {} : { clientRequestId }),
+            })
     )
     return body.comment
 }
@@ -1020,11 +1025,13 @@ export async function deletePost(
 export async function createIdea(
     client: PostdotClient,
     projectId: string,
-    text: string
+    text: string,
+    clientRequestId?: string
 ): Promise<string> {
     const body = unwrap(
         await client.api.projects({ projectId }).ideas.post({
             sourceContent: { body: { text, format: 'plain_text' as const }, media: [] },
+            ...(clientRequestId === undefined ? {} : { clientRequestId }),
         })
     )
     return body.post.id
@@ -1688,15 +1695,32 @@ export async function listProjectSharedConversations(
     projectId: string,
     signal?: AbortSignal
 ): Promise<readonly SharedConversationListItem[]> {
-    return withReadSignal(
-        signal,
-        async () =>
-            unwrap(
-                await client.api
-                    .projects({ projectId })
-                    .assistant.shared.conversations.get(readOptions(signal))
-            ).conversations
-    )
+    return withReadSignal(signal, async () => {
+        const items: SharedConversationListItem[] = []
+        const seen = new Set<string>()
+        let cursor: string | null = null
+        for (let page = 0; page < 20; page++) {
+            const response: {
+                readonly conversations: readonly SharedConversationListItem[]
+                readonly nextCursor?: string | null
+            } = unwrap(
+                await client.api.projects({ projectId }).assistant.shared.conversations.get({
+                    ...readOptions(signal),
+                    ...(cursor === null ? {} : { query: { cursor } }),
+                })
+            )
+            for (const item of response.conversations) {
+                if (!seen.has(item.id)) {
+                    seen.add(item.id)
+                    items.push(item)
+                }
+            }
+            const next = typeof response.nextCursor === 'string' ? response.nextCursor : null
+            if (next === null) break
+            cursor = next
+        }
+        return items
+    })
 }
 
 /**

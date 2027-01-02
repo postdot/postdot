@@ -19,6 +19,7 @@ import {
     createMobileClient,
     isAuthenticationError,
     listProjects,
+    listPublicationsPage,
     isUnanswered,
     signOut as signOutRequest,
     unwrap,
@@ -118,7 +119,7 @@ interface AppState {
     /** Reads the projects again after one of them changed. */
     renewProjects(): Promise<void>
     /** Keeps an idea on the phone until the server answers. */
-    keepIdea(text: string): Promise<void>
+    keepIdea(text: string, clientRequestId?: string): Promise<void>
     /** The ideas of this project still on the phone. */
     waitingIdeas(): Promise<readonly string[]>
     /** Signs out. The address of the server stays. */
@@ -459,7 +460,7 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
             if (reachability.isUnreachable()) return
             void ideaOutbox.flush(accountOf(connection), async idea => {
                 try {
-                    await createIdea(client, idea.projectId, idea.text)
+                    await createIdea(client, idea.projectId, idea.text, idea.clientRequestId)
                     invalidateProjectQueries(idea.projectId)
                     return true
                 } catch (caught) {
@@ -473,9 +474,14 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
     }, [client, connection])
 
     const keepIdea = useCallback(
-        async (text: string) => {
+        async (text: string, clientRequestId?: string) => {
             if (connection === null || projectId === null) return
-            await ideaOutbox.keep({ account: accountOf(connection), projectId, text })
+            await ideaOutbox.keep({
+                account: accountOf(connection),
+                projectId,
+                text,
+                ...(clientRequestId === undefined ? {} : { clientRequestId }),
+            })
         },
         [connection, projectId]
     )
@@ -639,6 +645,42 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
                 projectId: route.projectId,
                 publicationId: route.publicationId,
             })
+        } else if (route.name === 'post') {
+            if (route.projectId !== projectId) void setProjectId(route.projectId)
+            if (client !== null) {
+                void listPublicationsPage(client, route.projectId, {
+                    postId: route.postId,
+                    limit: 1,
+                    includeSummary: false,
+                })
+                    .then(result => {
+                        const lead = result.publications[0]
+                        if (lead !== undefined) {
+                            setPendingPublication({
+                                projectId: route.projectId,
+                                publicationId: lead.id,
+                            })
+                        } else {
+                            try {
+                                router.push('/ideas')
+                            } catch {
+                                // Navigation is not mounted yet; the default screen is up.
+                            }
+                        }
+                    })
+                    .catch(() => {
+                        setDeepLinkNoticeState('deep_link_unavailable')
+                    })
+            }
+        } else if (route.name === 'channels') {
+            if (route.projectId !== null && route.projectId !== projectId) {
+                void setProjectId(route.projectId)
+            }
+            try {
+                router.push('/channels')
+            } catch {
+                // Navigation is not mounted yet; the default screen is up.
+            }
         } else if (route.name === 'performance') {
             if (route.projectId !== projectId) void setProjectId(route.projectId)
             try {

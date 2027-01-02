@@ -233,9 +233,27 @@ describe('post comments', () => {
                 postId: post.id,
                 author: { kind: 'member', subjectId: 'user-1' },
                 body: 'Internal note.',
+                clientRequestId: 'req-comment-tunnel-01',
             })
             if (memberComment.kind !== 'written')
                 throw new Error(`Unexpected ${memberComment.kind}`)
+            // Retrying with the same clientRequestId returns the same comment without duplicating it.
+            const replayedComment = await store.createPostComment({
+                projectId,
+                postId: post.id,
+                author: { kind: 'member', subjectId: 'user-1' },
+                body: 'Internal note.',
+                clientRequestId: 'req-comment-tunnel-01',
+            })
+            expect(replayedComment).toEqual(memberComment)
+            const allComments = await store.listPostComments({
+                projectId,
+                postId: post.id,
+                subjectId: 'user-1',
+            })
+            expect(
+                allComments?.filter(comment => comment.id === memberComment.comment.id)
+            ).toHaveLength(1)
             const foreignResolve = await store.setPostCommentResolved({
                 projectId,
                 commentId: memberComment.comment.id,

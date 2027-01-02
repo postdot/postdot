@@ -845,7 +845,7 @@ export function createPersonalNotificationStore(
                 const contextJson = JSON.stringify(deliveryContext)
                 const urlPath =
                     eventKind === 'connection_needs_attention'
-                        ? `/dashboard/channels#${encodeURIComponent(event.subject.id)}`
+                        ? `/dashboard/channels?project=${encodeURIComponent(projectId)}#${encodeURIComponent(event.subject.id)}`
                         : mentionPostId !== null
                           ? `/dashboard/projects/${encodeURIComponent(projectId)}/posts/${encodeURIComponent(mentionPostId)}`
                           : `/dashboard/projects/${encodeURIComponent(projectId)}/publications/${encodeURIComponent(event.subject.id)}`

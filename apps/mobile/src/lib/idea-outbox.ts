@@ -8,6 +8,15 @@ export interface WaitingIdea {
     readonly account: string
     readonly projectId: string
     readonly text: string
+    /** Stable key reused across retries so a lost server response never creates a duplicate. */
+    readonly clientRequestId?: string
+}
+
+export function newIdeaRequestId(): string {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+        return crypto.randomUUID()
+    }
+    return `idea-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`
 }
 
 const KEY = 'postdot.ideas.waiting'
@@ -16,14 +25,23 @@ async function read(storage: KeyValueStorage): Promise<WaitingIdea[]> {
     try {
         const stored: unknown = JSON.parse((await storage.getItem(KEY)) ?? '[]')
         if (!Array.isArray(stored)) return []
-        return stored.filter(
-            (idea): idea is WaitingIdea =>
-                typeof idea === 'object' &&
-                idea !== null &&
-                ['account', 'projectId', 'text'].every(
-                    name => typeof (idea as Record<string, unknown>)[name] === 'string'
-                )
-        )
+        return stored
+            .filter(
+                (idea): idea is WaitingIdea =>
+                    typeof idea === 'object' &&
+                    idea !== null &&
+                    ['account', 'projectId', 'text'].every(
+                        name => typeof (idea as Record<string, unknown>)[name] === 'string'
+                    )
+            )
+            .map(idea => ({
+                account: idea.account,
+                projectId: idea.projectId,
+                text: idea.text,
+                ...(typeof idea.clientRequestId === 'string' && idea.clientRequestId.length >= 8
+                    ? { clientRequestId: idea.clientRequestId }
+                    : {}),
+            }))
     } catch {
         return []
     }
@@ -47,7 +65,16 @@ export function createIdeaOutbox(storage: KeyValueStorage) {
                 .filter(idea => idea.account === account && idea.projectId === projectId)
                 .map(({ text }) => text),
 
-        keep: (idea: WaitingIdea) => next(async () => write([...(await read(storage)), idea])),
+        keep: (idea: WaitingIdea) =>
+            next(async () =>
+                write([
+                    ...(await read(storage)),
+                    {
+                        ...idea,
+                        clientRequestId: idea.clientRequestId ?? newIdeaRequestId(),
+                    },
+                ])
+            ),
 
         /**
          * Sends what this account left, and stops when the server does not answer.

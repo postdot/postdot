@@ -282,7 +282,10 @@ export function createSharedAssistantConversationStore(database: DatabaseHandle)
     const listScope = (column: 'scope_kind' | 'project_id' | 'channel_id') =>
         `(select s.${column} from assistant_shared_scopes s
             where s.conversation_id = c.id order by s.position desc limit 1)`
-    const listStatement = sql.statement<ListRow, [string, string, string, string, number]>(
+    const listStatement = sql.statement<
+        ListRow,
+        [string, string, string, string, number, number | null, string | null, number]
+    >(
         `select c.id, c.title, c.created_by_name as "createdByName", c.connection_id as "connectionId",
             c.model, c.reasoning_level as "reasoningLevel", c.revision, c.state,
             c.created_at as "createdAt", c.updated_at as "updatedAt",
@@ -306,9 +309,72 @@ export function createSharedAssistantConversationStore(database: DatabaseHandle)
             channelFilter: '?4',
         })}
           and (?5 = 1 or c.state = 'active')
+          and (
+              cast(?6 as bigint) is null
+              or c.last_activity_at < ?6
+              or (c.last_activity_at = ?6 and c.id > ?7)
+          )
         order by c.last_activity_at desc, c.id
-        limit 100`
+        limit ?8`
     )
+
+    function parseListCursor(cursor: string | undefined): {
+        readonly lastActivityAt: number
+        readonly id: string
+    } | null {
+        if (cursor === undefined || cursor === '') return null
+        const split = cursor.indexOf(':')
+        if (split <= 0 || split === cursor.length - 1) return null
+        const lastActivityAt = Number(cursor.slice(0, split))
+        const id = cursor.slice(split + 1)
+        if (!Number.isSafeInteger(lastActivityAt) || id.length === 0) return null
+        return { lastActivityAt, id }
+    }
+
+    async function listPage(
+        actor: SharedAssistantActor,
+        filters: {
+            readonly projectId?: string
+            readonly channelId?: string
+            readonly includeArchived?: boolean
+            readonly cursor?: string
+            readonly limit?: number
+        } = {}
+    ) {
+        if (!hasCapability(actor, 'conversation:read')) return null
+        const memberships = await access.listProjectMembershipsForUser(actor.userId)
+        const scoped = sharedViewerProjectIds(
+            memberships.map(membership => membership.projectId),
+            actor.key
+        )
+        const limit = Math.min(100, Math.max(1, Math.trunc(filters.limit ?? 100)))
+        const parsedCursor = parseListCursor(filters.cursor)
+        const rows = await listStatement.all(
+            actor.userId,
+            JSON.stringify(scoped),
+            filters.projectId ?? '',
+            filters.channelId ?? '',
+            filters.includeArchived === true ? 1 : 0,
+            parsedCursor?.lastActivityAt ?? null,
+            parsedCursor?.id ?? null,
+            limit + 1
+        )
+        const hasMore = rows.length > limit
+        const pageRows = hasMore ? rows.slice(0, limit) : rows
+        const last = pageRows.at(-1)
+        const nextCursor =
+            hasMore && last !== undefined ? `${last.lastActivityAt}:${last.id}` : null
+        return {
+            conversations: pageRows.map(
+                ({ crossProjects, scopeKind, projectId, channelId, ...row }) => ({
+                    ...row,
+                    scope: listScopeOf({ crossProjects, scopeKind, projectId, channelId }),
+                    joined: row.joined === 1,
+                })
+            ),
+            nextCursor,
+        }
+    }
 
     return {
         read: (actor: SharedAssistantActor, id: string) =>
@@ -340,6 +406,8 @@ export function createSharedAssistantConversationStore(database: DatabaseHandle)
          * inside it, so a list never reveals a conversation the viewer cannot read and never
          * resolves an audience per row.
          */
+        listPage,
+
         async list(
             actor: SharedAssistantActor,
             filters: {
@@ -348,24 +416,8 @@ export function createSharedAssistantConversationStore(database: DatabaseHandle)
                 readonly includeArchived?: boolean
             } = {}
         ) {
-            if (!hasCapability(actor, 'conversation:read')) return null
-            const memberships = await access.listProjectMembershipsForUser(actor.userId)
-            const scoped = sharedViewerProjectIds(
-                memberships.map(membership => membership.projectId),
-                actor.key
-            )
-            const rows = await listStatement.all(
-                actor.userId,
-                JSON.stringify(scoped),
-                filters.projectId ?? '',
-                filters.channelId ?? '',
-                filters.includeArchived === true ? 1 : 0
-            )
-            return rows.map(({ crossProjects, scopeKind, projectId, channelId, ...row }) => ({
-                ...row,
-                scope: listScopeOf({ crossProjects, scopeKind, projectId, channelId }),
-                joined: row.joined === 1,
-            }))
+            const page = await listPage(actor, filters)
+            return page?.conversations ?? null
         },
 
         create: (
