@@ -464,6 +464,61 @@ describe('active external effects', () => {
         expect(f.store.completedInput).toBeNull()
         expect(f.timers.size).toBe(0)
     })
+
+    test('preserves a confirmed publish receipt when the wall clock steps backward in-flight', async () => {
+        let clock = time
+        let currentExpiry = 0
+        let effectStartedAt = 0
+        const store = new FakeExecutorStore()
+        const executorStore: WorkflowExecutorStore = {
+            recoverExpiredClaims: () => store.recoverExpiredClaims(),
+            claimNextDueJob: async input => {
+                currentExpiry = input.leaseExpiresAt
+                return store.claimNextDueJob()
+            },
+            startExternalEffect: async (_id, _token, at) => {
+                effectStartedAt = at
+                return true
+            },
+            renewClaim: async input => {
+                // Mirrors workflow-store and first-comment-store SQL:
+                // lease_expires_at > now AND lease_expires_at <= newExpiry
+                if (currentExpiry <= input.now || currentExpiry > input.leaseExpiresAt) {
+                    return false
+                }
+                currentExpiry = input.leaseExpiresAt
+                return true
+            },
+            completeExternalEffect: async input => {
+                if (input.completedAt < effectStartedAt) {
+                    throw new Error('Completion cannot predate the external-effect boundary')
+                }
+                return store.completeExternalEffect(input)
+            },
+        }
+
+        const result = await processNextWorkflowEvent({
+            store: executorStore,
+            actorId: 'system-one',
+            leaseDuration: 60_000,
+            activeEffectPolicy: { renewalIntervalMs: 10_000, timeoutMs: 300_000 },
+            retryPolicy: noRetry,
+            createClaimToken: () => 'claim-one',
+            now: () => clock,
+            performExternalEffect: async () => {
+                // Wall clock steps backward by 30 seconds while provider accepts the post.
+                clock -= 30_000
+                return { type: 'published', externalId: 'confirmed-after-clock-step' }
+            },
+        })
+
+        expect(result.outcome).toBe('published')
+        expect(store.completedInput?.outcome).toEqual({
+            type: 'published',
+            externalId: 'confirmed-after-clock-step',
+        })
+        expect(store.completedInput?.completedAt).toBeGreaterThanOrEqual(effectStartedAt)
+    })
 })
 
 for (const retryable of [true, false])

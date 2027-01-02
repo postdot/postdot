@@ -204,8 +204,14 @@ export async function processNextWorkflowEvent(
 export async function processNextExternalEffect<Work extends ExternalEffectWork>(
     options: ProcessExternalEffectOptions<Work>
 ): Promise<ProcessExternalEffectResult> {
-    const now = options.now ?? Date.now
-    const claimedAt = requireTimestamp(now(), 'now')
+    const rawNow = options.now ?? Date.now
+    let clockFloor = requireTimestamp(rawNow(), 'now')
+    const now = () => {
+        const current = requireTimestamp(rawNow(), 'now')
+        if (current > clockFloor) clockFloor = current
+        return clockFloor
+    }
+    const claimedAt = clockFloor
     const leaseDuration = requirePositiveSafeInteger(options.leaseDuration, 'leaseDuration')
     const leaseExpiresAt = requireTimestamp(claimedAt + leaseDuration, 'leaseExpiresAt')
     const policy = options.activeEffectPolicy

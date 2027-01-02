@@ -436,3 +436,136 @@ test.skipIf(process.env.POSTDOT_TEST_ENGINE !== 'postgres')(
         }
     }
 )
+
+test('worker recovers after a transient storage or database outage and publishes queued work once', async () => {
+    const f = await fixture()
+    const project = await f.project('Outage')
+    const pubId = await project.enqueue('survives outage')
+    let now = Date.now()
+    let timer: (() => void | Promise<void>) | undefined
+    let fail = true
+    const delivered: string[] = []
+    const transientError =
+        f.database.sql.dialect === 'postgres'
+            ? Object.assign(new Error('admin shutdown'), { code: '57P01' })
+            : Object.assign(new Error('database or disk is full'), { code: 'SQLITE_FULL' })
+    const sql = new Proxy(f.database.sql, {
+        get(target, key) {
+            if (key === 'statement')
+                return (query: string) => {
+                    const statement = target.statement(query)
+                    if (query.toLowerCase().includes('update jobs')) {
+                        return new Proxy(statement, {
+                            get(s, method) {
+                                if (method === 'get' || method === 'run')
+                                    return async (...args: unknown[]) => {
+                                        if (fail) {
+                                            fail = false
+                                            throw transientError
+                                        }
+                                        return (s[method] as (...a: unknown[]) => unknown)(...args)
+                                    }
+                                const value = Reflect.get(s, method, s)
+                                return typeof value === 'function' ? value.bind(s) : value
+                            },
+                        })
+                    }
+                    return statement
+                }
+            const value = Reflect.get(target, key, target)
+            return typeof value === 'function' ? value.bind(target) : value
+        },
+    })
+    const worker = createPublicationWorker({
+        ...f.options,
+        database: { ...f.database, sql },
+        builtInProviderRegistry: {
+            resolve: () => ({
+                providerId: 'linkedin',
+                contractId: 'linkedin',
+                revision: '1',
+                async execute(input) {
+                    delivered.push(input.target.publicationId)
+                    return { type: 'published', externalId: `ext-${input.target.publicationId}` }
+                },
+            }),
+        },
+        now: () => now,
+        onError: () => {},
+        timers: {
+            set: callback => {
+                timer = callback
+                return callback
+            },
+            clear: () => {
+                timer = undefined
+            },
+        },
+    })
+    try {
+        await worker.start()
+        // First scheduled tick hits transient storage/DB error
+        await timer!()
+        expect(worker.scheduler.state).toBe('recovering')
+        // Recovery timer fires once storage/DB is back
+        now += 1_000
+        await timer!()
+        expect(worker.scheduler.state).toBe('started')
+        expect(delivered).toEqual([pubId])
+        const row = await f.database.sql
+            .statement<{ state: string }, [string]>('select state from publications where id = ?1')
+            .get(pubId)
+        expect(row?.state).toBe('published')
+    } finally {
+        await worker.stop()
+        await closeTestDatabase(f.database)
+    }
+})
+
+test('worker preserves a confirmed receipt when the wall clock steps backward during an in-flight publish', async () => {
+    const f = await fixture()
+    const project = await f.project('ClockStep')
+    const pub1 = await project.enqueue('first')
+    const pub2 = await project.enqueue('second')
+    let now = Date.now() + 5_000
+    const delivered: string[] = []
+    const worker = createPublicationWorker({
+        ...f.options,
+        builtInProviderRegistry: {
+            resolve: () => ({
+                providerId: 'linkedin',
+                contractId: 'linkedin',
+                revision: '1',
+                async execute(input) {
+                    delivered.push(input.target.publicationId)
+                    if (input.target.publicationId === pub1) {
+                        now += 10_000
+                    } else {
+                        // Wall clock steps backward 30 seconds before returning 200 OK
+                        now -= 30_000
+                    }
+                    return { type: 'published', externalId: `ext-${input.target.publicationId}` }
+                },
+            }),
+        },
+        now: () => now,
+        leaseDuration: 60_000,
+    })
+    try {
+        await worker.processDueEvents(now)
+        expect(delivered).toEqual([pub1, pub2])
+        const states = await Promise.all(
+            [pub1, pub2].map(id =>
+                f.database.sql
+                    .statement<{ state: string }, [string]>(
+                        'select state from publications where id = ?1'
+                    )
+                    .get(id)
+            )
+        )
+        expect(states.map(row => row?.state)).toEqual(['published', 'published'])
+    } finally {
+        await worker.stop()
+        await closeTestDatabase(f.database)
+    }
+})
