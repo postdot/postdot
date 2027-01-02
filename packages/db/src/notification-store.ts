@@ -157,7 +157,18 @@ export function createNotificationStore(
     const now = options.now ?? Date.now
 
     const access = createAccessStore(database)
+    const contextScopeCtes = `
+        with selected_notifications as materialized (
+            select selected.value as id
+            from ${jsonEachTextFromSql(sql.dialect, '?2', 'selected')}
+        ),
+        allowed_projects as materialized (
+            select allowed.value as id
+            from ${jsonEachTextFromSql(sql.dialect, '?3', 'allowed')}
+        )
+    `
     const contextStatement = sql.statement<NotificationContextRow, [string, string, string]>(`
+        ${contextScopeCtes}
         select notifications.id as notificationId, posts.id as postId, posts.title as postTitle,
                posts.source_content as sourceContent, channels.id as channelId,
                channels.name as channelName, channels.image_url as imageUrl,
@@ -193,9 +204,12 @@ export function createNotificationStore(
                    and not exists (select 1 from jobs j where j.publication_id = publications.id and j.state in ('pending', 'running'))
                    and not exists (select 1 from resource_lifecycles where ((kind = 'project' and resource_id = projects.id) or (kind = 'workspace' and resource_id = projects.workspace_id)) and state <> 'active')
                    then 1 else 0 end as retryable
-        from notifications
-        inner join publications on notifications.subject_type = 'publication'
-            and publications.id = notifications.subject_id
+        from selected_notifications
+        inner join notifications on notifications.id = selected_notifications.id
+            and notifications.recipient_user_id = ?1
+            and notifications.subject_type = 'publication'
+        inner join allowed_projects on allowed_projects.id = notifications.project_id
+        inner join publications on publications.id = notifications.subject_id
             and publications.project_id = notifications.project_id
         inner join posts on posts.id = publications.post_id and posts.project_id = publications.project_id
         inner join project_channel_contexts as channels on channels.id = publications.channel_id and channels.project_id = publications.project_id
@@ -204,10 +218,7 @@ export function createNotificationStore(
            and channel_profiles.channel_id = channels.id
            and channel_profiles.id = channels.profile_version_id
         inner join projects on projects.id = publications.project_id
-        where notifications.recipient_user_id = ?1
-          and posts.deleted_at is null
-          and notifications.id in (select selected.value from ${jsonEachTextFromSql(sql.dialect, '?2', 'selected')})
-          and projects.id in (select allowed.value from ${jsonEachTextFromSql(sql.dialect, '?3', 'allowed')})
+        where posts.deleted_at is null
           and not exists (select 1 from resource_lifecycles
               where ((kind = 'project' and resource_id = projects.id) or (kind = 'workspace' and resource_id = projects.workspace_id)) and state in ('deleting', 'deleted'))
     `)
@@ -215,6 +226,7 @@ export function createNotificationStore(
     // context is the comment's post (and channel version, when scoped).
     const commentContextStatement = sql.statement<NotificationContextRow, [string, string, string]>(
         `
+        ${contextScopeCtes}
         select notifications.id as notificationId, posts.id as postId, posts.title as postTitle,
                posts.source_content as sourceContent,
                coalesce(channels.id, '') as channelId,
@@ -225,9 +237,12 @@ export function createNotificationStore(
                publications.scheduled_at as scheduledAt,
                coalesce(publications.state, 'draft') as state,
                0 as retryable
-        from notifications
-        inner join post_comments on notifications.subject_type = 'post_comment'
-            and post_comments.id = notifications.subject_id
+        from selected_notifications
+        inner join notifications on notifications.id = selected_notifications.id
+            and notifications.recipient_user_id = ?1
+            and notifications.subject_type = 'post_comment'
+        inner join allowed_projects on allowed_projects.id = notifications.project_id
+        inner join post_comments on post_comments.id = notifications.subject_id
             and post_comments.project_id = notifications.project_id
         inner join posts on posts.id = post_comments.post_id and posts.project_id = post_comments.project_id
         left join publications on publications.id = post_comments.publication_id
@@ -239,30 +254,28 @@ export function createNotificationStore(
            and channel_profiles.channel_id = channels.id
            and channel_profiles.id = channels.profile_version_id
         inner join projects on projects.id = post_comments.project_id
-        where notifications.recipient_user_id = ?1
-          and posts.deleted_at is null
-          and notifications.id in (select selected.value from ${jsonEachTextFromSql(sql.dialect, '?2', 'selected')})
-          and projects.id in (select allowed.value from ${jsonEachTextFromSql(sql.dialect, '?3', 'allowed')})
+        where posts.deleted_at is null
           and not exists (select 1 from resource_lifecycles
               where ((kind = 'project' and resource_id = projects.id) or (kind = 'workspace' and resource_id = projects.workspace_id)) and state in ('deleting', 'deleted'))
     `
     )
     // An assignment is about the post itself: no channel version belongs to it.
     const postContextStatement = sql.statement<NotificationContextRow, [string, string, string]>(`
+        ${contextScopeCtes}
         select notifications.id as notificationId, posts.id as postId, posts.title as postTitle,
                posts.source_content as sourceContent, '' as channelId, '' as channelName,
                null as imageUrl, null as profileId,
                projects.id as projectId, projects.name as projectName,
                null as scheduledAt, 'draft' as state, 0 as retryable
-        from notifications
-        inner join posts on notifications.subject_type = 'post'
-            and posts.id = notifications.subject_id
+        from selected_notifications
+        inner join notifications on notifications.id = selected_notifications.id
+            and notifications.recipient_user_id = ?1
+            and notifications.subject_type = 'post'
+        inner join allowed_projects on allowed_projects.id = notifications.project_id
+        inner join posts on posts.id = notifications.subject_id
             and posts.project_id = notifications.project_id
         inner join projects on projects.id = posts.project_id
-        where notifications.recipient_user_id = ?1
-          and posts.deleted_at is null
-          and notifications.id in (select selected.value from ${jsonEachTextFromSql(sql.dialect, '?2', 'selected')})
-          and projects.id in (select allowed.value from ${jsonEachTextFromSql(sql.dialect, '?3', 'allowed')})
+        where posts.deleted_at is null
           and not exists (select 1 from resource_lifecycles
               where ((kind = 'project' and resource_id = projects.id) or (kind = 'workspace' and resource_id = projects.workspace_id)) and state in ('deleting', 'deleted'))
     `)

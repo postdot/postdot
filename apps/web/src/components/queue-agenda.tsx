@@ -310,6 +310,55 @@ export function QueueAgenda({
             channelsById,
         ]
     )
+    const totalRows = sections.reduce((sum, section) => sum + section.items.length, 0)
+    // Per-row layout projection and AnimatePresence popLayout call
+    // getBoundingClientRect() on every mounted row, defeating content-visibility
+    // and freezing the main thread for seconds at 1,000+ loaded rows. Keep row
+    // animations on standard-sized lists and window plain rows past the cap.
+    const animateRows = featuresReady && totalRows <= ANIMATED_ROW_LIMIT
+    const windowed = totalRows > WINDOWED_ROW_THRESHOLD
+    const [viewportWindow, setViewportWindow] = useState<{
+        readonly top: number
+        readonly bottom: number
+    }>({ top: 0, bottom: 1800 })
+    useEffect(() => {
+        if (!windowed) return
+        const agenda = agendaRef.current
+        if (agenda === null) return
+        const scroller = agenda.closest<HTMLElement>('[data-dashboard-scroll]')
+        const useScroller =
+            scroller !== null &&
+            (getComputedStyle(scroller).overflowY === 'auto' ||
+                getComputedStyle(scroller).overflowY === 'scroll')
+        const scrollTarget: HTMLElement | Window = useScroller ? scroller : window
+        let frame = 0
+        const update = () => {
+            frame = 0
+            const agendaRect = agenda.getBoundingClientRect()
+            const containerTop = useScroller ? scroller.getBoundingClientRect().top : 0
+            const containerHeight = useScroller ? scroller.clientHeight : window.innerHeight
+            const offsetTop = containerTop - agendaRect.top
+            const nextTop = Math.max(0, Math.floor((offsetTop - WINDOW_OVERSCAN_PX) / 200) * 200)
+            const nextBottom =
+                Math.ceil((offsetTop + containerHeight + WINDOW_OVERSCAN_PX) / 200) * 200
+            setViewportWindow(current =>
+                current.top === nextTop && current.bottom === nextBottom
+                    ? current
+                    : { top: nextTop, bottom: nextBottom }
+            )
+        }
+        const schedule = () => {
+            if (frame === 0) frame = requestAnimationFrame(update)
+        }
+        update()
+        scrollTarget.addEventListener('scroll', schedule, { passive: true })
+        window.addEventListener('resize', schedule, { passive: true })
+        return () => {
+            if (frame !== 0) cancelAnimationFrame(frame)
+            scrollTarget.removeEventListener('scroll', schedule)
+            window.removeEventListener('resize', schedule)
+        }
+    }, [windowed, totalRows])
     const selecting = selectedPublicationIds.size > 0
     // Every row stays mounted: off-screen rows skip layout and paint through
     // content-visibility (see AgendaRow), so find-in-page, screen-reader list
@@ -317,6 +366,7 @@ export function QueueAgenda({
     const renderItem = (section: (typeof sections)[number], item: AgendaItem) => (
         <AgendaRow
             key={item.key}
+            animated={animateRows}
             actions={actions}
             channelsById={channelsById}
             error={error}
@@ -356,52 +406,126 @@ export function QueueAgenda({
                     data-publication-list="true"
                     data-queue-agenda
                     data-selecting={selecting ? 'true' : undefined}>
-                    {sections.map(section => (
-                        <section
-                            key={section.id}
-                            aria-labelledby={`queue-section-${section.id}`}
-                            data-queue-section={section.id}
-                            // Long lists stay fast: sections off screen skip layout and paint.
-                            className="[contain-intrinsic-size:auto_24rem] [content-visibility:auto]">
-                            {section.id === 'all' ? null : (
-                                <h2
-                                    id={`queue-section-${section.id}`}
-                                    data-queue-section-heading={section.id}
-                                    className={cn(
-                                        'mb-2 flex items-baseline gap-2 px-1 text-sm font-semibold',
-                                        section.id === 'attention' && 'text-state-attention'
-                                    )}>
-                                    {sectionLabel(section.id)}
-                                    {/* Posts, like the tab counts: one row per post however many channels it carries (verify-01). */}
-                                    <span className="text-xs font-normal tabular-nums text-muted-foreground">
-                                        {formatNumber(section.items.length, locale)}
-                                    </span>
-                                </h2>
-                            )}
-                            <ul className="relative overflow-hidden rounded-lg border border-border bg-surface-raised p-1">
-                                {/* M2: a row leaves toward the row menu at its right end and
-                                    the list closes the gap under a spring; a row that returns
-                                    enters from the right the way it left. initial={false}
-                                    keeps a cold load still. No AnimatePresence until the
-                                    async domMax features arrive: a cold chunk swaps rows
-                                    instantly (the M6 chip rule), and the switch remounts
-                                    the rows once, so no row is ever born mid-exit when the
-                                    features land (motion 12.x upstream #4049). */}
-                                {featuresReady ? (
-                                    <AnimatePresence initial={false} mode="popLayout">
-                                        {section.items.map(item => renderItem(section, item))}
-                                    </AnimatePresence>
-                                ) : (
-                                    section.items.map(item => renderItem(section, item))
-                                )}
-                            </ul>
-                        </section>
-                    ))}
+                    {(() => {
+                        let cursorY = 0
+                        return sections.map(section => {
+                            const headingHeight = section.id === 'all' ? 0 : SECTION_HEADING_PX
+                            const listHeight = section.items.length * ESTIMATED_ROW_HEIGHT_PX
+                            const sectionHeight = headingHeight + listHeight + SECTION_CHROME_PX
+                            const sectionTop = cursorY
+                            const sectionBottom = sectionTop + sectionHeight
+                            cursorY = sectionBottom + SECTION_GAP_PX
+
+                            if (
+                                windowed &&
+                                (sectionBottom < viewportWindow.top ||
+                                    sectionTop > viewportWindow.bottom)
+                            ) {
+                                return (
+                                    <div
+                                        key={section.id}
+                                        aria-hidden="true"
+                                        data-queue-section-placeholder={section.id}
+                                        style={{ height: sectionHeight }}
+                                    />
+                                )
+                            }
+
+                            let startIndex = 0
+                            let endIndex = section.items.length
+                            if (windowed) {
+                                const listTop = sectionTop + headingHeight
+                                startIndex = Math.max(
+                                    0,
+                                    Math.floor(
+                                        (viewportWindow.top - listTop) / ESTIMATED_ROW_HEIGHT_PX
+                                    )
+                                )
+                                endIndex = Math.min(
+                                    section.items.length,
+                                    Math.ceil(
+                                        (viewportWindow.bottom - listTop) / ESTIMATED_ROW_HEIGHT_PX
+                                    )
+                                )
+                            }
+                            const visibleItems =
+                                startIndex === 0 && endIndex === section.items.length
+                                    ? section.items
+                                    : section.items.slice(startIndex, endIndex)
+                            const leadingSpacer = startIndex * ESTIMATED_ROW_HEIGHT_PX
+                            const trailingSpacer =
+                                (section.items.length - endIndex) * ESTIMATED_ROW_HEIGHT_PX
+
+                            return (
+                                <section
+                                    key={section.id}
+                                    aria-labelledby={`queue-section-${section.id}`}
+                                    data-queue-section={section.id}
+                                    // Long lists stay fast: sections off screen skip layout and paint.
+                                    className="[contain-intrinsic-size:auto_24rem] [content-visibility:auto]">
+                                    {section.id === 'all' ? null : (
+                                        <h2
+                                            id={`queue-section-${section.id}`}
+                                            data-queue-section-heading={section.id}
+                                            className={cn(
+                                                'mb-2 flex items-baseline gap-2 px-1 text-sm font-semibold',
+                                                section.id === 'attention' && 'text-state-attention'
+                                            )}>
+                                            {sectionLabel(section.id)}
+                                            {/* Posts, like the tab counts: one row per post however many channels it carries (verify-01). */}
+                                            <span className="text-xs font-normal tabular-nums text-muted-foreground">
+                                                {formatNumber(section.items.length, locale)}
+                                            </span>
+                                        </h2>
+                                    )}
+                                    <ul className="relative overflow-hidden rounded-lg border border-border bg-surface-raised p-1">
+                                        {leadingSpacer > 0 ? (
+                                            <li
+                                                aria-hidden="true"
+                                                style={{ height: leadingSpacer }}
+                                            />
+                                        ) : null}
+                                        {/* M2: a row leaves toward the row menu at its right end and
+                                            the list closes the gap under a spring; a row that returns
+                                            enters from the right the way it left. initial={false}
+                                            keeps a cold load still. No AnimatePresence until the
+                                            async domMax features arrive: a cold chunk swaps rows
+                                            instantly (the M6 chip rule), and the switch remounts
+                                            the rows once, so no row is ever born mid-exit when the
+                                            features land (motion 12.x upstream #4049). */}
+                                        {animateRows ? (
+                                            <AnimatePresence initial={false} mode="popLayout">
+                                                {visibleItems.map(item =>
+                                                    renderItem(section, item)
+                                                )}
+                                            </AnimatePresence>
+                                        ) : (
+                                            visibleItems.map(item => renderItem(section, item))
+                                        )}
+                                        {trailingSpacer > 0 ? (
+                                            <li
+                                                aria-hidden="true"
+                                                style={{ height: trailingSpacer }}
+                                            />
+                                        ) : null}
+                                    </ul>
+                                </section>
+                            )
+                        })
+                    })()}
                 </div>
             </TooltipProvider>
         </MotionLazy>
     )
 }
+
+const ANIMATED_ROW_LIMIT = 60
+const WINDOWED_ROW_THRESHOLD = 80
+const ESTIMATED_ROW_HEIGHT_PX = 44
+const SECTION_HEADING_PX = 28
+const SECTION_CHROME_PX = 10
+const SECTION_GAP_PX = 24
+const WINDOW_OVERSCAN_PX = 600
 
 const clockSections = new Set<SectionId>(['today', 'tomorrow', 'yesterday'])
 
@@ -491,6 +615,7 @@ function leadingWork(
 }
 
 type AgendaRowProps = {
+    readonly animated: boolean
     readonly actions: QueueAgendaActions
     readonly browserSignedOutPublicationIds?: ReadonlySet<string>
     readonly channelsById: ReadonlyMap<string, ChannelIdentity>
@@ -521,6 +646,7 @@ type AgendaRowProps = {
  */
 function agendaRowPropsEqual(previous: AgendaRowProps, next: AgendaRowProps): boolean {
     if (
+        previous.animated !== next.animated ||
         previous.actions !== next.actions ||
         previous.channelsById !== next.channelsById ||
         previous.error !== next.error ||
@@ -585,6 +711,7 @@ export function queueRowMotion(reduce: boolean) {
 const AgendaRow = memo(
     forwardRef<HTMLLIElement, AgendaRowProps>(function AgendaRow(
         {
+            animated,
             actions,
             browserSignedOutPublicationIds,
             channelsById,
@@ -604,31 +731,11 @@ const AgendaRow = memo(
         }: AgendaRowProps,
         ref
     ) {
-        const { reduce } = useMotionPrefs()
-        const rowMotion = queueRowMotion(reduce)
-        // M2 exit surface: the moment a row's exit starts it leaves every
-        // query and interaction surface, so the row gliding up beneath is
-        // clickable as soon as it is visible (the M6 chip rule). Presence is
-        // read here with useIsPresent: the subscribing usePresence registers
-        // with AnimatePresence and, never calling safeToRemove, would hold
-        // the exiting row mounted after its exit animation finished.
-        const isPresent = useIsPresent()
-        // Exit stall safety net: motion 12.x can leave an exiting row mounted
-        // forever when its exit never completes (upstream #4049 and friends,
-        // fixed only in 15.x). If the row is still mounted this long after its
-        // exit started, the exit stalled: render nothing so the motion
-        // consumers unmount, unregister, and AnimatePresence evicts the row.
-        // Logged outside production so the net cannot hide a real bug.
-        const stalled = useExitWatchdog(
-            isPresent,
-            rowMotion.exit.transition.duration * 1000 + EXIT_STALL_MARGIN_MS,
-            item.key
-        )
-        if (stalled) return null
         if (item.composerDraft !== undefined) {
             return (
                 <ComposerDraftRow
                     ref={ref}
+                    animated={animated}
                     actions={actions}
                     channelsById={channelsById}
                     composerDraft={item.composerDraft}
@@ -679,36 +786,23 @@ const AgendaRow = memo(
                   } as const)
         const asksForPerson =
             work !== null || (rowState !== null && attentionRowStates.has(rowState))
-        return (
-            <motion.li
-                ref={ref}
-                layout
-                {...exitSurfaceProps(isPresent)}
-                data-publication-selection-card="true"
-                data-publication-selection-active={selected || undefined}
-                data-queue-post-group={view === 'posts' ? item.postId : undefined}
-                data-queue-row={view === 'posts' ? 'post' : 'channel'}
-                data-queue-row-key={item.key}
-                data-queue-row-state={rowState ?? undefined}
-                initial={rowMotion.initial}
-                animate={rowMotion.animate}
-                exit={rowMotion.exit}
-                transition={rowMotion.transition}
-                className={cn(
-                    // Audit Q2: one line on a page and two on a phone, each opening the item.
-                    // The excerpt moved into the title's tooltip, so the list shows about twice
-                    // the work per screen instead of repeating a sentence per row.
-                    // Rows stay mounted; off-screen rows skip layout/paint via
-                    // content-visibility with the per-breakpoint intrinsic size.
-                    'group/row relative grid min-h-11 min-w-0 items-center gap-x-2 gap-y-1 rounded-md px-2 py-1 transition-colors hover:bg-surface-hover [content-visibility:auto] [contain-intrinsic-size:auto_56px] page-lg:[contain-intrinsic-size:auto_44px]',
-                    'grid-cols-[auto_minmax(0,1fr)_auto_auto] [grid-template-areas:"check_main_chip_menu""check_meta_meta_work"]',
-                    // On a phone the state and the action would leave the title a few letters:
-                    // they take a line of their own under it.
-                    asksForPerson &&
-                        'max-page-sm:grid-cols-[auto_minmax(0,1fr)_auto_2rem] max-page-sm:[grid-template-areas:"check_main_main_menu""check_meta_meta_meta""check_chip_work_work"]',
-                    'page-lg:flex page-lg:items-center page-lg:gap-x-3',
-                    selected && 'bg-primary/[0.07]'
-                )}>
+        const rowClassName = cn(
+            // Audit Q2: one line on a page and two on a phone, each opening the item.
+            // The excerpt moved into the title's tooltip, so the list shows about twice
+            // the work per screen instead of repeating a sentence per row.
+            // Rows stay mounted; off-screen rows skip layout/paint via
+            // content-visibility with the per-breakpoint intrinsic size.
+            'group/row relative grid min-h-11 min-w-0 items-center gap-x-2 gap-y-1 rounded-md px-2 py-1 transition-colors hover:bg-surface-hover [content-visibility:auto] [contain-intrinsic-size:auto_56px] page-lg:[contain-intrinsic-size:auto_44px]',
+            'grid-cols-[auto_minmax(0,1fr)_auto_auto] [grid-template-areas:"check_main_chip_menu""check_meta_meta_work"]',
+            // On a phone the state and the action would leave the title a few letters:
+            // they take a line of their own under it.
+            asksForPerson &&
+                'max-page-sm:grid-cols-[auto_minmax(0,1fr)_auto_2rem] max-page-sm:[grid-template-areas:"check_main_main_menu""check_meta_meta_meta""check_chip_work_work"]',
+            'page-lg:flex page-lg:items-center page-lg:gap-x-3',
+            selected && 'bg-primary/[0.07]'
+        )
+        const rowContent = (
+            <>
                 <div className="relative z-10 [grid-area:check]">
                     {onToggleSelection ? (
                         <SelectionCheckbox
@@ -970,11 +1064,81 @@ const AgendaRow = memo(
                         view={view}
                     />
                 </div>
-            </motion.li>
+            </>
+        )
+        const rowDataProps = {
+            'data-publication-selection-card': 'true' as const,
+            'data-publication-selection-active': selected || undefined,
+            'data-queue-post-group': view === 'posts' ? item.postId : undefined,
+            'data-queue-row': (view === 'posts' ? 'post' : 'channel') as 'post' | 'channel',
+            'data-queue-row-key': item.key,
+            'data-queue-row-state': rowState ?? undefined,
+        }
+        if (!animated) {
+            return (
+                <li ref={ref} {...rowDataProps} className={rowClassName}>
+                    {rowContent}
+                </li>
+            )
+        }
+        return (
+            <AnimatedAgendaRowItem
+                ref={ref}
+                rowKey={item.key}
+                className={rowClassName}
+                dataProps={rowDataProps}>
+                {rowContent}
+            </AnimatedAgendaRowItem>
         )
     }),
     agendaRowPropsEqual
 )
+
+const AnimatedAgendaRowItem = forwardRef<
+    HTMLLIElement,
+    {
+        readonly rowKey: string
+        readonly className: string
+        readonly dataProps: Record<string, string | boolean | undefined>
+        readonly children: ReactNode
+    }
+>(function AnimatedAgendaRowItem({ rowKey, className, dataProps, children }, ref) {
+    const { reduce } = useMotionPrefs()
+    const rowMotion = queueRowMotion(reduce)
+    // M2 exit surface: the moment a row's exit starts it leaves every
+    // query and interaction surface, so the row gliding up beneath is
+    // clickable as soon as it is visible (the M6 chip rule). Presence is
+    // read here with useIsPresent: the subscribing usePresence registers
+    // with AnimatePresence and, never calling safeToRemove, would hold
+    // the exiting row mounted after its exit animation finished.
+    const isPresent = useIsPresent()
+    // Exit stall safety net: motion 12.x can leave an exiting row mounted
+    // forever when its exit never completes (upstream #4049 and friends,
+    // fixed only in 15.x). If the row is still mounted this long after its
+    // exit started, the exit stalled: render nothing so the motion
+    // consumers unmount, unregister, and AnimatePresence evicts the row.
+    // Logged outside production so the net cannot hide a real bug.
+    const stalled = useExitWatchdog(
+        isPresent,
+        rowMotion.exit.transition.duration * 1000 + EXIT_STALL_MARGIN_MS,
+        rowKey
+    )
+    if (stalled) return null
+    return (
+        <motion.li
+            ref={ref}
+            layout
+            {...exitSurfaceProps(isPresent)}
+            {...dataProps}
+            initial={rowMotion.initial}
+            animate={rowMotion.animate}
+            exit={rowMotion.exit}
+            transition={rowMotion.transition}
+            className={className}>
+            {children}
+        </motion.li>
+    )
+})
 
 /**
  * The author's unfinished composer draft (PUB-10): one row like any draft, opening the
@@ -985,6 +1149,7 @@ const AgendaRow = memo(
 const ComposerDraftRow = forwardRef<
     HTMLLIElement,
     {
+        readonly animated: boolean
         readonly actions: QueueAgendaActions
         readonly channelsById: ReadonlyMap<string, ChannelIdentity>
         readonly composerDraft: NonNullable<AgendaItem['composerDraft']>
@@ -997,6 +1162,7 @@ const ComposerDraftRow = forwardRef<
     }
 >(function ComposerDraftRow(
     {
+        animated,
         actions,
         channelsById,
         composerDraft,
@@ -1009,30 +1175,22 @@ const ComposerDraftRow = forwardRef<
     },
     ref
 ) {
-    const { reduce } = useMotionPrefs()
-    const rowMotion = queueRowMotion(reduce)
-    const isPresent = useIsPresent()
     const title = composerDraft.title
     const channels = composerDraft.channelIds
         .map(channelId => channelsById.get(channelId))
         .filter(channel => channel !== undefined)
-    return (
-        <motion.li
-            ref={ref}
-            layout
-            {...exitSurfaceProps(isPresent)}
-            initial={rowMotion.initial}
-            animate={rowMotion.animate}
-            exit={rowMotion.exit}
-            transition={rowMotion.transition}
-            data-queue-row="composer-draft"
-            data-publication-selection-active={selected || undefined}
-            className={cn(
-                'group/row relative grid min-h-11 min-w-0 items-center gap-x-2 gap-y-1 rounded-md px-2 py-1 transition-colors hover:bg-surface-hover [content-visibility:auto] [contain-intrinsic-size:auto_56px] page-lg:[contain-intrinsic-size:auto_44px]',
-                'grid-cols-[auto_minmax(0,1fr)_auto_auto] [grid-template-areas:"check_main_chip_menu""check_meta_meta_work"]',
-                'page-lg:flex page-lg:items-center page-lg:gap-x-3',
-                selected && 'bg-primary/[0.07]'
-            )}>
+    const rowClassName = cn(
+        'group/row relative grid min-h-11 min-w-0 items-center gap-x-2 gap-y-1 rounded-md px-2 py-1 transition-colors hover:bg-surface-hover [content-visibility:auto] [contain-intrinsic-size:auto_56px] page-lg:[contain-intrinsic-size:auto_44px]',
+        'grid-cols-[auto_minmax(0,1fr)_auto_auto] [grid-template-areas:"check_main_chip_menu""check_meta_meta_work"]',
+        'page-lg:flex page-lg:items-center page-lg:gap-x-3',
+        selected && 'bg-primary/[0.07]'
+    )
+    const rowDataProps = {
+        'data-queue-row': 'composer-draft' as const,
+        'data-publication-selection-active': selected || undefined,
+    }
+    const rowContent = (
+        <>
             <div className="relative z-10 [grid-area:check]">
                 {onToggleComposerDraft ? (
                     <SelectionCheckbox
@@ -1146,7 +1304,23 @@ const ComposerDraftRow = forwardRef<
                     </DropdownMenu>
                 </div>
             ) : null}
-        </motion.li>
+        </>
+    )
+    if (!animated) {
+        return (
+            <li ref={ref} {...rowDataProps} className={rowClassName}>
+                {rowContent}
+            </li>
+        )
+    }
+    return (
+        <AnimatedAgendaRowItem
+            ref={ref}
+            rowKey={`composer-draft:${composerDraft.id}`}
+            className={rowClassName}
+            dataProps={rowDataProps}>
+            {rowContent}
+        </AnimatedAgendaRowItem>
     )
 })
 

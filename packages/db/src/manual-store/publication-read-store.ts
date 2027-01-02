@@ -363,6 +363,25 @@ export function createPublicationReadStore(
     // scans and sorts the whole project.
     // Keep both calendar bounds visible to the planner. Optional OR guards
     // force SQLite to walk the project from the beginning on every page.
+    const visibleChannelsCte = `
+        visible_channels as materialized (
+            select channels.id
+            from project_channel_contexts as channels
+            inner join project_channel_profile_contexts as channel_profiles
+                on channel_profiles.project_id = channels.project_id
+               and channel_profiles.channel_id = channels.id
+               and channel_profiles.id = channels.profile_version_id
+            where channels.project_id = ?1
+        )`
+    // PostgreSQL estimates the channel view join as 1 row and switches to a
+    // per-channel bitmap scan + sort over every project publication; testing
+    // channel membership via = any(array(...)) keeps the planner on the
+    // ordered queue/calendar index so it stops at LIMIT.
+    const visibleChannelPredicate =
+        sql.dialect === 'postgres'
+            ? 'publications.channel_id = any(array(select id from visible_channels))'
+            : 'publications.channel_id in (select id from visible_channels)'
+
     const queueStatement = (bounded: boolean) =>
         sql.statement<
             { readonly id: string },
@@ -397,24 +416,22 @@ export function createPublicationReadStore(
             where assignments.project_id = ?1
             group by assignments.publication_id
             having count(distinct assignments.tag_id) = (select count(*) from selected_tag_ids)
-        )
+        ),
+        ${visibleChannelsCte}
         select publications.id
         from publications
         inner join posts
             on posts.project_id = publications.project_id
            and posts.id = publications.post_id
-        inner join project_channel_contexts as channels
-            on channels.project_id = publications.project_id
-           and channels.id = publications.channel_id
-        inner join project_channel_profile_contexts as channel_profiles
-            on channel_profiles.project_id = channels.project_id
-           and channel_profiles.channel_id = channels.id
-           and channel_profiles.id = channels.profile_version_id
-        inner join publication_working_drafts as working_drafts
-            on working_drafts.project_id = publications.project_id
-           and working_drafts.publication_id = publications.id
         where publications.project_id = ?1
           and posts.deleted_at is null
+          and ${visibleChannelPredicate}
+          and exists (
+              select 1
+              from publication_working_drafts as working_drafts
+              where working_drafts.project_id = publications.project_id
+                and working_drafts.publication_id = publications.id
+          )
           and (
               not exists (select 1 from selected_tag_ids)
               or exists (
@@ -489,7 +506,8 @@ export function createPublicationReadStore(
             where assignments.project_id = ?1
             group by assignments.publication_id
             having count(distinct assignments.tag_id) = (select count(*) from selected_tag_ids)
-        )
+        ),
+        ${visibleChannelsCte}
     `
     const publicationDetailSelect = `
         select ${publicationColumns},
@@ -560,13 +578,6 @@ export function createPublicationReadStore(
         inner join posts
             on posts.project_id = publications.project_id
            and posts.id = publications.post_id
-        inner join project_channel_contexts as channels
-            on channels.project_id = publications.project_id
-           and channels.id = publications.channel_id
-        inner join project_channel_profile_contexts as channel_profiles
-            on channel_profiles.project_id = channels.project_id
-           and channel_profiles.channel_id = channels.id
-           and channel_profiles.id = channels.profile_version_id
         inner join publication_working_drafts as working_drafts
             on working_drafts.project_id = publications.project_id
            and working_drafts.publication_id = publications.id
@@ -574,6 +585,7 @@ export function createPublicationReadStore(
     const publicationSummaryCommonFilter = `
         where publications.project_id = ?1
           and posts.deleted_at is null
+          and ${visibleChannelPredicate}
           and (
               not exists (select 1 from selected_tag_ids)
               or exists (
