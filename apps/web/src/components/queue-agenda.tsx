@@ -46,7 +46,6 @@ import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-mi
 import { UndoLeftIcon } from '@solar-icons/react/linear/undo-left'
 import { Link } from '@tanstack/react-router'
 import {
-    cloneElement,
     forwardRef,
     lazy,
     memo,
@@ -424,22 +423,8 @@ function DeferredTooltip({
     readonly content: ReactNode
     readonly children?: ReactNode
 }) {
-    const [active, setActive] = useState(false)
-    if (disabled) {
-        return children === undefined ? trigger : cloneElement(trigger, undefined, children)
-    }
-    if (!active) {
-        const engage = () => setActive(true)
-        const triggerProps = {
-            onPointerEnter: engage,
-            onFocus: engage,
-        }
-        return children === undefined
-            ? cloneElement(trigger, triggerProps)
-            : cloneElement(trigger, triggerProps, children)
-    }
     return (
-        <Tooltip defaultOpen>
+        <Tooltip disabled={disabled}>
             <TooltipTrigger render={trigger}>{children}</TooltipTrigger>
             <TooltipContent>{content}</TooltipContent>
         </Tooltip>
