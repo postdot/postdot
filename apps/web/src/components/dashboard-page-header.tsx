@@ -32,7 +32,7 @@ export function DashboardPageHeader({
 }) {
     useEffect(() => {
         const trimmed = title.trim()
-        document.title = trimmed ? `${trimmed} · Postdot` : 'Postdot'
+        document.title = trimmed ? `${trimmed} - Postdot` : 'Postdot'
         return () => {
             document.title = 'Postdot'
         }
