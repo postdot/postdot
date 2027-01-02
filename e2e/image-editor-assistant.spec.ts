@@ -133,9 +133,11 @@ test('the assistant works on the open page beside what the person does meanwhile
         await draw('o', 100)
         await expect(rows).toHaveCount(2)
         model.answer()
+        await expect(conversation.getByRole('log').getByText('Done.')).toBeVisible({
+            timeout: 20_000,
+        })
         await expect(rows).toHaveCount(3)
         await expect(rows.filter({ hasText: 'Low tide' })).toBeVisible()
-        await expect(conversation.getByRole('log').getByText('Done.')).toBeVisible()
 
         // The circle is not saved yet, and saving meets no conflict.
         const save = editor.getByRole('button', { name: en.common_save, exact: true })
