@@ -1,3 +1,4 @@
+// cspell:words officedocument opendocument openxmlformats presentationml spreadsheetml wordprocessingml
 import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -7,6 +8,13 @@ import { fileURLToPath } from 'node:url'
 import type { ProjectSourceLimits } from '@postdot/core'
 import type { MediaAssetStore, UpsertSourceDocumentInput } from '@postdot/db'
 import type { MediaStore } from '@postdot/media'
+
+import {
+    extractOfficeDocument,
+    OfficeReadError,
+    type OfficeExtractionResult,
+    type OfficeFormat,
+} from './office-reader'
 
 /**
  * Reads a file into Markdown reading copies. Supports plain text, Markdown,
@@ -53,10 +61,39 @@ interface PartBase {
 const textMimeTypes = new Set(['text/plain', 'text/markdown', 'text/x-markdown', 'text/csv'])
 const textExtensions = new Set(['.txt', '.md', '.markdown', '.csv'])
 
-/** How long one PDF extraction may run in its worker, in milliseconds. */
+const officeMimeToFormat = new Map<string, OfficeFormat>([
+    ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'docx'],
+    ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'xlsx'],
+    ['application/vnd.openxmlformats-officedocument.presentationml.presentation', 'pptx'],
+    ['application/vnd.oasis.opendocument.text', 'odt'],
+    ['application/vnd.oasis.opendocument.spreadsheet', 'ods'],
+    ['application/vnd.oasis.opendocument.presentation', 'odp'],
+    ['application/epub+zip', 'epub'],
+    ['text/html', 'html'],
+    ['application/xhtml+xml', 'html'],
+    ['application/rtf', 'rtf'],
+    ['text/rtf', 'rtf'],
+])
+
+const officeExtToFormat = new Map<string, OfficeFormat>([
+    ['.docx', 'docx'],
+    ['.xlsx', 'xlsx'],
+    ['.pptx', 'pptx'],
+    ['.odt', 'odt'],
+    ['.ods', 'ods'],
+    ['.odp', 'odp'],
+    ['.epub', 'epub'],
+    ['.html', 'html'],
+    ['.htm', 'html'],
+    ['.rtf', 'rtf'],
+])
+
+/** How long one worker extraction may run, in milliseconds. */
 const pdfTimeoutMs = 60_000
 /** Worker memory ceiling in KiB, on a server that may have only 1 GB. */
 const pdfMaxRssKb = 512 * 1024
+/** Worker stdout ceiling in bytes so a hostile document cannot OOM the parent. */
+const maxWorkerStdoutBytes = 16 * 1024 * 1024
 
 function extOf(filename: string): string {
     const lower = filename.toLowerCase()
@@ -64,17 +101,19 @@ function extOf(filename: string): string {
     return dot === -1 ? '' : lower.slice(dot)
 }
 
-type FileFormat = 'pdf' | 'text' | 'csv'
+type FileFormat = 'pdf' | 'text' | 'csv' | OfficeFormat
 
 function fileFormat(filename: string, contentType: string): FileFormat {
     const mime = contentType.split(';')[0]!.trim().toLowerCase()
     const ext = extOf(filename)
     if (mime === 'application/pdf' || ext === '.pdf') return 'pdf'
+    const office = officeMimeToFormat.get(mime) ?? officeExtToFormat.get(ext)
+    if (office !== undefined) return office
     if (mime === 'text/csv' || ext === '.csv') return 'csv'
     if (textMimeTypes.has(mime) || textExtensions.has(ext)) return 'text'
     throw new FileSourceError(
         'unsupported',
-        'Only text, Markdown, CSV, and PDF files can be read as sources.'
+        'Only text, Markdown, CSV, PDF, Office, OpenDocument, EPUB, HTML, and RTF files can be read as sources.'
     )
 }
 
@@ -124,40 +163,27 @@ function extractPdfPages(bytes: Uint8Array, signal?: AbortSignal): Promise<strin
     return task
 }
 
-async function extractPdfPagesNow(bytes: Uint8Array, signal?: AbortSignal): Promise<string[]> {
-    if (signal?.aborted === true) throw abortedError()
-    const command = pdfWorkerCommand()
-    if (command === null) {
-        // No worker on this installation: read here, with the same time limit
-        // as a race. The extraction itself cannot be stopped, only abandoned.
-        const { extractText } = await import('unpdf')
-        let timer: ReturnType<typeof setTimeout> | undefined
-        const limit = new Promise<never>((_resolve, reject) => {
-            timer = setTimeout(
-                () => reject(new FileSourceError('unreadable', 'Reading this file took too long.')),
-                pdfTimeoutMs
-            )
-            signal?.addEventListener('abort', () => reject(abortedError()), { once: true })
-        })
-        try {
-            const result = await Promise.race([
-                extractText(new Uint8Array(bytes), { mergePages: false }),
-                limit,
-            ])
-            return Array.isArray(result.text) ? result.text : [result.text]
-        } catch (error) {
-            if (
-                error instanceof FileSourceError ||
-                (error instanceof Error && error.name === 'AbortError')
-            )
-                throw error
-            throw new FileSourceError('unreadable', 'The PDF file could not be read as text.')
-        } finally {
-            if (timer !== undefined) clearTimeout(timer)
-        }
-    }
-    const emptyCwd = mkdtempSync(join(tmpdir(), 'postdot-pdf-'))
-    const proc = Bun.spawn([...command], {
+function extractOfficeInQueue(
+    format: OfficeFormat,
+    bytes: Uint8Array,
+    signal?: AbortSignal
+): Promise<OfficeExtractionResult> {
+    const task = pdfQueue.then(
+        () => extractOfficeNow(format, bytes, signal),
+        () => extractOfficeNow(format, bytes, signal)
+    )
+    pdfQueue = task.catch(() => undefined)
+    return task
+}
+
+async function runIsolatedWorker(
+    format: 'pdf' | OfficeFormat,
+    bytes: Uint8Array,
+    signal?: AbortSignal
+): Promise<string> {
+    const command = pdfWorkerCommand()!
+    const emptyCwd = mkdtempSync(join(tmpdir(), 'postdot-doc-'))
+    const proc = Bun.spawn([...command, format], {
         cwd: emptyCwd,
         stdin: new Blob([new Uint8Array(bytes)]),
         stdout: 'pipe',
@@ -191,20 +217,39 @@ async function extractPdfPagesNow(bytes: Uint8Array, signal?: AbortSignal): Prom
         })
     }, 50)
     try {
-        const raw = await new Response(proc.stdout).text()
+        const [stdoutBytes, stderrText] = await Promise.all([
+            readStreamBounded(proc.stdout, maxWorkerStdoutBytes),
+            new Response(proc.stderr).text(),
+        ])
+        const raw = new TextDecoder('utf-8', { fatal: false }).decode(stdoutBytes)
         await proc.exited
         if (memoryExceeded)
             throw new FileSourceError('too_large', 'This file is too large to read.')
         if (timedOut) throw new FileSourceError('unreadable', 'Reading this file took too long.')
-        if (proc.exitCode !== 0)
-            throw new FileSourceError('unreadable', 'The PDF file could not be read as text.')
-        const data = JSON.parse(raw) as { pages?: unknown }
-        if (!Array.isArray(data.pages) || !data.pages.every(page => typeof page === 'string'))
-            throw new FileSourceError('unreadable', 'The PDF file could not be read as text.')
-        return data.pages
-    } catch (error) {
-        if (error instanceof FileSourceError) throw error
-        throw new FileSourceError('unreadable', 'The PDF file could not be read as text.')
+        if (proc.exitCode === 2) {
+            try {
+                const parsed = JSON.parse(stderrText) as { code?: unknown; message?: unknown }
+                if (
+                    (parsed.code === 'too_large' ||
+                        parsed.code === 'unreadable' ||
+                        parsed.code === 'empty') &&
+                    typeof parsed.message === 'string'
+                ) {
+                    throw new FileSourceError(parsed.code, parsed.message)
+                }
+            } catch (error) {
+                if (error instanceof FileSourceError) throw error
+            }
+        }
+        if (proc.exitCode !== 0) {
+            throw new FileSourceError(
+                'unreadable',
+                format === 'pdf'
+                    ? 'The PDF file could not be read as text.'
+                    : 'This document file could not be read as text.'
+            )
+        }
+        return raw
     } finally {
         clearTimeout(timer)
         clearInterval(rssInterval)
@@ -215,6 +260,105 @@ async function extractPdfPagesNow(bytes: Uint8Array, signal?: AbortSignal): Prom
         } catch {
             // Ignore cleanup race
         }
+    }
+}
+
+async function extractOfficeNow(
+    format: OfficeFormat,
+    bytes: Uint8Array,
+    signal?: AbortSignal
+): Promise<OfficeExtractionResult> {
+    if (signal?.aborted === true) throw abortedError()
+    const command = pdfWorkerCommand()
+    if (command === null) {
+        console.warn('[postdot-sources] isolated document worker unavailable; reading in-process')
+        try {
+            return extractOfficeDocument(format, bytes)
+        } catch (error) {
+            if (error instanceof OfficeReadError) {
+                throw new FileSourceError(error.code, error.message)
+            }
+            throw new FileSourceError('unreadable', 'This document file could not be read as text.')
+        }
+    }
+    const raw = await runIsolatedWorker(format, bytes, signal)
+    try {
+        const parsed = JSON.parse(raw) as unknown
+        if (typeof parsed === 'object' && parsed !== null && 'kind' in parsed) {
+            const record = parsed as Record<string, unknown>
+            if (record.kind === 'text' && typeof record.text === 'string') {
+                return { kind: 'text', text: record.text }
+            }
+            if (
+                record.kind === 'sheets' &&
+                Array.isArray(record.sheets) &&
+                record.sheets.every(
+                    sheet =>
+                        typeof sheet === 'object' &&
+                        sheet !== null &&
+                        typeof (sheet as Record<string, unknown>).title === 'string' &&
+                        Array.isArray((sheet as Record<string, unknown>).rows) &&
+                        ((sheet as Record<string, unknown>).rows as unknown[]).every(
+                            row => typeof row === 'string'
+                        )
+                )
+            ) {
+                return {
+                    kind: 'sheets',
+                    sheets: record.sheets as readonly {
+                        readonly title: string
+                        readonly rows: readonly string[]
+                    }[],
+                }
+            }
+        }
+    } catch {
+        // Fall through to unreadable error.
+    }
+    throw new FileSourceError('unreadable', 'This document file could not be read as text.')
+}
+
+async function extractPdfPagesNow(bytes: Uint8Array, signal?: AbortSignal): Promise<string[]> {
+    if (signal?.aborted === true) throw abortedError()
+    const command = pdfWorkerCommand()
+    if (command === null) {
+        // No worker on this installation: read here, with the same time limit
+        // as a race. The extraction itself cannot be stopped, only abandoned.
+        const { extractText } = await import('unpdf')
+        let timer: ReturnType<typeof setTimeout> | undefined
+        const limit = new Promise<never>((_resolve, reject) => {
+            timer = setTimeout(
+                () => reject(new FileSourceError('unreadable', 'Reading this file took too long.')),
+                pdfTimeoutMs
+            )
+            signal?.addEventListener('abort', () => reject(abortedError()), { once: true })
+        })
+        try {
+            const result = await Promise.race([
+                extractText(new Uint8Array(bytes), { mergePages: false }),
+                limit,
+            ])
+            return Array.isArray(result.text) ? result.text : [result.text]
+        } catch (error) {
+            if (
+                error instanceof FileSourceError ||
+                (error instanceof Error && error.name === 'AbortError')
+            )
+                throw error
+            throw new FileSourceError('unreadable', 'The PDF file could not be read as text.')
+        } finally {
+            if (timer !== undefined) clearTimeout(timer)
+        }
+    }
+    const raw = await runIsolatedWorker('pdf', bytes, signal)
+    try {
+        const data = JSON.parse(raw) as { pages?: unknown }
+        if (!Array.isArray(data.pages) || !data.pages.every(page => typeof page === 'string'))
+            throw new FileSourceError('unreadable', 'The PDF file could not be read as text.')
+        return data.pages
+    } catch (error) {
+        if (error instanceof FileSourceError) throw error
+        throw new FileSourceError('unreadable', 'The PDF file could not be read as text.')
     }
 }
 
@@ -564,6 +708,19 @@ export async function readFileDocuments(
             throw new FileSourceError('unreadable', 'The PDF file could not be read as text.')
         }
         return splitPdfPages(pages, limits, base)
+    }
+    if (format !== 'text' && format !== 'csv') {
+        const extracted = await extractOfficeInQueue(format, bytes, signal)
+        if (extracted.kind === 'sheets') {
+            return splitSheetDocuments(extracted.sheets, limits, base)
+        }
+        const text = extracted.text.trim()
+        if (text === '')
+            throw new FileSourceError('empty', 'There is no text to read in this file.')
+        const result = splitTextParts(text, limits, base)
+        if (result.documents.length === 0)
+            throw new FileSourceError('empty', 'There is no text to read in this file.')
+        return result
     }
     const text = decodeText(bytes).trim()
     if (text === '') throw new FileSourceError('empty', 'There is no text to read in this file.')
