@@ -238,7 +238,7 @@ const wordPattern = /[\p{L}\p{N}\p{M}]+/gu
 export function extractSourcePassage(
     body: string,
     terms: readonly string[],
-    windowChars = 320
+    windowChars = 420
 ): { readonly excerpt: string; readonly offset: number; readonly line: number } {
     if (body.length === 0) return { excerpt: '', offset: 0, line: 1 }
     const last = terms.at(-1)
@@ -247,24 +247,23 @@ export function extractSourcePassage(
     for (const match of body.matchAll(wordPattern)) {
         const folded = foldSearchText(match[0])
         if (termSet.has(folded) || (last !== undefined && folded.startsWith(last))) {
-            matches.push({ index: match.index, term: folded })
-            if (matches.length >= 200) break
+            matches.push({ index: match.index, term: termSet.has(folded) ? folded : last! })
+            if (matches.length >= 2_000) break
         }
     }
 
     let anchor = 0
     if (matches.length > 0) {
+        // Reserve 60 chars of leading context and 40 chars of trailing word room so every
+        // matched term that scored in the winning window stays inside the sliced excerpt.
+        const matchSpan = Math.max(80, windowChars - 100)
         // Pick the window with the most distinct matched terms (breaking ties by earliest).
         let bestScore = -1
         for (let i = 0; i < matches.length; i += 1) {
             const start = matches[i]!.index
             const seen = new Set<string>()
             let count = 0
-            for (
-                let j = i;
-                j < matches.length && matches[j]!.index - start <= windowChars;
-                j += 1
-            ) {
+            for (let j = i; j < matches.length && matches[j]!.index - start <= matchSpan; j += 1) {
                 seen.add(matches[j]!.term)
                 count += 1
             }
@@ -298,7 +297,7 @@ export function sliceSourceDocument(
     readonly totalChars: number
     readonly truncated: boolean
 } {
-    const maxChars = Math.min(16_000, Math.max(200, options.maxChars ?? 8_000))
+    const maxChars = Math.min(16_000, Math.max(200, options.maxChars ?? 3_000))
     let startOffset = 0
     if (typeof options.line === 'number' && Number.isFinite(options.line) && options.line > 1) {
         const targetLine = Math.floor(options.line)

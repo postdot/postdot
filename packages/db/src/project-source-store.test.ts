@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'bun:test'
 
-import { createProjectSourceStore } from './project-source-store'
+import {
+    createProjectSourceStore,
+    extractSourcePassage,
+    sliceSourceDocument,
+} from './project-source-store'
 import { insertRow, openTestDatabase, seedTestProject } from './testing'
 
 describe('createProjectSourceStore', () => {
@@ -473,5 +477,25 @@ describe('createProjectSourceStore', () => {
         } finally {
             await opened.close()
         }
+    })
+
+    test('extractSourcePassage finds multi-term hits deep in long documents and sliceSourceDocument bounds default size', () => {
+        const filler = Array.from(
+            { length: 260 },
+            (_, i) => `Page ${i + 1}: routine battery inspection checklist item.`
+        ).join('\n')
+        const target = '\nPage 261: lithium fire cabinet A2 holds 12 battery packs maximum.\n'
+        const body = filler + target
+        const passage = extractSourcePassage(body, ['battery', 'cabinet', '12'])
+        expect(passage.excerpt).toContain('fire cabinet A2 holds 12 battery packs')
+        expect(passage.line).toBeGreaterThan(250)
+
+        const longBody = 'a'.repeat(10_000)
+        const defaultSlice = sliceSourceDocument(longBody, {})
+        expect(defaultSlice.text.length).toBe(3_000)
+        expect(defaultSlice.truncated).toBe(true)
+
+        const largerSlice = sliceSourceDocument(longBody, { maxChars: 6_000 })
+        expect(largerSlice.text.length).toBe(6_000)
     })
 })
