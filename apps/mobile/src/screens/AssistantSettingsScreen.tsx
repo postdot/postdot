@@ -37,6 +37,7 @@ import {
     type AssistantSettingsInput,
 } from '../lib/assistant-settings'
 import { connectionProblem } from '../lib/assistant-settings-words'
+import { formatList } from '../lib/list-format'
 import { queryCache, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import { fontFor } from '../lib/theme'
@@ -381,7 +382,7 @@ function Settings({
                                             fontSize: 13,
                                             lineHeight: 18,
                                         }}>
-                                        {about.join(', ')}
+                                        {formatList(locale, about)}
                                     </Text>
                                 </View>
                                 <SolarIcon name="dots" color={theme.muted} size={20} />

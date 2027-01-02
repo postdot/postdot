@@ -31,12 +31,14 @@ import { SlackChannels, SlackConnect, SlackIcon } from '@/components/sources/sla
 import { api, ApiError, formatApiError } from '@/lib/api'
 import { copyToClipboard } from '@/lib/clipboard'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
+import { formatList } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { projectQueryKeys } from '@/lib/project-query-keys'
 import { projectResourceQueries } from '@/lib/project-resources'
 import { sourceState } from '@/lib/sources'
 import { withFixedSpaces } from '@/lib/typography'
 import * as m from '@/paraglide/messages.js'
+import { getLocale } from '@/paraglide/runtime.js'
 import { connectionFields, connectionValues } from '@/providers/connection-fields'
 import { providerRegistry } from '@/providers/registry'
 
@@ -180,7 +182,11 @@ function ServiceCard({
     const read =
         given.length > 0 && given.every(({ state }) => state === 'ready' || state === 'partly_read')
     const failed = given.some(({ state }) => state === 'failed')
-    const names = given.map(source => source.name).join(', ')
+    const names = formatList(
+        given.map(source => source.name),
+        getLocale(),
+        'unit'
+    )
     const tell = useEffectEvent(() => {
         setHere(false)
         onDone(m.connect_done_message({ name: `${name} (${names})` }))

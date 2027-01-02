@@ -89,6 +89,7 @@ import {
 } from '../lib/dates'
 import type { MessageKey } from '../lib/i18n'
 import { replyRandomByte, replyRequestId } from '../lib/inbox'
+import { formatList } from '../lib/list-format'
 import { heldPublication } from '../lib/opened-publication'
 import {
     cancelPost,
@@ -2109,7 +2110,7 @@ function PublicationDetail({
                                 fontSize: 13,
                                 lineHeight: 18,
                             }}>
-                            {tagNames.join(', ')}
+                            {formatList(locale, tagNames)}
                         </Text>
                     ) : null}
 

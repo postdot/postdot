@@ -71,12 +71,14 @@ import {
 } from '@/lib/composer-content-limits'
 import { countComposerText, getComposerTextFields } from '@/lib/composer-text-constraints'
 import { formatCivilSchedule, parseDateTimeLocal, projectZoneSuffix } from '@/lib/date-time'
+import { formatList } from '@/lib/format'
 import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { formatMessageNumber } from '@/lib/message-number'
 import { getNativeEditorProfile } from '@/lib/native-presentation'
 import { isMentionChannel, useChannelComposerEmoji } from '@/lib/use-channel-composer-emoji'
 import * as m from '@/paraglide/messages.js'
+import { getLocale } from '@/paraglide/runtime.js'
 import { providerRegistry } from '@/providers/registry'
 
 import { useThreadPreviewMedia } from './thread-preview-media'
@@ -806,7 +808,11 @@ export function PostComposer({
 
     function continueInAssistant(proposalText?: string) {
         if (assistantWorkspace === null) return
-        const channels = selectedChannels.map(channel => channel.name).join(', ')
+        const channels = formatList(
+            selectedChannels.map(channel => channel.name),
+            getLocale(),
+            'unit'
+        )
         assistantWorkspace.openComposerHandoff(
             project.id,
             buildComposerAssistantHandoffPrompt({

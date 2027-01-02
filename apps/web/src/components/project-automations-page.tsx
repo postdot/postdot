@@ -43,6 +43,7 @@ import {
     type UpdateAutomationInput,
 } from '@/lib/automations-api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
+import { formatList } from '@/lib/format'
 import {
     clockHourStyle,
     formatDateTime,
@@ -53,6 +54,7 @@ import { useLanguage } from '@/lib/i18n'
 import { formatMessageNumber } from '@/lib/message-number'
 import { projectQueryKeys } from '@/lib/project-query-keys'
 import * as m from '@/paraglide/messages.js'
+import { getLocale } from '@/paraglide/runtime.js'
 
 /**
  * A project's agentic automations (issue 573 step 3): each automation is a
@@ -121,9 +123,11 @@ export function automationTriggerSummary(automation: ProjectAutomation, locale: 
     if (automation.triggerKind !== 'schedule' || schedule === null) {
         return m.automations_trigger_manual_label()
     }
-    const days = sortedWeekdays(schedule.daysOfWeek)
-        .map(day => formatWeekdayName(day, locale))
-        .join(', ')
+    const days = formatList(
+        sortedWeekdays(schedule.daysOfWeek).map(day => formatWeekdayName(day, locale)),
+        locale,
+        'unit'
+    )
     return m.automations_schedule_summary_message({
         days,
         time: formatScheduleTime(schedule.hour, schedule.minute, locale),
@@ -134,7 +138,11 @@ export function automationTriggerSummary(automation: ProjectAutomation, locale: 
 /** The granted actions as one readable line, or the words for an empty grant. */
 export function automationAllowedActionsSummary(automation: ProjectAutomation): string {
     if (automation.allowedActions.length === 0) return m.automations_actions_none_label()
-    return automation.allowedActions.map(action => ACTION_LABELS[action]()).join(', ')
+    return formatList(
+        automation.allowedActions.map(action => ACTION_LABELS[action]()),
+        getLocale(),
+        'unit'
+    )
 }
 
 function automationChannelsSummary(
@@ -143,7 +151,11 @@ function automationChannelsSummary(
 ): string {
     if (automation.channelIds === null) return m.automations_channels_all_label()
     const nameById = new Map(channels.map(channel => [channel.id, channel.name]))
-    return automation.channelIds.map(channelId => nameById.get(channelId) ?? channelId).join(', ')
+    return formatList(
+        automation.channelIds.map(channelId => nameById.get(channelId) ?? channelId),
+        getLocale(),
+        'unit'
+    )
 }
 
 /**

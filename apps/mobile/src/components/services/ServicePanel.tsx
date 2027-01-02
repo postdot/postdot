@@ -6,6 +6,7 @@ import { ActivityIndicator, Linking, Pressable, Text, TextInput, View } from 're
 import { isAuthenticationError, MobileApiError } from '../../lib/api'
 import { askBefore } from '../../lib/ask'
 import { readSignInWays } from '../../lib/browser-sign-in'
+import { formatList } from '../../lib/list-format'
 import { formatFileSize } from '../../lib/media-library'
 import type { ProjectSource } from '../../lib/project-sources'
 import { queryKeys } from '../../lib/query-cache'
@@ -69,7 +70,7 @@ export function ServicePanel({
     /** Something was added. */
     readonly onGiven?: () => void
 }) {
-    const { say, t, theme, connection, expireSession } = useApp()
+    const { locale, say, t, theme, connection, expireSession } = useApp()
     const query = useCachedQuery(
         connection === null ? null : queryKeys.projectServices(project.id),
         async () => (connection === null ? null : readServices(connection, project.id))
@@ -134,7 +135,7 @@ export function ServicePanel({
             setProblem(
                 items.length === 1
                     ? why
-                    : `${why} ${say('drive_not_added_message', { names: notAdded.join(', ') })}`
+                    : `${why} ${say('drive_not_added_message', { names: formatList(locale, notAdded) })}`
             )
         setBusy(false)
     }
@@ -248,7 +249,7 @@ export function ServicePanel({
                                             ? []
                                             : [
                                                   say('service_disconnect_copies_message', {
-                                                      names: names.join(', '),
+                                                      names: formatList(locale, names),
                                                   }),
                                               ]),
                                         say('service_disconnect_key_message', {

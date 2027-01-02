@@ -2864,7 +2864,7 @@
         "by": "count",
         "forms": {
             "one": "Importowano {count} podpis",
-            "few": "Importowano {count} podpisów",
+            "few": "Importowano {count} podpisy",
             "many": "Importowano {count} podpisów",
             "other": "Importowano {count} podpisów"
         }
@@ -2873,7 +2873,7 @@
         "by": "count",
         "forms": {
             "one": "Importowano {count} tag",
-            "few": "Importowano {count} tagów",
+            "few": "Importowano {count} tagi",
             "many": "Importowano {count} tagów",
             "other": "Importowano {count} tagów"
         }

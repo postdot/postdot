@@ -20,6 +20,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { PublicationSummary } from '@/lib/api'
 import { bulkEditDiffPreview, bulkEditPostDiffs, type BulkEditPostDiff } from '@/lib/bulk-edit-diff'
 import { formatSignedShift } from '@/lib/bulk-shift-format'
+import { formatList } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { formatMessageNumber } from '@/lib/message-number'
 import { publicationIdentityLabel } from '@/lib/publication-identity'
@@ -111,22 +112,28 @@ function bulkEditPostLine(
     const additions = [...diff.addedTags, ...diff.addedChannels]
     const removals = [...diff.removedTags, ...diff.removedChannels]
     if (additions.length > 0)
-        parts.push(m.queue_bulk_edit_summary_add_message({ items: additions.join(', ') }))
+        parts.push(
+            m.queue_bulk_edit_summary_add_message({ items: formatList(additions, locale, 'unit') })
+        )
     if (removals.length > 0)
-        parts.push(m.queue_bulk_edit_summary_remove_message({ items: removals.join(', ') }))
+        parts.push(
+            m.queue_bulk_edit_summary_remove_message({
+                items: formatList(removals, locale, 'unit'),
+            })
+        )
     if (diff.shifts && shift !== undefined)
         parts.push(
             m.queue_bulk_edit_summary_shift_message({
                 shift: formatSignedShift(shift.amount, shift.unit, locale),
             })
         )
-    if (diff.changes) return parts.join(', ')
+    if (diff.changes) return formatList(parts, locale, 'unit')
     const unchanged: string[] = []
     if (diff.alreadyTagged.length > 0) unchanged.push(m.queue_bulk_edit_already_tagged_message())
     if (diff.notTagged.length > 0) unchanged.push(m.queue_bulk_edit_not_tagged_message())
     if (diff.alreadyOnChannels.length > 0) unchanged.push(m.queue_bulk_edit_already_on_channel())
     if (diff.notOnChannels.length > 0) unchanged.push(m.queue_bulk_edit_not_on_channel())
-    return unchanged.join(', ')
+    return formatList(unchanged, locale, 'unit')
 }
 
 /**
