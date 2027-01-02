@@ -197,6 +197,7 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
         readonly projectId: string
         readonly publicationId: string
     } | null>(null)
+    const postDeepLinkGenRef = useRef(0)
     const [deepLinkNotice, setDeepLinkNoticeState] = useState<MessageKey | null>(null)
     const [projectsReady, setProjectsReady] = useState(false)
     // The session ends once, even though a stale secret fails every screen
@@ -591,6 +592,7 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
         // addressed to the account leaving this device. (A forced expiry
         // keeps it, so signing back in still opens the publication.)
         setPendingTarget(null)
+        postDeepLinkGenRef.current += 1
         setPendingPublication(null)
         setDeepLinkNoticeState(null)
         await Promise.all([
@@ -604,6 +606,7 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
     }, [connection, client, pushBridge])
 
     const clearPendingPublication = useCallback(() => {
+        postDeepLinkGenRef.current += 1
         setPendingPublication(null)
     }, [])
 
@@ -640,6 +643,7 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
         }
         const route = resolution.route
         if (route.name === 'publication') {
+            postDeepLinkGenRef.current += 1
             if (route.projectId !== projectId) void setProjectId(route.projectId)
             setPendingPublication({
                 projectId: route.projectId,
@@ -648,12 +652,14 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
         } else if (route.name === 'post') {
             if (route.projectId !== projectId) void setProjectId(route.projectId)
             if (client !== null) {
+                const generation = ++postDeepLinkGenRef.current
                 void listPublicationsPage(client, route.projectId, {
                     postId: route.postId,
                     limit: 1,
                     includeSummary: false,
                 })
                     .then(result => {
+                        if (postDeepLinkGenRef.current !== generation) return
                         const lead = result.publications[0]
                         if (lead !== undefined) {
                             setPendingPublication({
@@ -669,15 +675,24 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
                         }
                     })
                     .catch(() => {
+                        if (postDeepLinkGenRef.current !== generation) return
                         setDeepLinkNoticeState('deep_link_unavailable')
                     })
             }
         } else if (route.name === 'channels') {
+            postDeepLinkGenRef.current += 1
             if (route.projectId !== null && route.projectId !== projectId) {
                 void setProjectId(route.projectId)
             }
             try {
-                router.push('/channels')
+                if (route.channelId !== null) {
+                    router.push({
+                        pathname: '/channels',
+                        params: { connect: route.channelId },
+                    })
+                } else {
+                    router.push('/channels')
+                }
             } catch {
                 // Navigation is not mounted yet; the default screen is up.
             }

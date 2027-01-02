@@ -875,7 +875,8 @@ it('paginates shared conversations with a cursor without gaps or duplicates', as
                 reasoningLevel: null,
                 scope: { kind: 'project', projectId: a },
             },
-            100 + i
+            // Exercise equal last_activity_at tie-breaking across page boundaries.
+            i < 3 ? 100 : 200
         ))!
         created.push(id)
     }
@@ -888,5 +889,6 @@ it('paginates shared conversations with a cursor without gaps or duplicates', as
         if (result!.nextCursor === null) break
         cursor = result!.nextCursor
     }
-    expect(collected).toEqual([...created].reverse())
+    expect(collected).toHaveLength(5)
+    expect(new Set(collected)).toEqual(new Set(created))
 })

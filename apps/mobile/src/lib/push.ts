@@ -379,19 +379,29 @@ export function parsePushDeepLink(input: string): PushRoute | null {
         if (projectId === null || !isWellFormedPushId(projectId)) return null
         if (segments[3] === 'performance') return { name: 'performance', projectId }
         if (segments[3] === 'channels') {
-            const channelId = hash === '' ? null : decodePathSegment(hash)
-            if (channelId !== null && !isWellFormedPushId(channelId)) return null
+            let channelId: string | null = null
+            if (hash !== '') {
+                const decodedHash = decodePathSegment(hash)
+                if (decodedHash === null || !isWellFormedPushId(decodedHash)) return null
+                channelId = decodedHash
+            }
             return { name: 'channels', projectId, channelId }
         }
         return null
     }
     if (segments.length === 2 && segments[0] === 'dashboard' && segments[1] === 'channels') {
         const rawProject = query.get('project')
-        const projectId =
-            rawProject === null || rawProject === '' ? null : decodePathSegment(rawProject)
-        if (projectId !== null && !isWellFormedPushId(projectId)) return null
-        const channelId = hash === '' ? null : decodePathSegment(hash)
-        if (channelId !== null && !isWellFormedPushId(channelId)) return null
+        let projectId: string | null = null
+        if (rawProject !== null && rawProject !== '') {
+            if (!isWellFormedPushId(rawProject)) return null
+            projectId = rawProject
+        }
+        let channelId: string | null = null
+        if (hash !== '') {
+            const decodedHash = decodePathSegment(hash)
+            if (decodedHash === null || !isWellFormedPushId(decodedHash)) return null
+            channelId = decodedHash
+        }
         return { name: 'channels', projectId, channelId }
     }
     if (segments.length === 3 && segments[0] === 'dashboard' && segments[1] === 'bots') {

@@ -190,7 +190,8 @@ export function createPostCommentStore(database: DatabaseHandle, options: PostCo
               "author_user_id", "review_link_id", "author_name", "body", "mention_user_ids",
               "resolved_at", "resolved_by_actor_id", "created_at", "updated_at",
               "author_via_kind", "author_via_name")
-         values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, null, null, ?11, ?11, ?12, ?13)`
+         values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, null, null, ?11, ?11, ?12, ?13)
+         on conflict ("id") do nothing`
     )
     const updateCommentStatement = sql.statement<
         { changes: number },
@@ -376,7 +377,7 @@ export function createPostCommentStore(database: DatabaseHandle, options: PostCo
                     body: input.body,
                     mentionUserIds: author.reviewLinkId === null ? input.mentionUserIds : [],
                 })
-                await insertCommentStatement.run(
+                const inserted = await insertCommentStatement.run(
                     comment.id,
                     comment.projectId,
                     comment.postId,
@@ -391,6 +392,12 @@ export function createPostCommentStore(database: DatabaseHandle, options: PostCo
                     comment.authorVia?.kind ?? null,
                     comment.authorVia?.name ?? null
                 )
+                if (inserted.changes === 0) {
+                    const winner = await loadCommentStatement.get(effectiveProjectId, commentId)
+                    if (winner !== null && winner.postId === effectivePostId) {
+                        return { kind: 'written', comment: toPostComment(winner) }
+                    }
+                }
                 await audit('post_comment.created', comment, author.actorId, {
                     mentionUserIds: comment.mentionUserIds,
                 })
