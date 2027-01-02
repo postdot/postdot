@@ -406,6 +406,7 @@ function useWorkspace(userId: string) {
                 if (reconnecting || outageRef.current) {
                     void refreshStatus().then(refreshHistory)
                     void client.invalidateQueries({ queryKey: dotsKey })
+                    notifyDotsWorkspaceChanged()
                 }
             })
             connection.addEventListener('keepalive', resetWatchdog)
@@ -421,6 +422,7 @@ function useWorkspace(userId: string) {
             connection.addEventListener('dots', () => {
                 resetWatchdog()
                 void client.invalidateQueries({ queryKey: dotsKey })
+                notifyDotsWorkspaceChanged()
                 refreshProjectSources()
             })
             connection.addEventListener('error', onError)
@@ -673,9 +675,9 @@ function useWorkspace(userId: string) {
         !newConversation &&
         !sharedSelection &&
         (conversationId !== undefined || legacyStream) &&
-        // A browser holds six connections to a site over plain HTTP, all its tabs together, and
-        // this one cannot be shared. Out of sight it is kept only for an answer on its way.
-        (pageVisible || isAssistantWorking(state, pendingSend !== null))
+        // A browser holds six connections to a site over plain HTTP, all its tabs together:
+        // hidden tabs always release their conversation stream so at least three stay free.
+        pageVisible
     useEffect(() => {
         if (!watchConversation) return
         const suffix = conversationId ? `?conversationId=${encodeURIComponent(conversationId)}` : ''
@@ -1022,6 +1024,20 @@ function useWorkspace(userId: string) {
 }
 
 const AssistantWorkspaceContext = createContext<ReturnType<typeof useWorkspace> | null>(null)
+
+const dotsWorkspaceListeners = new Set<() => void>()
+
+/** Notified when the shared workspace stream announces a bot change or reconnects. */
+export function subscribeDotsWorkspaceChanged(listener: () => void): () => void {
+    dotsWorkspaceListeners.add(listener)
+    return () => {
+        dotsWorkspaceListeners.delete(listener)
+    }
+}
+
+function notifyDotsWorkspaceChanged(): void {
+    for (const listener of dotsWorkspaceListeners) listener()
+}
 
 export function AssistantWorkspaceProvider({
     userId,

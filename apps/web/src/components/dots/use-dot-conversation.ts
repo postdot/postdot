@@ -2,6 +2,7 @@ import { looksInSources, type ActivityView } from '@postdot/core/assistant-conve
 import { useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { subscribeDotsWorkspaceChanged } from '@/components/assistant-workspace-context'
 import {
     dotLinesKey,
     dotsKey,
@@ -18,6 +19,8 @@ import {
     type DotConversation,
     type DotLinesPage,
 } from '@/lib/dots'
+import type { ProjectRealtimeEventSourceLike } from '@/lib/project-realtime'
+import { openEventSource } from '@/lib/shared-event-source'
 import { usePageVisible } from '@/lib/use-page-visible'
 
 /** How many lines stay read at once, whichever way the person came: the far end is read again on the way back. */
@@ -118,15 +121,23 @@ export function useDotConversation(dotId: string) {
 
     const [live, setLive] = useState(quiet)
     const [connected, setConnected] = useState(true)
-    // A browser holds six connections to a site over plain HTTP, all its tabs together. Out of
-    // sight this one is kept only for an answer on its way.
-    const visible = usePageVisible()
-    const watching = visible || live.running
-    /** The bot whose stream was let go: what was said since is read again. */
-    const left = useRef<string | null>(null)
+    const liveRunningRef = useRef(false)
+    liveRunningRef.current = live.running
+    // A browser holds six connections to a site over plain HTTP, all its tabs together.
+    // Hidden tabs immediately release their bot stream so at least three connections stay free.
+    const visible = usePageVisible(0)
+    /** Set when a bot event arrived or a turn was running while this tab was hidden. */
+    const dirtyWhileHidden = useRef<string | null>(null)
     useEffect(() => {
-        if (!watching) return
-        let source: EventSource | undefined
+        if (visible) return
+        if (liveRunningRef.current) dirtyWhileHidden.current = dotId
+        return subscribeDotsWorkspaceChanged(() => {
+            dirtyWhileHidden.current = dotId
+        })
+    }, [dotId, visible])
+    useEffect(() => {
+        if (!visible) return
+        let source: ProjectRealtimeEventSourceLike | undefined
         let retry: ReturnType<typeof setTimeout> | undefined
         let failures = 0
         const readAgain = () => {
@@ -142,13 +153,14 @@ export function useDotConversation(dotId: string) {
             })
         }
         function connect() {
-            const stream = new EventSource(
-                `/api/assistant/dots/${encodeURIComponent(dotId)}/stream`
+            const stream = openEventSource(
+                `/api/assistant/dots/${encodeURIComponent(dotId)}/stream`,
+                { withCredentials: false }
             )
             source = stream
             stream.addEventListener('open', () => {
-                if (failures > 0 || left.current === dotId) readAgain()
-                left.current = null
+                if (failures > 0 || dirtyWhileHidden.current === dotId) readAgain()
+                dirtyWhileHidden.current = null
                 failures = 0
                 setConnected(true)
                 setLive(quiet)
@@ -209,9 +221,8 @@ export function useDotConversation(dotId: string) {
             const last = source
             source = undefined
             last?.close()
-            left.current = dotId
         }
-    }, [client, dotId, watching])
+    }, [client, dotId, visible])
 
     return { lines, readOlder, readNewer, jumpToLine, goNewest, live, connected }
 }

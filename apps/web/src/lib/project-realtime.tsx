@@ -14,6 +14,7 @@ import { projectRefreshKeys, projectEventRefreshScope } from './project-query-in
 import { notificationQueryKeys, projectQueryKeys } from './project-query-keys'
 import { createRealtimeRefreshQueue } from './realtime-refresh'
 import { openEventSource } from './shared-event-source'
+import { usePageVisible } from './use-page-visible'
 export { projectQueryKeys } from './project-query-keys'
 
 export interface ProjectRealtimeEvent {
@@ -44,6 +45,7 @@ export type ProjectRealtimeSignal =
     | { readonly kind: 'resync-required'; readonly reason: string }
     | { readonly kind: 'access-revoked' }
     | { readonly kind: 'access-changed' }
+    | { readonly kind: 'stream-error' }
 
 export type ProjectRealtimeStatus = 'connected' | 'disconnected'
 
@@ -89,8 +91,13 @@ export interface UserRealtimeEventSource {
 
 export type ProjectRealtimeEventSourceFactory = (
     url: string,
-    init: { readonly withCredentials: boolean }
+    init: { readonly withCredentials: boolean; readonly channelKey?: string }
 ) => ProjectRealtimeEventSourceLike
+
+export interface ProjectRealtimeResume {
+    readonly after?: string
+    readonly since?: number
+}
 
 /**
  * An event leaves with the change it announces already committed, so one read shows it. The pause
@@ -135,14 +142,29 @@ export class BrowserProjectRealtimeEventSource implements ProjectRealtimeEventSo
 
     constructor(
         private readonly projectId: string,
-        eventSourceFactory: ProjectRealtimeEventSourceFactory = openEventSource
+        eventSourceFactory: ProjectRealtimeEventSourceFactory = openEventSource,
+        resume?: ProjectRealtimeResume
     ) {
+        const basePath = `/api/projects/${encodeURIComponent(projectId)}/events`
+        const query =
+            resume?.after !== undefined
+                ? `?after=${encodeURIComponent(resume.after)}`
+                : resume?.since !== undefined
+                  ? `?since=${resume.since}`
+                  : ''
         this.eventSource = eventSourceFactory(
-            `/api/projects/${encodeURIComponent(projectId)}/events`,
-            { withCredentials: true }
+            `${basePath}${query}`,
+            query.length > 0
+                ? { withCredentials: true, channelKey: basePath }
+                : { withCredentials: true }
         )
         this.eventSource.addEventListener('open', () => this.setStatus('connected'))
-        this.eventSource.addEventListener('error', () => this.setStatus('disconnected'))
+        this.eventSource.addEventListener('error', () => {
+            this.setStatus('disconnected')
+            if (!this.closed) {
+                for (const listener of this.listeners) listener({ kind: 'stream-error' })
+            }
+        })
         this.eventSource.addEventListener('project.update', event => {
             const parsed = parseProjectRealtimeEvent(event.data, this.projectId)
             if (parsed === null) return
@@ -221,9 +243,10 @@ export class BrowserProjectRealtimeEventSource implements ProjectRealtimeEventSo
 
 export function createProjectRealtimeClient(
     projectId: string,
-    eventSourceFactory?: ProjectRealtimeEventSourceFactory
+    eventSourceFactory?: ProjectRealtimeEventSourceFactory,
+    resume?: ProjectRealtimeResume
 ): ProjectRealtimeEventSource {
-    return new BrowserProjectRealtimeEventSource(projectId, eventSourceFactory)
+    return new BrowserProjectRealtimeEventSource(projectId, eventSourceFactory, resume)
 }
 
 export function createUserRealtimeClient(
@@ -523,17 +546,57 @@ function ProjectRealtimeBridge({
     readonly projectId: string
 }) {
     const queryClient = useQueryClient()
+    // Release hidden project streams immediately (0ms delay) so rapid tab
+    // switching across many projects never transiently stacks 6+ streams.
+    const visible = usePageVisible(0)
     const [restart, setRestart] = useState(0)
     const onProjectUpdatedRef = useRef(onProjectUpdated)
     onProjectUpdatedRef.current = onProjectUpdated
+    const lastCursorRef = useRef<{ projectId: string; cursor: string | null }>({
+        projectId,
+        cursor: null,
+    })
+    const hiddenAtRef = useRef<{ projectId: string; at: number | null }>({
+        projectId,
+        at: null,
+    })
+    const wasHiddenRef = useRef(false)
+    if (lastCursorRef.current.projectId !== projectId) {
+        lastCursorRef.current = { projectId, cursor: null }
+        hiddenAtRef.current = { projectId, at: null }
+        wasHiddenRef.current = false
+    }
     useEffect(
         () => subscribeProjectAccessRestoration(projectId, () => setRestart(value => value + 1)),
         [projectId]
     )
 
     useEffect(() => {
-        const source = createProjectRealtimeClient(projectId)
+        // Release the project stream while this tab is hidden so tabs on different
+        // projects never exhaust the browser's six HTTP/1.1 connections per origin.
+        // When the tab returns, it resumes from its last cursor (or hide timestamp)
+        // so missed events replay without refetching anything on a quiet tab.
+        if (!visible) {
+            if (hiddenAtRef.current.at === null) {
+                hiddenAtRef.current = { projectId, at: Date.now() }
+            }
+            wasHiddenRef.current = true
+            return
+        }
+        const resumingFromHidden = wasHiddenRef.current
+        wasHiddenRef.current = false
+        const resume: ProjectRealtimeResume | undefined = resumingFromHidden
+            ? lastCursorRef.current.cursor !== null
+                ? { after: lastCursorRef.current.cursor }
+                : hiddenAtRef.current.at !== null
+                  ? { since: hiddenAtRef.current.at }
+                  : undefined
+            : undefined
+        hiddenAtRef.current = { projectId, at: null }
+
+        const source = createProjectRealtimeClient(projectId, undefined, resume)
         let stopped = false
+        let openedOnce = false
         // Access given back restarts the stream: what was refused must be read again.
         let connectedBefore = restart > 0
         let wasDisconnected = false
@@ -618,14 +681,22 @@ function ProjectRealtimeBridge({
                 void refreshDrafts()
             }, 100)
         }
-        const refreshVisibleEditors = () => {
-            if (document.visibilityState === 'hidden') return
+        // Ephemeral `project.draft-changed` signals are not journaled, so an open
+        // publication editor must catch up on visibility return. Tabs without an
+        // active publication editor query trigger zero reads.
+        const refreshActiveEditors = () => {
+            const activeEditors = queryClient.getQueryCache().findAll({
+                queryKey: projectQueryKeys.publicationEditors(projectId),
+                type: 'active',
+            })
+            if (activeEditors.length === 0) return
             draftChanges.clear()
             void queryClient.invalidateQueries({
                 queryKey: projectQueryKeys.publicationEditors(projectId),
+                refetchType: 'active',
             })
         }
-        document.addEventListener('visibilitychange', refreshVisibleEditors)
+        if (resumingFromHidden) refreshActiveEditors()
 
         const unsubscribe = source.subscribe(
             signal => {
@@ -651,6 +722,19 @@ function ProjectRealtimeBridge({
                     void refresh('notifications', true)
                     return
                 }
+                if (signal.kind === 'stream-error') {
+                    // An error before ever opening (e.g. 409 cursor_ahead or 400
+                    // clock skew on ?after=/?since=) drops the stale resume state and
+                    // reconnects cleanly with a full resync.
+                    if (resumingFromHidden && !openedOnce && resume !== undefined) {
+                        lastCursorRef.current = { projectId, cursor: null }
+                        hiddenAtRef.current = { projectId, at: null }
+                        setRestart(value => value + 1)
+                    }
+                    return
+                }
+
+                lastCursorRef.current = { projectId, cursor: signal.event.cursor }
 
                 if (signal.event.type === 'project.media_previews.updated') {
                     for (const listener of mediaPreviewListeners.get(projectId) ?? []) listener()
@@ -687,13 +771,15 @@ function ProjectRealtimeBridge({
                     wasDisconnected = true
                     return
                 }
-                void queryClient.invalidateQueries({
-                    queryKey: projectQueryKeys.publicationEditors(projectId),
-                })
+                openedOnce = true
                 if (!wasDisconnected) return
                 wasDisconnected = false
                 const first = !connectedBefore
                 connectedBefore = true
+                // Returning from hidden resumes from our exact cursor/timestamp on the server,
+                // so any missed durable events arrive over the stream without a full refetch.
+                if (first && resumingFromHidden) return
+                refreshActiveEditors()
                 if (
                     first &&
                     !readBeforeReplay(queryClient, projectRefreshKeys(projectId, 'project'))
@@ -706,13 +792,12 @@ function ProjectRealtimeBridge({
 
         return () => {
             stopped = true
-            document.removeEventListener('visibilitychange', refreshVisibleEditors)
             if (draftRefreshTimer !== undefined) clearTimeout(draftRefreshTimer)
             draftChanges.clear()
             unsubscribe()
             source.close()
         }
-    }, [projectId, queryClient, restart])
+    }, [projectId, queryClient, restart, visible])
 
     return null
 }
