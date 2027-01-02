@@ -3036,8 +3036,9 @@ export function createDotLife(options: DotLifeOptions) {
             cardId: about.cardId ?? null,
             projectId: about.projectId ?? null,
         })
+        if (id === null) throw new DotError('dot_missing', 'Bot not found.')
         void wake(dotId)
-        return id!
+        return id
     }
 
     async function requestPermissions(

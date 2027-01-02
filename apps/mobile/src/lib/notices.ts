@@ -77,6 +77,50 @@ export function appendNoticesPage(
     return merged
 }
 
+/** Where tapping a notification row should open inside the phone app. */
+export type NoticeDestination =
+    | {
+          readonly kind: 'publication'
+          readonly projectId: string
+          readonly publicationId: string
+      }
+    | {
+          readonly kind: 'channel'
+          readonly projectId: string
+      }
+    | {
+          readonly kind: 'webhook'
+          readonly projectId: string
+          readonly webhookId: string
+      }
+
+export function noticeDestination(
+    notice: Pick<Notice, 'projectId' | 'subject'>
+): NoticeDestination | null {
+    if (notice.projectId === null) return null
+    if (notice.subject?.type === 'publication') {
+        return {
+            kind: 'publication',
+            projectId: notice.projectId,
+            publicationId: notice.subject.id,
+        }
+    }
+    if (notice.subject?.type === 'channel') {
+        return {
+            kind: 'channel',
+            projectId: notice.projectId,
+        }
+    }
+    if (notice.subject?.type === 'webhook_subscription') {
+        return {
+            kind: 'webhook',
+            projectId: notice.projectId,
+            webhookId: notice.subject.id,
+        }
+    }
+    return null
+}
+
 export function groupNotices(notices: readonly Notice[]): readonly NoticeGroup[] {
     const groups: Notice[][] = []
     for (const notice of [...notices].sort((one, other) => other.createdAt - one.createdAt)) {
