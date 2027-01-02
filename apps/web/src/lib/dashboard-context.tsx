@@ -79,6 +79,11 @@ export function useDashboardUserId() {
     return useContext(DashboardGlobalContext)?.session.user.id
 }
 
+/** The dashboard values where there is a dashboard, and null in standalone previews. */
+export function useOptionalDashboardGlobal() {
+    return useContext(DashboardGlobalContext)
+}
+
 export function useDashboardGlobal() {
     const context = useContext(DashboardGlobalContext)
     if (context === null)

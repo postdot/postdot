@@ -79,6 +79,7 @@ import {
     createPost,
     createProjectTag,
     deletePost,
+    fetchUploadPolicy,
     getChannelProfile,
     getProjectMembership,
     getProjectPostPolicy,
@@ -194,8 +195,14 @@ import { replyRandomByte, replyRequestId } from '../lib/inbox'
 import { formatList } from '../lib/list-format'
 import { appendPickedMedia, mediaPermissionDeniedKey } from '../lib/media-attachments'
 import {
+    type GoogleDriveImportState,
     type LibraryAttachment,
     appendLibraryAttachments,
+    canImportFromGoogleDrive,
+    followGoogleDriveMediaImport,
+    formatFileSize,
+    googleDriveProblemText,
+    startGoogleDriveMediaImport,
     uploadRefusal,
 } from '../lib/media-library'
 import { chooseFromPhone, takeWithCamera, type PhoneMedia } from '../lib/phone-media'
@@ -349,6 +356,23 @@ export function ComposeScreen({
         useCachedQuery(queryKeys.gifsOffered(), async () =>
             client === null ? false : gifsOffered(client)
         ).data === true
+    const driveAvailable =
+        useCachedQuery(
+            client === null || projectId === null
+                ? null
+                : `${queryKeys.media(projectId)}:imports-from-drive`,
+            async () => canImportFromGoogleDrive(client!, projectId!)
+        ).data === true
+    const [importingDrive, setImportingDrive] = useState(false)
+    const [driveState, setDriveState] = useState<GoogleDriveImportState | null>(null)
+    const driveAliveRef = useRef(true)
+    const driveAttachedRef = useRef<Set<string>>(new Set())
+    useEffect(() => {
+        driveAliveRef.current = true
+        return () => {
+            driveAliveRef.current = false
+        }
+    }, [])
     const [uploadStatus, setUploadStatus] = useState<{
         readonly current: number
         readonly total: number
@@ -1705,6 +1729,92 @@ export function ComposeScreen({
 
     const pickMedia = async () => takeIn(await chooseFromPhone())
 
+    /** Attaches Drive arrivals through the latest render's pool view. */
+    const attachDriveRef = useRef<(items: readonly LibraryAttachment[]) => void>(() => {})
+    useEffect(() => {
+        attachDriveRef.current = items => {
+            if (items.length === 0) return
+            setLibraryMedia(current => appendLibraryAttachments(current, items))
+            attach(items.map(item => libraryMediaKey(item.assetId)))
+        }
+    })
+
+    /** Picks in Google Drive in the browser, then attaches each file as it lands. */
+    async function importFromDrive() {
+        if (client === null || projectId === null || importingDrive) return
+        setImportingDrive(true)
+        setError(null)
+        setDriveState(null)
+        try {
+            const started = await startGoogleDriveMediaImport(client, projectId)
+            await Linking.openURL(started.authorizationUrl)
+            const policy = await fetchUploadPolicy(client, projectId).catch(() => null)
+            const limit =
+                policy === null || policy.maxFileSize === null
+                    ? null
+                    : formatFileSize(policy.maxFileSize, locale)
+            driveAttachedRef.current = new Set()
+            const settled = await followGoogleDriveMediaImport(
+                client,
+                projectId,
+                started.importId,
+                state => {
+                    setDriveState(state)
+                    const batch: LibraryAttachment[] = []
+                    for (const file of state.files) {
+                        if (file.status === 'ready') {
+                            if (
+                                file.media !== undefined &&
+                                !driveAttachedRef.current.has(file.media.asset.id)
+                            ) {
+                                driveAttachedRef.current.add(file.media.asset.id)
+                                batch.push({
+                                    assetId: file.media.asset.id,
+                                    fileName: file.media.asset.originalFilename,
+                                    ...(file.media.asset.defaultAccessibilityText === null
+                                        ? {}
+                                        : {
+                                              accessibilityText:
+                                                  file.media.asset.defaultAccessibilityText,
+                                          }),
+                                })
+                            }
+                        } else if (file.status === 'failed') {
+                            continue
+                        } else {
+                            break
+                        }
+                    }
+                    attachDriveRef.current(batch)
+                },
+                () => driveAliveRef.current
+            )
+            const failures = settled.files.filter(file => file.status === 'failed')
+            if (failures.length > 0)
+                setError(
+                    failures
+                        .map(
+                            file =>
+                                `${file.title ?? file.id}: ${googleDriveProblemText(file.problem, say, limit)}`
+                        )
+                        .join('\n')
+                )
+        } catch (caught) {
+            if (caught instanceof Error && caught.message === 'google-drive-import-left') return
+            if (isAuthenticationError(caught)) void expireSession()
+            else if (caught instanceof MobileApiError && caught.code === 'not_configured')
+                setError(say('channel_platform_setup_missing', { platform: 'Google Drive' }))
+            else if (caught instanceof MobileApiError && caught.code === 'not_found')
+                setError(say('media_drive_try_again_message'))
+            else if (caught instanceof Error && caught.message === 'google-drive-import-expired')
+                setError(say('media_drive_try_again_message'))
+            else setError(t('pub_action_failed'))
+        } finally {
+            setImportingDrive(false)
+            setDriveState(null)
+        }
+    }
+
     /** What the editor saves is media of the project, and takes the place of what was edited. */
     async function editPicked(file: PickedMediaFile) {
         const saved = await editImage({
@@ -2162,6 +2272,7 @@ export function ComposeScreen({
      * answered with the reload banner, never a silent overwrite.
      */
     async function submitEdit() {
+        if (importingDrive) return
         if (client === null || projectId === null || connection === null || editData === null) {
             return
         }
@@ -2296,6 +2407,9 @@ export function ComposeScreen({
         action: 'publish' | 'draft',
         options?: { readonly publishImmediately?: boolean }
     ) {
+        // Files still arriving from Drive land beside the text as they settle;
+        // sending now would leave them behind in the next draft.
+        if (importingDrive) return
         if (client === null || projectId === null || connection === null) return
         setError(null)
         setPermissionSettingsNeeded(false)
@@ -2642,7 +2756,12 @@ export function ComposeScreen({
         created: createdPublicationIdsRef.current !== null,
     })
     const submitDisabled =
-        busy || selected.size === 0 || emptyChannels.length > 0 || anyOver || fieldJumps.length > 0
+        busy ||
+        importingDrive ||
+        selected.size === 0 ||
+        emptyChannels.length > 0 ||
+        anyOver ||
+        fieldJumps.length > 0
     const primaryAction = composePrimaryAction(scheduled)
     const titleVisible =
         (showTitle || title.length > 0) && !(selected.size === 1 && activeChannelHasHeadline)
@@ -2793,6 +2912,15 @@ export function ComposeScreen({
                     formatTools
                 ) : (
                     <>
+                        {driveState?.status === 'waiting' ? (
+                            <Text style={{ color: theme.muted, fontSize: 13 }}>
+                                {say('media_drive_waiting_message')}
+                            </Text>
+                        ) : driveState?.status === 'copying' ? (
+                            <Text style={{ color: theme.muted, fontSize: 13 }}>
+                                {say('media_drive_copying_label')}
+                            </Text>
+                        ) : null}
                         {textKind === 'plain' ? null : (
                             <Pressable
                                 accessibilityRole="button"
@@ -2830,6 +2958,21 @@ export function ComposeScreen({
                             })}>
                             <SolarIcon name="camera" color={theme.ink} size={20} />
                         </Pressable>
+                        {driveAvailable ? (
+                            <Pressable
+                                accessibilityRole="button"
+                                accessibilityLabel={say('media_source_google_drive_label')}
+                                accessibilityState={{ disabled: busy || importingDrive }}
+                                disabled={busy || importingDrive}
+                                hitSlop={6}
+                                onPress={() => void importFromDrive()}
+                                style={({ pressed }) => ({
+                                    ...toolbarButtonStyle,
+                                    opacity: busy || importingDrive ? 0.45 : pressed ? 0.75 : 1,
+                                })}>
+                                <SolarIcon name="folder" color={theme.ink} size={20} />
+                            </Pressable>
+                        ) : null}
                         <Pressable
                             accessibilityRole="button"
                             accessibilityLabel={t('media_from_library')}

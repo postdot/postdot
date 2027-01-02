@@ -292,7 +292,7 @@ const Step = ({
 )
 
 /** The application Google asks of every installation: made once, by an administrator, where it is missed. */
-function Application({ onDone }: { readonly onDone: () => void }) {
+export function Application({ onDone }: { readonly onDone: () => void }) {
     const project = useServiceProject()
     const client = useQueryClient()
     const settings = useQuery({

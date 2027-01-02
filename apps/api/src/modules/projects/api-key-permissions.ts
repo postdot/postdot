@@ -1496,6 +1496,23 @@ export function requiredApiKeyCapability(
         ) {
             return 'media:manage'
         }
+        if (
+            detail.length === 3 &&
+            detail[0] === 'imports' &&
+            detail[1] === 'google-drive' &&
+            normalizedMethod === 'GET'
+        ) {
+            return 'project:read'
+        }
+        if (
+            detail.length === 3 &&
+            detail[0] === 'imports' &&
+            detail[1] === 'google-drive' &&
+            detail[2] === 'authorize' &&
+            normalizedMethod === 'POST'
+        ) {
+            return 'media:manage'
+        }
         if (detail.length === 1 && detail[0] === 'deletion-requests') {
             return normalizedMethod === 'POST' ? 'media:manage' : null
         }

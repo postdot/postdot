@@ -11,6 +11,7 @@ import {
     createOAuthStore,
     createProjectArchiveStore,
     createProjectSourceStore,
+    createMediaDriveImportStore,
     createProjectServiceStore,
     createResourceLifecycleStore,
 } from '@postdot/db'
@@ -139,6 +140,7 @@ import { createGifDownloader, gifDownloadLimits } from './modules/gif/download'
 import type { InstanceTopology } from './modules/health/routes'
 import { createIdentityImageResolver } from './modules/identity-images/resolver'
 import { isLabsFeatureEnabled } from './modules/labs/gate'
+import { createDriveMediaImporter } from './modules/media/drive-import'
 import { createMediaPublicDelivery } from './modules/media/public-delivery'
 import {
     createConfiguredMediaStore,
@@ -1525,9 +1527,23 @@ export async function assembleProductionApp(
             })
         },
     })
+    const mediaDriveImporter = createDriveMediaImporter({
+        media,
+        drive,
+        store: createMediaDriveImportStore(database),
+        ...(demoService === undefined
+            ? {}
+            : {
+                  quota: {
+                      exceedsWorkspaceQuota: demoService.exceedsWorkspaceMediaQuota,
+                      withWorkspaceQuota: demoService.withWorkspaceQuota,
+                  },
+              }),
+    })
     const baseApp = createApp({
         github,
         drive,
+        mediaDriveImporter,
         slack,
         notion,
         onSourceChanged: () => sourceRefreshRuntime?.nudge(),

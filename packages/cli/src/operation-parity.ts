@@ -304,6 +304,8 @@ export const cliCoveredOperationIds: readonly string[] = [
     'getWorkspaceLifecycleImpact',
     'getXProviderAnalytics',
     'importMediaFromUrl',
+    'startGoogleDriveMediaImport',
+    'getGoogleDriveMediaImport',
     'listPastPosts',
     'getPastPosts',
     'bringPastPosts',

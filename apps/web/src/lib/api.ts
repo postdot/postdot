@@ -1490,6 +1490,23 @@ export const api = {
         return unwrap(await client.api.projects({ projectId }).media.imports.url.post({ url }))
     },
 
+    async startGoogleDriveMediaImport(projectId: string) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .media.imports['google-drive'].authorize.post({})
+        )
+    },
+
+    async getGoogleDriveMediaImport(projectId: string, importId: string) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .media.imports['google-drive']({ importId })
+                .get()
+        )
+    },
+
     async uploadMedia(
         projectId: string,
         intentId: string,

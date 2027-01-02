@@ -237,6 +237,7 @@ import { isLabsFeatureEnabled } from './modules/labs/gate'
 import { createLinksPageRenderer } from './modules/links/render'
 import { createLinksPageRoutes } from './modules/links/routes'
 import { createMcpRoutes } from './modules/mcp/routes'
+import type { DriveMediaImporter } from './modules/media/drive-import'
 import type { MediaPublicDelivery } from './modules/media/public-delivery'
 import { createPublicMediaRoutes } from './modules/media/public-routes'
 import type { MediaUrlImporter } from './modules/media/url-import'
@@ -410,6 +411,7 @@ export interface PostdotAppOptions {
     }
     readonly media?: MediaAssetStore
     readonly mediaUrlImporter?: MediaUrlImporter
+    readonly mediaDriveImporter?: DriveMediaImporter
     /** What brings past posts (SPEC-030): its pictures, its networks, and how to wake it. */
     readonly pastPosts?: Partial<
         Pick<PastPostsServiceOptions, 'enabled' | 'pictures' | 'readers' | 'wake'>
@@ -677,6 +679,7 @@ function createDomainApp({
     identityImageResolver,
     accountOrigins,
     mediaUrlImporter,
+    mediaDriveImporter,
     demo,
     mediaPublicDelivery,
     manualStore: manualStoreOptions,
@@ -1246,6 +1249,7 @@ function createDomainApp({
                 identityImageResolver: resolvedIdentityImageResolver,
                 media,
                 mediaUrlImporter,
+                mediaDriveImporter,
                 ...(demo === undefined
                     ? {}
                     : {
@@ -1481,6 +1485,7 @@ export function createApp({
     assistantUsageStore: assistantUsageStoreOption,
     automations,
     mediaUrlImporter,
+    mediaDriveImporter,
     pastPosts: pastPostsOptions,
     demo,
     mediaPublicDelivery,
@@ -2107,6 +2112,7 @@ export function createApp({
         identityImageResolver,
         accountOrigins,
         mediaUrlImporter,
+        mediaDriveImporter,
         demo,
         mediaPublicDelivery,
         manualStore: manualStoreOptions,

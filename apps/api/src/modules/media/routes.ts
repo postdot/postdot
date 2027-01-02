@@ -16,6 +16,7 @@ import {
 import { canAccessProjectRole, forbiddenProjectMutation } from '../projects/authorization'
 import { errorResponse } from '../projects/models'
 import { parseMediaByteRange } from './byte-range'
+import { DriveMediaImportError, type DriveMediaImporter } from './drive-import'
 import { MediaUrlImportError, type MediaUrlImporter } from './url-import'
 
 const mediaProjectParams = Type.Object({
@@ -254,7 +255,12 @@ const projectMediaRetentionBodySchema = Type.Object({
 })
 
 const mediaImportSourceSchema = Type.Object({
-    id: Type.Union([Type.Literal('device'), Type.Literal('webcam'), Type.Literal('url')]),
+    id: Type.Union([
+        Type.Literal('device'),
+        Type.Literal('webcam'),
+        Type.Literal('url'),
+        Type.Literal('google-drive'),
+    ]),
     transfer: Type.Union([Type.Literal('browser'), Type.Literal('server')]),
     requiresAuthentication: Type.Boolean(),
 })
@@ -265,6 +271,44 @@ const mediaImportSourcesSchema = Type.Object({
 
 const mediaUrlImportBody = Type.Object({
     url: Type.String({ minLength: 1, maxLength: 2_048 }),
+})
+
+const driveMediaImportFileSchema = Type.Object({
+    id: Type.String({ minLength: 1 }),
+    title: Type.Union([Type.String(), Type.Null()]),
+    status: Type.Union([
+        Type.Literal('waiting'),
+        Type.Literal('copying'),
+        Type.Literal('ready'),
+        Type.Literal('failed'),
+    ]),
+    problem: Type.Union([
+        Type.Literal('unsupported'),
+        Type.Literal('too_large'),
+        Type.Literal('gone'),
+        Type.Literal('access'),
+        Type.Literal('quota'),
+        Type.Literal('unavailable'),
+        Type.Null(),
+    ]),
+    media: Type.Optional(mediaReferenceSchema),
+})
+
+const driveMediaImportSchema = Type.Object({
+    importId: Type.String({ minLength: 1 }),
+    status: Type.Union([Type.Literal('waiting'), Type.Literal('copying'), Type.Literal('done')]),
+    files: Type.Array(driveMediaImportFileSchema),
+})
+
+const driveMediaStartResponse = Type.Object({
+    importId: Type.String({ minLength: 1 }),
+    authorizationUrl: Type.String({ minLength: 1 }),
+    expiresAt: Type.Integer(),
+})
+
+const driveMediaParams = Type.Object({
+    projectId: Type.String({ minLength: 1 }),
+    importId: Type.String({ minLength: 1 }),
 })
 
 const mediaReservationSchema = Type.Object({
@@ -436,6 +480,7 @@ function limitStreamBytes(
 
 export interface MediaRouteOptions {
     readonly urlImporter?: MediaUrlImporter
+    readonly driveImporter?: DriveMediaImporter
     /**
      * Demo mode (Track B): a hard per-workspace media budget so one visitor
      * cannot starve every other demo workspace on the shared instance.
@@ -842,6 +887,125 @@ export function registerMediaRoutes<const Routes extends Record<string, unknown>
                 }
             }
         )
+        .post(
+            '/api/projects/:projectId/media/imports/google-drive/authorize',
+            {
+                auth: true,
+                params: mediaProjectParams,
+                body: Type.Object({}),
+                response: {
+                    200: driveMediaStartResponse,
+                    401: errorResponse,
+                    403: errorResponse,
+                    404: errorResponse,
+                    409: errorResponse,
+                    503: errorResponse,
+                },
+                detail: {
+                    operationId: 'startGoogleDriveMediaImport',
+                    summary:
+                        'Start a Google Drive media import and return the link to choose files',
+                    description:
+                        'Opens Google Picker for pictures and videos only. Nothing is shared with the project: the grant serves this import alone and is dropped when its copies finish.',
+                    tags: ['Media'],
+                },
+            },
+            async ({ authMethod, params, session, status, user }) => {
+                if (media === undefined) return status(503, mediaUnavailableError())
+                if (options.driveImporter === undefined) {
+                    return status(404, {
+                        error: {
+                            code: 'not_found',
+                            message: 'Google Drive media import is not enabled',
+                        },
+                    })
+                }
+                if (
+                    !(await canAccessProjectRole({
+                        access,
+                        authMethod,
+                        minimumRole: 'editor',
+                        projectId: params.projectId,
+                        userId: user.id,
+                    }))
+                ) {
+                    return status(403, forbiddenProjectMutation())
+                }
+                try {
+                    return await options.driveImporter.start({
+                        projectId: params.projectId,
+                        userId: user.id,
+                        sessionId: session?.id ?? null,
+                    })
+                } catch (error) {
+                    if (!(error instanceof DriveMediaImportError)) throw error
+                    return status(error.status, {
+                        error: { code: error.code, message: error.message },
+                    })
+                }
+            }
+        )
+        .get(
+            '/api/projects/:projectId/media/imports/google-drive/:importId',
+            {
+                auth: true,
+                params: driveMediaParams,
+                response: {
+                    200: driveMediaImportSchema,
+                    401: errorResponse,
+                    403: errorResponse,
+                    404: errorResponse,
+                    503: errorResponse,
+                },
+                detail: {
+                    operationId: 'getGoogleDriveMediaImport',
+                    summary: 'Follow a Google Drive media import',
+                    tags: ['Media'],
+                },
+            },
+            async ({ params, status, user }) => {
+                if (media === undefined) return status(503, mediaUnavailableError())
+                const job = await options.driveImporter
+                    ?.get(params.projectId, params.importId, user.id)
+                    .catch(() => null)
+                if (job === undefined || job === null) {
+                    const existing = await options.driveImporter
+                        ?.peek(params.importId)
+                        .catch(() => null)
+                    if (
+                        existing !== undefined &&
+                        existing !== null &&
+                        existing.projectId === params.projectId
+                    ) {
+                        return status(403, forbiddenProjectMutation())
+                    }
+                    return status(404, {
+                        error: { code: 'not_found', message: 'This import is no longer available' },
+                    })
+                }
+                return {
+                    importId: job.id,
+                    status: job.status,
+                    files: await Promise.all(
+                        job.files.map(async file => {
+                            const reference =
+                                file.assetId === null
+                                    ? null
+                                    : await media.getAsset(params.projectId, file.assetId, user.id)
+                            return {
+                                id: file.id,
+                                title: file.title,
+                                status: file.status,
+                                problem: file.problem,
+                                ...(reference === null
+                                    ? {}
+                                    : { media: toMediaReferenceResponse(reference) }),
+                            }
+                        })
+                    ),
+                }
+            }
+        )
         .get(
             '/api/settings/media',
             {
@@ -1097,7 +1261,9 @@ export function registerMediaRoutes<const Routes extends Record<string, unknown>
                     })
                 }
                 const sources = Object.values(mediaImportSourceDefinitions).filter(
-                    source => source.id !== 'url' || options.urlImporter !== undefined
+                    source =>
+                        (source.id !== 'url' || options.urlImporter !== undefined) &&
+                        (source.id !== 'google-drive' || options.driveImporter !== undefined)
                 )
                 return {
                     sources: sources.map(source => ({ ...source })),

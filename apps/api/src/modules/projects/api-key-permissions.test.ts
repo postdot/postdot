@@ -238,6 +238,8 @@ describe('user API-key capability policy', () => {
             'channel:manage',
         ],
         ['POST', '/api/projects/project-1/media/uploads', 'media:manage'],
+        ['POST', '/api/projects/project-1/media/imports/google-drive/authorize', 'media:manage'],
+        ['GET', '/api/projects/project-1/media/imports/google-drive/import-1', 'project:read'],
         ['DELETE', '/api/projects/project-1/media/asset-1', 'media:manage'],
         ['POST', '/api/projects/project-1/media/asset-1/permanent', 'media:permanently_delete'],
         ['GET', '/api/projects/project-1/media/retention', 'project:read'],
